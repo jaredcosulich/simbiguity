@@ -1242,7 +1242,7 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::WORLD_SPAN_M",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_alpine_terrain",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field_seeded",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::rebuild",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::sample_terrain_rgb",
@@ -1256,7 +1256,7 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/geometry.rs::build_chalets_mesh_into",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::chalets_fingerprint"
       ],
       "imports": [],
@@ -1272,7 +1272,7 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::WORLD_SPAN_M",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_alpine_terrain",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field_seeded",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::bake_region",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::rebuild",
@@ -1327,6 +1327,7 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::kind",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
@@ -1345,6 +1346,7 @@
         "crates/simbiguity-avalanche-wasm/src/tests.rs::avalanche_rest_frame_stage_breakdown",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::avalanche_unchanged_tick_bumps_no_version",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::berm_protects_chalets_and_noop_step_is_idempotent",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::bake_terrain_texture",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::sample_flow_lobe_rgb",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::sample_terrain_rgb",
@@ -1569,9 +1571,8 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
@@ -1677,8 +1678,12 @@
     "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker"
       ],
       "imports": [
@@ -1699,7 +1704,8 @@
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::step"
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::step",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts"
       ],
       "imports": [],
       "name": "BlockTracker::block_v_mps"
@@ -1709,7 +1715,8 @@
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::step"
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::step",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts"
       ],
       "imports": [],
       "name": "BlockTracker::block_x_m"
@@ -1737,7 +1744,8 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field"
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts"
       ],
       "imports": [],
       "name": "BlockTracker::initial_com_x_m"
@@ -1788,6 +1796,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics"
       ],
       "imports": [
@@ -1808,35 +1817,36 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::refresh_readouts"
       ],
       "imports": [
-        "crates/simbiguity-avalanche-wasm/src/presets.rs::CELL_SIZE_M",
-        "crates/simbiguity-avalanche-wasm/src/presets.rs::CHALET_POSITIONS",
-        "crates/simbiguity-avalanche-wasm/src/presets.rs::GRID_N",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-avalanche/src/powder.rs::optical_density",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::block_v_mps",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::block_x_m",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::initial_com_x_m",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::centre_of_mass_summary",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
-        "crates/simbiguity-avalanche/src/voellmy.rs::impact_pressure_pa",
         "crates/simbiguity-avalanche/src/voellmy.rs::slab_factor_of_safety",
-        "crates/simbiguity-avalanche/src/voellmy.rs::voellmy_terminal_velocity",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-avalanche/src/voellmy.rs::voellmy_terminal_velocity"
       ],
       "name": "format_readouts",
       "namedMethods": [
+        "block_v_mps",
+        "block_x_m",
         "clear",
         "elapsed_s",
         "entrained_volume_m3",
         "entrainment_rate",
         "front_x_m",
+        "initial_com_x_m",
         "initial_volume_m3",
         "is_arrested",
-        "len",
         "min",
         "mu",
         "peak_impact_pa",
         "peak_speed_mps",
-        "push",
         "push_str",
-        "sample_at",
         "slug",
         "state",
         "total_volume_m3",
@@ -1866,7 +1876,9 @@
     },
     "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts"
+      ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::CHALET_POSITIONS",
         "crates/simbiguity-avalanche/src/powder.rs::optical_density",
@@ -1883,7 +1895,9 @@
     },
     "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/readouts.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts"
+      ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::GRID_N",
@@ -1918,6 +1932,7 @@
         "crates/simbiguity-avalanche-wasm/src/tests.rs::avalanche_rest_frame_stage_breakdown",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::avalanche_unchanged_tick_bumps_no_version",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::berm_protects_chalets_and_noop_step_is_idempotent",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::encode_fresh_words",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::force_full_rebuild_visuals",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::step_until_arrested",
@@ -1934,9 +1949,12 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::preset_camera",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::buf",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::camera",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::chalets_mesh",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::commands_ptr",
@@ -1972,6 +1990,7 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::mesh_version",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::texture_version",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::create_scene_textures",
@@ -1980,7 +1999,6 @@
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheInput",
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
@@ -1999,12 +2017,11 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::place_berm_at",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::refresh_readouts",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::refresh_readouts"
       ],
       "imports": [],
       "name": "AvalancheView::berm_count"
@@ -2012,7 +2029,14 @@
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::place_berm_at",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::refresh_readouts",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::step_field_only",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::trigger_slab_at"
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker"
@@ -2035,7 +2059,12 @@
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial"
+      ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
@@ -2126,11 +2155,11 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::fingerprint",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::handle_click",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::place_berm_at",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::rebuild_visuals",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::refresh_readouts",
@@ -2140,8 +2169,8 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::sync_terrain_clipmap",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::sync_terrain_texture",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::trigger_slab_at",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::init_scene_meshes"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::init_scene_meshes",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker"
       ],
       "imports": [
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField"
@@ -2166,9 +2195,8 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/ground.rs::AvalancheGroundHeightfield",
@@ -2176,7 +2204,9 @@
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::update_powder_medium",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::preset_camera",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::buf",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::camera",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::chalets_mesh",
@@ -2247,6 +2277,7 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
@@ -2279,10 +2310,13 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::preset_camera",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::buf",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::camera",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::chalets_mesh",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::commands_ptr",
@@ -2316,6 +2350,7 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::with_initial",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::mesh_version",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::texture_version",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::create_scene_textures",
@@ -2324,7 +2359,6 @@
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheInput",
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
@@ -2346,10 +2380,7 @@
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::kind",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::slab_depth_m",
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError"
@@ -2357,9 +2388,9 @@
       "inherentMethod": true,
       "name": "AvalancheView::new",
       "namedMethods": [
+        "build_warmed",
         "default_slab_depth",
-        "default_warmup_s",
-        "from_field"
+        "default_warmup_s"
       ]
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::out": {
@@ -2385,6 +2416,7 @@
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::rebuild_visuals",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::visual_cache",
@@ -2395,7 +2427,8 @@
       "namedMethods": [
         "apply",
         "invalidate",
-        "rebuild_visuals"
+        "rebuild_visuals",
+        "reset_to_field"
       ]
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::powder_mesh": {
@@ -2459,6 +2492,7 @@
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::kind",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::slab_depth_m",
@@ -2530,6 +2564,7 @@
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
@@ -2549,15 +2584,15 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::step_seconds"
       ],
       "imports": [
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
-        "crates/simbiguity-core/src/simulation.rs::Seconds"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker"
       ],
       "inherentMethod": true,
       "name": "AvalancheView::step_field_only",
       "namedMethods": [
         "is_finite",
-        "min",
-        "step"
+        "min"
       ]
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::step_seconds": {
@@ -2726,6 +2761,7 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version"
       ],
       "imports": [
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::block_tracker",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::rebuild_visuals",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::slab_depth_m",
@@ -2737,7 +2773,8 @@
       "namedMethods": [
         "apply",
         "invalidate",
-        "rebuild_visuals"
+        "rebuild_visuals",
+        "reset_to_field"
       ]
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::visual_cache": {
@@ -2764,10 +2801,7 @@
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::berm_count",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::kind",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::slab_depth_m",
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
@@ -2776,7 +2810,7 @@
       "inherentMethod": true,
       "name": "AvalancheView::with_initial",
       "namedMethods": [
-        "from_field",
+        "build_warmed",
         "max"
       ]
     },
@@ -2834,7 +2868,10 @@
     "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker": {
       "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::step_field_only"
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
@@ -5415,7 +5452,10 @@
       ],
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/lib.rs",
-        "crates/simbiguity-avalanche-wasm/src/scene.rs"
+        "crates/simbiguity-avalanche-wasm/src/scene.rs",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
@@ -5424,12 +5464,19 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
+        "crates/simbiguity-avalanche/src/state.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-avalanche-wasm/src/scene.rs": {
@@ -5454,6 +5501,7 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs",
         "crates/simbiguity-avalanche-wasm/src/textures.rs",
@@ -5599,11 +5647,18 @@
         "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
         "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/scene.rs",
         "crates/simbiguity-avalanche-wasm/src/status.rs",
         "crates/simbiguity-avalanche-wasm/src/textures.rs",
+        "crates/simbiguity-avalanche/src/savage_hutter.rs",
+        "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/state.rs",
         "crates/simbiguity-avalanche/src/state.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",

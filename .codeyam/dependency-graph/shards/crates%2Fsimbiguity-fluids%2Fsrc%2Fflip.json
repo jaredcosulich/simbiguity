@@ -135,7 +135,7 @@
         "crates/simbiguity-fluids/src/flip/extrapolate.rs::extrapolate_with_scratch"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/grid.rs::Face"
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Face"
       ],
       "name": "extrapolate_layer"
     },
@@ -517,8 +517,8 @@
         "crates/simbiguity-fluids/src/flip/motion.rs::add3",
         "crates/simbiguity-fluids/src/flip/motion.rs::in_solid",
         "crates/simbiguity-fluids/src/flip/motion.rs::scale3",
-        "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary"
       ],
       "name": "advect_point",
       "namedMethods": [
@@ -1084,8 +1084,8 @@
         "crates/simbiguity-fluids/src/flip/narrow_band.rs::distance_to_air_into"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary"
       ],
       "name": "touches_open_boundary",
       "namedMethods": [
@@ -1286,9 +1286,9 @@
         "crates/simbiguity-fluids/src/flip/sparse.rs::active_bounds",
         "crates/simbiguity-fluids/src/flip/sparse.rs::padded_subgrid_range",
         "crates/simbiguity-fluids/src/flip/sparse.rs::subgrid_boundaries",
-        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
-        "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary"
       ],
       "name": "SparseDomain",
       "namedMethods": [
@@ -1486,9 +1486,9 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/flip/sparse.rs::SparseDomain::grid",
-        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
-        "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary"
       ],
       "name": "subgrid_boundaries",
       "namedMethods": [
@@ -1562,8 +1562,8 @@
       "imports": [
         "crates/simbiguity-fluids/src/flip/extrapolate.rs::face_touches_mask",
         "crates/simbiguity-fluids/src/flip/transfer.rs::backtrace_face",
-        "crates/simbiguity-fluids/src/grid.rs::Face",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Face"
       ],
       "name": "advect_interior_faces",
       "namedMethods": [
@@ -1798,6 +1798,7 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::drop_pebble",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::drop_pebble",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid",
         "crates/simbiguity-fluids/src/flip.rs::Input",
         "crates/simbiguity-fluids/src/flip.rs::Liquid",
@@ -1879,7 +1880,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams::water",
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
-        "crates/simbiguity-fluids/tests/validation.rs::build_dam_break_liquid",
+        "crates/simbiguity-fluids/tests/validation/martin_moyce.rs::build_dam_break_liquid",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second"
       ],
       "imports": [
@@ -1908,7 +1909,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState::pressure",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidState::time",
         "crates/simbiguity-fluids/src/flip/types.rs::WATER_DENSITY",
-        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
         "crates/simbiguity-fluids/src/params.rs::GRAVITY",
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
       ],
@@ -1921,7 +1922,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams::water"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/grid.rs::Boundaries"
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries"
       ],
       "name": "LiquidParams::boundaries"
     },
@@ -2133,7 +2134,7 @@
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams::pressure_tolerance",
         "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams::seed",
         "crates/simbiguity-fluids/src/flip/types.rs::WATER_DENSITY",
-        "crates/simbiguity-fluids/src/grid.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
         "crates/simbiguity-fluids/src/params.rs::GRAVITY",
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
       ],
@@ -2340,8 +2341,8 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs"
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -2396,8 +2397,8 @@
         "crates/simbiguity-fluids/src/emitters.rs",
         "crates/simbiguity-fluids/src/flip/transfer.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs"
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -2420,8 +2421,8 @@
         "crates/simbiguity-fluids/src/flip/motion.rs",
         "crates/simbiguity-fluids/src/flip/motion.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
         "crates/simbiguity-math/src/float.rs"
       ],
       "namedMethods": [
@@ -2451,8 +2452,8 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs"
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs"
       ]
     },
     "crates/simbiguity-fluids/src/flip/transfer.rs": {
@@ -2472,8 +2473,8 @@
         "crates/simbiguity-fluids/src/flip/extrapolate.rs",
         "crates/simbiguity-fluids/src/flip/motion.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
@@ -2506,7 +2507,7 @@
         "crates/simbiguity-fluids/src/surface.rs",
         "crates/simbiguity-fluids/src/surface/mesh.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
-        "crates/simbiguity-fluids/tests/validation.rs",
+        "crates/simbiguity-fluids/tests/validation/martin_moyce.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs"
       ],
@@ -2516,7 +2517,7 @@
         "crates/simbiguity-fluids/src/emitters.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/error.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-math/src/cg.rs"

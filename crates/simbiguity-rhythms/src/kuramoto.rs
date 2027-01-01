@@ -13,12 +13,13 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use core::f64::consts::{PI, TAU};
+use core::f64::consts::TAU;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::float;
 
-use crate::error::{check_finite, check_non_negative, check_positive, RhythmsError};
+use crate::error::{check_finite, check_non_negative, RhythmsError};
+pub use crate::kuramoto_theory::FrequencyDistribution;
 use crate::pair::wrap_two_pi;
 
 /// Complex Kuramoto order parameter `r · e^{iψ} = (1/N) Σⱼ e^{iθⱼ}`.
@@ -60,97 +61,6 @@ pub enum Coupling {
     AllToAll(f64),
     /// Dense `N × N` row-major coupling matrix `K[i * N + j]` (rad/s), scaled by `1/N`.
     Matrix(Vec<f64>),
-}
-
-/// Natural-frequency distribution for a Kuramoto population, with a closed-form
-/// critical coupling `K_c` in the large-`N` limit.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum FrequencyDistribution {
-    /// Cauchy / Lorentzian distribution `g(ω) = (γ/π) / ((ω − center)² + γ²)`.
-    ///
-    /// Critical coupling: `K_c = 2γ`, with exact steady-state order parameter
-    /// `r = √(1 − K_c / K)` for `K ≥ K_c`.
-    Lorentzian {
-        /// Median angular frequency `ω₀` (rad/s).
-        center: f64,
-        /// Half-width at half-maximum `γ > 0` (rad/s).
-        gamma: f64,
-    },
-    /// Gaussian distribution `N(mean, std_dev²)`.
-    ///
-    /// Critical coupling: `K_c = √(8/π) · std_dev`.
-    Gaussian {
-        /// Mean angular frequency `ω₀` (rad/s).
-        mean: f64,
-        /// Standard deviation `σ > 0` (rad/s).
-        std_dev: f64,
-    },
-}
-
-impl FrequencyDistribution {
-    /// Validates distribution parameters.
-    pub fn validate(&self) -> Result<(), RhythmsError> {
-        match *self {
-            FrequencyDistribution::Lorentzian { center, gamma } => {
-                check_finite("center", center)?;
-                check_positive("gamma", gamma)?;
-            }
-            FrequencyDistribution::Gaussian { mean, std_dev } => {
-                check_finite("mean", mean)?;
-                check_positive("std_dev", std_dev)?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Analytical critical coupling `K_c` (rad/s) for the onset of synchrony
-    /// in the thermodynamic limit (`N → ∞`, zero noise).
-    pub fn critical_coupling(&self) -> f64 {
-        match *self {
-            FrequencyDistribution::Lorentzian { gamma, .. } => 2.0 * gamma,
-            FrequencyDistribution::Gaussian { std_dev, .. } => float::sqrt(8.0 / PI) * std_dev,
-        }
-    }
-
-    /// Exact Lorentzian asymptotic order parameter `√(1 − K_c / K)` for
-    /// `K > K_c`, or `0.0` below threshold (returns `None` for Gaussian).
-    pub fn theoretical_order(&self, coupling: f64) -> Option<f64> {
-        match *self {
-            FrequencyDistribution::Lorentzian { .. } => {
-                let kc = self.critical_coupling();
-                if coupling <= kc {
-                    Some(0.0)
-                } else {
-                    Some(float::sqrt(1.0 - kc / coupling))
-                }
-            }
-            FrequencyDistribution::Gaussian { .. } => None,
-        }
-    }
-
-    /// Draws `n` natural frequencies using the seeded `rng`.
-    ///
-    /// For Lorentzian draws, uniform quantiles are kept strictly inside
-    /// `(1e-6, 1 - 1e-6)` so no single sample overflows floating-point range
-    /// while preserving the exact Cauchy tails across finite ensembles.
-    pub fn sample(&self, n: usize, rng: &mut Rng) -> Result<Vec<f64>, RhythmsError> {
-        self.validate()?;
-        let mut out = Vec::with_capacity(n);
-        match *self {
-            FrequencyDistribution::Lorentzian { center, gamma } => {
-                for _ in 0..n {
-                    let u = rng.next_f64().clamp(1e-6, 1.0 - 1e-6);
-                    out.push(center + gamma * float::tan(PI * (u - 0.5)));
-                }
-            }
-            FrequencyDistribution::Gaussian { mean, std_dev } => {
-                for _ in 0..n {
-                    out.push(rng.normal_with(mean, std_dev));
-                }
-            }
-        }
-        Ok(out)
-    }
 }
 
 /// Observable state of a [`PhaseNetwork`].
@@ -218,8 +128,33 @@ impl PhaseNetwork {
         check_finite("coupling", coupling)?;
         let mut rng = Rng::new(seed);
         let frequencies = distribution.sample(n, &mut rng)?;
-        let mut phases = Vec::with_capacity(n);
-        for _ in 0..n {
+        Self::from_uniform_phases(frequencies, coupling, rng)
+    }
+
+    /// Builds a network of `n` oscillators with deterministic midpoint-quantile
+    /// natural frequencies from `distribution`, uniform random initial phases
+    /// in `[0, 2π)` drawn from `seed`, and uniform all-to-all `coupling`.
+    pub fn from_quantiles(
+        n: usize,
+        distribution: FrequencyDistribution,
+        coupling: f64,
+        seed: u64,
+    ) -> Result<Self, RhythmsError> {
+        if n == 0 {
+            return Err(RhythmsError::EmptyNetwork);
+        }
+        check_finite("coupling", coupling)?;
+        let frequencies = distribution.quantile_frequencies(n)?;
+        Self::from_uniform_phases(frequencies, coupling, Rng::new(seed))
+    }
+
+    fn from_uniform_phases(
+        frequencies: Vec<f64>,
+        coupling: f64,
+        mut rng: Rng,
+    ) -> Result<Self, RhythmsError> {
+        let mut phases = Vec::with_capacity(frequencies.len());
+        for _ in 0..frequencies.len() {
             phases.push(rng.next_f64() * TAU);
         }
         Self::from_parts(phases, frequencies, Coupling::AllToAll(coupling), 0.0, rng)
@@ -351,40 +286,17 @@ impl PhaseNetwork {
     fn step_unchecked(&mut self, h: f64) {
         let n = self.state.phases.len();
         let half_h = 0.5 * h;
+        let phases = &self.state.phases;
+        let freqs = &self.state.frequencies;
+        let coupling = &self.state.coupling;
 
-        Self::eval_rhs(
-            &self.state.phases,
-            &self.state.frequencies,
-            &self.state.coupling,
-            &mut self.k1,
-        );
-        for i in 0..n {
-            self.tmp[i] = self.state.phases[i] + half_h * self.k1[i];
-        }
-        Self::eval_rhs(
-            &self.tmp,
-            &self.state.frequencies,
-            &self.state.coupling,
-            &mut self.k2,
-        );
-        for i in 0..n {
-            self.tmp[i] = self.state.phases[i] + half_h * self.k2[i];
-        }
-        Self::eval_rhs(
-            &self.tmp,
-            &self.state.frequencies,
-            &self.state.coupling,
-            &mut self.k3,
-        );
-        for i in 0..n {
-            self.tmp[i] = self.state.phases[i] + h * self.k3[i];
-        }
-        Self::eval_rhs(
-            &self.tmp,
-            &self.state.frequencies,
-            &self.state.coupling,
-            &mut self.k4,
-        );
+        Self::eval_rhs(phases, freqs, coupling, &mut self.k1);
+        advance_rk4_scratch(phases, &self.k1, half_h, &mut self.tmp);
+        Self::eval_rhs(&self.tmp, freqs, coupling, &mut self.k2);
+        advance_rk4_scratch(phases, &self.k2, half_h, &mut self.tmp);
+        Self::eval_rhs(&self.tmp, freqs, coupling, &mut self.k3);
+        advance_rk4_scratch(phases, &self.k3, h, &mut self.tmp);
+        Self::eval_rhs(&self.tmp, freqs, coupling, &mut self.k4);
 
         let h6 = h / 6.0;
         let noise_scale = if self.state.noise > 0.0 {
@@ -402,6 +314,12 @@ impl PhaseNetwork {
         }
         self.state.time += h;
         self.state.order = OrderParameter::from_phases(&self.state.phases);
+    }
+}
+
+fn advance_rk4_scratch(phases: &[f64], slope: &[f64], scale: f64, out: &mut [f64]) {
+    for i in 0..phases.len() {
+        out[i] = phases[i] + scale * slope[i];
     }
 }
 
@@ -481,41 +399,39 @@ impl Snapshot for PhaseNetwork {
 mod tests {
     use super::*;
 
-    /// The Kuramoto order parameter returns `r = 1` for identical phases,
-    /// validates frequency distributions, and matches the Gaussian and
-    /// Lorentzian critical coupling formulas.
+    /// Verifies `OrderParameter::from_phases` on empty and coherent inputs and
+    /// `PhaseNetwork::from_quantiles` validation, symmetry, and seeded phases.
     #[test]
-    fn order_parameter_and_distributions_validate_and_compute_kc() {
+    fn order_parameter_and_from_quantiles_validate_and_construct() {
         assert_eq!(OrderParameter::from_phases(&[]), OrderParameter::default());
         let coherent = OrderParameter::from_phases(&[0.5, 0.5, 0.5]);
         assert!((coherent.r - 1.0).abs() < 1e-12);
         assert!((coherent.psi - 0.5).abs() < 1e-12);
 
         let gauss = FrequencyDistribution::Gaussian {
-            mean: 1.0,
+            mean: 2.0,
             std_dev: 0.5,
         };
-        assert!((gauss.critical_coupling() - float::sqrt(8.0 / PI) * 0.5).abs() < 1e-12);
-        assert_eq!(gauss.theoretical_order(2.0), None);
-        let mut rng = Rng::new(11);
-        assert_eq!(gauss.sample(8, &mut rng).unwrap().len(), 8);
+        assert!(PhaseNetwork::from_quantiles(0, gauss, 1.0, 7).is_err());
+        assert!(PhaseNetwork::from_quantiles(10, gauss, f64::NAN, 7).is_err());
+        assert!(PhaseNetwork::from_quantiles(
+            10,
+            FrequencyDistribution::Gaussian {
+                mean: 0.0,
+                std_dev: -1.0,
+            },
+            1.0,
+            7,
+        )
+        .is_err());
 
-        let bad_lorentz = FrequencyDistribution::Lorentzian {
-            center: 0.0,
-            gamma: 0.0,
-        };
-        assert!(bad_lorentz.validate().is_err());
-        let bad_gauss = FrequencyDistribution::Gaussian {
-            mean: f64::NAN,
-            std_dev: 1.0,
-        };
-        assert!(bad_gauss.validate().is_err());
-
-        let lorentz = FrequencyDistribution::Lorentzian {
-            center: 0.0,
-            gamma: 0.5,
-        };
-        assert_eq!(lorentz.theoretical_order(0.5), Some(0.0));
+        let net_a = PhaseNetwork::from_quantiles(16, gauss, 1.2, 42).unwrap();
+        let net_b = PhaseNetwork::from_quantiles(16, gauss, 1.2, 42).unwrap();
+        assert_eq!(net_a.state(), net_b.state());
+        assert_eq!(
+            net_a.state().frequencies,
+            gauss.quantile_frequencies(16).unwrap()
+        );
     }
 
     /// `PhaseNetwork` enforces matrix-coupling dimensions, increases order

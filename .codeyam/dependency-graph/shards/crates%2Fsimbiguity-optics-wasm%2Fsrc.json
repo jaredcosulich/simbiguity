@@ -13,7 +13,9 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::compute_spectral_readouts": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_eval_spectral"
+      ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-optics/src/caustics.rs::fresnel_transmittance",
@@ -35,108 +37,102 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref"
       ],
       "name": "optics_caustics_cmd_len",
       "namedMethods": [
         "cmd_words",
-        "len"
+        "len",
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_cmd_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref"
       ],
       "name": "optics_caustics_cmd_ptr",
       "namedMethods": [
         "as_ptr",
         "cmd_words",
+        "map_or",
         "null"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_eval_spectral": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::compute_spectral_readouts",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_F64",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_err_msg",
         "crates/simbiguity-optics-wasm/src/lib.rs::sun_vector",
         "crates/simbiguity-optics-wasm/src/lib.rs::with_pool",
-        "crates/simbiguity-optics/src/caustics.rs::fresnel_transmittance",
-        "crates/simbiguity-optics/src/caustics.rs::water_lens_focal_depth",
-        "crates/simbiguity-optics/src/spectral.rs::caustic_irradiance_grid_rgb",
+        "crates/simbiguity-optics/src/spectral.rs::caustic_irradiance_grid_rgb_into",
         "crates/simbiguity-optics/src/spectral.rs::water_dispersion_indices"
       ],
       "name": "optics_caustics_eval_spectral",
       "namedMethods": [
-        "abs",
         "as_slice",
         "clear",
-        "enumerate",
+        "extend_from_slice",
         "field",
         "get_or_insert_with",
-        "heights",
         "is_some",
-        "iter",
-        "max",
-        "mean_ratio_rgb",
         "new",
         "nx",
         "ny",
-        "peak_ratio_rgb",
-        "push",
-        "reserve",
         "time",
-        "total_floor_power_rgb",
-        "unwrap_or",
-        "update_from_caustics"
+        "to_bits",
+        "update_from_caustics_cached"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_count": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/lib.rs::POOLS"
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut"
       ],
       "name": "optics_caustics_mesh_count",
       "namedMethods": [
-        "get_mut",
+        "map_or",
         "mesh_count",
-        "scene_mut",
-        "wrapping_sub"
+        "pool_mut",
+        "scene_mut"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_len": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_indices_len",
       "namedMethods": [
         "len",
-        "map_or",
-        "mesh"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_indices_ptr",
       "namedMethods": [
         "as_ptr",
         "map_or",
-        "mesh",
         "null"
       ]
     },
@@ -144,26 +140,24 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_surface_len",
       "namedMethods": [
         "len",
-        "map_or",
-        "mesh"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_surface_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_surface_ptr",
       "namedMethods": [
         "as_ptr",
         "map_or",
-        "mesh",
         "null"
       ]
     },
@@ -171,26 +165,24 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_vertices_len",
       "namedMethods": [
         "len",
-        "map_or",
-        "mesh"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_vertices_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh"
       ],
       "name": "optics_caustics_mesh_vertices_ptr",
       "namedMethods": [
         "as_ptr",
         "map_or",
-        "mesh",
         "null"
       ]
     },
@@ -223,12 +215,15 @@
         "drop_impulse",
         "is_finite",
         "pick_water_surface",
-        "scene_mut"
+        "scene_mut",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_render_frame": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
@@ -241,7 +236,9 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_set_basin": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
@@ -320,78 +317,77 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/lib.rs::POOLS"
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut"
       ],
       "name": "optics_caustics_texture_count",
       "namedMethods": [
-        "get_mut",
+        "map_or",
+        "pool_mut",
         "scene_mut",
-        "texture_count",
-        "wrapping_sub"
+        "texture_count"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_height": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
       ],
       "name": "optics_caustics_texture_height",
       "namedMethods": [
-        "map_or",
-        "texture"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_len": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames"
+      ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
       ],
       "name": "optics_caustics_texture_len",
       "namedMethods": [
         "len",
-        "map_or",
-        "texture"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames"
+      ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
       ],
       "name": "optics_caustics_texture_ptr",
       "namedMethods": [
         "as_ptr",
         "map_or",
-        "null",
-        "texture"
+        "null"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_srgb": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
       ],
       "name": "optics_caustics_texture_srgb",
       "namedMethods": [
         "from",
-        "map_or",
-        "texture"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_width": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
       ],
       "name": "optics_caustics_texture_width",
       "namedMethods": [
-        "map_or",
-        "texture"
+        "map_or"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_zoom": {
@@ -411,7 +407,14 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_len",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_ptr",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_surface_len",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_surface_ptr",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_vertices_len",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_vertices_ptr"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref"
       ],
@@ -424,6 +427,8 @@
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_cmd_len",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_cmd_ptr",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_mesh",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex"
@@ -443,27 +448,7 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_tex": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref"
-      ],
-      "name": "scene_tex",
-      "namedMethods": [
-        "and_then",
-        "texture"
-      ]
-    },
-    "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref": {
-      "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_cmd_len",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_cmd_ptr",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_len",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_indices_ptr",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_surface_len",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_surface_ptr",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_vertices_len",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_vertices_ptr",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_height",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_len",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_ptr",
@@ -471,15 +456,12 @@
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_width"
       ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/lib.rs::POOLS"
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref"
       ],
-      "name": "with_scene_ref",
+      "name": "scene_tex",
       "namedMethods": [
-        "get",
-        "map_or",
-        "scene_ref",
-        "wrapping_sub"
+        "and_then",
+        "texture"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::APRON_WIDTH": {
@@ -496,10 +478,8 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::sync_basin_geometry"
       ],
       "imports": [],
       "name": "COPING_HEIGHT"
@@ -548,9 +528,11 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [],
       "name": "WATER_RES"
@@ -558,6 +540,8 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::add_node_at": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
@@ -582,14 +566,11 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -598,10 +579,11 @@
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::APRON_WIDTH",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::CreekStoneRecord",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::STONE_PALETTES",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::add_node_at",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_mat",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::next_rng",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::trs_yaw",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -611,15 +593,10 @@
       "namedMethods": [
         "add_mesh",
         "add_node",
-        "from_axis_angle",
         "len",
         "new",
         "push",
-        "rotation",
-        "scale",
         "sphere",
-        "textured",
-        "translation",
         "with_emissive",
         "with_tint"
       ]
@@ -627,13 +604,10 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -642,9 +616,9 @@
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::APRON_WIDTH",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_WIDTH",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::add_node_at",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_mat",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -653,13 +627,10 @@
       "name": "build_pool_architecture",
       "namedMethods": [
         "add_mesh",
-        "add_node",
         "cuboid",
         "new",
         "push",
         "rounded_cuboid",
-        "textured",
-        "translation",
         "tube",
         "with_tint"
       ]
@@ -667,10 +638,8 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_water_volume_mesh": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs::Mesh"
@@ -686,12 +655,11 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_quad",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_xy_quad"
@@ -699,12 +667,11 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_quad",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_xz_quad"
@@ -712,6 +679,8 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_mat": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
@@ -727,7 +696,10 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::make_quad": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad",
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad"
+      ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
@@ -751,6 +723,7 @@
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::trs_yaw": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::sync_basin_geometry"
       ],
@@ -777,7 +750,8 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::round",
@@ -806,8 +780,8 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_lens.rs::CausticsLens::apply_exposure",
@@ -986,50 +960,61 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8",
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::write_srgb_pixel",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "bake_floor_caustics_texture",
       "namedMethods": [
+        "chunks_exact_mut",
         "enumerate",
         "iter",
         "len",
         "max",
         "min",
-        "take"
+        "take",
+        "zip"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::write_srgb_pixel",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::hash_2d",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "bake_wall_caustics_texture",
       "namedMethods": [
         "abs",
+        "chunks_exact_mut",
         "clamp",
+        "enumerate",
         "exp",
+        "floor",
         "max",
-        "min"
+        "min",
+        "saturating_sub"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb": {
@@ -1037,9 +1022,10 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
@@ -1054,9 +1040,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -1074,7 +1061,10 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::write_srgb_pixel": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_floor_caustics_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut"
       ],
@@ -1087,7 +1077,10 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::last_baked_key",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1107,7 +1100,12 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1121,6 +1119,9 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1131,6 +1132,9 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1141,6 +1145,9 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1151,6 +1158,9 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1161,6 +1171,9 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
@@ -1173,13 +1186,17 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::__file_root__",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_set_basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Creek",
@@ -1203,11 +1220,11 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::from_u32",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "BasinKind::Pool"
@@ -1229,10 +1246,13 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::__file_root__",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_eval_spectral",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_3d",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_mut",
@@ -1242,21 +1262,8 @@
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::CreekStoneRecord",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::WATER_RES",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::update_water_volume_mesh",
         "crates/simbiguity-optics-wasm/src/caustics_lens.rs::CausticsLens",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::apply_sunlit_lighting",
@@ -1264,8 +1271,16 @@
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::update_creek_cobble_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::depth_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::dispersion_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_alt_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_az_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::buf",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
@@ -1279,10 +1294,10 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_tex_id",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::last_baked_key",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_coping_nodes",
@@ -1296,38 +1311,34 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sky_version",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::srgb_lut",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_alt_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_az_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_w",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::wall_tex_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_mesh_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::zoom",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_creek_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pool_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::sun_rgb_for_altitude",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look",
-        "crates/simbiguity-render/src/look_flags.rs::LookFlags",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -1339,6 +1350,9 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1386,14 +1400,18 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
       "imports": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind"
       ],
       "name": "CausticsScene::basin"
@@ -1404,7 +1422,6 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
       ],
       "imports": [
@@ -1417,13 +1434,12 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::zoom",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera"
       ],
@@ -1431,21 +1447,8 @@
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::CreekStoneRecord",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::WATER_RES",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::update_water_volume_mesh",
         "crates/simbiguity-optics-wasm/src/caustics_lens.rs::CausticsLens",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::apply_sunlit_lighting",
@@ -1453,9 +1456,17 @@
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::update_creek_cobble_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::depth_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::dispersion_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_alt_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_az_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::buf",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::cmd_words",
@@ -1468,10 +1479,10 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_tex_id",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::last_baked_key",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_coping_nodes",
@@ -1485,38 +1496,34 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sky_version",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::srgb_lut",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_alt_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_az_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_w",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::wall_tex_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_mesh_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::zoom",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_creek_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pool_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::sun_rgb_for_altitude",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look",
-        "crates/simbiguity-render/src/look_flags.rs::LookFlags",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -1549,7 +1556,6 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::cmd_words",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
       ],
       "imports": [
@@ -1562,9 +1568,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1575,10 +1581,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "CausticsScene::creek_floor_base"
@@ -1587,12 +1593,11 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::CreekStoneRecord"
@@ -1603,12 +1608,14 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
       "imports": [],
       "name": "CausticsScene::depth"
@@ -1618,10 +1625,12 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
       "imports": [],
       "name": "CausticsScene::dispersion_scale"
@@ -1655,12 +1664,11 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1671,10 +1679,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -1684,6 +1692,9 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::last_baked_key": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -1698,7 +1709,6 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting"
@@ -1714,7 +1724,8 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
@@ -1744,111 +1755,13 @@
         "len"
       ]
     },
-    "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new": {
-      "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-      "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::WATER_RES",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad",
-        "crates/simbiguity-optics-wasm/src/caustics_lens.rs::CausticsLens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::buf",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::cmds",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_bank_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_floor_base",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_stone_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::depth",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::dispersion_scale",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_tex_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_coping_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_floor_base",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_ladder_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_wall_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sky_version",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_alt_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_az_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_w",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::wall_tex_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_mesh_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_node",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_creek_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pool_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
-        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
-        "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/look.rs::Look",
-        "crates/simbiguity-render/src/look_flags.rs::LookFlags",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Texture"
-      ],
-      "inherentMethod": true,
-      "name": "CausticsScene::new",
-      "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "add_texture",
-        "apply_to_scene",
-        "default",
-        "new",
-        "push",
-        "sync_basin_geometry",
-        "teaching",
-        "textured",
-        "to_radians",
-        "translation",
-        "update_lighting",
-        "with_attenuation",
-        "with_dispersion",
-        "with_emissive",
-        "with_ior",
-        "with_tint",
-        "with_transmission",
-        "without_auto_exposure",
-        "without_dynamic_resolution",
-        "without_probes",
-        "without_taa"
-      ]
-    },
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
@@ -1866,7 +1779,8 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
@@ -1890,9 +1804,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1903,10 +1817,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "CausticsScene::pool_floor_base"
@@ -1916,9 +1830,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1929,11 +1843,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1944,50 +1857,44 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::CreekStoneRecord",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::WATER_RES",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_pool_architecture",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xy_quad",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_xz_quad",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::update_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_lens.rs::CausticsLens",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::apply_sunlit_lighting",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_floor_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::update_creek_cobble_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::depth_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::dispersion_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_alt_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::sun_az_bits",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::buf",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
@@ -2001,10 +1908,10 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_tex_id",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::last_baked_key",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_coping_nodes",
@@ -2017,38 +1924,33 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sky_version",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::srgb_lut",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_alt_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_az_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_w",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::wall_tex_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_mesh_id",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_node",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::zoom",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_creek_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pool_floor_albedo",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::sun_rgb_for_altitude",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look",
-        "crates/simbiguity-render/src/look_flags.rs::LookFlags",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Maps",
-        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -2056,19 +1958,18 @@
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "inherentMethod": true,
-      "name": "CausticsScene::scene",
-      "namedMethods": [
-        "too_many_arguments"
-      ]
+      "name": "CausticsScene::scene"
     },
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BakeCacheKey::basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
@@ -2079,7 +1980,6 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_coping_nodes",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_ladder_nodes",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
@@ -2094,7 +1994,8 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
@@ -2113,7 +2014,8 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -2153,7 +2055,6 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting"
       ],
@@ -2164,12 +2065,11 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "CausticsScene::span"
@@ -2177,7 +2077,10 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::srgb_lut": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
@@ -2192,10 +2095,13 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting"
       ],
       "imports": [],
@@ -2206,63 +2112,24 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting"
       ],
       "imports": [],
       "name": "CausticsScene::sun_az_deg"
     },
-    "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry": {
-      "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-      "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_stone_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::depth",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_wall_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene"
-      ],
-      "inherentMethod": true,
-      "name": "CausticsScene::sync_basin_geometry",
-      "namedMethods": [
-        "from_axis_angle",
-        "min",
-        "new",
-        "rotation",
-        "scale",
-        "translation"
-      ]
-    },
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "CausticsScene::tex_h"
@@ -2271,10 +2138,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [],
       "name": "CausticsScene::tex_w"
@@ -2300,7 +2167,10 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::texture_bake_count"
       ],
       "imports": [
@@ -2395,61 +2265,29 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::WATER_RES",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::update_water_volume_mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_floor_caustics_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::update_creek_cobble_caustics",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::BasinKind::Pool",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::basin",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_floor_base",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::creek_stone_nodes",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::depth",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::dispersion_scale",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_node",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::floor_tex_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_floor_base",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pool_wall_nodes",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::span",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_alt_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sun_az_deg",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_h",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::tex_w",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::wall_tex_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::water_mesh_id",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::sun_rgb_for_altitude",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner",
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap"
       ],
       "inherentMethod": true,
       "name": "CausticsScene::update_from_caustics",
       "namedMethods": [
-        "abs",
-        "clamp_f64",
-        "get_mut",
-        "set_dispersion",
-        "sin",
-        "sync_basin_geometry",
-        "to_radians",
-        "update_lighting"
+        "update_from_caustics_inner"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
@@ -2470,7 +2308,11 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_cached"
       ],
       "imports": [
@@ -2511,9 +2353,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::apply_sunlit_lighting",
@@ -2533,6 +2375,9 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics_inner"
       ],
@@ -2554,10 +2399,10 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2569,9 +2414,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -2583,9 +2428,9 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -2597,7 +2442,8 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
@@ -2615,13 +2461,12 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::orbit_deg",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::pick_water_surface",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::zoom"
       ],
       "imports": [
@@ -2634,20 +2479,20 @@
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::encode",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_basin",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_dispersion",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::set_lens",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::sync_basin_geometry",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_count",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_lighting",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_water_mesh_stage"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
@@ -2658,7 +2503,10 @@
     "crates/simbiguity-optics-wasm/src/caustics_scene.rs::texture_bake_count": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
@@ -2814,7 +2662,12 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_floor_caustics_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::write_srgb_pixel",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::srgb_lut",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
@@ -2892,10 +2745,8 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_creek_floor_albedo": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -2917,34 +2768,21 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::smooth_noise",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_normal_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
-      "name": "build_pebble_normal_texture",
-      "namedMethods": [
-        "new",
-        "normalize",
-        "unwrap_or"
-      ]
+      "name": "build_pebble_normal_texture"
     },
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pool_floor_albedo": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -2959,15 +2797,13 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::smooth_noise",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_srgb_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "build_riverbank_texture",
@@ -2978,38 +2814,27 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_normal_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "build_tile_normal_texture",
       "namedMethods": [
-        "max",
-        "new",
-        "normalize",
-        "unwrap_or"
+        "max"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::new",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene"
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs::CausticsScene::new"
       ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::smooth_noise",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_srgb_rgba",
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
       "name": "build_travertine_texture"
@@ -3033,10 +2858,9 @@
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_floor_caustics_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture"
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::SrgbLut::new",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_srgb_rgba"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -3071,9 +2895,10 @@
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::apply_sunlit_lighting",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::bake_caustics_textures_stage",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::camera",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::scene",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::update_from_caustics"
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene::texture_bake_count"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64"
@@ -3085,7 +2910,10 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_normal_rgba": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_pebble_normal_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_tile_normal_texture"
+      ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -3103,7 +2931,10 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_textures.rs::write_srgb_rgba": {
       "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_riverbank_texture",
+        "crates/simbiguity-optics-wasm/src/caustics_textures.rs::build_travertine_texture"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs::linear_to_srgb_u8"
       ],
@@ -3234,6 +3065,7 @@
       "imports": [
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles"
       ],
       "name": "BenchKind"
@@ -3262,7 +3094,11 @@
     },
     "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench"
+      ],
       "imports": [],
       "name": "BenchKind::Raindrop"
     },
@@ -3306,11 +3142,14 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_radius",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_point",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
       ],
@@ -3372,11 +3211,14 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_radius",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_point",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
       ],
@@ -3385,6 +3227,8 @@
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration"
       ],
       "imports": [],
@@ -3433,6 +3277,8 @@
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration"
       ],
       "imports": [],
@@ -3451,6 +3297,8 @@
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop"
       ],
       "imports": [],
@@ -3491,12 +3339,14 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs::eval_raindrop",
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_F64",
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_RGBA",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
@@ -3571,6 +3421,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
@@ -3629,9 +3480,11 @@
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles"
       ],
       "imports": [
@@ -3701,13 +3554,11 @@
     "crates/simbiguity-optics-wasm/src/lib.rs::POOLS": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_count",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_count",
-        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::with_scene_ref",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::scene_ref",
         "crates/simbiguity-optics-wasm/src/determinism.rs::optics_fingerprint",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_free",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new",
-        "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession"
@@ -3742,18 +3593,28 @@
         "crates/simbiguity-optics-wasm/src/determinism.rs::fingerprint_pool",
         "crates/simbiguity-optics-wasm/src/lib.rs::POOLS",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new",
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut",
         "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs::CausticsScene",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::cell_size",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::heights",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_key",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_out",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_radius",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_3d",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_mut",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_ref",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_cache",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_scratch",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
+        "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-waves/src/tank.rs::Tank"
       ],
       "name": "PoolSession"
@@ -3791,7 +3652,10 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_key": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey"
       ],
@@ -3799,7 +3663,10 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_out": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new"
+      ],
       "imports": [],
       "name": "PoolSession::last_spectral_out"
     },
@@ -3875,12 +3742,15 @@
       "inherentMethod": true,
       "name": "PoolSession::scene_ref",
       "namedMethods": [
-        "as_ref"
+        "as_deref"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_cache": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new"
+      ],
       "imports": [
         "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap"
       ],
@@ -3888,21 +3758,39 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_scratch": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new"
+      ],
       "imports": [],
       "name": "PoolSession::spectral_scratch"
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_drop",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_set_lens",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_step"
+      ],
       "imports": [],
       "name": "PoolSession::still_calm"
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
         "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey",
-        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation"
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_drop",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_set_lens",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_step"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation"
@@ -3932,6 +3820,8 @@
     "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_eval_spectral",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_key"
       ],
       "imports": [
@@ -3997,8 +3887,15 @@
     "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
-        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey"
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_drop",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_set_lens",
+        "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_step"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation"
@@ -4008,6 +3905,7 @@
     "crates/simbiguity-optics-wasm/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_demo_frame_stage_timings",
         "xtask/src/realism_builders.rs::build_caustics_demo"
       ],
       "imports": [
@@ -4035,9 +3933,11 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_free",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_new",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm",
@@ -4070,9 +3970,11 @@
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_zoom",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_free",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
@@ -4081,7 +3983,7 @@
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_eval",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_free",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_set_lens",
-        "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut"
       ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::LAST_ERR"
@@ -4160,7 +4062,10 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_out_len": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_F64"
       ],
@@ -4171,7 +4076,10 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_out_ptr": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_F64"
       ],
@@ -4185,7 +4093,10 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32",
         "crates/simbiguity-optics-wasm/src/lib.rs::wave_err_msg",
@@ -4193,22 +4104,31 @@
       ],
       "name": "optics_pool_add_source",
       "namedMethods": [
-        "add_point_source"
+        "add_point_source",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-waves/src/tank_params.rs::TankInput"
       ],
       "name": "optics_pool_calm",
       "namedMethods": [
-        "apply"
+        "apply",
+        "is_some",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_depth_profile": {
@@ -4241,10 +4161,17 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_drop": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32",
         "crates/simbiguity-optics-wasm/src/lib.rs::wave_err_msg",
@@ -4252,7 +4179,8 @@
       ],
       "name": "optics_pool_drop",
       "namedMethods": [
-        "drop_impulse"
+        "drop_impulse",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_eval": {
@@ -4281,14 +4209,13 @@
       "namedMethods": [
         "abs",
         "clear",
+        "extend_from_slice",
         "heights",
         "is_some",
         "mean_ratio",
         "nx",
         "ny",
         "peak_ratio",
-        "push",
-        "reserve",
         "time",
         "total_floor_power",
         "unwrap_or"
@@ -4296,7 +4223,11 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_free": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::POOLS",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
@@ -4310,25 +4241,38 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_new": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::POOLS",
         "crates/simbiguity-optics-wasm/src/lib.rs::POOL_COURANT",
         "crates/simbiguity-optics-wasm/src/lib.rs::POOL_WAVE_SPEED",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::cell_size",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_key",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::last_spectral_out",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_radius",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::scene_3d",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_cache",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::spectral_scratch",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::fail_u32",
         "crates/simbiguity-optics-wasm/src/lib.rs::wave_err_msg",
+        "crates/simbiguity-optics/src/spectral.rs::SpectralCausticMap",
         "crates/simbiguity-waves/src/tank.rs::Tank",
         "crates/simbiguity-waves/src/tank_params.rs::TankParams"
       ],
       "name": "optics_pool_new",
       "namedMethods": [
+        "default",
         "is_finite",
         "len",
         "new",
@@ -4337,12 +4281,17 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_set_lens": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::cell_size",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_radius",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_err_msg",
@@ -4352,15 +4301,23 @@
       "name": "optics_pool_set_lens",
       "namedMethods": [
         "nx",
-        "ny"
+        "ny",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_step": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs::caustics_map_steady_state_allocations",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_still_frame_skips_rebake"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::lens_heights",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::still_calm",
+        "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession::tank",
+        "crates/simbiguity-optics-wasm/src/lib.rs::SpectralCacheKey::surface_generation",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
       ],
@@ -4368,7 +4325,8 @@
       "namedMethods": [
         "advance",
         "is_none",
-        "min"
+        "min",
+        "wrapping_add"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::optics_rgba_len": {
@@ -4395,7 +4353,11 @@
     },
     "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut": {
       "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_mesh_count",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_texture_count",
+        "crates/simbiguity-optics-wasm/src/lib.rs::with_pool"
+      ],
       "imports": [
         "crates/simbiguity-optics-wasm/src/lib.rs::POOLS",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
@@ -4469,15 +4431,10 @@
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_step"
       ],
       "imports": [
-        "crates/simbiguity-optics-wasm/src/lib.rs::POOLS",
         "crates/simbiguity-optics-wasm/src/lib.rs::PoolSession",
-        "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32"
+        "crates/simbiguity-optics-wasm/src/lib.rs::pool_mut"
       ],
-      "name": "with_pool",
-      "namedMethods": [
-        "get_mut",
-        "wrapping_sub"
-      ]
+      "name": "with_pool"
     },
     "crates/simbiguity-optics-wasm/src/pool_render.rs::render_floor_frame": {
       "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
@@ -4576,14 +4533,25 @@
       ],
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/lib.rs",
-        "crates/simbiguity-optics-wasm/src/lib.rs"
+        "crates/simbiguity-optics-wasm/src/lib.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
+        "crates/simbiguity-optics-wasm/src/lib.rs",
+        "crates/simbiguity-optics-wasm/src/lib.rs",
+        "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
@@ -4601,7 +4569,13 @@
         "crates/simbiguity-optics/src/caustics.rs",
         "crates/simbiguity-optics/src/caustics.rs",
         "crates/simbiguity-optics/src/spectral.rs",
+        "crates/simbiguity-optics/src/spectral.rs",
+        "crates/simbiguity-optics/src/spectral.rs",
+        "crates/simbiguity-optics/src/spectral.rs",
         "crates/simbiguity-optics/src/spectral.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_geometry.rs": {
@@ -4614,12 +4588,16 @@
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "imports": [
@@ -4645,6 +4623,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "imports": [
@@ -4690,26 +4669,23 @@
       "declaredBy": [
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
+      "declaresModules": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs"
+      ],
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_lens.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/mat.rs",
-        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
@@ -4719,11 +4695,7 @@
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
         "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
         "crates/simbiguity-optics/src/spectral.rs",
@@ -4733,11 +4705,7 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/look_flags.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -4747,9 +4715,11 @@
     },
     "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs": {
       "declaredBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs"
       ],
       "imports": [
@@ -4795,11 +4765,13 @@
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
-        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "imports": [
@@ -4840,8 +4812,11 @@
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "declaresModules": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs"
       ],
       "importedBy": [
@@ -4850,6 +4825,7 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
@@ -4857,6 +4833,9 @@
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",
@@ -4900,6 +4879,9 @@
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
         "crates/simbiguity-optics-wasm/src/determinism.rs",
         "crates/simbiguity-optics-wasm/src/determinism.rs",
         "crates/simbiguity-optics-wasm/src/determinism.rs",
@@ -4915,6 +4897,20 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs",
         "crates/simbiguity-optics-wasm/src/lenses.rs",
         "crates/simbiguity-optics-wasm/src/lenses.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+        "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
         "xtask/src/realism_builders.rs"
       ],
       "imports": [
@@ -4942,6 +4938,7 @@
         "crates/simbiguity-optics/src/caustics.rs",
         "crates/simbiguity-optics/src/caustics.rs",
         "crates/simbiguity-optics/src/error.rs",
+        "crates/simbiguity-optics/src/spectral.rs",
         "crates/simbiguity-waves/src/error.rs",
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank_params.rs",

@@ -1,0 +1,146 @@
+{
+  "timestamp": "2027-01-01T15:13:02Z",
+  "title": "Gaussian Kuramoto self-consistent order parameter and quantile-sampled synchrony transition",
+  "feature": "A Gaussian-frequency Kuramoto network reaches Kuramoto's self-consistent order 0.715 at K = 1.0 and 0.925 at K = 1.5 above its sqrt(8/pi) sigma threshold",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe Kuramoto network in `crates/simbiguity-rhythms/src/kuramoto.rs` is checked above threshold only for a **Lorentzian** spread of natural frequencies, where r = √(1 − K_c/K) has a closed form (`kuramoto_order_above_critical`, `crates/simbiguity-rhythms/tests/acceptance.rs`). For the **Gaussian** spread, which is the natural one for real populations (fireflies, pacemaker cells, clapping audiences), the engine knows only K_c = √(8/π)·σ. `FrequencyDistribution::theoretical_order` returns `None`. No test runs a Gaussian network above threshold.\n\nThe Gaussian answer is still exact, through Kuramoto's self-consistency condition (Kuramoto 1975, *Lecture Notes in Physics* 39:420; Strogatz 2000, *Physica D* 143:1). Oscillators with |ω − Ω| ≤ Kr lock at sin θ = (ω − Ω)/(Kr). The drifting ones contribute nothing to r by symmetry, so\n\n```text\nr = K·r · ∫_{−π/2}^{π/2} cos²θ · g(K·r·sin θ) dθ,     g = N(0, σ²) about the mean\nr → 0⁺ at K_c = 2 / (π·g(0)) = √(8/π)·σ\n```\n\nFor σ = 0.5 rad/s (K_c = 0.797885 rad/s), Simpson quadrature with bisection on r gives the values below, computed while writing this plan. Each is set beside the Lorentzian formula at the same K_c, to show how differently the two distributions synchronise:\n\n| K (rad/s) | Gaussian r (self-consistent) | √(1 − K_c/K) |\n|---|---|---|\n| 1.0 | **0.715174** | 0.449573 |\n| 1.2 | 0.851001 | 0.578875 |\n| 1.5 | **0.925182** | 0.684162 |\n| 2.0 | **0.964247** | 0.775279 |\n\nThis plan makes `theoretical_order` answer for the Gaussian, and shows that a 2,000-oscillator network reaches it.\n\n## Investigation\n\n- **Sampling noise, not the solver, is the risk.** `FrequencyDistribution::sample` draws Gaussian frequencies with `Rng::normal_with`. For N = 2,000 the sample standard deviation wanders by σ/√(2N) ≈ 1.6 %, which moves K_c by the same amount. Because r rises steeply just above K_c (dr/dK ≈ 0.68 between K = 1.0 and 1.2), that is ±0.011 in r from the draw alone. A deterministic **midpoint-quantile** sample, ωᵢ = mean + σ·Φ⁻¹((i + ½)/N), removes it.\n- **Simulated while writing this plan.** The RK4 mean-field update of `PhaseNetwork` was rerun in a scratch script, with N = 2,000 quantile frequencies (mean 2.0, σ = 0.5), uniform random phases, dt = 0.02 s, 2,000 warm-up steps and the mean of r over the next 1,000. Results: r = **0.7172** ± 0.0073 (time std) at K = 1.0, against 0.715174 (+0.3 %). r = **0.92515** ± 0.0010 at K = 1.5, against 0.925182. r = **0.038** at K = 0.6, below threshold. So ±0.01 is a fair target band for N = 2,000, and the existing Lorentzian ±0.03 is a fair `required` band.\n- **No shared inverse normal.** Engine crates do not share code with each other, and `simbiguity-math` has no erf. `simbiguity-perception` has its own inverse normal. This crate gets a small private `normal_quantile` (Acklam's rational approximation, |error| < 1.2 × 10⁻⁹), tested against known quantiles.\n\n## Key Decisions\n\n- **The Gaussian order at K = 1.0 is `required` at ±0.03.** That is the same band the Lorentzian test uses. A network whose Gaussian synchrony misses Kuramoto's self-consistent value by more than that is solving the model wrongly. The ±0.01 band and the other K values are `target`.\n- **`theoretical_order` answers for both distributions.** For the Gaussian it solves the self-consistency condition by bisection on r ∈ (0, 1], with fixed-panel Simpson quadrature, and returns `Some(0.0)` at or below K_c. The Lorentzian branch is unchanged.\n- **Quantile sampling is a new constructor, not a change to `sample`.** `PhaseNetwork::from_distribution` and its seeded draws stay bit-identical, so the existing tests and the demo's seeded networks do not move. A new `FrequencyDistribution::quantile_frequencies(n)` and `PhaseNetwork::from_quantiles(n, distribution, coupling, seed)` are added, with the seed drawing only the initial phases.\n- **No existing expectations change.**\n\n## Implementation\n\n### 1. Gaussian self-consistent order and quantile frequencies\n\n**File**: `crates/simbiguity-rhythms/src/kuramoto.rs`\n\nExtend `FrequencyDistribution::theoretical_order` to the Gaussian case as above. Add `quantile_frequencies(n)`, a private `normal_quantile(p)`, and `PhaseNetwork::from_quantiles`. Unit tests in the module cover: `normal_quantile(0.975)` = 1.959964, the Gaussian `theoretical_order(2.0)` = 0.964247, `theoretical_order(K_c·0.99)` = 0, and quantile frequencies that are symmetric about the mean. `kuramoto.rs` is already 578 lines, so the Gaussian solver and the quantile helpers go in a new sibling `crates/simbiguity-rhythms/src/kuramoto_theory.rs`, re-exported through the `FrequencyDistribution` impl.\n\n### 2. Acceptance tests\n\n**File**: `crates/simbiguity-rhythms/tests/acceptance.rs`\n\nThese are the tests in Acceptance Values, each using `from_quantiles(2000, Gaussian { mean: 2.0, std_dev: 0.5 }, K, 101)`, 2,000 steps of dt = 0.02 s, then the mean r over 1,000 more.\n\n### 3. Demo and capability card\n\n**Files**: `crates/simbiguity-rhythms/capabilities/kuramoto-coupled-phase-oscillators-and-synchrony-transition.toml`, `site/demos/rhythms/readouts.js`\n\nThe card gains the Gaussian self-consistent order in `proves`, with Strogatz (2000) in the references. The rhythms demo's Kuramoto readout shows \"theory r∞\" for Gaussian networks too, where it now shows a dash.\n\n## Reused existing code\n\n- `FrequencyDistribution::critical_coupling`, `FrequencyDistribution::theoretical_order`, `PhaseNetwork::from_distribution`, `OrderParameter::from_phases` (`crates/simbiguity-rhythms/src/kuramoto.rs`)\n- The warm-up-then-average pattern of `kuramoto_order_above_critical` (`crates/simbiguity-rhythms/tests/acceptance.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gaussian_kuramoto_order_at_k_1_0` | 0.715174 | ±0.03 | required | N = 2,000 quantile frequencies, mean 2.0, σ = 0.5 (K_c = 0.797885), dt = 0.02 s, mean r over steps 2,000–3,000 |\n| `gaussian_kuramoto_order_at_k_1_0` | 0.715174 | ±0.01 | target | same run, tight band (scratch rerun: 0.7172) |\n| `gaussian_kuramoto_order_at_k_1_5` | 0.925182 | ±0.01 | target | same setup, K = 1.5 (scratch rerun: 0.92515) |\n| `gaussian_kuramoto_below_critical_stays_incoherent` | ≤ 0.1 | — | target | K = 0.6, mean r (scratch rerun: 0.038) |\n| `gaussian_theoretical_order_solves_self_consistency` | 0.964247 | ±1e-6 | target | `theoretical_order(2.0)`, σ = 0.5 |\n| `gaussian_theoretical_order_vanishes_below_critical` | 0 | 0 | target | `theoretical_order(0.99·K_c)` |\n\n## Scenarios to Demonstrate\n\n- The rhythms demo's Kuramoto panel with a Gaussian spread at K = 1.0, with its live r settling on 0.72 and \"theory r∞ 0.715\" beside it\n- The same network at K = 1.5 (r = 0.93) and at K = 0.6 (incoherent, r ≈ 0.04), showing the sharp Gaussian onset\n- A Gaussian and a Lorentzian network with the same K_c side by side at K = 1.0: the Gaussian is far more synchronised (0.72 against 0.45)",
+  "description": "Implemented Kuramoto's analytical self-consistency order parameter (gaussian_theoretical_order via 128-panel Simpson quadrature with 9-sigma tail cutoff and 60-step bisection) and deterministic midpoint-quantile frequency sampling (Acklam's normal_quantile, FrequencyDistribution::quantile_frequencies, PhaseNetwork::from_quantiles) in crates/simbiguity-rhythms/src/kuramoto_theory.rs and crates/simbiguity-rhythms/src/kuramoto.rs, updated site/demos/rhythms/readouts.js (formatFireflyReadouts) to render finite Gaussian r_infinity values, and added the 5 Gaussian acceptance tests and Kuramoto (1975) citation to crates/simbiguity-rhythms/tests/acceptance.rs and the Kuramoto capability card. Scope verdict: delivered all 9 cycle deliverables (3 implementation items and 6 acceptance-value rows — all 9 marked decided by agent under the waived check-in); none deferred. Disclosures: moved FrequencyDistribution into kuramoto_theory.rs (re-exported via kuramoto.rs) to keep kuramoto.rs under the 500-line budget while keeping all public paths and PhaseNetwork::from_distribution unchanged; replaced the prior unit test expecting Gaussian theoretical_order(2.0) == None with the planned self-consistent value 0.964247 (±1e-6).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 0 partly, 0 missing — 78s, 44742 tokens\n  - `plan-1-f842-gaussian-self-consistent-order-and`: delivered (crates/simbiguity-rhythms/src/kuramoto_theory.rs:85)\n  - `plan-2-f842-acceptance-tests`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:158)\n  - `plan-3-f842-demo-and-capability-card`: delivered (site/demos/rhythms/readouts.js:13)\n  - `plan-value-f842-gaussian-kuramoto-order-at-k-1-0`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:193)\n  - `plan-value-f842-gaussian-kuramoto-order-at-k-1`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:193)\n  - `plan-value-f842-gaussian-kuramoto-order-at-k-1-5`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:213)\n  - `plan-value-f842-gaussian-kuramoto-below`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:231)\n  - `plan-value-f842-gaussian-theoretical-order`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:248)\n  - `plan-value-f842-gaussian-theoretical-order-2`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:262)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-gaussian-frequency-kuramoto-network-reaches-kuramoto-s-self-consistent-order-0-715-at-k-1-0-and-0-925-at-k-1-5-above.md\t.codeyam/plans/completed/a-gaussian-frequency-kuramoto-network-reaches-kuramoto-s-self-consistent-order-0-715-at-k-1-0-and-0-925-at-k-1-5-above.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities/kuramoto-coupled-phase-oscillators-and-synchrony-transition.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rhythms/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rhythms/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 20,
+    "dependencyGraph": 88
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Rhythms - Cortex Alpha Blocked (Eyes Open)",
+      "screenshotPath": "rhythms-cortex-alpha-blocked-eyes-open--desktop.png"
+    },
+    {
+      "name": "Rhythms - Cortex Alpha Rhythm (Eyes Closed)",
+      "screenshotPath": "rhythms-cortex-alpha-rhythm-eyes-closed--desktop.png"
+    },
+    {
+      "name": "Rhythms - Fireflies Above Critical Coupling",
+      "screenshotPath": "rhythms-fireflies-above-critical-coupling--desktop.png"
+    },
+    {
+      "name": "Rhythms - Fireflies Below Critical Coupling",
+      "screenshotPath": "rhythms-fireflies-below-critical-coupling--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Beating",
+      "screenshotPath": "rhythms-two-metronomes-beating--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Opposition",
+      "screenshotPath": "rhythms-two-metronomes-locked-in-opposition--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Phase",
+      "screenshotPath": "rhythms-two-metronomes-locked-in-phase--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 145,
+    "passed": 23,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 121,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 22,
+        "passed": 22
+      },
+      {
+        "name": "node-browser",
+        "total": 1,
+        "passed": 1
+      },
+      {
+        "name": "realtime-budget",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

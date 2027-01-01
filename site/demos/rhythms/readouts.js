@@ -2,11 +2,15 @@
 
 import { describeCortexRegime, describePairRegime } from "./state.js";
 
-/** Formats Kuramoto firefly order-parameter metrics into display strings. */
+/**
+ * Formats Kuramoto firefly order-parameter metrics into display strings,
+ * showing the analytical asymptote `r∞` for both Lorentzian and Gaussian
+ * networks whenever a finite `theoreticalOrder` is present.
+ */
 export function formatFireflyReadouts(snap, coupling) {
   return {
     r: snap.r.toFixed(3),
-    rTheory: snap.theoreticalOrder === null ? "—" : snap.theoreticalOrder.toFixed(3),
+    rTheory: Number.isFinite(snap.theoreticalOrder) ? snap.theoreticalOrder.toFixed(3) : "—",
     kc: snap.criticalCoupling.toFixed(2),
     psi: `${((snap.psi * 180) / Math.PI).toFixed(0)}°`,
     regime:

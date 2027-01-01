@@ -1611,7 +1611,8 @@
         "crates/simbiguity-physics-wasm/src/presets.rs::physics_set_driven_oscillator_c",
         "crates/simbiguity-physics-wasm/src/presets.rs::physics_set_driven_oscillator_omega",
         "crates/simbiguity-physics-wasm/src/presets.rs::physics_set_pendulum_angle",
-        "crates/simbiguity-physics-wasm/src/session.rs::Session"
+        "crates/simbiguity-physics-wasm/src/session.rs::Session",
+        "crates/simbiguity-physics-wasm/src/session.rs::physics_tennis_racket_readout"
       ],
       "name": "__file_root__"
     },
@@ -1631,7 +1632,8 @@
         "elapsed",
         "now",
         "refresh_buffers",
-        "step"
+        "step",
+        "update_flip_tracker"
       ]
     },
     "crates/simbiguity-physics-wasm/src/lib.rs::physics_commands_ptr": {
@@ -2441,6 +2443,7 @@
       "name": "create_tennis_racket",
       "namedMethods": [
         "from_world_with_view",
+        "init_flip_tracker",
         "new",
         "setup_tennis_racket"
       ]
@@ -2788,17 +2791,26 @@
       "imports": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::commands",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::flip_axis",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::frame_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::init_flip_tracker",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::landau_flip_interval",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::last_flip_time",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::live_flip_interval",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::prev_flip_spin",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::prev_flip_time",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::results",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::step_time_ms",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::time",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::update_flip_tracker",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::view",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::world",
+        "crates/simbiguity-physics-wasm/src/session.rs::intermediate_axis_index",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/frame.rs::FrameBuf"
       ],
@@ -2862,9 +2874,15 @@
       "imports": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::commands",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::flip_axis",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::frame_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::landau_flip_interval",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::last_flip_time",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::live_flip_interval",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::prev_flip_spin",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::prev_flip_time",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::results",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::step_time_ms",
@@ -3037,6 +3055,8 @@
       "importedBy": [
         "crates/simbiguity-physics-wasm/src/session.rs::Session",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::init_flip_tracker",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::update_flip_tracker",
         "crates/simbiguity-physics-wasm/src/session.rs::map_error"
       ],
       "imports": [],
@@ -3083,7 +3103,9 @@
         "crates/simbiguity-physics-wasm/src/session.rs::Session",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view",
-        "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers"
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::init_flip_tracker",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::update_flip_tracker"
       ],
       "imports": [
         "crates/simbiguity-physics/src/world.rs::World"
@@ -3171,6 +3193,7 @@
     "crates/simbiguity-physics-wasm/src/session.rs::physics_tennis_racket_readout": {
       "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
       "importedBy": [
+        "crates/simbiguity-physics-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-physics-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs::core_presets_assets_cloth_and_determinism_exports"
       ],
@@ -3271,7 +3294,8 @@
     "crates/simbiguity-physics-wasm/src/session.rs::with_session_ref": {
       "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
       "importedBy": [
-        "crates/simbiguity-physics-wasm/src/determinism.rs::physics_fingerprint"
+        "crates/simbiguity-physics-wasm/src/determinism.rs::physics_fingerprint",
+        "crates/simbiguity-physics-wasm/src/session.rs::physics_tennis_racket_readout"
       ],
       "imports": [
         "crates/simbiguity-physics-wasm/src/session.rs::Session"
@@ -4541,6 +4565,7 @@
         "crates/simbiguity-physics-wasm/src/session.rs",
         "crates/simbiguity-physics-wasm/src/session.rs",
         "crates/simbiguity-physics-wasm/src/session.rs",
+        "crates/simbiguity-physics-wasm/src/session.rs",
         "crates/simbiguity-physics-wasm/src/smooth.rs",
         "crates/simbiguity-physics-wasm/src/softbody.rs",
         "crates/simbiguity-physics-wasm/src/status.rs",
@@ -4669,10 +4694,12 @@
         "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
+        "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/presets.rs",
         "crates/simbiguity-physics-wasm/src/presets.rs",
         "crates/simbiguity-physics-wasm/src/presets.rs",
-        "crates/simbiguity-physics-wasm/src/presets.rs"
+        "crates/simbiguity-physics-wasm/src/presets.rs",
+        "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -4685,6 +4712,7 @@
         "crates/simbiguity-physics-wasm/src/status.rs",
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/rigid/free_top.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs"

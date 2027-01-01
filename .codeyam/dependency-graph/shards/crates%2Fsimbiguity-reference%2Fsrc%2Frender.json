@@ -99,6 +99,7 @@
       ],
       "name": "hash_light",
       "namedMethods": [
+        "into_light",
         "to_bits",
         "to_le_bytes"
       ]
@@ -215,6 +216,7 @@
         "xtask/src/realism_tests.rs::flip_values_unchanged_after_move",
         "xtask/src/realism_tests.rs::house_reference_has_converged",
         "xtask/src/realism_tests.rs::materials_and_indirect_references_converged",
+        "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json",
         "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
         "xtask/src/webgpu_prototype.rs::measure_report_cmd",
         "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment"
@@ -782,7 +784,8 @@
         "length",
         "max",
         "normalize",
-        "unwrap_or"
+        "unwrap_or",
+        "without_spectrum"
       ]
     },
     "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights": {
@@ -797,6 +800,9 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-reference/src/render/shade.rs::shade_direct_backlit_sss",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs::accumulate_spectral_light",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs::direct_light_geometry",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs::finalize_spectral_radiance",
         "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
         "crates/simbiguity-render/src/brdf.rs::illuminance",
         "crates/simbiguity-render/src/brdf.rs::illuminance_with_ies",
@@ -818,12 +824,11 @@
         "get",
         "has_subsurface",
         "iter",
-        "length",
-        "max",
-        "normalize",
+        "light_spectrum",
         "occluded",
         "projected_color",
-        "unwrap_or"
+        "unwrap_or",
+        "without_spectrum"
       ]
     },
     "crates/simbiguity-reference/src/render/shade.rs::shade_live_hit": {
@@ -857,7 +862,9 @@
     },
     "crates/simbiguity-reference/src/render/shade_spectral.rs::accumulate_spectral_light": {
       "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights"
+      ],
       "imports": [
         "crates/simbiguity-colour/src/bands.rs::BANDS",
         "crates/simbiguity-colour/src/bands.rs::Bands",
@@ -881,7 +888,9 @@
     },
     "crates/simbiguity-reference/src/render/shade_spectral.rs::direct_light_geometry": {
       "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights"
+      ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -901,7 +910,9 @@
     },
     "crates/simbiguity-reference/src/render/shade_spectral.rs::finalize_spectral_radiance": {
       "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights"
+      ],
       "imports": [
         "crates/simbiguity-colour/src/bands.rs::BANDS",
         "crates/simbiguity-colour/src/bands.rs::Bands",
@@ -1072,6 +1083,7 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/shader_parity_refraction.rs",
         "xtask/src/webgpu_prototype.rs",
         "xtask/src/webgpu_prototype.rs"
       ],
@@ -1161,13 +1173,17 @@
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render/indirect.rs",
-        "crates/simbiguity-reference/src/render/indirect.rs"
+        "crates/simbiguity-reference/src/render/indirect.rs",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/render/indirect.rs",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs",
+        "crates/simbiguity-reference/src/render/shade_spectral.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
@@ -1202,6 +1218,9 @@
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render/shade.rs",
+        "crates/simbiguity-reference/src/render/shade.rs",
+        "crates/simbiguity-reference/src/render/shade.rs",
         "crates/simbiguity-reference/src/render/shade.rs",
         "crates/simbiguity-reference/src/render/shade.rs",
         "crates/simbiguity-reference/src/render/shade.rs"

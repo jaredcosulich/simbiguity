@@ -152,6 +152,116 @@ fn kuramoto_order_above_critical() {
     );
 }
 
+/// Runs a 2,000-oscillator Gaussian quantile Kuramoto network (mean 2.0, σ = 0.5)
+/// for 2,000 warm-up steps of dt = 0.02 s and returns the time-averaged order r
+/// over the following 1,000 steps.
+fn gaussian_mean_order(coupling: f64) -> f64 {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    let mut net =
+        PhaseNetwork::from_quantiles(2000, dist, coupling, 101).expect("valid Gaussian network");
+    let dt = Seconds(0.02);
+    for _ in 0..2000 {
+        net.step(dt);
+    }
+    let mut r_sum = 0.0;
+    let samples = 1000;
+    for _ in 0..samples {
+        net.step(dt);
+        r_sum += net.state().order.r;
+    }
+    r_sum / (samples as f64)
+}
+
+/// Verifies that a 2,000-oscillator Gaussian Kuramoto network at K = 1.0 (σ = 0.5)
+/// reaches Kuramoto's self-consistent order 0.715174 within ±0.03 (required) and ±0.01 (target).
+#[test]
+fn gaussian_kuramoto_order_at_k_1_0() {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    let expected = dist
+        .theoretical_order(1.0)
+        .expect("Gaussian has self-consistent r∞");
+    assert!((expected - 0.715_174).abs() < 1e-6);
+
+    let r_mean = gaussian_mean_order(1.0);
+    assert!(
+        (r_mean - 0.715_174).abs() < 0.03 && (r_mean - expected).abs() < 0.01,
+        "expected Gaussian r ≈ 0.715174 ± 0.01 ({expected:.6}), got {r_mean:.4}"
+    );
+}
+
+/// Verifies that a 2,000-oscillator Gaussian Kuramoto network at K = 1.5 (σ = 0.5)
+/// reaches Kuramoto's self-consistent order 0.925182 within ±0.01.
+#[test]
+fn gaussian_kuramoto_order_at_k_1_5() {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    let expected = dist
+        .theoretical_order(1.5)
+        .expect("Gaussian has self-consistent r∞");
+    assert!((expected - 0.925_182).abs() < 1e-6);
+
+    let r_mean = gaussian_mean_order(1.5);
+    assert!(
+        (r_mean - 0.925_182).abs() < 0.01 && (r_mean - expected).abs() < 0.01,
+        "expected Gaussian r ≈ 0.925182 ± 0.01 ({expected:.6}), got {r_mean:.4}"
+    );
+}
+
+/// Verifies that a 2,000-oscillator Gaussian Kuramoto network below K_c (K = 0.6, σ = 0.5)
+/// remains incoherent with time-averaged order r <= 0.1.
+#[test]
+fn gaussian_kuramoto_below_critical_stays_incoherent() {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    assert!(0.6 < dist.critical_coupling());
+    assert_eq!(dist.theoretical_order(0.6), Some(0.0));
+
+    let r_mean = gaussian_mean_order(0.6);
+    assert!(
+        r_mean <= 0.1,
+        "expected subcritical Gaussian r <= 0.1, got {r_mean:.4}"
+    );
+}
+
+/// Verifies that `FrequencyDistribution::theoretical_order` solves Kuramoto's Gaussian
+/// self-consistency equation to ±1e-6 at K = 2.0, σ = 0.5 (expected 0.964247).
+#[test]
+fn gaussian_theoretical_order_solves_self_consistency() {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    let r = dist
+        .theoretical_order(2.0)
+        .expect("Gaussian has self-consistent r∞");
+    assert!(
+        (r - 0.964_247).abs() < 1e-6,
+        "expected Gaussian theoretical_order(2.0) ≈ 0.964247 ± 1e-6, got {r:.9}"
+    );
+}
+
+/// Verifies that `FrequencyDistribution::theoretical_order` vanishes identically
+/// below the Gaussian critical coupling K_c = √(8/π) · σ.
+#[test]
+fn gaussian_theoretical_order_vanishes_below_critical() {
+    let dist = FrequencyDistribution::Gaussian {
+        mean: 2.0,
+        std_dev: 0.5,
+    };
+    let kc = dist.critical_coupling();
+    assert_eq!(dist.theoretical_order(0.99 * kc), Some(0.0));
+}
+
 /// Verifies that Jansen-Rit 1995 parameters generate a ~10 Hz alpha rhythm that breaks up at p = 600.
 #[test]
 fn jansen_rit_makes_alpha() {

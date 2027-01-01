@@ -30,6 +30,39 @@ describe("formatFireflyReadouts", () => {
     assert.equal(inc.rTheory, "—");
     assert.match(inc.regime, /Incoherent/);
   });
+
+  // Formats finite Gaussian theoretical asymptotes and renders non-finite values as an em dash.
+  it("formats Gaussian theoretical order and non-finite fallbacks", () => {
+    const k10 = formatFireflyReadouts(
+      { r: 0.7172, theoreticalOrder: 0.715174, criticalCoupling: 0.797885, psi: 0 },
+      1.0,
+    );
+    assert.equal(k10.r, "0.717");
+    assert.equal(k10.rTheory, "0.715");
+    assert.equal(k10.kc, "0.80");
+    assert.match(k10.regime, /Synchronised/);
+
+    const k15 = formatFireflyReadouts(
+      { r: 0.92515, theoreticalOrder: 0.925182, criticalCoupling: 0.797885, psi: 0 },
+      1.5,
+    );
+    assert.equal(k15.rTheory, "0.925");
+
+    const sub = formatFireflyReadouts(
+      { r: 0.038, theoreticalOrder: 0.0, criticalCoupling: 0.797885, psi: 0 },
+      0.6,
+    );
+    assert.equal(sub.rTheory, "0.000");
+    assert.match(sub.regime, /Incoherent/);
+
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, undefined]) {
+      const out = formatFireflyReadouts(
+        { r: 0.5, theoreticalOrder: bad, criticalCoupling: 0.8, psi: 0 },
+        1.0,
+      );
+      assert.equal(out.rTheory, "—");
+    }
+  });
 });
 
 describe("formatPairReadouts", () => {

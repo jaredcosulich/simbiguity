@@ -53,18 +53,21 @@
         "crates/simbiguity-rhythms/src/jansen_rit.rs::map_signal_error",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::peak_frequency_hz",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::power_spectrum",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::set_frequency",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::try_step",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::with_noise",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::quantile_frequencies",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate",
         "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
         "crates/simbiguity-rhythms/src/pair.rs::Pair",
         "crates/simbiguity-rhythms/src/pair.rs::Pair::new",
@@ -164,14 +167,15 @@
         "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm::from_parts",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams::validate",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::set_frequency",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate",
         "crates/simbiguity-rhythms/src/pair.rs::Pair",
         "crates/simbiguity-rhythms/src/pair.rs::Pair::state",
         "crates/simbiguity-rhythms/src/pair.rs::Pair::with_mode",
@@ -230,8 +234,8 @@
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams::validate",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate",
         "crates/simbiguity-rhythms/src/wilson_cowan.rs::WilsonCowanParams",
         "crates/simbiguity-rhythms/src/wilson_cowan.rs::WilsonCowanParams::validate"
       ],
@@ -1053,8 +1057,8 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::apply",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkInput",
@@ -1078,7 +1082,7 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::apply",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling"
       ],
@@ -1099,153 +1103,9 @@
     },
     "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs::LiveKuramoto",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs::LiveKuramoto::dist",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs::pack_kuramoto",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_kuramoto_eval",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_kuramoto_live_init",
-        "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs::run",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
-        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
-        "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_below_critical_stays_incoherent",
-        "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_order_above_critical",
-        "crates/simbiguity-rhythms/tests/acceptance.rs::same_seed_same_rhythm",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-math/src/float.rs::tan",
-        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
-        "crates/simbiguity-rhythms/src/error.rs::check_finite",
-        "crates/simbiguity-rhythms/src/error.rs::check_positive",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::rng",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "FrequencyDistribution"
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate"
-      ],
-      "imports": [],
-      "name": "FrequencyDistribution::Gaussian"
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate"
-      ],
-      "imports": [],
-      "name": "FrequencyDistribution::Lorentzian"
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian"
-      ],
-      "inherentMethod": true,
-      "name": "FrequencyDistribution::critical_coupling",
-      "namedMethods": [
-        "sqrt"
-      ]
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state"
-      ],
-      "imports": [
-        "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-math/src/float.rs::tan",
-        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::rng"
-      ],
-      "inherentMethod": true,
-      "name": "FrequencyDistribution::sample",
-      "namedMethods": [
-        "clamp",
-        "next_f64",
-        "normal_with",
-        "push",
-        "tan",
-        "validate",
-        "with_capacity"
-      ]
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::critical_coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling"
-      ],
-      "inherentMethod": true,
-      "name": "FrequencyDistribution::theoretical_order",
-      "namedMethods": [
-        "critical_coupling",
-        "sqrt"
-      ]
-    },
-    "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::validate": {
-      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
-      "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample"
-      ],
-      "imports": [
-        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
-        "crates/simbiguity-rhythms/src/error.rs::check_finite",
-        "crates/simbiguity-rhythms/src/error.rs::check_positive",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Gaussian",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::Lorentzian"
-      ],
-      "inherentMethod": true,
-      "name": "FrequencyDistribution::validate"
     },
     "crates/simbiguity-rhythms/src/kuramoto.rs::Input": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
@@ -1361,6 +1221,7 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Snapshot",
         "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_mean_order",
         "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_below_critical_stays_incoherent",
         "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_order_above_critical",
         "crates/simbiguity-rhythms/tests/acceptance.rs::same_seed_same_rhythm",
@@ -1379,8 +1240,6 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::AllToAll",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::Matrix",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Input",
         "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter",
         "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter::from_phases",
@@ -1390,6 +1249,8 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::is_empty",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::k1",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::k2",
@@ -1421,8 +1282,10 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::time",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Snapshot",
         "crates/simbiguity-rhythms/src/kuramoto.rs::State",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch",
         "crates/simbiguity-rhythms/src/kuramoto.rs::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
         "crates/simbiguity-rhythms/src/pair.rs::wrap_two_pi"
       ],
       "name": "PhaseNetwork"
@@ -1504,33 +1367,26 @@
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
         "crates/simbiguity-rhythms/src/error.rs::check_finite",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::AllToAll",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::rng",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::frequencies",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::phases"
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution"
       ],
       "inherentMethod": true,
       "name": "PhaseNetwork::from_distribution",
       "namedMethods": [
-        "from_parts",
+        "from_uniform_phases",
         "new",
-        "next_f64",
-        "push",
-        "sample",
-        "with_capacity"
+        "sample"
       ]
     },
     "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
       "importedBy": [
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state"
       ],
@@ -1566,6 +1422,60 @@
       "namedMethods": [
         "from_phases",
         "len"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::frequencies",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution"
+      ],
+      "inherentMethod": true,
+      "name": "PhaseNetwork::from_quantiles",
+      "namedMethods": [
+        "from_uniform_phases",
+        "new",
+        "quantile_frequencies"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::AllToAll",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::len",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::rng",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::frequencies",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::phases"
+      ],
+      "inherentMethod": true,
+      "name": "PhaseNetwork::from_uniform_phases",
+      "namedMethods": [
+        "from_parts",
+        "len",
+        "next_f64",
+        "push",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::is_empty": {
@@ -1640,9 +1550,11 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::apply",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::set_frequency",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::step_unchecked",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling"
       ],
       "imports": [
@@ -1661,6 +1573,7 @@
       "importedBy": [
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state"
       ],
       "imports": [
@@ -1697,11 +1610,10 @@
     "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::rng": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::step_unchecked"
       ],
@@ -1770,8 +1682,6 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::AllToAll",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling::Matrix",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::sample",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Input",
         "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter",
         "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter::from_phases",
@@ -1782,6 +1692,8 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::is_empty",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::k1",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::k2",
@@ -1809,8 +1721,10 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::time",
         "crates/simbiguity-rhythms/src/kuramoto.rs::State",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch",
         "crates/simbiguity-rhythms/src/kuramoto.rs::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::validate_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
         "crates/simbiguity-rhythms/src/pair.rs::wrap_two_pi"
       ],
       "name": "PhaseNetwork::state"
@@ -1859,6 +1773,7 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::order",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::time",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch",
         "crates/simbiguity-rhythms/src/kuramoto.rs::state",
         "crates/simbiguity-rhythms/src/pair.rs::wrap_two_pi"
       ],
@@ -2009,13 +1924,13 @@
     "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::coupling": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution::theoretical_order",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::apply",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::step_unchecked",
@@ -2034,6 +1949,8 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::set_frequency",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
@@ -2081,14 +1998,15 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::apply",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::eval_rhs",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_parts",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_uniform_phases",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::is_empty",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::len",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::new",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::step_unchecked",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState"
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch"
       ],
       "imports": [],
       "name": "PhaseNetworkState::phases"
@@ -2129,6 +2047,22 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState"
       ],
       "name": "State"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto.rs::advance_rk4_scratch": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::step_unchecked"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::len",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState::phases"
+      ],
+      "name": "advance_rk4_scratch",
+      "namedMethods": [
+        "len"
+      ]
     },
     "crates/simbiguity-rhythms/src/kuramoto.rs::state": {
       "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
@@ -2172,6 +2106,468 @@
         "saturating_mul"
       ]
     },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A1": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A1"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A2": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A2"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A3": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A3"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A4": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A4"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A5": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A5"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A6": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "A6"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B1": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "B1"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B2": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "B2"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B3": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "B3"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B4": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "B4"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B5": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "B5"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C1": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C1"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C2": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C2"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C3": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C3"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C4": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C4"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C5": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C5"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C6": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "C6"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D1": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "D1"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D2": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "D2"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D3": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "D3"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D4": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "imports": [],
+      "name": "D4"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::LiveKuramoto",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::LiveKuramoto::dist",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::pack_kuramoto",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_kuramoto_eval",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs::rhythms_kuramoto_live_init",
+        "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs::run",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_distribution",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::from_quantiles",
+        "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork::state",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate",
+        "crates/simbiguity-rhythms/src/lib.rs::__file_root__",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_kuramoto_below_critical_stays_incoherent",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_kuramoto_order_at_k_1_0",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_kuramoto_order_at_k_1_5",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_mean_order",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_theoretical_order_solves_self_consistency",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::gaussian_theoretical_order_vanishes_below_critical",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_below_critical_stays_incoherent",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::kuramoto_order_above_critical",
+        "crates/simbiguity-rhythms/tests/acceptance.rs::same_seed_same_rhythm",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/float.rs::tan",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::quantile_frequencies",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_theoretical_order"
+      ],
+      "name": "FrequencyDistribution"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate"
+      ],
+      "imports": [],
+      "name": "FrequencyDistribution::Gaussian"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate"
+      ],
+      "imports": [],
+      "name": "FrequencyDistribution::Lorentzian"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian"
+      ],
+      "inherentMethod": true,
+      "name": "FrequencyDistribution::critical_coupling",
+      "namedMethods": [
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::quantile_frequencies": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError"
+      ],
+      "inherentMethod": true,
+      "name": "FrequencyDistribution::quantile_frequencies"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::tan",
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate"
+      ],
+      "inherentMethod": true,
+      "name": "FrequencyDistribution::sample",
+      "namedMethods": [
+        "clamp",
+        "next_f64",
+        "normal_with",
+        "push",
+        "tan",
+        "validate",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::critical_coupling",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_theoretical_order"
+      ],
+      "inherentMethod": true,
+      "name": "FrequencyDistribution::theoretical_order",
+      "namedMethods": [
+        "critical_coupling",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::validate": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::sample"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-rhythms/src/error.rs::check_finite",
+        "crates/simbiguity-rhythms/src/error.rs::check_positive",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Gaussian",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::Lorentzian"
+      ],
+      "inherentMethod": true,
+      "name": "FrequencyDistribution::validate"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::GAUSSIAN_TAIL_SIGMA": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_self_consistency_lhs"
+      ],
+      "imports": [],
+      "name": "GAUSSIAN_TAIL_SIGMA"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_HIGH": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_LOW"
+      ],
+      "name": "P_HIGH"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_LOW": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_HIGH",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [],
+      "name": "P_LOW"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::SIMPSON_PANELS": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_self_consistency_lhs"
+      ],
+      "imports": [],
+      "name": "SIMPSON_PANELS"
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_integrand": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_self_consistency_lhs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin_cos"
+      ],
+      "name": "gaussian_integrand",
+      "namedMethods": [
+        "exp",
+        "sin_cos"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_self_consistency_lhs": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_theoretical_order"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::asin",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::GAUSSIAN_TAIL_SIGMA",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::SIMPSON_PANELS",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_integrand"
+      ],
+      "name": "gaussian_self_consistency_lhs",
+      "namedMethods": [
+        "asin",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_theoretical_order": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution::theoretical_order"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::gaussian_self_consistency_lhs"
+      ],
+      "name": "gaussian_theoretical_order",
+      "namedMethods": [
+        "is_finite",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A1",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A2",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A3",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A4",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A5",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::A6",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B1",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B2",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B3",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B4",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::B5",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_HIGH",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::P_LOW",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile"
+      ],
+      "name": "normal_quantile",
+      "namedMethods": [
+        "ln",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_tail_quantile": {
+      "filePath": "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::normal_quantile"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C1",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C2",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C3",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C4",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C5",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::C6",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D1",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D2",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D3",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::D4"
+      ],
+      "name": "normal_tail_quantile"
+    },
     "crates/simbiguity-rhythms/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-rhythms/src/lib.rs",
       "importedBy": [
@@ -2208,11 +2604,11 @@
         "crates/simbiguity-rhythms/src/jansen_rit.rs::peak_frequency_hz",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::power_spectrum",
         "crates/simbiguity-rhythms/src/kuramoto.rs::Coupling",
-        "crates/simbiguity-rhythms/src/kuramoto.rs::FrequencyDistribution",
         "crates/simbiguity-rhythms/src/kuramoto.rs::OrderParameter",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetwork",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkInput",
         "crates/simbiguity-rhythms/src/kuramoto.rs::PhaseNetworkState",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs::FrequencyDistribution",
         "crates/simbiguity-rhythms/src/pair.rs::Pair",
         "crates/simbiguity-rhythms/src/pair.rs::PairInput",
         "crates/simbiguity-rhythms/src/pair.rs::PairMode",
@@ -3957,7 +4353,9 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs",
         "crates/simbiguity-rhythms/src/kuramoto.rs",
         "crates/simbiguity-rhythms/src/kuramoto.rs",
-        "crates/simbiguity-rhythms/src/kuramoto.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
         "crates/simbiguity-rhythms/src/lib.rs",
         "crates/simbiguity-rhythms/src/lib.rs",
         "crates/simbiguity-rhythms/src/pair.rs",
@@ -4025,11 +4423,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-rhythms-wasm/src/determinism.rs",
-        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
         "crates/simbiguity-rhythms-wasm/src/lib.rs",
         "crates/simbiguity-rhythms-wasm/src/lib.rs",
-        "crates/simbiguity-rhythms-wasm/src/lib.rs",
-        "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs",
         "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs",
         "crates/simbiguity-rhythms/src/fireflies/mod.rs",
         "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
@@ -4039,8 +4434,6 @@
         "crates/simbiguity-rhythms/src/lib.rs",
         "crates/simbiguity-rhythms/src/lib.rs",
         "crates/simbiguity-rhythms/src/lib.rs",
-        "crates/simbiguity-rhythms/src/lib.rs",
-        "crates/simbiguity-rhythms/tests/acceptance.rs",
         "crates/simbiguity-rhythms/tests/acceptance.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4048,7 +4441,6 @@
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",
@@ -4064,8 +4456,37 @@
         "crates/simbiguity-rhythms/src/error.rs",
         "crates/simbiguity-rhythms/src/error.rs",
         "crates/simbiguity-rhythms/src/error.rs",
-        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
         "crates/simbiguity-rhythms/src/pair.rs"
+      ]
+    },
+    "crates/simbiguity-rhythms/src/kuramoto_theory.rs": {
+      "declaredBy": [
+        "crates/simbiguity-rhythms/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/determinism.rs",
+        "crates/simbiguity-rhythms-wasm/src/lib.rs",
+        "crates/simbiguity-rhythms/examples/rhythms_quickstart.rs",
+        "crates/simbiguity-rhythms/src/kuramoto.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/src/lib.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity/src/prelude.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs",
+        "crates/simbiguity-rhythms/src/error.rs"
+      ],
+      "namedMethods": [
+        "excessive_precision",
+        "push",
+        "tan",
+        "validate",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-rhythms/src/lib.rs": {
@@ -4074,6 +4495,7 @@
         "crates/simbiguity-rhythms/src/fireflies/mod.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/kuramoto.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
         "crates/simbiguity-rhythms/src/pair.rs",
         "crates/simbiguity-rhythms/src/wilson_cowan.rs"
       ],
@@ -4108,7 +4530,8 @@
         "crates/simbiguity-rhythms/src/kuramoto.rs",
         "crates/simbiguity-rhythms/src/kuramoto.rs",
         "crates/simbiguity-rhythms/src/kuramoto.rs",
-        "crates/simbiguity-rhythms/src/kuramoto.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
+        "crates/simbiguity-rhythms/src/kuramoto_theory.rs",
         "crates/simbiguity-rhythms/src/pair.rs",
         "crates/simbiguity-rhythms/src/pair.rs",
         "crates/simbiguity-rhythms/src/pair.rs",

@@ -66,6 +66,7 @@ pub mod error;
 pub mod fireflies;
 pub mod jansen_rit;
 pub mod kuramoto;
+mod kuramoto_theory;
 pub mod pair;
 pub mod wilson_cowan;
 

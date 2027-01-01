@@ -36,7 +36,6 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/advect.rs::__file_root__",
         "crates/simbiguity-fluids/src/advect/cells.rs::advect",
-        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into",
         "crates/simbiguity-fluids/src/stable.rs::__file_root__"
       ],
       "imports": [
@@ -199,22 +198,13 @@
     },
     "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into": {
       "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into"
-      ],
-      "imports": [
-        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into_range",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
-      ],
-      "name": "advect_face_field_into",
-      "namedMethods": [
-        "face_dims"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "advect_face_field_into"
     },
     "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into_range": {
       "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into",
         "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_range"
       ],
       "imports": [
@@ -336,7 +326,9 @@
     },
     "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_2d_x2": {
       "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into"
+      ],
       "imports": [
         "crates/simbiguity-fluids/src/advect/maccormack.rs::maccormack_faces_2d_backward_x2",
         "crates/simbiguity-fluids/src/advect/maccormack.rs::maccormack_faces_2d_forward_x2",
@@ -356,16 +348,23 @@
         "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_maccormack"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_2d_x2",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::face_trace_clamped",
         "crates/simbiguity-fluids/src/advect/maccormack.rs::limit_maccormack",
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Face",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Face::Fixed"
       ],
       "name": "advect_faces_maccormack_into",
       "namedMethods": [
+        "dims",
         "face_dims",
         "face_ijk",
+        "face_kinds",
         "impose",
-        "sample_face_bounds"
+        "is_nan",
+        "sample_face",
+        "sample_face_with_bounds"
       ]
     },
     "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack": {
@@ -392,7 +391,6 @@
         "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_maccormack"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/advect/cells.rs::advect_into",
         "crates/simbiguity-fluids/src/advect/maccormack.rs::limit_maccormack",
         "crates/simbiguity-fluids/src/grid.rs::Grid"
       ],
@@ -401,13 +399,16 @@
         "cell_centre",
         "cell_count",
         "cell_ijk",
-        "sample_cell_bounds",
+        "sample_cell",
+        "sample_cell_with_bounds",
         "solids"
       ]
     },
     "crates/simbiguity-fluids/src/advect/maccormack.rs::face_trace_clamped": {
       "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into"
+      ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Grid"
       ],
@@ -440,7 +441,8 @@
       "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into",
-        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into"
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::maccormack_faces_2d_backward_x2"
       ],
       "imports": [],
       "name": "limit_maccormack"
@@ -508,7 +510,6 @@
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
-        "crates/simbiguity-fluids/src/advect/maccormack.rs",
         "crates/simbiguity-fluids/src/advect/maccormack.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
@@ -582,11 +583,18 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/advect/cells.rs",
-        "crates/simbiguity-fluids/src/advect/cells.rs",
         "crates/simbiguity-fluids/src/advect/faces.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs"
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     }
   }

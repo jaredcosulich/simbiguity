@@ -170,4 +170,27 @@ describe("recordExecutor and replayRecording", () => {
     replayRecording(rec, dst);
     assert.deepEqual(dst.calls, []);
   });
+
+  // Preserves late frames that create render targets (opcode 15) beyond MAX_RECORDED_FRAMES so replay never drops target allocation.
+  it("preserves late persistent setup frames beyond the six-frame cap", () => {
+    const src = new PrivateFieldFakeExecutor("late-target");
+    const proxy = recordExecutor(src);
+    const MAGIC = 0x43524253;
+    const drawFrame = (tag) => new Uint32Array([MAGIC, 1, (1 << 8) | 18, tag]);
+    const createTargetFrame = new Uint32Array([MAGIC, 1, (4 << 8) | 15, 20, 64, 64, 1]);
+
+    for (let i = 0; i < 6; i++) proxy.execute(drawFrame(i));
+    proxy.execute(createTargetFrame);
+    proxy.execute(drawFrame(99));
+    proxy.execute(drawFrame(100));
+
+    const rec = proxy.getRecording();
+    assert.equal(rec.frameCount, 9);
+    const hasCreateTarget20 = rec.frames.some(
+      (f) => f.length >= 4 && (f[2] & 0xff) === 15 && f[3] === 20,
+    );
+    assert.equal(hasCreateTarget20, true, "late CreateTarget(20) frame must be preserved");
+    const last = rec.frames[rec.frames.length - 1];
+    assert.equal(last[3], 100, "final frame must remain the latest settled frame");
+  });
 });

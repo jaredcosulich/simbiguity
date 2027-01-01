@@ -53,6 +53,25 @@ function createRecorderState() {
 }
 
 const MAX_RECORDED_FRAMES = 6;
+const MAX_SETUP_FRAMES = 32;
+const SBRC_MAGIC = 0x43524253;
+const PERSISTENT_SETUP_OPS = new Set([15, 24, 31, 32, 33, 34, 35, 38, 39, 40, 41, 43]);
+
+function hasPersistentSetupOp(words) {
+  if (!words || words.length < 2 || words[0] !== SBRC_MAGIC) return false;
+  let i = 2;
+  const n = words.length;
+  while (i < n) {
+    const header = words[i];
+    const op = header & 0xff;
+    const len = header >>> 8;
+    if (PERSISTENT_SETUP_OPS.has(op)) return true;
+    const next = i + 1 + len;
+    if (next <= i || next > n) return false;
+    i = next;
+  }
+  return false;
+}
 
 /**
  * Wraps an executor in a forwarding Proxy that records every GPU asset upload
@@ -68,8 +87,16 @@ export function recordExecutor(exec) {
     if (words && words.length > 0 && (!ArrayBuffer.isView(words) || words.buffer.byteLength > 0)) {
       const snap = copyTypedArray(words);
       st.lastWords = snap;
-      if (st.frames.length < MAX_RECORDED_FRAMES) st.frames.push(snap);
-      else st.frames[st.frames.length - 1] = snap;
+      if (st.frames.length < MAX_RECORDED_FRAMES) {
+        st.frames.push(snap);
+      } else if (
+        st.frames.length < MAX_SETUP_FRAMES &&
+        hasPersistentSetupOp(st.frames[st.frames.length - 1])
+      ) {
+        st.frames.push(snap);
+      } else {
+        st.frames[st.frames.length - 1] = snap;
+      }
       st.frameCount += 1;
       const c = exec.gl?.canvas ?? exec.canvas ?? null;
       if (c && c.width > 0 && c.height > 0) {

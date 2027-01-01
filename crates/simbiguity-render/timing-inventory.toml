@@ -18,9 +18,15 @@ guards = "10000-instance culling/LOD encode ratio vs reference work loop"
 
 [[entry]]
 file = "src/pipeline.rs"
-test = "dof_and_blur_cost_1080p"
+test = "dof_and_blur_cost_1080p_ratio"
 kind = "SameRunRatio"
 guards = "1080p velocity/motion-blur/DOF encode ratio vs reference work loop"
+
+[[entry]]
+file = "tests/dof_budget.rs"
+test = "dof_and_blur_cost_1080p"
+kind = "RealtimeBudget"
+guards = "1080p physical camera velocity, motion blur, thin-lens DOF, vignetting, grain, and 3D LUT frame encoding raw p99 and max <= 2.5 ms"
 
 [[entry]]
 file = "tests/hdr_budget.rs"

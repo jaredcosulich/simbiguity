@@ -33,7 +33,7 @@
 //! | `rubber_ball_frame_cost_halved` | `reference_work_loop(3_000_000)` | 5 | ~0.34× (~2.9 ms / 8.5 ms; down from ~1.67×) | 0.85× |
 //! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_200_000)` | 5 | ~1.47× (5.0 ms / 3.4 ms) | 4.0× |
 //! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(600_000)` | 7 | ~1.46× (2.45 ms / 1.71 ms) | 3.5× |
-//! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |
+//! | `dof_and_blur_cost_1080p_ratio` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |
 //! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.02× (26 ms / 26 ms) | 1.5× |
 //! | `ocean_256_step_cost` | `throughput_reference_work_loop(500_000)` | 5 | ~1.51× (6.33 ms / 4.18 ms; native 4.95 ms) | 2.5× |
 

@@ -2222,14 +2222,14 @@ mod tests {
         assert!(off_cmds.contains(&Command::SetUniformVec4(Uniform::CameraGrade, [0.0; 4])));
     }
 
-    /// Advisory plan acceptance value (`dof_and_blur_cost_1080p`): encoding the
-    /// full 1080p velocity, McGuire motion blur, Jimenez DOF, and
-    /// physical-camera composite passes stays within a machine-independent
-    /// same-run ratio against the reference work loop (replacing the previous
-    /// fixed 2.5 ms wall-clock budget).
+    /// Machine-independent same-run ratio guard (`dof_and_blur_cost_1080p_ratio`):
+    /// encoding the full 1080p velocity, McGuire motion blur, Jimenez DOF, and
+    /// physical-camera composite passes stays within a cross-architecture ratio
+    /// against the reference work loop (complementing the raw `<= 2.5 ms`
+    /// real-time budget test `dof_and_blur_cost_1080p` in `tests/dof_budget.rs`).
     #[test]
     #[ignore = "same_run_ratio"]
-    fn dof_and_blur_cost_1080p() {
+    fn dof_and_blur_cost_1080p_ratio() {
         let pipe = HdrPipeline::new(1920, 1080);
         let mut post = Post::filmic();
         post.camera.enabled = true;
@@ -2269,7 +2269,7 @@ mod tests {
             &measurement,
             MAX_RATIO,
             cfg!(not(coverage)),
-            "dof_and_blur_cost_1080p",
+            "dof_and_blur_cost_1080p_ratio",
         ) {
             panic!("{msg}");
         }

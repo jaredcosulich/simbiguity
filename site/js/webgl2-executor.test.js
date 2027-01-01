@@ -200,7 +200,7 @@ describe("decodeCommands textures", () => {
 });
 
 describe("WebGL2Executor", () => {
-  // Verified test behavior
+  // Fetches shader sources on create and dispatches decoded binary clear commands to gl.clearColor and gl.clear.
   it("executes GL calls from decoded commands", async () => {
     const originalFetch = global.fetch;
     let fetched = false;

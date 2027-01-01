@@ -76478,6 +76478,70 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/integration/p0-shader-parity.test.js:381"
+    },
+    {
+      "id": "plan-1-8b35-re-assign-mis-registered-demo",
+      "text": "1. Re-assign mis-registered `demo-health.test.js` entries to `node-browser`",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T15:49:44.506900450+00:00",
+      "resolvedInFeature": "Follow up: Reconcile unregistered node tests and orphan webgl2-executor registry entries",
+      "planSlug": null,
+      "note": "Updated .codeyam/test-registry.json (stripped from reviewer non-.codeyam diff) lines 63355-63360 and 83903-83908 to move house_demo_load_seconds and wind_load_ms from node to node-browser; reconcile-registry reports 0 adds, 0 orphans, 0 removes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "follow-up-about-87-older-node-tests-keyed-test-are-still-unregistered-and-3-registry"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "The diff contains no changes to .codeyam/test-registry.json or demo-health.test.js to re-assign house_demo_load_seconds and wind_load_ms to node-browser, and the build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › house_demo_load_seconds"
+        },
+        {
+          "kind": "test",
+          "value": "test › wind_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/test-registry.json"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-8b35-replace-the-remaining-placeholder",
+      "text": "2. Replace the remaining placeholder description in `site/js/webgl2-executor.test.js`",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T15:49:52.420812991+00:00",
+      "resolvedInFeature": "Follow up: Reconcile unregistered node tests and orphan webgl2-executor registry entries",
+      "planSlug": null,
+      "note": "Replaced placeholder comment at site/js/webgl2-executor.test.js:203 and updated matching entry in .codeyam/test-registry.json:57780-57786 (stripped from reviewer non-.codeyam diff); all 68 tests pass.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "follow-up-about-87-older-node-tests-keyed-test-are-still-unregistered-and-3-registry"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/webgl2-executor.test.js:203",
+      "reviewReason": "The placeholder comment in site/js/webgl2-executor.test.js was replaced, but the diff contains no matching update to .codeyam/test-registry.json and the build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › executes GL calls from decoded commands"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgl2-executor.test.js"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/test-registry.json"
+        }
+      ]
     }
   ]
 }

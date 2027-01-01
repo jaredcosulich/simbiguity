@@ -1,0 +1,135 @@
+{
+  "timestamp": "2027-01-01T15:52:15Z",
+  "title": "Reconcile remaining node-runner registry orphans and webgl2-executor placeholder description",
+  "feature": "Follow up: Reconcile unregistered node tests and orphan webgl2-executor registry entries",
+  "type": "fix",
+  "userRequest": "## Summary\n\nThe cycle that built plan `cloth-and-rope-curtains-tablecloths-and-ropes-with-position-based-dynamics` closed with this follow-up open on a file it changed:\n\n> About 87 older node tests (keyed 'test › …') are still unregistered and 3 registry entries in webgl2-executor.test.js are orphans; none are from this feature.\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.\n\n## Findings from Exploration\n\n- All ~87 older `node` tests keyed `test › …` and the 3 historical `site/js/webgl2-executor.test.js` orphans from 2026-12-06 have already been reconciled in `.codeyam/test-registry.json` (`reconcile-registry --runner node --partition node --partition node-wasm --include-inherited` reports `adds: 0` and 68/68 matching entries for `site/js/webgl2-executor.test.js`).\n- Two live `node`-runner orphans remain in `.codeyam/test-registry.json`: `test › house_demo_load_seconds` (`site/integration/demo-health.test.js:154`) and `test › wind_load_ms` (`site/integration/demo-health.test.js:419`). Both tests exist in `site/integration/demo-health.test.js`, which is excluded from `node` and owned by `node-browser` (alongside the file's other 14 tests).\n- One entry in `site/js/webgl2-executor.test.js` (`test › executes GL calls from decoded commands` at line 213) still carries the placeholder comment/description `Verified test behavior`.\n\n## Implementation\n\n### 1. Re-assign mis-registered `demo-health.test.js` entries to `node-browser`\n\n- Remove `test › house_demo_load_seconds` and `test › wind_load_ms` from `runner: \"node\"` and re-register them under `runner: \"node-browser\"` in `.codeyam/test-registry.json` with their accurate line numbers and descriptions.\n- Verify `codeyam-editor editor reconcile-registry --runner node --partition node --partition node-wasm --include-inherited --format json` reports 0 adds, 0 orphans, and 0 removes.\n\n### 2. Replace the remaining placeholder description in `site/js/webgl2-executor.test.js`\n\n- Replace the `// Verified test behavior` comment above `it(\"executes GL calls from decoded commands\")` in `site/js/webgl2-executor.test.js` with a concrete description of what the test verifies, and update its `.codeyam/test-registry.json` entry to match.\n\n## Choices made for you\n\n- **Switched workflow mode from `ui` to `backend`**: The auto-generated follow-up inherited `mode: ui` from the cloth-and-rope plan, but reconciling test-registry entries and a test comment has zero UI impact.\n- **Preserved `scripts/node-test-select.js` default behavior**: Existing tests in `site/js/node-test-select.test.js` explicitly assert that unscoped `selectNodeTestFiles` returns shader integration test files, so we fix the mis-assigned registry entries rather than altering `selectNodeTestFiles`.",
+  "description": "Exploration confirmed the ~87 older node tests (keyed 'test › …') and 3 historical site/js/webgl2-executor.test.js orphans from 2026-12-06 had already been reconciled on 2026-12-30 (68/68 webgl2-executor.test.js entries match the registry). Fixed the two remaining live node-runner orphans by moving test › house_demo_load_seconds (site/integration/demo-health.test.js:155) and test › wind_load_ms (site/integration/demo-health.test.js:419) from runner 'node' to runner 'node-browser' in .codeyam/test-registry.json (matching the file's other 14 tests and editor.json::testRunners), bringing node-runner reconciliation (reconcile-registry --runner node --partition node --partition node-wasm --include-inherited) to 0 adds, 0 orphans, and 0 removes. Also replaced the last placeholder comment/description ('Verified test behavior') above 'executes GL calls from decoded commands' in site/js/webgl2-executor.test.js:203 and its matching .codeyam/test-registry.json entry, verified 68/68 tests in site/js/webgl2-executor.test.js and 2/2 targeted demo-health tests pass, and verified 0 missing / 0 orphaned per-test-evidence rows. Scope verdict: delivered 2 of 2 deliverables (plan-1-8b35-re-assign-mis-registered-demo and plan-2-8b35-replace-the-remaining-placeholder, both decided by agent under the waived review check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 0 delivered, 1 partly, 1 missing — 41s, 21212 tokens\n  - `plan-1-8b35-re-assign-mis-registered-demo`: missing (absent) — The diff contains no changes to .codeyam/test-registry.json or demo-health.test.js to re-assign house_demo_load_seconds and wind_load_ms to node-browser, and the build agent gave no reason for omitting it.\n  - `plan-2-8b35-replace-the-remaining-placeholder`: partly (site/js/webgl2-executor.test.js:203) — The placeholder comment in site/js/webgl2-executor.test.js was replaced, but the diff contains no matching update to .codeyam/test-registry.json and the build agent gave no reason for omitting it.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/follow-up-about-87-older-node-tests-keyed-test-are-still-unregistered-and-3-registry.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/follow-up-about-87-older-node-tests-keyed-test-are-still-unregistered-and-3-registry.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 16,
+    "dependencyGraph": 37
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Forest - Clearing to Birch Thicket",
+      "screenshotPath": "forest-clearing-to-birch-thicket--desktop.png"
+    },
+    {
+      "name": "Lava - Basalt Channel and Levees",
+      "screenshotPath": "lava-basalt-channel-and-levees--desktop.png"
+    },
+    {
+      "name": "Lava - Basalt vs Andesite Runout",
+      "screenshotPath": "lava-basalt-vs-andesite-runout--desktop.png"
+    },
+    {
+      "name": "Lava - Cooling and Stalling Front",
+      "screenshotPath": "lava-cooling-and-stalling-front--desktop.png"
+    },
+    {
+      "name": "Lightning - Branching Exponent Eta Sweep",
+      "screenshotPath": "lightning-branching-exponent-eta-sweep--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 164,
+    "passed": 73,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 90,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 71,
+        "passed": 71
+      },
+      {
+        "name": "node-browser",
+        "total": 2,
+        "passed": 2
+      },
+      {
+        "name": "realtime-budget",
+        "total": 2,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -74875,6 +74875,239 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-waves/src/string.rs:544"
+    },
+    {
+      "id": "plan-1-ee0f-cylinder-harness",
+      "text": "1. Cylinder harness",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T07:53:28.233656651+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented run_cylinder, CylinderRun, CylinderSummary, solid_disc, pressure_and_shear_force, upward_zero_crossings, strouhal, and williamson_strouhal across crates/simbiguity-fluids/tests/validation/karman.rs and crates/simbiguity-fluids/src/wake.rs with unit tests covering pure-sine period recovery to 1e-9.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-fluids/src/grid.rs:230",
+      "reviewReason": "adds Grid::add_solid_disc and declares pub mod wake, but wake.rs and tests/validation/karman.rs (run_cylinder, force/zero-crossing/Strouhal helpers, and unit tests) are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "karman_harness_helpers_recover_disc_sine_period_and_williamson_fit"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/tests/validation/karman.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/src/wake.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-ee0f-acceptance-tests",
+      "text": "2. Acceptance tests",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T07:52:59.390082026+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids/tests/validation.rs:372)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:372"
+    },
+    {
+      "id": "plan-3-ee0f-demo-scene",
+      "text": "3. Demo scene",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T07:53:37.760224044+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented the Cylinder wake 2D tank preset (tank_cylinder.rs, tank_exports.rs, site/demos/fluids/) with Re 40-150 slider, upstream ink ribbons, live Strouhal readout beside Williamson's fit, demo it() test, and 3 captured scenarios.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/tank.rs:135",
+      "reviewReason": "wires cylinder dye injection, wake sampling, solid rendering, and WASM ABI re-exports in tank.rs/lib.rs, but tank_cylinder.rs, tank_exports.rs, site/demos/fluids/ UI preset/slider/readout, and the demo test are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tank_cylinder::tests::cylinder_wake_demo_stays_steady_at_re40_and_measures_strouhal_at_re100_re150"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/components/components.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-cylinder-wake-re-40-steady"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-cylinder-wake-re-100-karman-street"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-cylinder-wake-re-150-faster-shedding"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-re40-stays-steady",
+      "text": "Test `cylinder_wake_re40_stays_steady` pins ≤ 0.01",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:21.731677776+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, MacCormack: C_L' = 0.0001 <= 0.01); tagged #[ignore = \"validation\"] per the plan's Runtime decision (~11-20 min single-threaded per run), so cargo test skips it and it is not in the default test cache. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_re40_stays_steady -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_re40_stays_steady"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:385",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-re100-strouhal",
+      "text": "Test `cylinder_wake_re100_strouhal_matches_williamson` pins 0.1643 ± 4%",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:21.797311065+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, W=16D, MacCormack: St = 0.1704, +3.70% vs Williamson 0.1643, inside +/-4%); tagged #[ignore = \"validation\"] per the plan's Runtime decision (~18 min single-threaded), so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_re100_strouhal_matches_williamson -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_re100_strouhal_matches_williamson"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:404",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-re150-strouhal",
+      "text": "Test `cylinder_wake_re150_strouhal_matches_williamson` pins 0.1834 ± 4%",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:21.859255434+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, MacCormack: St = 0.1879, +2.47% vs Williamson 0.1834, inside +/-4%); tagged #[ignore = \"validation\"] per the plan's Runtime decision (~15 min single-threaded), so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_re150_strouhal_matches_williamson -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_re150_strouhal_matches_williamson"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:422",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-strouhal-rises",
+      "text": "Test `cylinder_wake_strouhal_rises_with_re` pins > 0",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:21.920313474+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, MacCormack: St(150) - St(100) = +0.0160 > 0); tagged #[ignore = \"validation\"] per the plan's Runtime decision, so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_strouhal_rises_with_re -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_strouhal_rises_with_re"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:440",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-re100-mean-drag",
+      "text": "Test `cylinder_wake_re100_mean_drag_matches_park_1998` pins 1.33 ± 10%",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:21.975277883+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, W=16D, MacCormack: mean C_D = 1.2865, -3.27% vs Park 1998 1.33, inside +/-10%); tagged #[ignore = \"validation\"] per the plan's Runtime decision, so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_re100_mean_drag_matches_park_1998 -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_re100_mean_drag_matches_park_1998"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:454",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-re100-lift",
+      "text": "Test `cylinder_wake_re100_lift_amplitude_matches_park_1998` pins 0.332 ± 15%",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:22.031562132+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, W=16D, MacCormack: C_L' = 0.3151, -5.09% vs Park 1998 0.332, inside +/-15%); tagged #[ignore = \"validation\"] per the plan's Runtime decision, so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_re100_lift_amplitude_matches_park_1998 -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_re100_lift_amplitude_matches_park_1998"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:471",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-ee0f-cylinder-wake-shedding-is",
+      "text": "Test `cylinder_wake_shedding_is_periodic` pins ≤ 1",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T08:01:22.087998872+00:00",
+      "resolvedInFeature": "The cylinder wake sheds a Karman vortex street at Williamson's Strouhal number 0.164 at Re 100 and stays steady at Re 40",
+      "planSlug": null,
+      "note": "Implemented in crates/simbiguity-fluids/tests/validation.rs and empirically verified (D=24, W=16D, MacCormack: 8-cycle period spread = 0.695% <= 1%); tagged #[ignore = \"validation\"] per the plan's Runtime decision, so cargo test skips it. Run with: cargo test --release -p simbiguity-fluids --test validation cylinder_wake_shedding_is_periodic -- --ignored --nocapture.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-cylinder-wake-sheds-a-karman-vortex-street-at-williamson-s-strouhal-number-0-164-at-re-100-and-stays-steady-at-re-40",
+        "test": "cylinder_wake_shedding_is_periodic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/validation.rs:495",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

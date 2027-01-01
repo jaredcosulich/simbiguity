@@ -218,17 +218,18 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
         "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
       ],
@@ -309,10 +310,8 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_advance",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_last_iterations",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
@@ -368,7 +367,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session"
@@ -404,7 +403,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::READOUT_COUNT",
@@ -426,7 +425,16 @@
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_orbit",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_zoom"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_zoom",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_render",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_williamson_strouhal"
       ],
       "name": "__file_root__"
     },
@@ -437,10 +445,12 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/error.rs::FluidError",
@@ -918,91 +928,6 @@
         "set_pool_threads"
       ]
     },
-    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new": {
-      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
-        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
-        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
-      ],
-      "name": "fluids_tank_new",
-      "namedMethods": [
-        "new"
-      ]
-    },
-    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled": {
-      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
-        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
-        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
-      ],
-      "name": "fluids_tank_new_scaled",
-      "namedMethods": [
-        "new",
-        "new_with"
-      ]
-    },
-    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_render": {
-      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
-      ],
-      "name": "fluids_tank_render",
-      "namedMethods": [
-        "render"
-      ]
-    },
-    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir": {
-      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
-        "crates/simbiguity-fluids-wasm/src/status.rs::OK",
-        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
-      ],
-      "name": "fluids_tank_stir",
-      "namedMethods": [
-        "all",
-        "clamp",
-        "is_finite",
-        "iter",
-        "max",
-        "stir",
-        "to_string"
-      ]
-    },
-    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl": {
-      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
-        "crates/simbiguity-fluids-wasm/src/status.rs::OK",
-        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
-      ],
-      "name": "fluids_tank_swirl",
-      "namedMethods": [
-        "abs",
-        "is_finite",
-        "swirl",
-        "to_string"
-      ]
-    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_threads": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -1038,10 +963,11 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::READOUT_COUNT",
@@ -1087,8 +1013,9 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::_",
@@ -1284,7 +1211,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface"
       ],
       "imports": [
@@ -1341,9 +1268,23 @@
     "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_render",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl"
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_render",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_williamson_strouhal"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+      ],
+      "name": "with_tank"
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
@@ -1355,7 +1296,7 @@
         "crates/simbiguity-fluids-wasm/src/status.rs::fail",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
       ],
-      "name": "with_tank",
+      "name": "with_tank_dyn",
       "namedMethods": [
         "to_string"
       ]
@@ -3086,8 +3027,10 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_williamson_strouhal"
       ],
       "imports": [],
       "name": "ERR_HANDLE"
@@ -3103,17 +3046,19 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_dim",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_drop",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl"
       ],
       "imports": [],
       "name": "ERR_PARAM"
@@ -3149,14 +3094,17 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_orbit",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_zoom",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_render",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl",
         "crates/simbiguity-fluids-wasm/src/lib.rs::pointer",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_commands_ptr",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_drop",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_orbit",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_zoom"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_zoom",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_render",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_williamson_strouhal"
       ],
       "imports": [],
       "name": "OK"
@@ -3173,10 +3121,6 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_stir",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_swirl",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
@@ -3186,12 +3130,18 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_scene_meshes",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_dim",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_drop",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs::fluids_surface_new_scaled",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs::with_surface",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR"
@@ -4206,6 +4156,15 @@
       "imports": [],
       "name": "INK"
     },
+    "crates/simbiguity-fluids-wasm/src/tank.rs::SOLID": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::render"
+      ],
+      "imports": [],
+      "name": "SOLID"
+    },
     "crates/simbiguity-fluids-wasm/src/tank.rs::STIR_RADIUS": {
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
@@ -4238,7 +4197,9 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
       ],
       "imports": [],
       "name": "TANK_NX"
@@ -4247,7 +4208,9 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
       ],
       "imports": [],
       "name": "TANK_NY"
@@ -4256,7 +4219,9 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
       ],
       "imports": [],
       "name": "TANK_PIXELS_PER_CELL"
@@ -4266,14 +4231,19 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank_dyn",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new",
-        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::INK",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::SOLID",
         "crates/simbiguity-fluids-wasm/src/tank.rs::STIR_RADIUS",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_CELL",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_DT",
@@ -4281,6 +4251,7 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_NY",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_PIXELS_PER_CELL",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::advance",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::cylinder",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
@@ -4291,6 +4262,7 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::swirl",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::width",
         "crates/simbiguity-fluids-wasm/src/tank.rs::WATER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
@@ -4306,13 +4278,29 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
       ],
       "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::cylinder",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid"
       ],
       "inherentMethod": true,
       "name": "TankView::advance",
       "namedMethods": [
-        "advance"
+        "advance",
+        "inject_upstream_dye",
+        "is_some",
+        "sample_cylinder_wake"
       ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::cylinder": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::advance",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake"
+      ],
+      "name": "TankView::cylinder"
     },
     "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid": {
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
@@ -4381,6 +4369,7 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_PIXELS_PER_CELL",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::advance",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::cylinder",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
@@ -4409,6 +4398,7 @@
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/tank.rs::INK",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::SOLID",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::fluid",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::height",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::image",
@@ -4418,9 +4408,12 @@
       "inherentMethod": true,
       "name": "TankView::render",
       "namedMethods": [
+        "cell_at",
         "clamp",
+        "copy_from_slice",
         "fields",
         "grid",
+        "is_solid",
         "sample_cell",
         "size"
       ]
@@ -4487,9 +4480,711 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_INFLOW",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_DEFAULT",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MAX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MIN"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_CELL": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NX"
+      ],
+      "name": "CYLINDER_CELL"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::inject_upstream_dye",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CYLINDER_DIAMETER"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_INFLOW": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [],
+      "name": "CYLINDER_INFLOW"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NX": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_CELL",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [],
+      "name": "CYLINDER_NX"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NY": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [],
+      "name": "CYLINDER_NY"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_DEFAULT": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "CYLINDER_RE_DEFAULT"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MAX": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CYLINDER_RE_MAX"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MIN": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CYLINDER_RE_MIN"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::cylinder",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds"
+      ],
+      "name": "CylinderWake"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::inject_upstream_dye",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::centre"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::crossings"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::d_eff"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::has_prev"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal"
+      ],
+      "name": "CylinderWake::measured_strouhal"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::peak_cl"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_cl": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake"
+      ],
+      "imports": [],
+      "name": "CylinderWake::prev_cl"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_time": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake"
+      ],
+      "imports": [],
+      "name": "CylinderWake::prev_time"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::williamson_strouhal"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds"
+      ],
+      "name": "CylinderWake::reynolds"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::settle_time"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [],
+      "name": "CylinderWake::u_inf"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::MAX_STORED_CROSSINGS": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake"
+      ],
+      "imports": [],
+      "name": "MAX_STORED_CROSSINGS"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::SHEDDING_ONSET_RE": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::williamson_strouhal"
+      ],
+      "imports": [],
+      "name": "SHEDDING_ONSET_RE"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_NX",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_NY",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_PIXELS_PER_CELL",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_CELL",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_INFLOW",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NY",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MAX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MIN",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::MAX_STORED_CROSSINGS",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::SHEDDING_ONSET_RE",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::inject_upstream_dye",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::is_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::williamson_strouhal",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary",
+        "crates/simbiguity-fluids/src/params.rs::Advection",
+        "crates/simbiguity-fluids/src/params.rs::FluidInput",
+        "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/wake.rs::effective_diameter",
+        "crates/simbiguity-fluids/src/wake.rs::pressure_and_shear_force",
+        "crates/simbiguity-fluids/src/wake.rs::strouhal",
+        "crates/simbiguity-fluids/src/wake.rs::williamson_strouhal"
+      ],
+      "name": "TankView"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_NX",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_NY",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TANK_PIXELS_PER_CELL",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_CELL",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_INFLOW",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_NY",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MAX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MIN",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::inject_upstream_dye",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary",
+        "crates/simbiguity-fluids/src/params.rs::Advection",
+        "crates/simbiguity-fluids/src/params.rs::FluidInput",
+        "crates/simbiguity-fluids/src/params.rs::FluidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/wake.rs::effective_diameter"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::cylinder_wake",
+      "namedMethods": [
+        "add_solid_disc",
+        "advance",
+        "air",
+        "apply",
+        "contains",
+        "inject_upstream_dye",
+        "is_finite",
+        "new",
+        "set_viscosity"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::inject_upstream_dye": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre",
+        "crates/simbiguity-fluids/src/params.rs::FluidInput"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::inject_upstream_dye",
+      "namedMethods": [
+        "apply",
+        "params"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::is_cylinder_wake": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "TankView::is_cylinder_wake",
+      "namedMethods": [
+        "is_some"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::measured_strouhal",
+      "namedMethods": [
+        "as_ref",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::cylinder_wake",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::williamson_strouhal"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::reynolds",
+      "namedMethods": [
+        "as_ref",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::sample_cylinder_wake": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::prev_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::MAX_STORED_CROSSINGS",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids/src/wake.rs::pressure_and_shear_force",
+        "crates/simbiguity-fluids/src/wake.rs::strouhal",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::sample_cylinder_wake",
+      "namedMethods": [
+        "abs",
+        "clear",
+        "drain",
+        "exp",
+        "fields",
+        "len",
+        "max",
+        "params",
+        "push"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::set_reynolds": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_DIAMETER",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MAX",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CYLINDER_RE_MIN",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::centre",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::crossings",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::d_eff",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::has_prev",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::peak_cl",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::settle_time",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::u_inf",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::SHEDDING_ONSET_RE",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::measured_strouhal",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/params.rs::FluidInput"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::set_reynolds",
+      "namedMethods": [
+        "apply",
+        "clear",
+        "contains",
+        "fields",
+        "is_finite",
+        "set_viscosity"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::williamson_strouhal": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::CylinderWake::reynolds",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::SHEDDING_ONSET_RE",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::TankView::reynolds",
+        "crates/simbiguity-fluids/src/wake.rs::williamson_strouhal"
+      ],
+      "inherentMethod": true,
+      "name": "TankView::williamson_strouhal"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs::__file_root__": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+      "importedBy": [],
+      "imports": [
         "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+      ],
+      "name": "fluids_tank_new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_cylinder": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+      ],
+      "name": "fluids_tank_new_cylinder",
+      "namedMethods": [
+        "cylinder_wake",
+        "new"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_new_scaled": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::parse_preconditioner_or_fail",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids-wasm/src/tank.rs::TankView"
+      ],
+      "name": "fluids_tank_new_scaled",
+      "namedMethods": [
+        "new",
+        "new_with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_render": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
+      ],
+      "name": "fluids_tank_render",
+      "namedMethods": [
+        "render"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_set_reynolds": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_error_message",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_tank_set_reynolds",
+      "namedMethods": [
+        "set_reynolds"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_stir": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_tank_stir",
+      "namedMethods": [
+        "all",
+        "clamp",
+        "is_finite",
+        "iter",
+        "max",
+        "stir",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_strouhal": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
+      ],
+      "name": "fluids_tank_strouhal",
+      "namedMethods": [
+        "from",
+        "measured_strouhal"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_swirl": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_tank_swirl",
+      "namedMethods": [
+        "abs",
+        "is_finite",
+        "swirl",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs::fluids_tank_williamson_strouhal": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
+      ],
+      "name": "fluids_tank_williamson_strouhal",
+      "namedMethods": [
+        "from",
+        "williamson_strouhal"
+      ]
     },
     "crates/simbiguity-fluids-wasm/src/threads.rs::POOL": {
       "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
@@ -4631,6 +5326,8 @@
         "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
       "importedBy": [
@@ -4652,7 +5349,19 @@
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
@@ -4697,6 +5406,17 @@
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs",
@@ -4876,7 +5596,11 @@
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
         "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
       ],
       "imports": [],
       "namedMethods": [
@@ -4913,12 +5637,12 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
-        "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs"
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/surface_scene.rs": {
@@ -4996,16 +5720,99 @@
       ],
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs",
-        "crates/simbiguity-fluids-wasm/src/lib.rs"
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
+        "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids/src/error.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/grid/boundary.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/wake.rs",
+        "crates/simbiguity-fluids/src/wake.rs",
+        "crates/simbiguity-fluids/src/wake.rs",
+        "crates/simbiguity-fluids/src/wake.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/tank_exports.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/tank.rs"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/threads.rs": {

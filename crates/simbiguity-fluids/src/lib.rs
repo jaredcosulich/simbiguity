@@ -93,6 +93,7 @@ pub mod params;
 pub mod poisson;
 pub mod stable;
 pub mod surface;
+pub mod wake;
 
 pub use emitters::{Drain, Splash, Tap};
 pub use error::FluidError;

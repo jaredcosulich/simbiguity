@@ -621,4 +621,50 @@ mod tests {
             assert_eq!(sys, fresh_liq);
         }
     }
+
+    /// The 2D y-periodic `F64x2` `apply` fast path matches `apply_scalar` bit
+    /// for bit on a channel with an internal solid disc, and MGPCG converges
+    /// cleanly across the periodic seam.
+    #[test]
+    fn periodic_y_2d_apply_matches_scalar_and_multigrid_converges() {
+        let mut g = Grid::new(
+            24,
+            12,
+            1,
+            0.1,
+            Boundaries {
+                x: [Boundary::Inflow(1.0), Boundary::Open],
+                y: [Boundary::Periodic, Boundary::Periodic],
+                z: [Boundary::Wall, Boundary::Wall],
+            },
+        )
+        .expect("valid y-periodic channel");
+        assert!(g.add_solid_disc([0.8, 0.6], 0.25) > 10);
+        let sys = PressureSystem::new_with(&g, Preconditioner::Multigrid);
+        let x: Vec<f64> = (0..g.cell_count())
+            .map(|c| ((c as f64) * 0.41).sin() * 2.0)
+            .collect();
+        let mut fast = vec![0.0; g.cell_count()];
+        let mut scalar = vec![0.0; g.cell_count()];
+        sys.apply(&x, &mut fast);
+        sys.apply_scalar(&x, &mut scalar);
+        for (a, b) in fast.iter().zip(&scalar) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
+
+        let mut u = [
+            vec![1.0; g.face_dims(0).iter().product()],
+            vec![0.1; g.face_dims(1).iter().product()],
+            vec![0.0; g.face_dims(2).iter().product()],
+        ];
+        for (a, field) in u.iter_mut().enumerate() {
+            g.impose(a, field);
+        }
+        let mut phi = vec![0.0; g.cell_count()];
+        let stats = project(&g, &sys, &mut u, &mut phi, 1e-10, 200);
+        assert!(
+            stats.converged,
+            "periodic y MGPCG did not converge: {stats:?}"
+        );
+    }
 }

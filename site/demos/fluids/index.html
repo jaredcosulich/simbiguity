@@ -67,6 +67,7 @@
     <div class="title-row">
       <h2 id="title">A candle in still air</h2>
       <span id="sim-badge" class="sim-badge" data-backend="cpu">CPU 24×40×24</span>
+      <span id="r-loading" class="sim-badge">Loading…</span>
     </div>
     <p id="blurb"></p>
     <div class="stage">
@@ -86,7 +87,17 @@
         <div class="controls">
           <button id="pause">Pause</button>
           <button id="restart">Restart</button>
-          <button id="swirl" data-only="tank" hidden>Swirl it</button>
+          <label data-only="tank" hidden>Preset
+            <select id="tank-preset">
+              <option value="stir">Stir the tank</option>
+              <option value="cylinder">Cylinder wake</option>
+            </select>
+          </label>
+          <label id="re-control" data-only="tank" data-tank-preset="cylinder" hidden>Re
+            <input id="reynolds" type="range" min="40" max="150" step="1" value="100">
+            <output id="reynolds-value">100</output>
+          </label>
+          <button id="swirl" data-only="tank" data-tank-preset="stir" hidden>Swirl it</button>
           <button id="drop" data-only="ripple" hidden>Drop a pebble</button>
           <button id="toggle-slice" data-only="fill drain ripple" hidden>2D cross-section</button>
           <button id="debug-band" data-only="fill drain ripple" hidden>Show narrow band</button>
@@ -121,8 +132,11 @@
         <span data-only="drain" hidden>Jet speed: <b id="r-jet">–</b></span>
         <span data-only="drain" hidden>Torricelli's √(2gh): <b id="r-torricelli">–</b></span>
         <span class="why" data-only="drain" hidden>The speed of a stone dropped from the water's surface to the hole. The jet should match it.</span>
-        <span data-only="tank" hidden>Dye kept: <b id="r-kept">–</b></span>
-        <span class="why" data-only="tank" hidden>Real dye is only carried, never lost. The simulation blurs a little each step as it looks back along the flow, and that blur leaks a little dye against the walls, so this creeps down: an honest weakness of the method.</span>
+        <span data-only="tank" data-tank-preset="stir" hidden>Dye kept: <b id="r-kept">–</b></span>
+        <span class="why" data-only="tank" data-tank-preset="stir" hidden>Real dye is only carried, never lost. The simulation blurs a little each step as it looks back along the flow, and that blur leaks a little dye against the walls, so this creeps down: an honest weakness of the method.</span>
+        <span data-only="tank" data-tank-preset="cylinder" hidden>Measured St: <b id="r-strouhal">–</b></span>
+        <span data-only="tank" data-tank-preset="cylinder" hidden>Williamson St(Re): <b id="r-williamson">–</b></span>
+        <span class="why" data-only="tank" data-tank-preset="cylinder" hidden>Strouhal number St = f·D/U of the Kármán vortex street. Steady below Re ≈ 47; Williamson (1996) gives 0.164 at Re 100 and 0.183 at Re 150.</span>
       </div>
     </div>
   </section>

@@ -59,20 +59,6 @@ fn advect_faces_into_range(
     advect_face_field_into_range(grid, u, a, &u[a], dt, k_range, out);
 }
 
-/// Semi-Lagrangian advection of an arbitrary face-centred slice `field` of
-/// component `a` along flow `u`, writing into `out` without allocating.
-pub(super) fn advect_face_field_into(
-    grid: &Grid,
-    u: &[Vec<f64>; 3],
-    a: usize,
-    field: &[f64],
-    dt: f64,
-    out: &mut [f64],
-) {
-    let d = grid.face_dims(a);
-    advect_face_field_into_range(grid, u, a, field, dt, 0..d[2], out);
-}
-
 /// Evaluates semi-Lagrangian advection of `field` on faces of component `a`
 /// over z-planes `k_range`, writing into `out`.
 #[cfg_attr(target_arch = "wasm32", inline(never))]

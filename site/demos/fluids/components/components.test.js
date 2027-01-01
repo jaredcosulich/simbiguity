@@ -1,5 +1,8 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { Tabs } from "./tabs.js";
 import { SceneCopy } from "./scene-copy.js";
@@ -31,14 +34,20 @@ function fakeDocument() {
   const ids = {};
   const tabs = ["candle", "draught", "kettle", "tank"].map((view) => fakeElement({ dataset: { view } }));
   const only = [fakeElement({ dataset: { only: "tank" } }), fakeElement({ dataset: { only: "fill drain" } })];
+  const tankPresetEls = [
+    fakeElement({ dataset: { only: "tank", tankPreset: "stir" } }),
+    fakeElement({ dataset: { only: "tank", tankPreset: "cylinder" } }),
+  ];
   return {
     ids,
     tabs,
     only,
+    tankPresetEls,
     getElementById: (id) => (id.startsWith("missing") ? null : (ids[id] ??= fakeElement())),
     querySelectorAll(selector) {
       if (selector === ".tabs button") return tabs;
       if (selector === "[data-only]") return only;
+      if (selector === "[data-tank-preset]") return tankPresetEls;
       return [];
     },
   };
@@ -106,6 +115,22 @@ describe("SceneCopy", () => {
     assert.equal(doc.ids.caption.textContent, COPY.fill.caption2d);
     assert.equal(doc.ids["litres-why"].textContent, "In a slice of tank 1 cm deep.");
   });
+
+  // Switches title, blurb, caption and preset-only controls when the 2D tank uses the Cylinder wake preset.
+  it("switches copy and preset visibility for the Cylinder wake preset", () => {
+    const copy = new SceneCopy();
+    copy.show("tank", { tankPreset: "cylinder" });
+    assert.equal(doc.ids.title.textContent, COPY.tank.cylinderTitle);
+    assert.equal(doc.ids.blurb.textContent, COPY.tank.cylinderBlurb);
+    assert.equal(doc.ids.caption.textContent, COPY.tank.cylinderCaption);
+    assert.equal(doc.tankPresetEls[0].hidden, true);
+    assert.equal(doc.tankPresetEls[1].hidden, false);
+
+    copy.show("tank", { tankPreset: "stir" });
+    assert.equal(doc.ids.title.textContent, COPY.tank.title);
+    assert.equal(doc.tankPresetEls[0].hidden, false);
+    assert.equal(doc.tankPresetEls[1].hidden, true);
+  });
 });
 
 describe("COPY", () => {
@@ -169,6 +194,38 @@ describe("Controls", () => {
       log.map(([k, v]) => `${k}=${v}`).join(","),
       "res=64,solver=mic0,slice=true,slice=false,debug=true,debug=false",
     );
+  });
+
+  // Tank preset selector and Re slider forward changes and sync readout values cleanly.
+  it("forwards Cylinder wake preset and Reynolds slider controls", () => {
+    const log = [];
+    const c = new Controls({
+      restart() {},
+      swirl() {},
+      onTankPreset: (p) => log.push(["preset", p]),
+      onReynolds: (re) => log.push(["re", re]),
+    });
+    c.setTankPreset("cylinder", 120);
+    assert.equal(doc.ids["tank-preset"].value, "cylinder");
+    assert.equal(doc.ids.reynolds.value, "120");
+    assert.equal(doc.ids["reynolds-value"].textContent, "120");
+
+    doc.ids["tank-preset"].value = "cylinder";
+    doc.ids["tank-preset"].fire("change");
+    doc.ids.reynolds.value = "150";
+    doc.ids.reynolds.fire("input");
+    assert.equal(doc.ids["reynolds-value"].textContent, "150");
+    assert.equal(log.map(([k, v]) => `${k}=${v}`).join(","), "preset=cylinder,re=150");
+  });
+
+  // Pins that the fluids demo page lists the Cylinder wake preset, Re 40 to 150 slider, and Strouhal readouts.
+  it("lists the Cylinder wake preset and Strouhal readouts on the fluids demo page", () => {
+    const htmlPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "index.html");
+    const html = readFileSync(htmlPath, "utf8");
+    assert.match(html, /<select id="tank-preset">[\s\S]*<option value="cylinder">Cylinder wake<\/option>/);
+    assert.match(html, /<input id="reynolds" type="range" min="40" max="150"/);
+    assert.match(html, /id="r-strouhal"/);
+    assert.match(html, /id="r-williamson"/);
   });
 });
 

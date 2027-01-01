@@ -25,6 +25,11 @@ export const COPY = Object.freeze({
     blurb: "A tray of water seen from above, with three drops of ink. Drag across it to push the water. "
       + "The water can't pile up, so every push spreads into swirls and back-flows around it.",
     caption: "Drag to stir; each stroke adds a little ink. The tray is 60 cm × 40 cm.",
+    cylinderTitle: "Cylinder wake (Kármán vortex street)",
+    cylinderBlurb: "A uniform stream flows past a circular cylinder with ink ribbons injected upstream. "
+      + "Below Re ≈ 47 two steady eddies sit behind the cylinder; above it, vortices peel off alternately "
+      + "at a frequency set by Williamson's Strouhal number St = f·D/U.",
+    cylinderCaption: "Drag the Re slider between 40 (steady twin eddies) and 150 (faster Kármán vortex shedding).",
   },
   fill: {
     title: "A tap filling a basin",

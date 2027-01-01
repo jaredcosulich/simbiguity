@@ -8,6 +8,7 @@ use super::smooth_3d::{
     residual_3d_rows, residual_3d_rows_range, smooth_3d_rows, smooth_3d_rows_range,
     smooth_general_3d_range,
 };
+use super::smooth_periodic::apply_level_periodic;
 use super::MgLevel;
 
 /// Target z-planes per slab when partitioning 3D multigrid sweeps (`64 / 4 = 16` slabs).
@@ -135,47 +136,50 @@ fn apply_level(level: &MgLevel, x: &[f64], out: &mut [f64]) {
     }
 }
 
-/// Periodic-axis path for `out = A x`.
-fn apply_level_periodic(level: &MgLevel, x: &[f64], out: &mut [f64]) {
-    let [nx, ny, nz] = level.dims;
-    let active = [nx > 1, ny > 1, nz > 1];
-    for k in 0..nz {
-        for j in 0..ny {
-            for i in 0..nx {
-                let c = i + nx * (j + ny * k);
-                if level.inv_diag[c] == 0.0 {
-                    out[c] = 0.0;
-                    continue;
-                }
-                let mut ax = level.diag[c] * x[c];
-                let ijk = [i, j, k];
-                for a in 0..3 {
-                    if !active[a] {
-                        continue;
-                    }
-                    if ijk[a] > 0 || level.periodic[a] {
-                        let mut lo = ijk;
-                        lo[a] = (ijk[a] + level.dims[a] - 1) % level.dims[a];
-                        let m = lo[0] + nx * (lo[1] + ny * lo[2]);
-                        let coeff = level.plus[a][m];
-                        if coeff != 0.0 {
-                            ax += coeff * x[m];
-                        }
-                    }
-                    if ijk[a] + 1 < level.dims[a] || level.periodic[a] {
-                        let coeff = level.plus[a][c];
-                        if coeff != 0.0 {
-                            let mut hi = ijk;
-                            hi[a] = (ijk[a] + 1) % level.dims[a];
-                            let m = hi[0] + nx * (hi[1] + ny * hi[2]);
-                            ax += coeff * x[m];
-                        }
-                    }
-                }
-                out[c] = ax;
+/// Vectorised `F64x2` Laplacian apply over contiguous interior cells `[start, end)`.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn apply_level_general_interior(
+    level: &MgLevel,
+    x: &[f64],
+    out: &mut [f64],
+    start: usize,
+    end: usize,
+    s1: usize,
+    s2: usize,
+    has_z: bool,
+) -> usize {
+    let p0 = &level.plus[0];
+    let p1 = &level.plus[1];
+    let p2 = &level.plus[2];
+    let zero = F64x2::splat(0.0);
+    let mut c = start;
+    while c + 2 <= end {
+        let active = F64x2::load(&level.inv_diag[c..]).ne(zero);
+        if active.any() {
+            let mut ax = F64x2::load(&level.diag[c..]) * F64x2::load(&x[c..]);
+            ax += F64x2::load(&p0[c - 1..]) * F64x2::load(&x[c - 1..]);
+            ax += F64x2::load(&p0[c..]) * F64x2::load(&x[c + 1..]);
+            ax += F64x2::load(&p1[c - s1..]) * F64x2::load(&x[c - s1..]);
+            ax += F64x2::load(&p1[c..]) * F64x2::load(&x[c + s1..]);
+            if has_z {
+                ax += F64x2::load(&p2[c - s2..]) * F64x2::load(&x[c - s2..]);
+                ax += F64x2::load(&p2[c..]) * F64x2::load(&x[c + s2..]);
             }
+            F64x2::select(active, ax, zero).store(&mut out[c..c + 2]);
+        } else {
+            zero.store(&mut out[c..c + 2]);
         }
+        c += 2;
     }
+    while c < end {
+        out[c] = if level.inv_diag[c] != 0.0 {
+            ax_cell_non_periodic(level, x, c, s1, s2, has_z)
+        } else {
+            0.0
+        };
+        c += 1;
+    }
+    c
 }
 
 /// General non-periodic `F64x2` Laplacian apply handling arbitrary solids,
@@ -196,29 +200,7 @@ fn apply_level_general(level: &MgLevel, x: &[f64], out: &mut [f64]) {
             0.0
         };
     }
-    let p0 = &level.plus[0];
-    let p1 = &level.plus[1];
-    let p2 = &level.plus[2];
-    let zero = F64x2::splat(0.0);
-    let mut c = lo_end;
-    while c + 2 <= inner_end {
-        let active = F64x2::load(&level.inv_diag[c..]).ne(zero);
-        if active.any() {
-            let mut ax = F64x2::load(&level.diag[c..]) * F64x2::load(&x[c..]);
-            ax += F64x2::load(&p0[c - 1..]) * F64x2::load(&x[c - 1..]);
-            ax += F64x2::load(&p0[c..]) * F64x2::load(&x[c + 1..]);
-            ax += F64x2::load(&p1[c - s1..]) * F64x2::load(&x[c - s1..]);
-            ax += F64x2::load(&p1[c..]) * F64x2::load(&x[c + s1..]);
-            if has_z {
-                ax += F64x2::load(&p2[c - s2..]) * F64x2::load(&x[c - s2..]);
-                ax += F64x2::load(&p2[c..]) * F64x2::load(&x[c + s2..]);
-            }
-            F64x2::select(active, ax, zero).store(&mut out[c..c + 2]);
-        } else {
-            zero.store(&mut out[c..c + 2]);
-        }
-        c += 2;
-    }
+    let mut c = apply_level_general_interior(level, x, out, lo_end, inner_end, s1, s2, has_z);
     while c < cells {
         out[c] = if level.inv_diag[c] != 0.0 {
             ax_cell_non_periodic(level, x, c, s1, s2, has_z)

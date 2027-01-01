@@ -37,6 +37,7 @@ use crate::grid::Grid;
 mod coarsen;
 mod smooth;
 mod smooth_3d;
+mod smooth_periodic;
 mod transfer;
 mod vcycle;
 

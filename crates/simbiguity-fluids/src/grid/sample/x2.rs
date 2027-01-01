@@ -17,6 +17,24 @@ struct AxisBoundsX2 {
 }
 
 impl Grid {
+    /// Two-lane SIMD [`Self::sample_face_with_bounds`] for 2D grids (`nz == 1`).
+    #[cfg(not(target_arch = "wasm32"))]
+    #[inline]
+    pub(crate) fn sample_face_with_bounds_2d_x2(
+        &self,
+        a: usize,
+        field: &[f64],
+        p: [F64x2; 2],
+    ) -> (F64x2, F64x2, F64x2) {
+        let hv = F64x2::splat(self.h);
+        let ox = if a == 0 { 0.0 } else { 0.5 };
+        let oy = if a == 1 { 0.0 } else { 0.5 };
+        let d = self.face_dims(a);
+        let bx = self.axis_bounds_from_g_x2(0, d[0], p[0] / hv - F64x2::splat(ox));
+        let by = self.axis_bounds_from_g_x2(1, d[1], p[1] / hv - F64x2::splat(oy));
+        Self::bilerp_with_bounds_2d_x2(field, d[0], bx, by)
+    }
+
     /// Two-lane SIMD [`Self::sample_face`], bit-identical to calling
     /// [`Self::sample_face`] on each lane independently.
     #[inline]
@@ -158,6 +176,39 @@ impl Grid {
         total += (w0x * w1y) * F64x2::new(field[bx.a0 + ay1], field[bx.b0 + by1]);
         total += (w1x * w1y) * F64x2::new(field[bx.a1 + ay1], field[bx.b1 + by1]);
         total
+    }
+
+    /// Branchless 2D bilinear interpolation returning `(value, min, max)` of
+    /// the four stencil corners for both SIMD lanes simultaneously.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[inline]
+    fn bilerp_with_bounds_2d_x2(
+        field: &[f64],
+        l0: usize,
+        bx: AxisBoundsX2,
+        by: AxisBoundsX2,
+    ) -> (F64x2, F64x2, F64x2) {
+        let one = F64x2::splat(1.0);
+        let w0x = one - bx.t;
+        let w1x = bx.t;
+        let w0y = one - by.t;
+        let w1y = by.t;
+        let ay0 = by.a0 * l0;
+        let ay1 = by.a1 * l0;
+        let by0 = by.b0 * l0;
+        let by1 = by.b1 * l0;
+        let v00 = F64x2::new(field[bx.a0 + ay0], field[bx.b0 + by0]);
+        let v10 = F64x2::new(field[bx.a1 + ay0], field[bx.b1 + by0]);
+        let v01 = F64x2::new(field[bx.a0 + ay1], field[bx.b0 + by1]);
+        let v11 = F64x2::new(field[bx.a1 + ay1], field[bx.b1 + by1]);
+        let mut total = F64x2::splat(0.0);
+        total += (w0x * w0y) * v00;
+        total += (w1x * w0y) * v10;
+        total += (w0x * w1y) * v01;
+        total += (w1x * w1y) * v11;
+        let lo = v00.min(v10).min(v01.min(v11));
+        let hi = v00.max(v10).max(v01.max(v11));
+        (total, lo, hi)
     }
 
     /// Branchless 3D trilinear interpolation matching [`Self::sample`] bit for

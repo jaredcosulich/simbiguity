@@ -13,6 +13,11 @@ use std::vec::Vec;
 use simbiguity_core::Simulation;
 use simbiguity_fluids::{Fluid, FluidError, FluidInput, FluidParams, Preconditioner};
 
+use crate::tank_cylinder::CylinderWake;
+pub use crate::tank_cylinder::{
+    CYLINDER_DIAMETER, CYLINDER_INFLOW, CYLINDER_RE_DEFAULT, CYLINDER_RE_MAX, CYLINDER_RE_MIN,
+};
+
 /// Cells across.
 pub const TANK_NX: usize = 120;
 /// Cells down.
@@ -36,6 +41,7 @@ pub struct TankView {
     pub width: usize,
     /// Picture height, pixels.
     pub height: usize,
+    pub(crate) cylinder: Option<CylinderWake>,
 }
 
 impl TankView {
@@ -81,6 +87,7 @@ impl TankView {
             image: vec![0; width * height * 4],
             width,
             height,
+            cylinder: None,
         })
     }
 
@@ -125,12 +132,20 @@ impl TankView {
 
     /// Steps `steps` fixed steps.
     pub fn advance(&mut self, steps: u32) {
+        let is_cyl = self.cylinder.is_some();
         for _ in 0..steps {
+            if is_cyl {
+                self.inject_upstream_dye();
+            }
             self.fluid.advance();
+            if is_cyl {
+                self.sample_cylinder_wake();
+            }
         }
     }
 
-    /// Draws the dye: pale water, deepening to ink blue where it is thick.
+    /// Draws the dye: pale water, deepening to ink blue where it is thick,
+    /// with solid obstacles drawn in dark slate.
     pub fn render(&mut self) {
         let grid = self.fluid.grid();
         let dye = &self.fluid.fields().smoke;
@@ -138,14 +153,21 @@ impl TankView {
         let px = size[0] / self.width as f64;
         const WATER: [f64; 3] = [236.0, 243.0, 247.0];
         const INK: [f64; 3] = [22.0, 60.0, 140.0];
+        const SOLID: [u8; 4] = [44, 52, 66, 255];
         for y in 0..self.height {
             // Picture rows run down; the tank's y runs up.
             let wy = size[1] - (y as f64 + 0.5) * px;
             for x in 0..self.width {
                 let wx = (x as f64 + 0.5) * px;
+                let o = (y * self.width + x) * 4;
+                if let Ok(ijk) = grid.cell_at([wx, wy, 0.0]) {
+                    if grid.is_solid(ijk) {
+                        self.image[o..o + 4].copy_from_slice(&SOLID);
+                        continue;
+                    }
+                }
                 let d = grid.sample_cell(dye, [wx, wy, 0.0]).clamp(0.0, 1.5) / 1.5;
                 let t = 1.0 - (1.0 - d) * (1.0 - d);
-                let o = (y * self.width + x) * 4;
                 for ch in 0..3 {
                     self.image[o + ch] = (WATER[ch] + (INK[ch] - WATER[ch]) * t) as u8;
                 }

@@ -100,11 +100,18 @@ mod tests {
     /// Engine `pub fn add_*` methods that legitimately return a count rather
     /// than an entity handle, and why. Any other `add_*` returning bare `usize`
     /// should return a typed `*Id` newtype instead.
-    const ADD_RETURNS_COUNT: &[(&str, &str, &str)] = &[(
-        "simbiguity-fluids",
-        "add_solid_box",
-        "returns the count of grid cells marked solid, not an entity handle",
-    )];
+    const ADD_RETURNS_COUNT: &[(&str, &str, &str)] = &[
+        (
+            "simbiguity-fluids",
+            "add_solid_box",
+            "returns the count of grid cells marked solid, not an entity handle",
+        ),
+        (
+            "simbiguity-fluids",
+            "add_solid_disc",
+            "returns the count of grid cells marked solid, not an entity handle",
+        ),
+    ];
 
     /// The API habits outside programs rely on, as far as a test can check
     /// them (see "API habits" in ARCHITECTURE.md): every crate denies

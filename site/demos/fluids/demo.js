@@ -12,7 +12,9 @@ import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { createFluidsBenchHook } from "./bench-hook.js";
 import { createFluidsPresenter } from "./presenter.js";
 import { createFluidsRuntime } from "./runtime.js";
-import { hashFromState, solverOptionsFromHash, stateFromHash } from "./state.js";
+import {
+  hashForViewChange, hashWithTankPreset, solverOptionsFromHash, stateFromHash, tankPresetFromHash,
+} from "./state.js";
 import { chooseExecutionPath } from "./stepping.js";
 import { Tabs } from "./components/tabs.js";
 import { SceneCopy } from "./components/scene-copy.js";
@@ -21,14 +23,17 @@ import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { bindStir } from "./components/stir-input.js";
 import { bindPebbles } from "./components/pebble-input.js";
 
-function syncControlsFromOpts(controls, opts) {
+function syncControlsFromOpts(controls, opts, tankOpts) {
   if (controls.resolution) controls.resolution.value = opts.resolution;
   if (controls.solver) controls.solver.value = opts.solver;
   controls.setSlice2d(opts.slice2d);
   controls.setDebugBand(opts.debugBand);
+  if (tankOpts) controls.setTankPreset(tankOpts.preset, tankOpts.re);
 }
 
-function createFluidsControls({ getRuntime, getOpts, setOpts, clearOverrideRes }) {
+function createFluidsControls({
+  getRuntime, getOpts, setOpts, getTankOpts, setTankOpts, syncTankHash, clearOverrideRes,
+}) {
   const controls = new Controls({
     restart: () => { void getRuntime().build(); },
     swirl: () => getRuntime().swirl(),
@@ -56,13 +61,25 @@ function createFluidsControls({ getRuntime, getOpts, setOpts, clearOverrideRes }
       if (debugBand && !wasSlice) void getRuntime().build();
       else getRuntime().setDebugBand(debugBand);
     },
+    onTankPreset: (preset) => {
+      const next = { ...getTankOpts(), preset };
+      setTankOpts(next);
+      syncTankHash(next);
+      void getRuntime().build();
+    },
+    onReynolds: (re) => {
+      const next = { ...getTankOpts(), re };
+      setTankOpts(next);
+      syncTankHash(next);
+      getRuntime().setReynolds(re);
+    },
   });
   const origToggle = controls.toggle.bind(controls);
   controls.toggle = () => {
     origToggle();
     getRuntime().setPaused(controls.paused);
   };
-  syncControlsFromOpts(controls, getOpts());
+  syncControlsFromOpts(controls, getOpts(), getTankOpts());
   return controls;
 }
 
@@ -95,6 +112,7 @@ async function main() {
 
   let state = stateFromHash(location.hash);
   let opts = solverOptionsFromHash(location.hash, location.search);
+  let tankOpts = tankPresetFromHash(location.hash, location.search);
   let dye0 = null;
   let runtime = null;
 
@@ -113,13 +131,23 @@ async function main() {
     threadInfo: { threads, isolated, mtDisabled },
     getView: () => state.view,
     getSlice2d: () => Boolean(opts.slice2d || opts.debugBand),
+    getTankOpts: () => tankOpts,
     getDye0: () => dye0,
   });
+
+  function syncTankHash(nextTank) {
+    if (state.view !== "tank") return;
+    const nextHash = hashWithTankPreset(location.hash, nextTank);
+    history.replaceState(null, "", nextHash || location.pathname + location.search);
+  }
 
   const controls = createFluidsControls({
     getRuntime: () => runtime,
     getOpts: () => opts,
     setOpts: (next) => { opts = next; },
+    getTankOpts: () => tankOpts,
+    setTankOpts: (next) => { tankOpts = next; },
+    syncTankHash,
     clearOverrideRes: () => { simOverride = { ...simOverride, resolution: null }; },
   });
 
@@ -140,24 +168,23 @@ async function main() {
     readouts,
     getState: () => state,
     getOpts: () => opts,
+    getTankOpts: () => tankOpts,
     getGpuCtx: () => gpuCtx,
     getSimOverride: () => simOverride,
     setDye0: (value) => { dye0 = value; },
     onReady: (ready) => {
       document.body.dataset.ready = ready ? "true" : "false";
+      const loadingEl = document.getElementById("r-loading");
+      if (loadingEl) {
+        loadingEl.hidden = Boolean(ready);
+        loadingEl.textContent = ready ? "" : "Loading…";
+      }
     },
   });
 
   function go(next) {
-    const prevHash = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
     state = { ...state, ...next };
-    const baseHash = hashFromState(state);
-    const outParams = new URLSearchParams(baseHash.replace(/^#/, ""));
-    for (const key of ["sim", "res", "compare"]) {
-      const val = prevHash.get(key);
-      if (val && !outParams.has(key)) outParams.set(key, val);
-    }
-    const nextHash = outParams.toString() ? `#${outParams.toString()}` : "";
+    const nextHash = hashForViewChange(location.hash, state, tankOpts);
     history.replaceState(null, "", nextHash || location.pathname + location.search);
     simOverride = parseSimOverride(location.search, location.hash);
     void (async () => {
@@ -177,8 +204,9 @@ async function main() {
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
     opts = solverOptionsFromHash(location.hash, location.search);
+    tankOpts = tankPresetFromHash(location.hash, location.search);
     simOverride = parseSimOverride(location.search, location.hash);
-    syncControlsFromOpts(controls, opts);
+    syncControlsFromOpts(controls, opts, tankOpts);
     void (async () => {
       gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
       await runtime.build();

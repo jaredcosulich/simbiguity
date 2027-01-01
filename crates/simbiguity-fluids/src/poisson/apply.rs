@@ -158,8 +158,22 @@ impl PressureSystem {
         });
     }
     /// `out = A·x`, vectorised with [`F64x2`] in a single contiguous pass over
-    /// non-periodic grids and bit-identical to [`Self::apply_scalar`].
+    /// non-periodic grids and 2D y-periodic channels, bit-identical to
+    /// [`Self::apply_scalar`].
     pub fn apply(&self, x: &[f64], out: &mut [f64]) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.dims[2] == 1 && !self.periodic[0] && self.periodic[1] && self.dims[1] >= 3 {
+            let [nx, ny, _] = self.dims;
+            let cells = nx * ny;
+            self.apply_periodic_y_row(x, out, 0);
+            let mut c = self.apply_general_interior(x, out, nx, cells - nx, nx, cells, false);
+            while c < cells - nx {
+                out[c] = self.apply_cell_non_periodic(x, c, nx, cells, false);
+                c += 1;
+            }
+            self.apply_periodic_y_row(x, out, ny - 1);
+            return;
+        }
         if self.periodic[0] || self.periodic[1] || self.periodic[2] {
             self.apply_scalar(x, out);
             return;
@@ -187,6 +201,56 @@ impl PressureSystem {
         while c < cells {
             out[c] = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
             c += 1;
+        }
+    }
+
+    /// Evaluates one row `j` of `A·x` on a 2D y-periodic grid in the exact
+    /// accumulation order of [`Self::apply_scalar`].
+    #[cfg(not(target_arch = "wasm32"))]
+    fn apply_periodic_y_row(&self, x: &[f64], out: &mut [f64], j: usize) {
+        let [nx, ny, _] = self.dims;
+        let p0 = &self.plus[0];
+        let p1 = &self.plus[1];
+        let row = j * nx;
+        let lo_row = if j == 0 { (ny - 1) * nx } else { (j - 1) * nx };
+        let hi_row = if j + 1 == ny { 0 } else { (j + 1) * nx };
+        for i in 0..nx {
+            let c = row + i;
+            let mut acc = self.diag[c] * x[c];
+            if i > 0 {
+                let coeff = p0[c - 1];
+                if coeff != 0.0 {
+                    acc += coeff * x[c - 1];
+                }
+            }
+            if i + 1 < nx {
+                let coeff = p0[c];
+                if coeff != 0.0 {
+                    acc += coeff * x[c + 1];
+                }
+            }
+            let lo_c = lo_row + i;
+            let coeff_lo = p1[lo_c];
+            let coeff_hi = p1[c];
+            // Match `apply_scalar`'s visitation order on row 0, where the
+            // upward edge `(0 -> 1)` is accumulated before the wrapped edge
+            // `(ny - 1 -> 0)`.
+            if j == 0 {
+                if coeff_hi != 0.0 {
+                    acc += coeff_hi * x[hi_row + i];
+                }
+                if coeff_lo != 0.0 {
+                    acc += coeff_lo * x[lo_c];
+                }
+            } else {
+                if coeff_lo != 0.0 {
+                    acc += coeff_lo * x[lo_c];
+                }
+                if coeff_hi != 0.0 {
+                    acc += coeff_hi * x[hi_row + i];
+                }
+            }
+            out[c] = acc;
         }
     }
 

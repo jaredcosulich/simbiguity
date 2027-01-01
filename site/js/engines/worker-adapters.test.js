@@ -179,6 +179,18 @@ describe("engine worker adapters", () => {
     assert.equal(stepped.done, false);
     assert.ok(stepped.state.fingerprint !== 0n);
 
+    const cyl = adapter.handleCmd("create", { view: "tank", preset: "cylinder", re: 100, encode: true }, []);
+    assert.equal(cyl.kind, "tank");
+    assert.equal(cyl.readouts.reynolds, 100);
+    assert.ok(Math.abs(cyl.readouts.williamsonStrouhal - 0.164335) < 1e-5);
+    const cyl150 = adapter.handleCmd("setReynolds", { re: 150, encode: true }, []);
+    assert.equal(cyl150.readouts.reynolds, 150);
+    assert.ok(Math.abs(cyl150.readouts.williamsonStrouhal - 0.183423) < 1e-5);
+    assert.equal(adapter.applyInput({ reynolds: 40 }), true);
+    const cyl40 = adapter.encodeOnly([]);
+    assert.equal(cyl40.readouts.reynolds, 40);
+    assert.equal(cyl40.readouts.williamsonStrouhal, 0);
+
     adapter.applyInput({ paused: true });
     assert.deepEqual(adapter.loopStep({ steps: 1 }, []), { state: null, done: false });
     adapter.applyInput({ paused: false });

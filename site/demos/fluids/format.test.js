@@ -2,12 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  cylinderReadoutText,
   formatStepMs,
   formatStepReadout,
   poolReadoutText,
   readoutText,
   readoutTextFor,
   scientific,
+  williamsonStrouhal,
 } from "./format.js";
 
 describe("poolReadoutText", () => {
@@ -173,5 +175,40 @@ describe("formatStepReadout", () => {
       mtDisabled: false,
     });
     assert.equal(nonIso.stepMs, "1 thread (page not cross-origin isolated) · step 20.2 ms");
+  });
+});
+
+describe("williamsonStrouhal and cylinderReadoutText", () => {
+  // Computes Williamson's 1996 Strouhal fit at Re 100 and 150 and returns null below shedding onset.
+  it("computes Williamson Strouhal values above onset and null below Re 47", () => {
+    assert.equal(williamsonStrouhal(40), null);
+    assert.equal(williamsonStrouhal(NaN), null);
+    assert.ok(Math.abs(williamsonStrouhal(100) - 0.164335) < 1e-6);
+    assert.ok(Math.abs(williamsonStrouhal(150) - 0.18342333333333333) < 1e-6);
+  });
+
+  // Formats cylinder wake readouts for steady Re 40, settling Re 100, and measured shedding states.
+  it("formats cylinder Strouhal readouts for steady settling and shedding states", () => {
+    assert.deepEqual(cylinderReadoutText({ reynolds: 40, strouhal: 0, williamsonStrouhal: 0 }), {
+      strouhal: "steady",
+      williamson: "steady (Re < 47)",
+    });
+    assert.deepEqual(cylinderReadoutText({ reynolds: 100, strouhal: 0, williamsonStrouhal: 0.164335 }), {
+      strouhal: "measuring…",
+      williamson: "0.164",
+    });
+    assert.deepEqual(cylinderReadoutText({ reynolds: 150, strouhal: 0.1821, williamsonStrouhal: 0.183423 }), {
+      strouhal: "0.182",
+      williamson: "0.183",
+    });
+    const out = readoutTextFor(
+      "tank",
+      { time: 5.0, iterations: 8, divergence: 1e-7, smoke: 0.4, fastest: 0.3, reynolds: 100, strouhal: 0.164, williamsonStrouhal: 0.1643 },
+      false,
+      1.0,
+    );
+    assert.equal(out.strouhal, "0.164");
+    assert.equal(out.williamson, "0.164");
+    assert.equal("kept" in out, false);
   });
 });

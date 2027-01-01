@@ -2,8 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  POOL_VIEWS, RESOLUTIONS, SMOKE_VIEWS, SOLVERS, VIEWS, buildOptionsFor, hashFromState,
-  isPixelView, isShownFor, isSurfaceView, solverOptionsFromHash, stateFromHash,
+  DEFAULT_CYLINDER_RE, MAX_CYLINDER_RE, MIN_CYLINDER_RE, POOL_VIEWS, RESOLUTIONS, SMOKE_VIEWS,
+  SOLVERS, TANK_PRESETS, VIEWS, buildOptionsFor, hashForViewChange, hashFromState,
+  hashWithTankPreset, isPixelView, isShownFor, isSurfaceView, solverOptionsFromHash, stateFromHash,
+  tankPresetFromHash,
 } from "./state.js";
 
 describe("POOL_VIEWS", () => {
@@ -144,5 +146,41 @@ describe("buildOptionsFor", () => {
     assert.deepEqual(buildOptionsFor("ripple", "64", "bad", true), {
       scale: 2, preconditioner: "multigrid", narrowBand: 3,
     });
+  });
+});
+
+describe("tankPresetFromHash and cylinder hash helpers", () => {
+  // Defaults to the stir preset at Re 100 and clamps cylinder Reynolds numbers to 40 through 150.
+  it("parses and clamps tank preset and Reynolds number from hash and search", () => {
+    assert.deepEqual([...TANK_PRESETS], ["stir", "cylinder"]);
+    assert.equal(MIN_CYLINDER_RE, 40);
+    assert.equal(MAX_CYLINDER_RE, 150);
+    assert.equal(DEFAULT_CYLINDER_RE, 100);
+    assert.deepEqual(tankPresetFromHash(""), { preset: "stir", re: 100 });
+    assert.deepEqual(tankPresetFromHash("#view=tank&preset=cylinder&re=150"), { preset: "cylinder", re: 150 });
+    assert.deepEqual(tankPresetFromHash("#view=tank&preset=cylinder&re=10"), { preset: "cylinder", re: 40 });
+    assert.deepEqual(tankPresetFromHash("#view=tank&preset=cylinder&re=999"), { preset: "cylinder", re: 150 });
+    assert.deepEqual(tankPresetFromHash("#view=tank&preset=unknown&re=abc"), { preset: "stir", re: 100 });
+    assert.deepEqual(tankPresetFromHash("", "?preset=cylinder&re=65.4"), { preset: "cylinder", re: 65 });
+  });
+
+  // Updates tank preset hash params while stripping swirl in cylinder mode and preserving unrelated overrides.
+  it("serializes tank preset changes and view navigation hashes", () => {
+    assert.equal(
+      hashWithTankPreset("#view=tank&swirl=1&res=fine", { preset: "cylinder", re: 120 }),
+      "#view=tank&res=fine&preset=cylinder&re=120",
+    );
+    assert.equal(
+      hashWithTankPreset("#view=tank&preset=cylinder&re=120&res=fine", { preset: "stir", re: 100 }),
+      "#view=tank&res=fine",
+    );
+    assert.equal(
+      hashForViewChange("#view=candle&sim=cpu&res=fine", { view: "tank", warm: 0, swirl: false }, { preset: "cylinder", re: 100 }),
+      "#view=tank&sim=cpu&res=fine&preset=cylinder&re=100",
+    );
+    assert.equal(
+      hashForViewChange("#view=tank&preset=cylinder&re=100", { view: "candle", warm: 0, swirl: false }, { preset: "cylinder", re: 100 }),
+      "",
+    );
   });
 });

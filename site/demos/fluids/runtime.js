@@ -44,17 +44,19 @@ async function runWorkerWarmup(ctx, gen, warmLeft, pixels, w, h) {
 async function buildWorkerSession(ctx, gen) {
   const state = ctx.getState();
   const opts = ctx.getOpts();
+  const tankOpts = ctx.getTankOpts?.() ?? { preset: "stir", re: 100 };
   const slice2d = Boolean(opts.slice2d || opts.debugBand);
   const pixels = isPixelView(state.view, slice2d);
   const surface3d = isSurfaceView(state.view, slice2d);
   const tank = state.view === "tank";
+  const isCylinder = tank && tankOpts.preset === "cylinder";
   const pool = POOL_VIEWS.includes(state.view);
   const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver, slice2d);
 
   ctx.viewCanvas.hidden = pixels;
   ctx.tankCanvas.hidden = !pixels;
   ctx.onReady(false);
-  ctx.sceneCopy.show(state.view, { slice2d });
+  ctx.sceneCopy.show(state.view, { slice2d, tankPreset: tankOpts.preset });
   ctx.tabs.show(state.view);
   publishCpuPathBadge(
     ctx,
@@ -69,9 +71,11 @@ async function buildWorkerSession(ctx, gen) {
   const [w, h] = pixels ? [600, 400] : ctx.presenter.measureViewDims();
   const initSnap = await ctx.worker.cmd("create", {
     view: state.view,
+    preset: isCylinder ? "cylinder" : "stir",
+    re: tankOpts.re,
     surface: surface3d,
     buildOpts,
-    swirl: Boolean(state.swirl),
+    swirl: Boolean(state.swirl && !isCylinder),
     debugBand: Boolean(pool && opts.debugBand),
     width: w,
     height: h,
@@ -86,7 +90,7 @@ async function buildWorkerSession(ctx, gen) {
       ? initSnap.volumeDims
       : (surface3d ? [12, 10, 12] : [buildOpts.nx ?? 24, buildOpts.nx === 64 ? 64 : 40, buildOpts.nx ?? 24]);
   publishCpuPathBadge(ctx, cpuDims, !pixels);
-  ctx.setDye0(tank ? initSnap.readouts?.smoke ?? null : null);
+  ctx.setDye0(tank && !isCylinder ? initSnap.readouts?.smoke ?? null : null);
   const warmLeft = warmSteps(state.warm, activeDt);
 
   if (warmLeft === 0) {
@@ -132,20 +136,24 @@ function buildMainSession(ctx, gen) {
   ctx.sim?.free();
   const state = ctx.getState();
   const opts = ctx.getOpts();
+  const tankOpts = ctx.getTankOpts?.() ?? { preset: "stir", re: 100 };
   const slice2d = Boolean(opts.slice2d || opts.debugBand);
   const tank = state.view === "tank";
+  const isCylinder = tank && tankOpts.preset === "cylinder";
   const pool = POOL_VIEWS.includes(state.view);
   const surface3d = isSurfaceView(state.view, slice2d);
   const pixels = isPixelView(state.view, slice2d);
   const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver, slice2d);
 
-  ctx.sim = tank
-    ? ctx.fluids.tank(buildOpts)
-    : surface3d
-      ? ctx.fluids.surface(state.view, buildOpts)
-      : pool
-        ? ctx.fluids.pool(state.view, buildOpts)
-        : ctx.fluids.room(state.view, buildOpts);
+  ctx.sim = isCylinder
+    ? ctx.fluids.cylinderWake({ ...buildOpts, re: tankOpts.re })
+    : tank
+      ? ctx.fluids.tank(buildOpts)
+      : surface3d
+        ? ctx.fluids.surface(state.view, buildOpts)
+        : pool
+          ? ctx.fluids.pool(state.view, buildOpts)
+          : ctx.fluids.room(state.view, buildOpts);
   if (pool && !surface3d && opts.debugBand) ctx.sim.setDebug(true);
   ctx.viewCanvas.hidden = pixels;
   ctx.tankCanvas.hidden = !pixels;
@@ -156,14 +164,14 @@ function buildMainSession(ctx, gen) {
       ? ctx.sim.volumeDims()
       : [24, 40, 24];
   publishCpuPathBadge(ctx, cpuDims, !pixels);
-  ctx.setDye0(tank ? ctx.sim.readouts().smoke : null);
-  if (state.swirl) ctx.sim.swirl();
+  ctx.setDye0(tank && !isCylinder ? ctx.sim.readouts().smoke : null);
+  if (state.swirl && !isCylinder) ctx.sim.swirl();
 
   let warmLeft = warmSteps(state.warm, ctx.sim.dt());
   let owed = 0;
   ctx.presenter.resetMetrics();
   ctx.onReady(false);
-  ctx.sceneCopy.show(state.view, { slice2d });
+  ctx.sceneCopy.show(state.view, { slice2d, tankPreset: tankOpts.preset });
   ctx.tabs.show(state.view);
   if (warmLeft === 0) {
     ctx.presenter.drawMain(ctx.sim);
@@ -226,6 +234,15 @@ function createRuntimeControls(ctx, gpuManager) {
       if (isWorker) worker.sendInput({ swirl: 0.3 }, { encode: controls.paused });
       else if (ctx.sim) ctx.sim.swirl();
     },
+    setReynolds: (re) => {
+      if (getState().view !== "tank") return;
+      if (isWorker) {
+        worker.sendInput({ reynolds: re }, { encode: controls.paused });
+      } else if (ctx.sim && typeof ctx.sim.setReynolds === "function") {
+        ctx.sim.setReynolds(re);
+        if (controls.paused) presenter.drawMain(ctx.sim);
+      }
+    },
     setDebugBand: (debugBand) => {
       if (!POOL_VIEWS.includes(getState().view)) return;
       if (isWorker) {
@@ -265,7 +282,8 @@ function createRuntimeControls(ctx, gpuManager) {
       },
     }),
     stirTarget: () => {
-      if (getState().view !== "tank") return noStir;
+      const tankOpts = ctx.getTankOpts?.() ?? { preset: "stir" };
+      if (getState().view !== "tank" || tankOpts.preset === "cylinder") return noStir;
       if (isWorker) {
         return {
           stir: (fx, fy, vx, vy, dye) => {
@@ -310,6 +328,7 @@ export function createFluidsRuntime({
   readouts = null,
   getState,
   getOpts,
+  getTankOpts = () => ({ preset: "stir", re: 100 }),
   getGpuCtx = () => null,
   getSimOverride = () => ({ mode: "auto", resolution: null, compare: false }),
   setDye0,
@@ -320,7 +339,7 @@ export function createFluidsRuntime({
   const ctx = {
     doc, fluids, isWorker, worker, exec, pacer, presenter,
     viewCanvas, compareCanvas, tankCanvas, tabs, sceneCopy, controls, readouts,
-    getState, getOpts, getGpuCtx, getSimOverride, setDye0, onReady, now, loopOpts,
+    getState, getOpts, getTankOpts, getGpuCtx, getSimOverride, setDye0, onReady, now, loopOpts,
     sim: null, buildGen: 0, loopHandle: null, workerUnsub: null, lastRenderedSeq: -1,
   };
 

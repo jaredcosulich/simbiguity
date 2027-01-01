@@ -53,9 +53,11 @@
         "site/demos/fluids/demo.js::syncControlsFromOpts",
         "site/demos/fluids/presenter.js::createFluidsPresenter",
         "site/demos/fluids/runtime.js::createFluidsRuntime",
-        "site/demos/fluids/state.js::hashFromState",
+        "site/demos/fluids/state.js::hashForViewChange",
+        "site/demos/fluids/state.js::hashWithTankPreset",
         "site/demos/fluids/state.js::solverOptionsFromHash",
         "site/demos/fluids/state.js::stateFromHash",
+        "site/demos/fluids/state.js::tankPresetFromHash",
         "site/demos/fluids/stepping.js::chooseExecutionPath",
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/fluids.js::loadFluids",
@@ -76,6 +78,17 @@
       ],
       "imports": [],
       "name": "syncControlsFromOpts"
+    },
+    "site/demos/fluids/format.js::cylinderReadoutText": {
+      "filePath": "site/demos/fluids/format.js",
+      "importedBy": [
+        "site/demos/fluids/format.js::readoutTextFor",
+        "site/demos/fluids/format.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fluids/format.js::williamsonStrouhal"
+      ],
+      "name": "cylinderReadoutText"
     },
     "site/demos/fluids/format.js::formatStepMs": {
       "filePath": "site/demos/fluids/format.js",
@@ -126,6 +139,7 @@
         "site/demos/fluids/presenter.js::createFluidsPresenter"
       ],
       "imports": [
+        "site/demos/fluids/format.js::cylinderReadoutText",
         "site/demos/fluids/format.js::formatStepMs",
         "site/demos/fluids/format.js::formatStepReadout",
         "site/demos/fluids/format.js::poolReadoutText",
@@ -142,16 +156,27 @@
       "imports": [],
       "name": "scientific"
     },
+    "site/demos/fluids/format.js::williamsonStrouhal": {
+      "filePath": "site/demos/fluids/format.js",
+      "importedBy": [
+        "site/demos/fluids/format.js::cylinderReadoutText",
+        "site/demos/fluids/format.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "williamsonStrouhal"
+    },
     "site/demos/fluids/format.test.js::__file_root__": {
       "filePath": "site/demos/fluids/format.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/fluids/format.js::cylinderReadoutText",
         "site/demos/fluids/format.js::formatStepMs",
         "site/demos/fluids/format.js::formatStepReadout",
         "site/demos/fluids/format.js::poolReadoutText",
         "site/demos/fluids/format.js::readoutText",
         "site/demos/fluids/format.js::readoutTextFor",
-        "site/demos/fluids/format.js::scientific"
+        "site/demos/fluids/format.js::scientific",
+        "site/demos/fluids/format.js::williamsonStrouhal"
       ],
       "name": "__file_root__"
     },
@@ -362,7 +387,6 @@
     "site/demos/fluids/state.js::RESOLUTIONS": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/state.js::solverOptionsFromHash",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -380,12 +404,19 @@
     "site/demos/fluids/state.js::SOLVERS": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/state.js::buildOptionsFor",
-        "site/demos/fluids/state.js::solverOptionsFromHash",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [],
       "name": "SOLVERS"
+    },
+    "site/demos/fluids/state.js::TANK_PRESETS": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/state.js::tankPresetFromHash",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "TANK_PRESETS"
     },
     "site/demos/fluids/state.js::VIEWS": {
       "filePath": "site/demos/fluids/state.js",
@@ -396,6 +427,14 @@
       "imports": [],
       "name": "VIEWS"
     },
+    "site/demos/fluids/state.js::__file_root__": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
     "site/demos/fluids/state.js::buildOptionsFor": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
@@ -403,19 +442,35 @@
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/fluids/state.js::POOL_VIEWS",
-        "site/demos/fluids/state.js::SOLVERS"
+        "site/demos/fluids/state.js::POOL_VIEWS"
       ],
       "name": "buildOptionsFor"
     },
-    "site/demos/fluids/state.js::hashFromState": {
+    "site/demos/fluids/state.js::hashForViewChange": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
         "site/demos/fluids/demo.js::main",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [],
+      "name": "hashForViewChange"
+    },
+    "site/demos/fluids/state.js::hashFromState": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
       "name": "hashFromState"
+    },
+    "site/demos/fluids/state.js::hashWithTankPreset": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "hashWithTankPreset"
     },
     "site/demos/fluids/state.js::isPixelView": {
       "filePath": "site/demos/fluids/state.js",
@@ -455,10 +510,7 @@
         "site/demos/fluids/demo.js::main",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/fluids/state.js::RESOLUTIONS",
-        "site/demos/fluids/state.js::SOLVERS"
-      ],
+      "imports": [],
       "name": "solverOptionsFromHash"
     },
     "site/demos/fluids/state.js::stateFromHash": {
@@ -472,6 +524,17 @@
       ],
       "name": "stateFromHash"
     },
+    "site/demos/fluids/state.js::tankPresetFromHash": {
+      "filePath": "site/demos/fluids/state.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fluids/state.js::TANK_PRESETS"
+      ],
+      "name": "tankPresetFromHash"
+    },
     "site/demos/fluids/state.test.js::__file_root__": {
       "filePath": "site/demos/fluids/state.test.js",
       "importedBy": [],
@@ -480,14 +543,19 @@
         "site/demos/fluids/state.js::RESOLUTIONS",
         "site/demos/fluids/state.js::SMOKE_VIEWS",
         "site/demos/fluids/state.js::SOLVERS",
+        "site/demos/fluids/state.js::TANK_PRESETS",
         "site/demos/fluids/state.js::VIEWS",
+        "site/demos/fluids/state.js::__file_root__",
         "site/demos/fluids/state.js::buildOptionsFor",
+        "site/demos/fluids/state.js::hashForViewChange",
         "site/demos/fluids/state.js::hashFromState",
+        "site/demos/fluids/state.js::hashWithTankPreset",
         "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/state.js::isShownFor",
         "site/demos/fluids/state.js::isSurfaceView",
         "site/demos/fluids/state.js::solverOptionsFromHash",
-        "site/demos/fluids/state.js::stateFromHash"
+        "site/demos/fluids/state.js::stateFromHash",
+        "site/demos/fluids/state.js::tankPresetFromHash"
       ],
       "name": "__file_root__"
     },

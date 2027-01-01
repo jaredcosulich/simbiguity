@@ -218,6 +218,13 @@ int32_t fluids_surface_zoom(uint32_t h, double factor);
 uint32_t fluids_tank_new(void);
 
 /*
+ * Builds a 2D cylinder-wake tank at Reynolds number `re` (`40..=150`),
+ * scaled by `scale` (`1` or `2`), with preconditioner `precon`
+ * (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
+ */
+uint32_t fluids_tank_new_cylinder(double re, uint32_t scale, uint32_t precon);
+
+/*
  * A 2D tank scaled by `scale` (`1` or `2`) with preconditioner `precon`
  * (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
  */
@@ -226,14 +233,30 @@ uint32_t fluids_tank_new_scaled(uint32_t scale, uint32_t precon);
 /* Draws the tank's dye into its RGBA image. */
 int32_t fluids_tank_render(uint32_t h);
 
+/* Updates the Reynolds number (`40..=150`) of a cylinder-wake tank in place. */
+int32_t fluids_tank_set_reynolds(uint32_t h, double re);
+
 /*
  * Stirs the tank at `(fx, fy)` (fractions of the picture, y down) with a
  * drag of `(vx, vy)` picture-widths per second, dropping `dye` there.
  */
 int32_t fluids_tank_stir(uint32_t h, double fx, double fy, double vx, double vy, double dye);
 
+/*
+ * Live measured Strouhal number of a cylinder-wake tank (`0.0` while steady
+ * or settling, negative on a bad handle).
+ */
+double fluids_tank_strouhal(uint32_t h);
+
 /* Sets the tank turning like a whirlpool at `speed` m/s. */
 int32_t fluids_tank_swirl(uint32_t h, double speed);
+
+/*
+ * Williamson (1996) reference Strouhal number at a cylinder-wake tank's
+ * current Reynolds number (`0.0` below `Re = 47` or on a plain stir tank,
+ * negative on a bad handle).
+ */
+double fluids_tank_williamson_strouhal(uint32_t h);
 
 /*
  * Returns the active thread count for the fluids solver (`1` when serial or

@@ -124,6 +124,18 @@ export class Fluids {
   }
 
   /**
+   * The 2D cylinder-wake tank preset with uniform inflow, upstream dye, and
+   * live Strouhal tracking.
+   * Optional `options`: `{ re, scale, preconditioner }` (`re` 40..=150, `scale` 1 or 2).
+   */
+  cylinderWake(options = null) {
+    const re = options?.re ?? 100;
+    const scale = options?.scale ?? 1;
+    const precon = preconditionerCode(options?.preconditioner);
+    return new Tank(this, this.handle(this.w.fluids_tank_new_cylinder(re, scale, precon)));
+  }
+
+  /**
    * A 2D liquid scene seen from the side: "fill", "drain" or "ripple".
    * Optional `options`: `{ scale, preconditioner, narrowBand }`.
    */
@@ -254,6 +266,27 @@ class Tank extends Session {
 
   /** Sets the tank turning like a whirlpool at `speed` m/s. */
   swirl(speed = 0.3) { this.fluids.check(this.w.fluids_tank_swirl(this.handle, speed)); }
+
+  /** Updates the Reynolds number (40..=150) of a cylinder-wake tank in place. */
+  setReynolds(re) {
+    if (typeof this.w.fluids_tank_set_reynolds === "function") {
+      this.fluids.check(this.w.fluids_tank_set_reynolds(this.handle, re));
+    }
+  }
+
+  /** Live measured Strouhal number (`0` while steady or settling). */
+  strouhal() {
+    return typeof this.w.fluids_tank_strouhal === "function"
+      ? this.w.fluids_tank_strouhal(this.handle)
+      : 0;
+  }
+
+  /** Williamson (1996) reference Strouhal number at the current Reynolds number (`0` if Re < 47). */
+  williamsonStrouhal() {
+    return typeof this.w.fluids_tank_williamson_strouhal === "function"
+      ? this.w.fluids_tank_williamson_strouhal(this.handle)
+      : 0;
+  }
 
   /** Draws the dye and copies the picture onto `canvas`. */
   draw(canvas) {

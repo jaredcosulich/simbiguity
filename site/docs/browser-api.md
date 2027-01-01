@@ -377,7 +377,7 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `fluids_advance`, `fluids_dt`, `fluids_free`, `fluids_last_iterations`, `fluids_readouts`, `fluids_readouts_ptr`, `fluids_set_threads`, `fluids_threads` |
 | smoke rooms | `fluids_room_commands_ptr`, `fluids_room_encode`, `fluids_room_gpu_params`, `fluids_room_gpu_params_ptr`, `fluids_room_new`, `fluids_room_new_scaled`, `fluids_room_orbit`, `fluids_room_volume`, `fluids_room_volume_dim`, `fluids_room_volume_ptr`, `fluids_room_zoom` |
 | drawing | `fluids_mesh_count`, `fluids_mesh_indices_len`, `fluids_mesh_indices_ptr`, `fluids_mesh_vertices_len`, `fluids_mesh_vertices_ptr` |
-| stir tank | `fluids_image_height`, `fluids_image_ptr`, `fluids_image_width`, `fluids_tank_new`, `fluids_tank_new_scaled`, `fluids_tank_render`, `fluids_tank_stir`, `fluids_tank_swirl` |
+| stir tank | `fluids_image_height`, `fluids_image_ptr`, `fluids_image_width`, `fluids_tank_new`, `fluids_tank_new_cylinder`, `fluids_tank_new_scaled`, `fluids_tank_render`, `fluids_tank_set_reynolds`, `fluids_tank_stir`, `fluids_tank_strouhal`, `fluids_tank_swirl`, `fluids_tank_williamson_strouhal` |
 | liquid pools | `fluids_pool_drop`, `fluids_pool_new`, `fluids_pool_new_scaled`, `fluids_pool_render`, `fluids_pool_set_debug` (the picture is read with the stir tank's `fluids_image_*`) |
 | 3D liquid surfaces | `fluids_surface_commands_ptr`, `fluids_surface_dim`, `fluids_surface_drop`, `fluids_surface_encode`, `fluids_surface_new`, `fluids_surface_new_scaled`, `fluids_surface_orbit`, `fluids_surface_zoom` (static enclosure and placeholder water meshes are read with `fluids_mesh_*`) |
 

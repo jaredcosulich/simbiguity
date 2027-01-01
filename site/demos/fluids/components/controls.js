@@ -10,9 +10,13 @@ export class Controls {
    *   onSolver?: (solver: string) => void,
    *   onToggleSlice?: (slice2d: boolean) => void,
    *   onDebugBand?: (enabled: boolean) => void,
+   *   onTankPreset?: (preset: string) => void,
+   *   onReynolds?: (re: number) => void,
    * }} actions
    */
-  constructor({ restart, swirl, onResolution, onSolver, onToggleSlice, onDebugBand }) {
+  constructor({
+    restart, swirl, onResolution, onSolver, onToggleSlice, onDebugBand, onTankPreset, onReynolds,
+  }) {
     this.paused = false;
     this.debugBand = false;
     this.slice2d = false;
@@ -28,6 +32,19 @@ export class Controls {
     this.solver = document.getElementById("solver");
     if (this.solver && onSolver) {
       this.solver.addEventListener("change", () => onSolver(this.solver.value));
+    }
+    this.tankPreset = document.getElementById("tank-preset");
+    if (this.tankPreset && onTankPreset) {
+      this.tankPreset.addEventListener("change", () => onTankPreset(this.tankPreset.value));
+    }
+    this.reynolds = document.getElementById("reynolds");
+    this.reynoldsValue = document.getElementById("reynolds-value");
+    if (this.reynolds && onReynolds) {
+      this.reynolds.addEventListener("input", () => {
+        const re = Number(this.reynolds.value);
+        if (this.reynoldsValue) this.reynoldsValue.textContent = String(re);
+        onReynolds(re);
+      });
     }
     this.sliceButton = document.getElementById("toggle-slice");
     if (this.sliceButton && onToggleSlice) {
@@ -65,5 +82,12 @@ export class Controls {
     if (this.debugButton) {
       this.debugButton.textContent = this.debugBand ? "Hide narrow band" : "Show narrow band";
     }
+  }
+
+  /** Syncs the 2D tank preset picker and Reynolds slider. */
+  setTankPreset(preset, re) {
+    if (this.tankPreset) this.tankPreset.value = preset;
+    if (this.reynolds && Number.isFinite(re)) this.reynolds.value = String(re);
+    if (this.reynoldsValue && Number.isFinite(re)) this.reynoldsValue.textContent = String(re);
   }
 }

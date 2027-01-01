@@ -180,6 +180,7 @@ grid.rs: impl Grid :: pub fn is_solid(&self, ijk: [usize; 3]) -> bool
 grid.rs: impl Grid :: pub fn solids(&self) -> &[bool]
 grid.rs: impl Grid :: pub fn set_solid(&mut self, ijk: [usize; 3], solid: bool) -> Result<(), FluidError>
 grid.rs: impl Grid :: pub fn add_solid_box(&mut self, lo: [f64; 3], hi: [f64; 3]) -> usize
+grid.rs: impl Grid :: pub fn add_solid_disc(&mut self, centre: [f64; 2], radius: f64) -> usize
 grid.rs: impl Grid :: pub fn face_dims(&self, a: usize) -> [usize; 3]
 grid.rs: impl Grid :: pub fn face(&self, a: usize, i: usize, j: usize, k: usize) -> usize
 grid.rs: impl Grid :: pub fn face_ijk(&self, a: usize, f: usize) -> [usize; 3]
@@ -195,6 +196,7 @@ lib.rs: pub mod params
 lib.rs: pub mod poisson
 lib.rs: pub mod stable
 lib.rs: pub mod surface
+lib.rs: pub mod wake
 lib.rs: pub use emitters::{Drain, Splash, Tap}
 lib.rs: pub use error::FluidError
 lib.rs: pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY}
@@ -342,6 +344,8 @@ stable.rs: impl Fluid :: pub fn grid(&self) -> &Grid
 stable.rs: impl Fluid :: pub fn fields(&self) -> &FluidState
 stable.rs: impl Fluid :: pub fn emitters(&self) -> &[Emitter]
 stable.rs: impl Fluid :: pub fn add_solid_box(&mut self, lo: [f64; 3], hi: [f64; 3]) -> usize
+stable.rs: impl Fluid :: pub fn add_solid_disc(&mut self, centre: [f64; 2], radius: f64) -> usize
+stable.rs: impl Fluid :: pub fn set_viscosity(&mut self, viscosity: f64) -> Result<(), FluidError>
 stable.rs: impl Fluid :: pub fn set_solid(&mut self, ijk: [usize; 3], solid: bool) -> Result<(), FluidError>
 stable.rs: impl Fluid :: pub fn try_advance(&mut self) -> Result<SolveStats, FluidError>
 stable.rs: impl Fluid :: pub fn advance(&mut self) -> SolveStats
@@ -367,3 +371,8 @@ surface.rs: impl ScalarField :: pub fn sample(&self, p: [f64; 3]) -> f64
 surface.rs: impl ScalarField :: pub fn gradient(&self, ijk: [usize; 3]) -> [f64; 3]
 surface.rs: pub fn particle_density(grid: &Grid, particles: &[Particle], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
 surface.rs: pub fn particle_density_narrow_band(grid: &Grid, particles: &[Particle], interior: &[bool], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
+wake.rs: pub fn williamson_strouhal(re: f64) -> f64
+wake.rs: pub fn effective_diameter(solid_cells: usize, cell_size: f64) -> f64
+wake.rs: pub fn pressure_and_shear_force(fluid: &Fluid) -> [f64; 2]
+wake.rs: pub fn upward_zero_crossings(times: &[f64], values: &[f64]) -> Vec<f64>
+wake.rs: pub fn strouhal(crossings: &[f64], d_eff: f64, u_inf: f64) -> Option<(f64, f64)>

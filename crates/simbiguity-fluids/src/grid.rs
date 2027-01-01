@@ -223,6 +223,29 @@ impl Grid {
         count
     }
 
+    /// Makes every cell whose `(x, y)` centre lies within `radius` (metres) of
+    /// `centre` solid (a circular cylinder along z), reclassifying all faces
+    /// once. Returns the number of cells marked solid.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn add_solid_disc(&mut self, centre: [f64; 2], radius: f64) -> usize {
+        if !(radius.is_finite() && radius > 0.0) {
+            return 0;
+        }
+        let r2 = radius * radius;
+        let mut count = 0;
+        for c in 0..self.cell_count() {
+            let p = self.cell_centre(self.cell_ijk(c));
+            let dx = p[0] - centre[0];
+            let dy = p[1] - centre[1];
+            if dx * dx + dy * dy <= r2 {
+                self.solid[c] = true;
+                count += 1;
+            }
+        }
+        self.classify_faces();
+        count
+    }
+
     /// Face counts for velocity component `a`: one more than the cells
     /// along `a`.
     pub fn face_dims(&self, a: usize) -> [usize; 3] {

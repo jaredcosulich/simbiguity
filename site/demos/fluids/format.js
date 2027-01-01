@@ -80,6 +80,35 @@ export function formatStepReadout({ stepMs = null, threads = 1, isolated = true,
 }
 
 /**
+ * Williamson (1996) universal Strouhal–Reynolds fit for laminar cylinder
+ * shedding (`49 < Re < 178`), returning `null` below shedding onset (`Re < 47`).
+ * @param {number} re
+ */
+export function williamsonStrouhal(re) {
+  if (!Number.isFinite(re) || re < 47) return null;
+  return -3.3265 / re + 0.1816 + 1.6e-4 * re;
+}
+
+/**
+ * Formats live Cylinder wake Strouhal readouts beside Williamson's fit.
+ * @param {{ reynolds: number, strouhal?: number, williamsonStrouhal?: number }} r
+ */
+export function cylinderReadoutText(r) {
+  const re = Number(r.reynolds);
+  const steady = Number.isFinite(re) && re < 47;
+  const refSt = Number.isFinite(r.williamsonStrouhal) && r.williamsonStrouhal > 0
+    ? r.williamsonStrouhal
+    : williamsonStrouhal(re);
+  const measured = Number.isFinite(r.strouhal) && r.strouhal > 0
+    ? r.strouhal.toFixed(3)
+    : steady
+      ? "steady"
+      : "measuring…";
+  const williamson = steady || refSt === null ? "steady (Re < 47)" : refSt.toFixed(3);
+  return { strouhal: measured, williamson };
+}
+
+/**
  * The readouts for whichever view is showing: the liquid views have their
  * own numbers (see `poolReadoutText`), the air views share `readoutText`.
  * @param {string} view
@@ -95,7 +124,9 @@ export function formatStepReadout({ stepMs = null, threads = 1, isolated = true,
  * } | null} perf optional solver timing, iterations, and thread metadata
  */
 export function readoutTextFor(view, r, pool, smoke0 = null, perf = null) {
-  const base = pool ? poolReadoutText(r, view) : readoutText(r, smoke0);
+  const isCylinder = view === "tank" && Number.isFinite(r.reynolds) && r.reynolds > 0;
+  const base = pool ? poolReadoutText(r, view) : readoutText(r, isCylinder ? null : smoke0);
+  if (isCylinder) Object.assign(base, cylinderReadoutText(r));
   if (perf) {
     if (Number.isFinite(perf.iterations)) base.iterations = `${perf.iterations}`;
     if (perf.threads !== undefined) {

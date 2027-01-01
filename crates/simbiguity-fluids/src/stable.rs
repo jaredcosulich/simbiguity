@@ -198,6 +198,28 @@ impl Fluid {
         count
     }
 
+    /// Makes every cell whose `(x, y)` centre lies within `radius` (metres) of
+    /// `centre` solid (a circular cylinder along z) and rebuilds the solver
+    /// systems once. Returns the number of cells marked solid.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn add_solid_disc(&mut self, centre: [f64; 2], radius: f64) -> usize {
+        let count = self.grid.add_solid_disc(centre, radius);
+        self.after_solids_changed();
+        count
+    }
+
+    /// Updates kinematic viscosity `ν` (`m²/s`) and rebuilds only the implicit
+    /// viscous stencils, preserving the current velocity and scalar fields.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn set_viscosity(&mut self, viscosity: f64) -> Result<(), FluidError> {
+        if !(viscosity.is_finite() && viscosity >= 0.0) {
+            return Err(FluidError::InvalidParameter("viscosity"));
+        }
+        self.params.viscosity = viscosity;
+        self.rebuild_viscous();
+        Ok(())
+    }
+
     /// Makes one cell solid or fluid.
     pub fn set_solid(&mut self, ijk: [usize; 3], solid: bool) -> Result<(), FluidError> {
         self.grid.set_solid(ijk, solid)?;
@@ -219,10 +241,14 @@ impl Fluid {
         self.rebuild();
     }
 
-    /// Re-assembles the systems that depend on the solids.
-    fn rebuild(&mut self) {
+    #[cfg(test)]
+    pub(crate) fn pressure_mut(&mut self) -> &mut [f64] {
+        &mut self.state.pressure
+    }
+
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn rebuild_viscous(&mut self) {
         let h2 = self.params.cell_size * self.params.cell_size;
-        self.system = PressureSystem::new_with(&self.grid, self.params.preconditioner);
         self.viscous = (self.params.viscosity > 0.0).then(|| {
             let c = self.params.viscosity * self.params.dt / h2;
             [
@@ -231,6 +257,13 @@ impl Fluid {
                 Stencil::for_velocity(&self.grid, 2, c),
             ]
         });
+    }
+
+    /// Re-assembles the systems that depend on the solids.
+    fn rebuild(&mut self) {
+        let h2 = self.params.cell_size * self.params.cell_size;
+        self.system = PressureSystem::new_with(&self.grid, self.params.preconditioner);
+        self.rebuild_viscous();
         self.spread = (self.params.smoke_diffusion > 0.0).then(|| {
             Stencil::for_cells(
                 &self.grid,
@@ -703,5 +736,34 @@ mod tests {
         }
         let ratio = f.total_smoke() / m0;
         assert!((ratio - 1.0).abs() <= 0.02, "MacCormack kept {ratio}");
+    }
+
+    /// `add_solid_disc` marks a circular region solid, zeros interior smoke,
+    /// and ignores invalid non-positive radii; `set_viscosity` updates
+    /// viscosity in place and rejects negative or non-finite values.
+    #[test]
+    fn add_solid_disc_and_set_viscosity_validate_and_update_in_place() {
+        let mut p = FluidParams::air(24, 24, 1, 0.05, 0.01);
+        p.gravity = 0.0;
+        p.viscosity = 0.01;
+        let mut f = Fluid::new(p).expect("valid params");
+        assert_eq!(f.add_solid_disc([0.6, 0.6], 0.0), 0);
+        assert_eq!(f.add_solid_disc([0.6, 0.6], -0.2), 0);
+        assert_eq!(f.add_solid_disc([0.6, 0.6], f64::NAN), 0);
+        let marked = f.add_solid_disc([0.6, 0.6], 0.2);
+        assert!(
+            marked > 30 && marked < 70,
+            "unexpected disc cell count: {marked}"
+        );
+
+        assert!(f.set_viscosity(-0.01).is_err());
+        assert!(f.set_viscosity(f64::NAN).is_err());
+        assert!(f.set_viscosity(f64::INFINITY).is_err());
+        f.set_viscosity(0.05).expect("valid viscosity update");
+        assert_eq!(f.params().viscosity, 0.05);
+        assert!(f.advance().converged);
+        f.set_viscosity(0.0).expect("zero viscosity valid");
+        assert_eq!(f.params().viscosity, 0.0);
+        assert!(f.advance().converged);
     }
 }

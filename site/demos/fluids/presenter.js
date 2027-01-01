@@ -30,6 +30,7 @@ export function createFluidsPresenter({
   threadInfo = null,
   getView,
   getSlice2d = () => false,
+  getTankOpts = () => ({ preset: "stir", re: 100 }),
   getDye0,
   getDpr = () => (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1),
 }) {
@@ -128,7 +129,17 @@ export function createFluidsPresenter({
       exec.execute(sim.frame(w, h));
       mirrorCompareFallback();
     }
-    updateReadoutsFrom(sim.readouts(), sim.lastIterations(), lastStepMs);
+    const rawReadouts = sim.readouts();
+    const tankOpts = getTankOpts();
+    const outReadouts = getView() === "tank" && tankOpts?.preset === "cylinder" && typeof sim.strouhal === "function"
+      ? {
+          ...rawReadouts,
+          strouhal: sim.strouhal(),
+          williamsonStrouhal: sim.williamsonStrouhal(),
+          reynolds: tankOpts.re,
+        }
+      : rawReadouts;
+    updateReadoutsFrom(outReadouts, sim.lastIterations(), lastStepMs);
   }
 
   return {

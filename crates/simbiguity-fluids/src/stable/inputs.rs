@@ -11,6 +11,7 @@ impl Fluid {
     /// evaluated at each face's world position (metres), then re-imposes
     /// boundary conditions so walls, solids, inflows and periodic faces stay
     /// consistent.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn set_velocity_field(&mut self, mut velocity: impl FnMut([f64; 3]) -> [f64; 3]) {
         for a in 0..3 {
             if !self.grid.active(a) {

@@ -1,11 +1,17 @@
 #[path = "validation/ghia.rs"]
 mod ghia;
+#[path = "validation/karman.rs"]
+mod karman;
 #[path = "validation/martin_moyce.rs"]
 mod martin_moyce;
 
 use ghia::{
     evaluate_ghia_metrics, print_ghia_table, run_lid_driven_cavity, sample_centreline_u,
     sample_centreline_v,
+};
+use karman::{
+    cached_re100_run, cached_re150_run, pressure_and_shear_force, run_cylinder, solid_disc,
+    strouhal, upward_zero_crossings, williamson_strouhal,
 };
 use martin_moyce::{
     assert_manifest_pins, evaluate_surge_front_error, interp_z, parse_curve_line,
@@ -319,5 +325,174 @@ fn lid_driven_cavity_128_refinement() {
         "expected 128x128 u RMS ({:.5}) < 64x64 ({:.5})",
         m128.u_rms_interior,
         m64.u_rms_interior
+    );
+}
+
+/// Verifies the Kármán cylinder harness helpers (`solid_disc`,
+/// `pressure_and_shear_force`, `upward_zero_crossings`, `strouhal`, and
+/// `williamson_strouhal`), including pure-sine period recovery to `1e-9`.
+#[test]
+fn karman_harness_helpers_recover_disc_sine_period_and_williamson_fit() {
+    let mut params = simbiguity_fluids::FluidParams::air(48, 48, 1, 1.0 / 24.0, 0.02);
+    params.boundaries = Boundaries {
+        x: [Boundary::Periodic, Boundary::Periodic],
+        y: [Boundary::Periodic, Boundary::Periodic],
+        z: [Boundary::Wall, Boundary::Wall],
+    };
+    let mut fluid = simbiguity_fluids::Fluid::new(params).expect("valid fluid");
+    let (cells, d_eff) = solid_disc(&mut fluid, [1.0, 1.0], 0.5);
+    assert!(
+        cells > 400 && cells < 500,
+        "unexpected 24-cell disc count: {cells}"
+    );
+    assert!((d_eff - 1.0).abs() < 0.03, "unexpected D_eff={d_eff}");
+    assert_eq!(pressure_and_shear_force(&fluid), [0.0, 0.0]);
+
+    let period = 6.086_427_1;
+    let n = 5000usize;
+    let dt = period / (n as f64);
+    let times: Vec<f64> = (0..n * 9).map(|k| k as f64 * dt).collect();
+    let values: Vec<f64> = times
+        .iter()
+        .map(|&t| (2.0 * std::f64::consts::PI * t / period + 0.4).sin())
+        .collect();
+    let crossings = upward_zero_crossings(&times, &values);
+    assert!(crossings.len() >= 8);
+    let (st, spread) = strouhal(&crossings, 1.0, 1.0).expect("pure sine strouhal");
+    assert!((1.0 / st - period).abs() < 1e-9);
+    assert!(spread < 1e-9);
+    assert!((williamson_strouhal(100.0) - 0.164335).abs() < 1e-5);
+    assert!((williamson_strouhal(150.0) - 0.183423).abs() < 1e-5);
+}
+
+/// Below the laminar onset (`Re ≈ 47`), the 2D circular-cylinder wake at
+/// `Re = 40` stays steady after `60 D/U` with lift amplitude `C_L' <= 0.01`.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_re40_stays_steady() {
+    let run = run_cylinder(40.0, 24, Advection::MacCormack);
+    println!(
+        "Karman Re=40 (D=24, D_eff={:.4}, Re_eff={:.2}): mean_cd={:.4}, cl_amp={:.5}, samples={}, max_div={:.3e}",
+        run.d_eff,
+        run.re_eff,
+        run.mean_cd,
+        run.cl_amplitude,
+        run.times.len(),
+        run.fluid.max_divergence()
+    );
+    assert!(run.settled && !run.times.is_empty() && run.cl.len() == run.cd.len());
+    assert!(
+        run.cl_amplitude <= 0.01,
+        "Re=40 wake was not steady: C_L amplitude = {:.5} (> 0.01)",
+        run.cl_amplitude
+    );
+}
+
+/// At `Re = 100` (`D = 24`, MacCormack advection), the circular-cylinder
+/// shedding Strouhal number matches Williamson's (1996) universal laminar fit
+/// (`0.1643`) within ±4%.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_re100_strouhal_matches_williamson() {
+    let run = cached_re100_run();
+    assert!(run.d_eff > 0.0 && (run.re_eff - 100.0).abs() < 1e-6);
+    let st = run.strouhal.expect("Re=100 cylinder must shed vortices");
+    let target = 0.1643;
+    assert!((williamson_strouhal(100.0) - target).abs() < 1e-4);
+    let rel_err = (st - target).abs() / target;
+    assert!(
+        rel_err <= 0.04,
+        "Re=100 St={st:.4} differs from Williamson {target:.4} by {:.2}% (> 4%)",
+        rel_err * 100.0
+    );
+}
+
+/// At `Re = 150` (`D = 24`, MacCormack advection), the circular-cylinder
+/// shedding Strouhal number matches Williamson's (1996) universal laminar fit
+/// (`0.1834`) within ±4%.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_re150_strouhal_matches_williamson() {
+    let run = cached_re150_run();
+    let st = run.strouhal.expect("Re=150 cylinder must shed vortices");
+    let target = 0.1834;
+    assert!((williamson_strouhal(150.0) - target).abs() < 1e-4);
+    let rel_err = (st - target).abs() / target;
+    assert!(
+        rel_err <= 0.04,
+        "Re=150 St={st:.4} differs from Williamson {target:.4} by {:.2}% (> 4%)",
+        rel_err * 100.0
+    );
+}
+
+/// Shedding frequency rises with Reynolds number across the laminar Kármán
+/// regime: `St(150) - St(100) > 0`.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_strouhal_rises_with_re() {
+    let st100 = cached_re100_run()
+        .strouhal
+        .expect("Re=100 cylinder must shed vortices");
+    let st150 = cached_re150_run()
+        .strouhal
+        .expect("Re=150 cylinder must shed vortices");
+    assert!(
+        st150 - st100 > 0.0,
+        "expected St(150) - St(100) > 0, got {st150:.4} - {st100:.4}"
+    );
+}
+
+/// At `Re = 100`, the mean drag coefficient `C_D` over the measured shedding
+/// cycles matches Park, Kwon & Choi (1998) (`1.33`) within ±10%.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_re100_mean_drag_matches_park_1998() {
+    let run = cached_re100_run();
+    let target = 1.33;
+    let rel_err = (run.mean_cd - target).abs() / target;
+    assert!(
+        rel_err <= 0.10,
+        "Re=100 mean C_D={:.4} differs from Park (1998) {target:.2} by {:.2}% (> 10%)",
+        run.mean_cd,
+        rel_err * 100.0
+    );
+}
+
+/// At `Re = 100`, the peak lift-coefficient amplitude `C_L'` over the
+/// measured shedding cycles matches Park, Kwon & Choi (1998) (`0.332`)
+/// within ±15%.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_re100_lift_amplitude_matches_park_1998() {
+    let run = cached_re100_run();
+    let target = 0.332;
+    let rel_err = (run.cl_amplitude - target).abs() / target;
+    assert!(
+        rel_err <= 0.15,
+        "Re=100 C_L'={:.4} differs from Park (1998) {target:.3} by {:.2}% (> 15%)",
+        run.cl_amplitude,
+        rel_err * 100.0
+    );
+}
+
+/// Periodic-state check at `Re = 100`: cycle-to-cycle shedding period spread
+/// across 8 consecutive upward lift zero crossings is `<= 1%`.
+#[test]
+#[ignore = "validation"]
+fn cylinder_wake_shedding_is_periodic() {
+    let run = cached_re100_run();
+    assert!(
+        run.settled,
+        "Re=100 cylinder wake did not settle to periodic shedding"
+    );
+    assert!(
+        run.cycles >= 8,
+        "expected >= 8 shedding cycles at Re=100, measured {}",
+        run.cycles
+    );
+    let spread_pct = run.period_spread * 100.0;
+    assert!(
+        spread_pct <= 1.0,
+        "Re=100 shedding period spread {spread_pct:.3}% exceeded 1%"
     );
 }

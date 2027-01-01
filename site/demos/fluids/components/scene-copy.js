@@ -12,11 +12,14 @@ export class SceneCopy {
   }
 
   /** Shows `view`'s words and only the extras that belong to it. */
-  show(view, { slice2d = false } = {}) {
+  show(view, { slice2d = false, tankPreset = "stir" } = {}) {
     const copy = COPY[view];
-    this.title.textContent = copy.title;
-    this.blurb.textContent = copy.blurb;
-    this.caption.textContent = slice2d && copy.caption2d ? copy.caption2d : copy.caption;
+    const isCylinder = view === "tank" && tankPreset === "cylinder";
+    this.title.textContent = isCylinder && copy.cylinderTitle ? copy.cylinderTitle : copy.title;
+    this.blurb.textContent = isCylinder && copy.cylinderBlurb ? copy.cylinderBlurb : copy.blurb;
+    this.caption.textContent = isCylinder && copy.cylinderCaption
+      ? copy.cylinderCaption
+      : slice2d && copy.caption2d ? copy.caption2d : copy.caption;
     const level = document.getElementById("level-label");
     if (level && copy.level) level.textContent = copy.level;
     const litresWhy = document.getElementById("litres-why");
@@ -24,5 +27,10 @@ export class SceneCopy {
       litresWhy.textContent = slice2d ? "In a slice of tank 1 cm deep." : "Total water in the 3D tank.";
     }
     for (const el of document.querySelectorAll("[data-only]")) el.hidden = !isShownFor(el.dataset.only, view);
+    if (view === "tank") {
+      for (const el of document.querySelectorAll("[data-tank-preset]")) {
+        el.hidden = el.dataset.tankPreset !== tankPreset;
+      }
+    }
   }
 }

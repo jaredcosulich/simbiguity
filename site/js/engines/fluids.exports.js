@@ -49,9 +49,13 @@ export const EXPORTS = Object.freeze([
   "fluids_surface_orbit",
   "fluids_surface_zoom",
   "fluids_tank_new",
+  "fluids_tank_new_cylinder",
   "fluids_tank_new_scaled",
   "fluids_tank_render",
+  "fluids_tank_set_reynolds",
   "fluids_tank_stir",
+  "fluids_tank_strouhal",
   "fluids_tank_swirl",
+  "fluids_tank_williamson_strouhal",
   "fluids_threads",
 ]);

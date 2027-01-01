@@ -253,4 +253,60 @@ describe("createFluidsRuntime", () => {
     assert.equal(freed, 1);
     runtime.stopLoops();
   });
+
+  // Builds cylinder wake tank sessions on main thread and worker and forwards live Re updates and Strouhal readouts.
+  it("builds cylinder wake sessions and updates Reynolds number and Strouhal readouts", async () => {
+    const shown = [];
+    const calls = [];
+    const sim = {
+      draw: () => calls.push("draw"),
+      readouts: () => ({ time: 4.0, iterations: 6, divergence: 1e-7, smoke: 0.5, fastest: 0.3 }),
+      lastIterations: () => 6,
+      dt: () => 1 / 100,
+      advance: () => {},
+      setReynolds: (re) => calls.push(["setReynolds", re]),
+      strouhal: () => 0.165,
+      williamsonStrouhal: () => 0.164335,
+      free: () => {},
+    };
+    const presenter = createFluidsPresenter({
+      viewCanvas: { clientWidth: 640, clientHeight: 400, width: 0, height: 0 },
+      tankCanvas: { width: 0, height: 0, getContext: () => ({ putImageData: () => {} }) },
+      exec: {},
+      worker: null,
+      readouts: { show: (t) => shown.push(t) },
+      getView: () => "tank",
+      getTankOpts: () => ({ preset: "cylinder", re: 100 }),
+      getDye0: () => null,
+    });
+    const runtime = createFluidsRuntime({
+      fluids: {
+        cylinderWake: (opts) => { calls.push(["cylinderWake", opts]); return sim; },
+      },
+      isWorker: false,
+      worker: null,
+      exec: {},
+      pacer: new FramePacer({ budgetMs: 1000 / 60 }),
+      presenter,
+      viewCanvas: { hidden: false, width: 640, height: 400 },
+      tankCanvas: { hidden: true },
+      tabs: { show: () => {} },
+      sceneCopy: { show: () => {} },
+      controls: { paused: true },
+      getState: () => ({ view: "tank", warm: 0, swirl: false }),
+      getOpts: () => ({ resolution: "standard", solver: "multigrid", debugBand: false }),
+      getTankOpts: () => ({ preset: "cylinder", re: 100 }),
+      setDye0: () => {},
+      onReady: () => {},
+      loopOpts: { raf: () => {}, now: () => 0 },
+    });
+
+    await runtime.build();
+    assert.deepEqual(calls[0], ["cylinderWake", { scale: 1, preconditioner: "multigrid", re: 100 }]);
+    assert.equal(shown.at(-1).strouhal, "0.165");
+    assert.equal(shown.at(-1).williamson, "0.164");
+    runtime.setReynolds(150);
+    assert.ok(calls.some((c) => Array.isArray(c) && c[0] === "setReynolds" && c[1] === 150));
+    runtime.stopLoops();
+  });
 });

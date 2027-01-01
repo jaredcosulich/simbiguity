@@ -40,11 +40,18 @@ mod surface_exports;
 mod surface_scene;
 pub mod surface_view;
 pub mod tank;
+mod tank_cylinder;
+mod tank_exports;
 mod threads;
 
 pub use surface_exports::{
     fluids_surface_commands_ptr, fluids_surface_dim, fluids_surface_drop, fluids_surface_encode,
     fluids_surface_new, fluids_surface_new_scaled, fluids_surface_orbit, fluids_surface_zoom,
+};
+pub use tank_exports::{
+    fluids_tank_new, fluids_tank_new_cylinder, fluids_tank_new_scaled, fluids_tank_render,
+    fluids_tank_set_reynolds, fluids_tank_stir, fluids_tank_strouhal, fluids_tank_swirl,
+    fluids_tank_williamson_strouhal,
 };
 
 #[cfg(not(target_os = "wasi"))]
@@ -174,11 +181,16 @@ fn with_room(h: u32, f: impl FnOnce(&mut RoomView) -> i32) -> i32 {
     })
 }
 
-fn with_tank(h: u32, f: impl FnOnce(&mut TankView) -> i32) -> i32 {
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn with_tank_dyn(h: u32, f: &mut dyn FnMut(&mut TankView) -> i32) -> i32 {
     with_slot(h, |s| match &mut s.session {
         Session::Tank(t) => f(t),
         _ => fail(ERR_HANDLE, "that handle is not a tank".to_string()),
     })
+}
+
+pub(crate) fn with_tank(h: u32, mut f: impl FnMut(&mut TankView) -> i32) -> i32 {
+    with_tank_dyn(h, &mut f)
 }
 
 fn with_pool(h: u32, f: impl FnOnce(&mut PoolView) -> i32) -> i32 {
@@ -322,34 +334,6 @@ pub extern "C" fn fluids_room_new_scaled(kind: u32, nx: u32, precon: u32) -> u32
     };
     match RoomView::new_with(kind, nx as usize, preconditioner) {
         Ok(r) => insert(Session::Room(Box::new(r))),
-        Err(e) => {
-            fail(ERR_PARAM, fluid_error_message(e));
-            0
-        }
-    }
-}
-
-/// A 2D tank of water with dye in it. Returns a handle, or 0.
-#[no_mangle]
-pub extern "C" fn fluids_tank_new() -> u32 {
-    match TankView::new() {
-        Ok(t) => insert(Session::Tank(Box::new(t))),
-        Err(e) => {
-            fail(ERR_PARAM, fluid_error_message(e));
-            0
-        }
-    }
-}
-
-/// A 2D tank scaled by `scale` (`1` or `2`) with preconditioner `precon`
-/// (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
-#[no_mangle]
-pub extern "C" fn fluids_tank_new_scaled(scale: u32, precon: u32) -> u32 {
-    let Some(preconditioner) = parse_preconditioner_or_fail(precon) else {
-        return 0;
-    };
-    match TankView::new_with(scale as usize, preconditioner) {
-        Ok(t) => insert(Session::Tank(Box::new(t))),
         Err(e) => {
             fail(ERR_PARAM, fluid_error_message(e));
             0
@@ -608,41 +592,7 @@ pub extern "C" fn fluids_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
-// ── Tanks ────────────────────────────────────────────────────────────────
-
-/// Stirs the tank at `(fx, fy)` (fractions of the picture, y down) with a
-/// drag of `(vx, vy)` picture-widths per second, dropping `dye` there.
-#[no_mangle]
-pub extern "C" fn fluids_tank_stir(h: u32, fx: f64, fy: f64, vx: f64, vy: f64, dye: f64) -> i32 {
-    if ![fx, fy, vx, vy, dye].iter().all(|v| v.is_finite()) {
-        return fail(ERR_PARAM, "stir needs finite numbers".to_string());
-    }
-    with_tank(h, |t| {
-        t.stir(fx.clamp(0.0, 1.0), fy.clamp(0.0, 1.0), vx, vy, dye.max(0.0));
-        OK
-    })
-}
-
-/// Sets the tank turning like a whirlpool at `speed` m/s.
-#[no_mangle]
-pub extern "C" fn fluids_tank_swirl(h: u32, speed: f64) -> i32 {
-    if !(speed.is_finite() && speed.abs() <= 2.0) {
-        return fail(ERR_PARAM, "swirl speed must be within ±2 m/s".to_string());
-    }
-    with_tank(h, |t| {
-        t.swirl(speed);
-        OK
-    })
-}
-
-/// Draws the tank's dye into its RGBA image.
-#[no_mangle]
-pub extern "C" fn fluids_tank_render(h: u32) -> i32 {
-    with_tank(h, |t| {
-        t.render();
-        OK
-    })
-}
+// ── Picture accessors (tanks & pools) ───────────────────────────────────
 
 /// The tank or pool picture's width in pixels.
 #[no_mangle]

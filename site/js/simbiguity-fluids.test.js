@@ -227,4 +227,25 @@ describe("scaled Fluids factories and debug helpers", () => {
       ["surface_drop", 5, 0.3, 0.5],
     ]);
   });
+
+  // Builds cylinder-wake tanks and forwards setReynolds, strouhal, and williamsonStrouhal exports.
+  it("builds cylinder wake tanks and reads Strouhal exports", () => {
+    const { w, calls } = fakeBridge();
+    w.fluids_tank_new_cylinder = (re, s, p) => { calls.push(["tank_cylinder", re, s, p]); return 6; };
+    w.fluids_tank_set_reynolds = (h, re) => { calls.push(["set_re", h, re]); return 0; };
+    w.fluids_tank_strouhal = (h) => { calls.push(["st", h]); return 0.164; };
+    w.fluids_tank_williamson_strouhal = (h) => { calls.push(["w_st", h]); return 0.164335; };
+
+    const fluids = new Fluids(w);
+    const tank = fluids.cylinderWake({ re: 100, scale: 2, preconditioner: "mic0" });
+    tank.setReynolds(150);
+    assert.equal(tank.strouhal(), 0.164);
+    assert.equal(tank.williamsonStrouhal(), 0.164335);
+    assert.deepEqual(calls, [
+      ["tank_cylinder", 100, 2, 1],
+      ["set_re", 6, 150],
+      ["st", 6],
+      ["w_st", 6],
+    ]);
+  });
 });

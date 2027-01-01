@@ -4234,16 +4234,6 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
-    "description": "Semi-Lagrangian advection of an arbitrary face-centred slice of component a along flow u, writing into out without allocating.",
-    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
-    "name": "advect_face_field_into",
-    "tags": [
-      "fluids",
-      "advect"
-    ],
-    "testFile": "crates/simbiguity-fluids/src/advect.rs"
-  },
-  {
     "description": "Evaluates semi-Lagrangian advection of a face-centred field over z-planes k_range, writing into a slab-local slice.",
     "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_face_field_into_range",
@@ -4292,6 +4282,12 @@
       "fluids",
       "advect"
     ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
+    "description": "Two-lane SIMD 2D MacCormack face advection (`nz == 1`), matching the scalar path while reusing `backtrace_x2` and `sample_face_with_bounds_2d_x2`.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "advect_faces_maccormack_2d_x2",
     "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
   },
   {
@@ -6932,10 +6928,31 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
-    "description": "Periodic-axis path for `out = A x`.",
+    "description": "Applies the 3D/general interior Poisson stencil at a multigrid level across fluid cells.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "apply_level_general_interior",
+    "tags": [
+      "fluids",
+      "multigrid"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Periodic-axis path for `out = A x`.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_periodic.rs",
     "name": "apply_level_periodic",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "SIMD-accelerated 2D y-periodic multigrid level row operator matching the scalar periodic Poisson stencil bit-for-bit.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_periodic.rs",
+    "name": "apply_level_periodic_y_row",
+    "tags": [
+      "fluids",
+      "multigrid",
+      "karman-cylinder-wake"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
     "description": "Configures garden sky clear colour, directional daylight from solar elevation, storm overcast tinting, and sky fill lighting.",
@@ -33967,6 +33984,12 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
+    "description": "Formats live Cylinder wake Strouhal readouts beside Williamson's fit. @param {{ reynolds: number, strouhal?: number, williamsonStrouhal?: number }} r",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "cylinderReadoutText",
+    "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
     "description": "Constructs a bevelled-cylinder fallback Prop used as a lightweight stand-in for scanned vases and lanterns.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
     "name": "cylinder_fallback_prop",
@@ -41010,6 +41033,12 @@
     "testFile": "crates/simbiguity-render/src/spectral.rs"
   },
   {
+    "description": "Area-equivalent diameter `D_eff = h · √(4 N / π)` of a staircase disc made of `solid_cells` square cells of width `cell_size`.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "effective_diameter",
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
+  },
+  {
     "description": "Maps an OFC cell rupture flash value into its effective u32 bit key, collapsing sub-threshold values at or below 0.02 to zero.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
     "name": "effective_flash_bits",
@@ -46028,6 +46057,16 @@
     "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
     "name": "face_touches_mask",
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
+    "description": "Clamped semi-Lagrangian backward trace on a single staggered face returning the interpolated value and stencil min/max bounds.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "face_trace_clamped",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
   },
   {
     "description": "The faces of one velocity component with water on at least one side: the faces the pressure solve set.",
@@ -51379,46 +51418,58 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
   },
   {
-    "description": "Bridge export: builds the 2D stir tank with three drops of dye; returns a handle or 0.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "description": "A 2D tank of water with dye in it. Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
     "name": "fluids_tank_new",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
+  },
+  {
+    "description": "Builds a 2D cylinder-wake tank at Reynolds number `re` (`40..=150`), scaled by `scale` (`1` or `2`), with preconditioner `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+    "name": "fluids_tank_new_cylinder",
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
     "description": "A 2D tank scaled by `scale` (`1` or `2`) with preconditioner `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
     "name": "fluids_tank_new_scaled",
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
-    "description": "Bridge export: draws the tank's dye into its RGBA picture.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "description": "Draws the tank's dye into its RGBA image.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
     "name": "fluids_tank_render",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
-    "description": "Bridge export: stirs the tank at a picture position with a drag velocity, dropping dye; refuses non-finite numbers.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "description": "Updates the Reynolds number (`40..=150`) of a cylinder-wake tank in place.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+    "name": "fluids_tank_set_reynolds",
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
+  },
+  {
+    "description": "Stirs the tank at `(fx, fy)` (fractions of the picture, y down) with a drag of `(vx, vy)` picture-widths per second, dropping `dye` there.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
     "name": "fluids_tank_stir",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
-    "description": "Bridge export: sets the tank turning like a whirlpool, refusing speeds beyond 2 m/s.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "description": "Live measured Strouhal number of a cylinder-wake tank (`0.0` while steady or settling, negative on a bad handle).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+    "name": "fluids_tank_strouhal",
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
+  },
+  {
+    "description": "Sets the tank turning like a whirlpool at `speed` m/s.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
     "name": "fluids_tank_swirl",
-    "tags": [
-      "fluids"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
+  },
+  {
+    "description": "Williamson (1996) reference Strouhal number at a cylinder-wake tank's current Reynolds number (`0.0` below `Re = 47` or on a plain stir tank, negative on a bad handle).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/tank_exports.rs",
+    "name": "fluids_tank_williamson_strouhal",
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
     "description": "Returns the active thread count for the fluids solver (`1` when serial or on non-threads targets).",
@@ -57971,6 +58022,12 @@
     "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
+    "description": "Builds the next URL hash when switching tabs/views, preserving `sim`/`res`/`compare` overrides and attaching cylinder-wake params when viewing the 2D tank. @param {string} currentHash @param {{ view: string, warm: number, swirl: boolean }} state @param {{ preset: string, re: number }} tankOpts",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "hashForViewChange",
+    "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
     "description": "The shortest URL hash that reproduces the acoustics demo's settings.",
     "filePath": "site/demos/acoustics/state.js",
     "name": "hashFromState",
@@ -58496,6 +58553,12 @@
       "taa-upscaler"
     ],
     "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
+    "description": "Updates `currentHash` with the active 2D tank preset (`stir` or `cylinder`) and Reynolds number (`40..=150`), preserving unrelated query/hash params. @param {string} currentHash @param {{ preset: string, re: number }} tankOpts",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "hashWithTankPreset",
+    "testFile": "site/demos/fluids/state.test.js"
   },
   {
     "description": "Deterministic 2D integer hash mapped to `[0, 1]`.",
@@ -63972,6 +64035,12 @@
     "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
+    "description": "Returns `true` when 2D point `(px, py)` falls outside the unclamped face range.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "is_face_clamped_2d",
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
     "description": "Returns true when a fixed battery at (x, y) has been swapped out by a player-placed battery at the same grid cell.",
     "filePath": "crates/simbiguity-circuits-puzzle/src/board.rs",
     "name": "is_fixed_part_replaced",
@@ -64255,6 +64324,15 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Checks whether a scalar grid slice holds a constant value so diffusion and advection can short-circuit uniform fields.",
+    "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+    "name": "is_uniform",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/stable.rs"
   },
   {
     "description": "Checks whether a category slug is in the accepted crates.io category table.",
@@ -71090,6 +71168,18 @@
     "testFile": "crates/simbiguity-math/src/simd.rs"
   },
   {
+    "description": "Pass 2 of 2D SIMD MacCormack face advection: backward backtrace + min/max limiter.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "maccormack_faces_2d_backward_x2",
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
+    "description": "Pass 1 of 2D SIMD MacCormack face advection: forward backtrace + `(fwd, lo/NaN, hi)`.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "maccormack_faces_2d_forward_x2",
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
     "description": "Computes Horton & Hoyt linear cortical magnification M(E) = 17.3 / (E + 0.75) in mm per degree.",
     "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
     "name": "magnification_mm_per_deg",
@@ -76933,6 +77023,16 @@
       "model-cards"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Resolves a face-adjacent cell index for boundary force integration, wrapping periodic y-axes and clamping non-periodic bounds.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "neighbor_index",
+    "tags": [
+      "fluids",
+      "karman-cylinder-wake"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
   },
   {
     "description": "Computes the 4-neighbour potential average with homogeneous Neumann outer boundaries.",
@@ -89677,6 +89777,12 @@
     "filePath": "site/demos/world/controls.js",
     "name": "pressedStates",
     "testFile": "site/demos/world/controls.test.js"
+  },
+  {
+    "description": "Integrates the 2D hydrodynamic force per unit density and unit span `[F_x / ρ, F_y / ρ]` (`m³/s²`) exerted by the fluid on all solid cells in the `k = 0` plane. Sums normal pressure traction `(φ / dt) · h · (−n)` and viscous tangential shear `ν · u_t` across every face separating a solid cell from an adjacent fluid cell, matching the solver's pressure scaling (`φ = p · dt / ρ`) and implicit viscous stencil.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "pressure_and_shear_force",
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
   },
   {
     "description": "Finds the closest preceding comparable finite sample before a flagged release without crossing an adapter gap.",
@@ -120806,6 +120912,12 @@
     "testFile": "site/demos/orbits/charts.test.js"
   },
   {
+    "description": "Computes `(strouhal, relative_period_spread)` from upward zero-crossing timestamps, effective diameter `d_eff`, and free-stream speed `u_inf`. `strouhal = d_eff / (u_inf * mean_period)` and `relative_period_spread = (max_period - min_period) / mean_period`. Returns `None` if fewer than two crossings are present or `mean_period <= 0`.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "strouhal",
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
+  },
+  {
     "description": "Computes the dimensionless Strouhal number St = f * A_pp / U for an oscillating tail fin in forward flow.",
     "filePath": "crates/simbiguity-locomotion/src/swim/physics.rs",
     "name": "strouhal_number",
@@ -123955,6 +124067,12 @@
     "filePath": "crates/simbiguity-surf/src/dispersion.rs",
     "name": "tanh_stable",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Reads the 2D tank preset (`stir` or `cylinder`) and Reynolds number (`40..=150`) from the URL hash (with query fallback) without changing `stateFromHash`. @param {string} hash @param {string} [search] @returns {{ preset: string, re: number }}",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "tankPresetFromHash",
+    "testFile": "site/demos/fluids/state.test.js"
   },
   {
     "description": "Maps a scene name and struck structure id to a human-readable strike target label.",
@@ -128781,6 +128899,12 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Finds upward zero crossings (`values[k] <= 0.0 && values[k + 1] > 0.0`) of a sampled signal and returns linearly interpolated crossing timestamps.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "upward_zero_crossings",
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
+  },
+  {
     "description": "First-order explicit 2D upwind advection out = c - dt * (vx * dc/dx + vy * dc/dy) with boundary policy halo.",
     "filePath": "crates/simbiguity-math/src/stencil/advect.rs",
     "name": "upwind_advect_2d",
@@ -133412,6 +133536,18 @@
     "testFile": "crates/simbiguity-avalanche/tests/unit.rs"
   },
   {
+    "description": "Williamson (1996) universal Strouhal–Reynolds fit for laminar cylinder shedding (`49 < Re < 178`), returning `null` below shedding onset (`Re < 47`). @param {number} re",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "williamsonStrouhal",
+    "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Universal laminar vortex-shedding Strouhal–Reynolds fit for a circular cylinder over `49 < Re < 178` (Williamson, *Annu. Rev. Fluid Mech.* 28 (1996) 477–539): ```text St(Re) = −3.3265 / Re + 0.1816 + 1.6×10⁻⁴ · Re ``` Gives `0.1643` at `Re = 100` and `0.1834` at `Re = 150`.",
+    "filePath": "crates/simbiguity-fluids/src/wake.rs",
+    "name": "williamson_strouhal",
+    "testFile": "crates/simbiguity-fluids/src/wake.rs"
+  },
+  {
     "description": "Evaluates the baseline-shifted Wilson–Cowan sigmoid `S(x)` and its upper asymptote `k = 1 − 1 / (1 + exp(a θ))`.",
     "filePath": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
     "name": "wilson_cowan_sigmoid",
@@ -134987,6 +135123,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Shared non-generic dispatch helper for tank WASM exports that looks up a tank handle and invokes a dynamic callback.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_tank_dyn",
+    "tags": [
+      "fluids",
+      "karman-cylinder-wake"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/tank_exports.rs"
   },
   {
     "description": "Non-generic dynamic dispatcher for 2D ripple tank session handles in the waves WASM bridge.",

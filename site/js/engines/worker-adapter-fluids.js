@@ -72,6 +72,11 @@ function packPixelSnapshot(ctx, { includeFrame = true, stepMs = 0 }, transfer) {
     encodeMs = nowMs() - t0;
   }
   const readouts = session.readouts();
+  if (kind === "tank" && ctx.preset === "cylinder") {
+    readouts.strouhal = session.strouhal();
+    readouts.williamsonStrouhal = session.williamsonStrouhal();
+    readouts.reynolds = ctx.reynolds;
+  }
   const iterations = session.lastIterations();
   const fp = w.fluids_fingerprint(session.handle);
   const threads = ctx.fluids.threads();
@@ -160,8 +165,14 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
       const buildOpts = args.buildOpts ?? null;
       if (view === "tank") {
         ctx.kind = "tank";
-        ctx.session = fluids.tank(buildOpts);
-        if (args.swirl) ctx.session.swirl();
+        ctx.preset = args.preset === "cylinder" ? "cylinder" : "stir";
+        ctx.reynolds = Number.isFinite(args.re) ? args.re : 100;
+        if (ctx.preset === "cylinder") {
+          ctx.session = fluids.cylinderWake({ ...(buildOpts ?? {}), re: ctx.reynolds });
+        } else {
+          ctx.session = fluids.tank(buildOpts);
+          if (args.swirl) ctx.session.swirl();
+        }
       } else if (view === "fill" || view === "drain" || view === "ripple") {
         if (args.surface !== false && !args.debugBand) {
           ctx.kind = "surface";
@@ -192,6 +203,13 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
     }
     case "swirl": {
       if (ctx.kind === "tank" && ctx.session) ctx.session.swirl(args.speed ?? 0.3);
+      return packSnapshot(ctx, { includeFrame: inc, stepMs: 0 }, transfer);
+    }
+    case "setReynolds": {
+      if (ctx.kind === "tank" && ctx.preset === "cylinder" && ctx.session && Number.isFinite(args.re)) {
+        ctx.reynolds = args.re;
+        ctx.session.setReynolds(args.re);
+      }
       return packSnapshot(ctx, { includeFrame: inc, stepMs: 0 }, transfer);
     }
     case "stir": {
@@ -259,6 +277,8 @@ export function createFluidsAdapter(exports, pool, nowMs) {
     nowMs,
     session: null,
     kind: "room",
+    preset: "stir",
+    reynolds: 100,
     view: "candle",
     viewport: { width: 720, height: 540 },
     paused: false,
@@ -282,6 +302,14 @@ export function createFluidsAdapter(exports, pool, nowMs) {
       if (input.swirl && ctx.kind === "tank") {
         ctx.session.swirl(typeof input.swirl === "number" ? input.swirl : 0.3);
         dirty = true;
+      }
+      if (input.reynolds !== undefined && ctx.kind === "tank" && ctx.preset === "cylinder") {
+        const re = Number(input.reynolds);
+        if (Number.isFinite(re)) {
+          ctx.reynolds = re;
+          ctx.session.setReynolds(re);
+          dirty = true;
+        }
       }
       if (input.drop !== undefined && (ctx.kind === "pool" || ctx.kind === "surface")) {
         if (ctx.kind === "surface") {

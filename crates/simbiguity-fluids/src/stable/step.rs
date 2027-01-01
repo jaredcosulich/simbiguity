@@ -146,30 +146,34 @@ impl Fluid {
             }
         }
         let cells = self.grid.cell_count();
-        crate::advect::advect_maccormack_into(
-            &self.grid,
-            &self.scratch.old_u,
-            &self.state.smoke,
-            dt,
-            &mut self.scratch.moved_u[..cells],
-            &mut self.scratch.maccormack_bwd[..cells],
-            &mut self.scratch.smoke[..cells],
-        );
-        crate::advect::advect_maccormack_into(
-            &self.grid,
-            &self.scratch.old_u,
-            &self.state.temperature,
-            dt,
-            &mut self.scratch.moved_u[..cells],
-            &mut self.scratch.maccormack_bwd[..cells],
-            &mut self.scratch.temperature[..cells],
-        );
-        self.state
-            .smoke
-            .copy_from_slice(&self.scratch.smoke[..cells]);
-        self.state
-            .temperature
-            .copy_from_slice(&self.scratch.temperature[..cells]);
+        if !is_uniform(&self.state.smoke) {
+            crate::advect::advect_maccormack_into(
+                &self.grid,
+                &self.scratch.old_u,
+                &self.state.smoke,
+                dt,
+                &mut self.scratch.moved_u[..cells],
+                &mut self.scratch.maccormack_bwd[..cells],
+                &mut self.scratch.smoke[..cells],
+            );
+            self.state
+                .smoke
+                .copy_from_slice(&self.scratch.smoke[..cells]);
+        }
+        if !is_uniform(&self.state.temperature) {
+            crate::advect::advect_maccormack_into(
+                &self.grid,
+                &self.scratch.old_u,
+                &self.state.temperature,
+                dt,
+                &mut self.scratch.moved_u[..cells],
+                &mut self.scratch.maccormack_bwd[..cells],
+                &mut self.scratch.temperature[..cells],
+            );
+            self.state
+                .temperature
+                .copy_from_slice(&self.scratch.temperature[..cells]);
+        }
     }
 
     /// Stage 4: projects velocity onto the divergence-free subspace using the
@@ -250,4 +254,15 @@ impl Fluid {
             }
         }
     }
+}
+
+/// Returns `true` when every entry in `field` is bit-identical to the first
+/// entry (so advecting the uniform scalar field is an exact no-op).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn is_uniform(field: &[f64]) -> bool {
+    let Some((&first, rest)) = field.split_first() else {
+        return true;
+    };
+    let bits = first.to_bits();
+    rest.iter().all(|v| v.to_bits() == bits)
 }

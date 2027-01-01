@@ -50,6 +50,35 @@ export function stateFromHash(hash) {
   };
 }
 
+/** Valid presets for the 2D tank view. */
+export const TANK_PRESETS = Object.freeze(["stir", "cylinder"]);
+
+/** Bounds and default Reynolds number for the Cylinder wake tank preset. */
+export const MIN_CYLINDER_RE = 40;
+export const MAX_CYLINDER_RE = 150;
+export const DEFAULT_CYLINDER_RE = 100;
+
+/**
+ * Reads the 2D tank preset (`stir` or `cylinder`) and Reynolds number (`40..=150`)
+ * from the URL hash (with query fallback) without changing `stateFromHash`.
+ * @param {string} hash
+ * @param {string} [search]
+ * @returns {{ preset: string, re: number }}
+ */
+export function tankPresetFromHash(hash, search = "") {
+  const hashParams = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const searchParams = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+  const get = (key) => hashParams.get(key) ?? searchParams.get(key);
+  const rawPreset = get("preset");
+  const preset = TANK_PRESETS.includes(rawPreset) ? rawPreset : "stir";
+  const rawReStr = get("re");
+  const rawRe = rawReStr !== null && rawReStr !== "" ? Number(rawReStr) : NaN;
+  const re = Number.isFinite(rawRe)
+    ? Math.max(MIN_CYLINDER_RE, Math.min(MAX_CYLINDER_RE, Math.round(rawRe)))
+    : DEFAULT_CYLINDER_RE;
+  return { preset, re };
+}
+
 /** Valid resolution presets for the fluids demo picker. */
 export const RESOLUTIONS = Object.freeze(["standard", "fine", "64"]);
 
@@ -110,4 +139,47 @@ export function hashFromState(state) {
   if (state.swirl && state.view === "tank") parts.push("swirl=1");
   if (state.warm > 0) parts.push(`warm=${state.warm}`);
   return parts.length ? `#${parts.join("&")}` : "";
+}
+
+/**
+ * Updates `currentHash` with the active 2D tank preset (`stir` or `cylinder`)
+ * and Reynolds number (`40..=150`), preserving unrelated query/hash params.
+ * @param {string} currentHash
+ * @param {{ preset: string, re: number }} tankOpts
+ */
+export function hashWithTankPreset(currentHash, tankOpts) {
+  const outParams = new URLSearchParams(String(currentHash || "").replace(/^#/, ""));
+  outParams.set("view", "tank");
+  if (tankOpts?.preset === "cylinder") {
+    outParams.set("preset", "cylinder");
+    outParams.set("re", String(tankOpts.re));
+    outParams.delete("swirl");
+  } else {
+    outParams.delete("preset");
+    outParams.delete("re");
+  }
+  const qs = outParams.toString();
+  return qs ? `#${qs}` : "";
+}
+
+/**
+ * Builds the next URL hash when switching tabs/views, preserving `sim`/`res`/`compare`
+ * overrides and attaching cylinder-wake params when viewing the 2D tank.
+ * @param {string} currentHash
+ * @param {{ view: string, warm: number, swirl: boolean }} state
+ * @param {{ preset: string, re: number }} tankOpts
+ */
+export function hashForViewChange(currentHash, state, tankOpts) {
+  const prevHash = new URLSearchParams(String(currentHash || "").replace(/^#/, ""));
+  const outParams = new URLSearchParams(hashFromState(state).replace(/^#/, ""));
+  for (const key of ["sim", "res", "compare"]) {
+    const val = prevHash.get(key);
+    if (val && !outParams.has(key)) outParams.set(key, val);
+  }
+  if (state.view === "tank" && tankOpts?.preset === "cylinder") {
+    outParams.set("preset", "cylinder");
+    outParams.set("re", String(tankOpts.re));
+  }
+  const qs = outParams.toString();
+  return qs ? `#${qs}` : "";
 }

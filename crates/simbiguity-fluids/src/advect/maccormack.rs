@@ -6,9 +6,11 @@ use alloc::vec::Vec;
 
 use crate::grid::Grid;
 
-use super::cells::advect_into;
-use super::faces::advect_face_field_into;
+#[cfg(not(target_arch = "wasm32"))]
+use super::backtrace_x2;
 use super::{backtrace, face_position};
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::F64x2;
 
 /// Applies the MacCormack error correction `fwd + ½(orig − bwd)` and reverts
 /// to the unconditionally stable semi-Lagrangian sample `fwd` whenever the
@@ -46,17 +48,33 @@ pub fn advect_maccormack_into(
     let fwd = &mut fwd[..cells];
     let bwd = &mut bwd[..cells];
     let out = &mut out[..cells];
-    advect_into(grid, u, q, dt, fwd);
-    advect_into(grid, u, fwd, -dt, bwd);
     let solids = grid.solids();
+    // Pass 1: forward backtrace once per fluid cell, storing (fwd, lo, hi) across
+    // the caller-provided scratch slices without allocating.
+    for c in 0..cells {
+        if solids[c] {
+            fwd[c] = q[c];
+            bwd[c] = q[c];
+            out[c] = q[c];
+            continue;
+        }
+        let from = backtrace(grid, u, grid.cell_centre(grid.cell_ijk(c)), dt);
+        let (val, lo, hi) = grid.sample_cell_with_bounds(q, from);
+        fwd[c] = val;
+        bwd[c] = lo;
+        out[c] = hi;
+    }
+    // Pass 2: backward backtrace once per fluid cell and apply the min/max limiter.
     for c in 0..cells {
         if solids[c] {
             out[c] = q[c];
             continue;
         }
-        let from = backtrace(grid, u, grid.cell_centre(grid.cell_ijk(c)), dt);
-        let (lo, hi) = grid.sample_cell_bounds(q, from);
-        out[c] = limit_maccormack(q[c], fwd[c], bwd[c], lo, hi);
+        let lo = bwd[c];
+        let hi = out[c];
+        let bwd_from = backtrace(grid, u, grid.cell_centre(grid.cell_ijk(c)), -dt);
+        let bwd_val = grid.sample_cell(fwd, bwd_from);
+        out[c] = limit_maccormack(q[c], fwd[c], bwd_val, lo, hi);
     }
 }
 
@@ -68,6 +86,20 @@ pub fn advect_maccormack(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> 
     let mut out = vec![0.0; cells];
     advect_maccormack_into(grid, u, q, dt, &mut fwd, &mut bwd, &mut out);
     out
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn face_trace_clamped(grid: &Grid, a: usize, p: [f64; 3]) -> bool {
+    let d = grid.face_dims(a);
+    let h = grid.spacing();
+    (0..3).any(|b| {
+        if !grid.active(b) || grid.periodic(b) {
+            return false;
+        }
+        let off = if b == a { 0.0 } else { 0.5 };
+        let g = p[b] / h - off;
+        g < 0.0 || g > (d[b] - 1) as f64
+    })
 }
 
 /// Second-order MacCormack advection of velocity component `a` by flow `u`
@@ -93,31 +125,249 @@ pub fn advect_faces_maccormack_into(
     let fwd = &mut fwd[..count];
     let bwd = &mut bwd[..count];
     let out = &mut out[..count];
-    advect_face_field_into(grid, u, a, &u[a], dt, fwd);
-    grid.impose(a, fwd);
-    advect_face_field_into(grid, u, a, fwd, -dt, bwd);
-    let h = grid.spacing();
-    let clamped = |p: [f64; 3]| -> bool {
-        (0..3).any(|b| {
-            if !grid.active(b) || grid.periodic(b) {
-                return false;
-            }
-            let off = if b == a { 0.0 } else { 0.5 };
-            let g = p[b] / h - off;
-            g < 0.0 || g > (d[b] - 1) as f64
-        })
-    };
+    let kinds = grid.face_kinds(a);
+    #[cfg(not(target_arch = "wasm32"))]
+    if grid.dims()[2] == 1 {
+        advect_faces_maccormack_2d_x2(grid, u, a, dt, fwd, bwd, out);
+        return;
+    }
+    // Pass 1: forward backtrace once per free face, storing (fwd, lo/NaN, hi).
     for f in 0..count {
+        if let crate::grid::Face::Fixed(v) = kinds[f] {
+            fwd[f] = v;
+            bwd[f] = f64::NAN;
+            out[f] = v;
+            continue;
+        }
         let p = face_position(grid, a, grid.face_ijk(a, f));
         let from = backtrace(grid, u, p, dt);
+        let (val, lo, hi) = grid.sample_face_with_bounds(a, &u[a], from);
+        fwd[f] = val;
+        bwd[f] = if face_trace_clamped(grid, a, from) {
+            f64::NAN
+        } else {
+            lo
+        };
+        out[f] = hi;
+    }
+    grid.impose(a, fwd);
+    // Pass 2: backward backtrace once per unclamped free face and apply limiter.
+    for f in 0..count {
+        let lo = bwd[f];
+        let hi = out[f];
+        if lo.is_nan() {
+            out[f] = fwd[f];
+            continue;
+        }
+        let p = face_position(grid, a, grid.face_ijk(a, f));
         let bwd_from = backtrace(grid, u, p, -dt);
-        if clamped(from) || clamped(bwd_from) {
+        if face_trace_clamped(grid, a, bwd_from) {
             out[f] = fwd[f];
         } else {
-            let (lo, hi) = grid.sample_face_bounds(a, &u[a], from);
-            out[f] = limit_maccormack(u[a][f], fwd[f], bwd[f], lo, hi);
+            let bwd_val = grid.sample_face(a, fwd, bwd_from);
+            out[f] = limit_maccormack(u[a][f], fwd[f], bwd_val, lo, hi);
         }
     }
+}
+
+/// Returns `true` when 2D point `(px, py)` falls outside the unclamped face range.
+#[cfg(not(target_arch = "wasm32"))]
+#[inline]
+fn is_face_clamped_2d(grid: &Grid, a: usize, px: f64, py: f64) -> bool {
+    let d = grid.face_dims(a);
+    let inv_h = 1.0 / grid.spacing();
+    let ox = if a == 0 { 0.0 } else { 0.5 };
+    let oy = if a == 1 { 0.0 } else { 0.5 };
+    let cx = if grid.periodic(0) {
+        false
+    } else {
+        let g = px * inv_h - ox;
+        g < 0.0 || g > (d[0] - 1) as f64
+    };
+    let cy = if grid.periodic(1) {
+        false
+    } else {
+        let g = py * inv_h - oy;
+        g < 0.0 || g > (d[1] - 1) as f64
+    };
+    cx || cy
+}
+
+/// Pass 1 of 2D SIMD MacCormack face advection: forward backtrace + `(fwd, lo/NaN, hi)`.
+#[cfg(not(target_arch = "wasm32"))]
+fn maccormack_faces_2d_forward_x2(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    a: usize,
+    dt: f64,
+    fwd: &mut [f64],
+    bwd: &mut [f64],
+    out: &mut [f64],
+) {
+    let d = grid.face_dims(a);
+    let h = grid.spacing();
+    let ox = if a == 0 { 0.0 } else { 0.5 };
+    let oy = if a == 1 { 0.0 } else { 0.5 };
+    let pz = F64x2::splat(0.5 * h);
+    let kinds = grid.face_kinds(a);
+    let ua = &u[a];
+    for j in 0..d[1] {
+        let row = j * d[0];
+        let py_s = (j as f64 + oy) * h;
+        let py = F64x2::splat(py_s);
+        let mut i = 0;
+        while i + 2 <= d[0] {
+            let f0 = row + i;
+            let f1 = f0 + 1;
+            let fixed0 = matches!(kinds[f0], crate::grid::Face::Fixed(_));
+            let fixed1 = matches!(kinds[f1], crate::grid::Face::Fixed(_));
+            if fixed0 && fixed1 {
+                if let crate::grid::Face::Fixed(v) = kinds[f0] {
+                    fwd[f0] = v;
+                    bwd[f0] = f64::NAN;
+                    out[f0] = v;
+                }
+                if let crate::grid::Face::Fixed(v) = kinds[f1] {
+                    fwd[f1] = v;
+                    bwd[f1] = f64::NAN;
+                    out[f1] = v;
+                }
+                i += 2;
+                continue;
+            }
+            let px = F64x2::new((i as f64 + ox) * h, ((i + 1) as f64 + ox) * h);
+            let from = backtrace_x2(grid, u, [px, py, pz], dt);
+            let (val, lo, hi) = grid.sample_face_with_bounds_2d_x2(a, ua, [from[0], from[1]]);
+            let [fx0, fx1] = from[0].to_array();
+            let [fy0, fy1] = from[1].to_array();
+            let [v0, v1] = val.to_array();
+            let [lo0, lo1] = lo.to_array();
+            let [hi0, hi1] = hi.to_array();
+            for (f, fx, fy, v, l, hi_v) in
+                [(f0, fx0, fy0, v0, lo0, hi0), (f1, fx1, fy1, v1, lo1, hi1)]
+            {
+                if let crate::grid::Face::Fixed(fv) = kinds[f] {
+                    fwd[f] = fv;
+                    bwd[f] = f64::NAN;
+                    out[f] = fv;
+                } else {
+                    fwd[f] = v;
+                    bwd[f] = if is_face_clamped_2d(grid, a, fx, fy) {
+                        f64::NAN
+                    } else {
+                        l
+                    };
+                    out[f] = hi_v;
+                }
+            }
+            i += 2;
+        }
+        while i < d[0] {
+            let f = row + i;
+            if let crate::grid::Face::Fixed(v) = kinds[f] {
+                fwd[f] = v;
+                bwd[f] = f64::NAN;
+                out[f] = v;
+            } else {
+                let from = backtrace(grid, u, [(i as f64 + ox) * h, py_s, 0.5 * h], dt);
+                let (v, lo, hi) = grid.sample_face_with_bounds(a, ua, from);
+                fwd[f] = v;
+                bwd[f] = if is_face_clamped_2d(grid, a, from[0], from[1]) {
+                    f64::NAN
+                } else {
+                    lo
+                };
+                out[f] = hi;
+            }
+            i += 1;
+        }
+    }
+}
+
+/// Pass 2 of 2D SIMD MacCormack face advection: backward backtrace + min/max limiter.
+#[cfg(not(target_arch = "wasm32"))]
+fn maccormack_faces_2d_backward_x2(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    a: usize,
+    dt: f64,
+    fwd: &[f64],
+    bwd: &[f64],
+    out: &mut [f64],
+) {
+    let d = grid.face_dims(a);
+    let h = grid.spacing();
+    let ox = if a == 0 { 0.0 } else { 0.5 };
+    let oy = if a == 1 { 0.0 } else { 0.5 };
+    let pz = F64x2::splat(0.5 * h);
+    let ua = &u[a];
+    for j in 0..d[1] {
+        let row = j * d[0];
+        let py_s = (j as f64 + oy) * h;
+        let py = F64x2::splat(py_s);
+        let mut i = 0;
+        while i + 2 <= d[0] {
+            let f0 = row + i;
+            let f1 = f0 + 1;
+            let (lo0, lo1) = (bwd[f0], bwd[f1]);
+            let (hi0, hi1) = (out[f0], out[f1]);
+            if lo0.is_nan() && lo1.is_nan() {
+                out[f0] = fwd[f0];
+                out[f1] = fwd[f1];
+                i += 2;
+                continue;
+            }
+            let px = F64x2::new((i as f64 + ox) * h, ((i + 1) as f64 + ox) * h);
+            let bfrom = backtrace_x2(grid, u, [px, py, pz], -dt);
+            let bval = grid.sample_face_x2(a, fwd, bfrom);
+            let [bx0, bx1] = bfrom[0].to_array();
+            let [by0, by1] = bfrom[1].to_array();
+            let [bv0, bv1] = bval.to_array();
+            out[f0] = if lo0.is_nan() || is_face_clamped_2d(grid, a, bx0, by0) {
+                fwd[f0]
+            } else {
+                limit_maccormack(ua[f0], fwd[f0], bv0, lo0, hi0)
+            };
+            out[f1] = if lo1.is_nan() || is_face_clamped_2d(grid, a, bx1, by1) {
+                fwd[f1]
+            } else {
+                limit_maccormack(ua[f1], fwd[f1], bv1, lo1, hi1)
+            };
+            i += 2;
+        }
+        while i < d[0] {
+            let f = row + i;
+            let (lo, hi) = (bwd[f], out[f]);
+            if lo.is_nan() {
+                out[f] = fwd[f];
+            } else {
+                let bfrom = backtrace(grid, u, [(i as f64 + ox) * h, py_s, 0.5 * h], -dt);
+                out[f] = if is_face_clamped_2d(grid, a, bfrom[0], bfrom[1]) {
+                    fwd[f]
+                } else {
+                    limit_maccormack(ua[f], fwd[f], grid.sample_face(a, fwd, bfrom), lo, hi)
+                };
+            }
+            i += 1;
+        }
+    }
+}
+
+/// Two-lane SIMD 2D MacCormack face advection (`nz == 1`), matching the scalar
+/// path while reusing `backtrace_x2` and `sample_face_with_bounds_2d_x2`.
+#[cfg(not(target_arch = "wasm32"))]
+fn advect_faces_maccormack_2d_x2(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    a: usize,
+    dt: f64,
+    fwd: &mut [f64],
+    bwd: &mut [f64],
+    out: &mut [f64],
+) {
+    maccormack_faces_2d_forward_x2(grid, u, a, dt, fwd, bwd, out);
+    grid.impose(a, fwd);
+    maccormack_faces_2d_backward_x2(grid, u, a, dt, fwd, bwd, out);
 }
 
 /// Allocating wrapper around [`advect_faces_maccormack_into`].

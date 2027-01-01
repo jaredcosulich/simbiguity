@@ -32,16 +32,37 @@ impl Grid {
 
     /// Minimum and maximum values across the interpolation stencil used by
     /// [`Self::sample_cell`] at position `p` (metres).
+    #[cfg(test)]
     pub(crate) fn sample_cell_bounds(&self, field: &[f64], p: [f64; 3]) -> (f64, f64) {
-        self.sample_bounds(field, self.n, [0.5; 3], p)
+        let (_, lo, hi) = self.sample_cell_with_bounds(field, p);
+        (lo, hi)
     }
 
     /// Minimum and maximum values across the interpolation stencil used by
     /// [`Self::sample_face`] for component `a` at position `p` (metres).
+    #[cfg(test)]
     pub(crate) fn sample_face_bounds(&self, a: usize, field: &[f64], p: [f64; 3]) -> (f64, f64) {
+        let (_, lo, hi) = self.sample_face_with_bounds(a, field, p);
+        (lo, hi)
+    }
+
+    /// Interpolates a cell-centred field and returns `(value, stencil_min, stencil_max)`
+    /// in a single stencil lookup.
+    pub(crate) fn sample_cell_with_bounds(&self, field: &[f64], p: [f64; 3]) -> (f64, f64, f64) {
+        self.sample_and_bounds(field, self.n, [0.5; 3], p)
+    }
+
+    /// Interpolates velocity component `a` and returns `(value, stencil_min, stencil_max)`
+    /// in a single stencil lookup.
+    pub(crate) fn sample_face_with_bounds(
+        &self,
+        a: usize,
+        field: &[f64],
+        p: [f64; 3],
+    ) -> (f64, f64, f64) {
         let mut offset = [0.5; 3];
         offset[a] = 0.0;
-        self.sample_bounds(field, self.face_dims(a), offset, p)
+        self.sample_and_bounds(field, self.face_dims(a), offset, p)
     }
 
     /// The velocity at `p`: each component interpolated from its own faces.
@@ -94,48 +115,60 @@ impl Grid {
     /// edge value is used (a periodic axis wraps around instead).
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn sample(&self, field: &[f64], len: [usize; 3], offset: [f64; 3], p: [f64; 3]) -> f64 {
-        let s = self.scalar_stencil(len, offset, p);
-        let at = |i: usize, j: usize, k: usize| field[i + len[0] * (j + len[1] * k)];
-        let mut total = 0.0;
-        for (dk, wk) in [(0, 1.0 - s.t[2]), (1, s.t[2])] {
-            if wk == 0.0 {
-                continue;
-            }
-            for (dj, wj) in [(0, 1.0 - s.t[1]), (1, s.t[1])] {
-                if wj == 0.0 {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.sample_and_bounds(field, len, offset, p).0
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let s = self.scalar_stencil(len, offset, p);
+            let at = |i: usize, j: usize, k: usize| field[i + len[0] * (j + len[1] * k)];
+            let mut total = 0.0;
+            for (dk, wk) in [(0, 1.0 - s.t[2]), (1, s.t[2])] {
+                if wk == 0.0 {
                     continue;
                 }
-                for (di, wi) in [(0, 1.0 - s.t[0]), (1, s.t[0])] {
-                    if wi == 0.0 {
+                for (dj, wj) in [(0, 1.0 - s.t[1]), (1, s.t[1])] {
+                    if wj == 0.0 {
                         continue;
                     }
-                    total += wi * wj * wk * at(s.idx[0][di], s.idx[1][dj], s.idx[2][dk]);
+                    for (di, wi) in [(0, 1.0 - s.t[0]), (1, s.t[0])] {
+                        if wi == 0.0 {
+                            continue;
+                        }
+                        total += wi * wj * wk * at(s.idx[0][di], s.idx[1][dj], s.idx[2][dk]);
+                    }
                 }
             }
+            total
         }
-        total
     }
 
-    /// Minimum and maximum of the 2^d stencil corners sampled by [`Self::sample`]
-    /// at position `p`.
+    /// Trilinear interpolation and stencil `(min, max)` computed in a single
+    /// pass over the 2^d stencil corners.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
-    fn sample_bounds(
+    fn sample_and_bounds(
         &self,
         field: &[f64],
         len: [usize; 3],
         offset: [f64; 3],
         p: [f64; 3],
-    ) -> (f64, f64) {
+    ) -> (f64, f64, f64) {
         let s = self.scalar_stencil(len, offset, p);
         let at = |i: usize, j: usize, k: usize| field[i + len[0] * (j + len[1] * k)];
+        let mut total = 0.0;
         let mut lo = f64::INFINITY;
         let mut hi = f64::NEG_INFINITY;
         let ks = if s.active[2] { 2 } else { 1 };
         let js = if s.active[1] { 2 } else { 1 };
         let is = if s.active[0] { 2 } else { 1 };
-        for dk in 0..ks {
-            for dj in 0..js {
-                for di in 0..is {
+        let wk_arr = [1.0 - s.t[2], s.t[2]];
+        let wj_arr = [1.0 - s.t[1], s.t[1]];
+        let wi_arr = [1.0 - s.t[0], s.t[0]];
+        for (dk, &wk) in wk_arr.iter().enumerate().take(ks) {
+            for (dj, &wj) in wj_arr.iter().enumerate().take(js) {
+                let wjk = wk * wj;
+                for (di, &wi) in wi_arr.iter().enumerate().take(is) {
                     let v = at(s.idx[0][di], s.idx[1][dj], s.idx[2][dk]);
                     if v < lo {
                         lo = v;
@@ -143,10 +176,11 @@ impl Grid {
                     if v > hi {
                         hi = v;
                     }
+                    total += wi * wjk * v;
                 }
             }
         }
-        (lo, hi)
+        (total, lo, hi)
     }
 }
 

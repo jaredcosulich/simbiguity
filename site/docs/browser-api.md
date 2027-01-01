@@ -518,7 +518,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `wind_abi_version`, `wind_last_error_len`, `wind_last_error_ptr` |
 | determinism | `wind_det_probe`, `wind_det_replay` |
-| simulation | `wind_advance`, `wind_fingerprint`, `wind_free`, `wind_new`, `wind_orbit`, `wind_pack_field_texture`, `wind_packed_field_ptr`, `wind_readouts`, `wind_set_roughness`, `wind_set_wind`, `wind_text_ptr`, `wind_zoom` |
+| simulation | `wind_advance`, `wind_fingerprint`, `wind_free`, `wind_new`, `wind_new_with`, `wind_orbit`, `wind_pack_field_texture`, `wind_packed_field_ptr`, `wind_readouts`, `wind_set_roughness`, `wind_set_wind`, `wind_text_ptr`, `wind_zoom` |
 | drawing | `wind_commands_ptr`, `wind_encode`, `wind_mesh_count`, `wind_mesh_indices_len`, `wind_mesh_indices_ptr`, `wind_mesh_surface_len`, `wind_mesh_surface_ptr`, `wind_mesh_version`, `wind_mesh_vertices_len`, `wind_mesh_vertices_ptr`, `wind_texture_count`, `wind_texture_height`, `wind_texture_pixels_len`, `wind_texture_pixels_ptr`, `wind_texture_srgb`, `wind_texture_width` |
 
 ### optics: `simbiguity_optics_wasm.wasm`, `engines/optics.js`

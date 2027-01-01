@@ -1474,6 +1474,8 @@ fn project_tail(
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
 fn project_one_vals(
     tension_only: bool,
@@ -1514,6 +1516,8 @@ fn project_one_vals(
     *bz -= nz * sb;
 }
 
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
 fn project_one_packed(
     tension_only: bool,

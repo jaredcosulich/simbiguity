@@ -732,7 +732,7 @@ fn mat_diffuse_albedo(mat: Material) -> vec3<f32> {
   let kind = u32(round(mat.v0.x));
   if (kind == 2u) { return vec3<f32>(0.0); }
   if (kind == 8u) {
-    let s = max(mat.v5.xyz, vec3<f32>(0.0));
+    let s = max(mat.v5.xyz, vec3<f32>(0.0)) * max(1.0 - clamp(mat.v5.w, -0.99, 0.99), 0.0);
     let a = max(mat.v4.xyz, vec3<f32>(0.0));
     return s / max(s + a, vec3<f32>(1e-5));
   }

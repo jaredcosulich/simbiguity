@@ -1,0 +1,84 @@
+{
+  "timestamp": "2027-01-01T16:08:35Z",
+  "title": "Apply (1 - g) reduced-scattering factor to subsurface diffuse albedo in ReSTIR GI",
+  "feature": "Apply (1 - g) reduced-scattering factor to subsurface diffuse albedo in ReSTIR GI",
+  "type": "bugfix",
+  "userRequest": "## Root cause\nIn `mat_diffuse_albedo`, subsurface materials (`kind == 8u`) compute their diffuse albedo directly from unreduced scattering `sigma_s` (`mat.v5.xyz`) divided by `sigma_s + sigma_a`, omitting the Henyey-Greenstein similarity scaling `(1 - g)` stored in `mat.v5.w` (`sss_g`). For strongly forward-scattering media like porcelain (`g = 0.967`), the unreduced scattering coefficient is ~30x larger than the reduced scattering coefficient `sigma_s' = sigma_s * (1 - g)`, inflating the indirect diffuse albedo toward 1.\n\n## Evidence\n- `fnd-ead576242b8a` (wrong-result): observed while diagnosing `prototype_matches_cpu_reference` after measured porcelain `g = 0.967` landed in `1f0e3a7d4`.\n- Confirmed on HEAD (`79048f2755d98f41064b65d489096e8beae00a0a`) at `site/js/shaders/wgsl/restir_gi.wgsl:734` (`if (kind == 8u) { let s = max(mat.v5.xyz, vec3<f32>(0.0)); let a = max(mat.v4.xyz, vec3<f32>(0.0)); return s / max(s + a, vec3<f32>(1e-5)); }`), while `struct Material` at `site/js/shaders/wgsl/restir_gi.wgsl:66` packs `v5: vec4<f32>, // sigma_s.rgb, sss_g`.\n\n## Smallest fix\nIn `site/js/shaders/wgsl/restir_gi.wgsl`, multiply `s` by `max(1.0 - clamp(mat.v5.w, -0.99, 0.99), 0.0)` inside `mat_diffuse_albedo` for `kind == 8u` (and add or update a shader parity test covering forward-scattering subsurface albedo under `site/integration/`).\n\n## Cost of leaving it\nForward-scattering subsurface materials such as porcelain, marble, and skin receive overly bright indirect bounce lighting in ReSTIR GI and diverge from the CPU reference renderer.",
+  "description": "In mat_diffuse_albedo (site/js/shaders/wgsl/restir_gi.wgsl:735) for subsurface materials (kind == 8u), multiply sigma_s (mat.v5.xyz) by max(1.0 - clamp(mat.v5.w, -0.99, 0.99), 0.0) before computing s / max(s + a, 1e-5), matching pathtrace.wgsl and the Rust CPU subsurface implementation across all three call sites in restir_gi.wgsl. Added a Dawn WGSL compute shader parity test (applies reduced-scattering factor to subsurface diffuse albedo in restir_gi.wgsl) in site/integration/webgpu-renderer-parity.test.js covering glazed porcelain (g=0.967), human skin (g=0.80), isotropic marble (g=0.0), back-scattering (g=-0.5), clamped extreme g, and zero coefficients; proven fault-pinning via prove-red and verified passing with the full node-browser/node/xtask scoped run (44 passed, 0 failed). Scope verdict: delivered full plan scope (reduced-scattering fix and Dawn WGSL parity test); none deferred (no deliverables owned by this cycle).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/plans/apply-1-g-reduced-scattering-factor-to-subsurface-diffuse-albedo-in-restir-gi.md\t.codeyam/plans/completed/apply-1-g-reduced-scattering-factor-to-subsurface-diffuse-albedo-in-restir-gi.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/restir_gi.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/apply-1-g-reduced-scattering-factor-to-subsurface-diffuse-albedo-in-restir-gi.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 15,
+    "dependencyGraph": 42
+  },
+  "testResults": {
+    "total": 131,
+    "passed": 39,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 90,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 40,
+        "passed": 39
+      },
+      {
+        "name": "node-browser",
+        "total": 23,
+        "passed": 22
+      },
+      {
+        "name": "realtime-budget",
+        "total": 3,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -36,6 +36,7 @@ import {
   runWgslAirParityInBrowser,
   summarizeWgslAirParity,
 } from "../../scripts/shader-parity/wgsl-air-parity.js";
+import { runInWebGPUBrowser, siteJsStaticDirs } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHADOW_PARITY_TOLERANCE = 1e-3;
@@ -566,5 +567,165 @@ describe("WebGPU GPU-driven static geometry acceptance", () => {
       Number.isFinite(summary.medianRatio) && summary.medianRatio <= limit,
       `expected median paired GPU-driven steady executor ratio (${summary.medianRatio.toFixed(4)}) <= ${limit.toFixed(2)} (min=${summary.minRatio.toFixed(4)}, max=${summary.maxRatio.toFixed(4)}, on=${summary.onSteadyMs.toFixed(3)} ms, off=${summary.offSteadyMs.toFixed(3)} ms, adapter=${adapterKind})`,
     );
+  });
+});
+
+describe("WGSL restir_gi.wgsl subsurface albedo parity", () => {
+  // Verifies real WGSL mat_diffuse_albedo in restir_gi.wgsl applies (1 - clamp(g, -0.99, 0.99)) reduced scattering to kind == 8 subsurface materials in Dawn.
+  it("applies reduced-scattering factor to subsurface diffuse albedo in restir_gi.wgsl", { timeout: 120_000 }, async (t) => {
+    const cases = [
+      {
+        name: "glazed porcelain (g=0.967)",
+        sigmaS: [740 / (1 - 0.967), 769 / (1 - 0.967), 999 / (1 - 0.967)],
+        sigmaA: [17.05, 28.1, 70.4],
+        g: 0.967,
+        expected: [0.97748, 0.96475, 0.93417],
+      },
+      {
+        name: "human skin (g=0.80)",
+        sigmaS: [740 / 0.2, 880 / 0.2, 1010 / 0.2],
+        sigmaA: [32.0, 170.0, 480.0],
+        g: 0.8,
+        expected: [0.95855, 0.8381, 0.67785],
+      },
+      {
+        name: "isotropic marble (g=0.0)",
+        sigmaS: [2190.0, 2620.0, 3000.0],
+        sigmaA: [2.1, 4.1, 7.1],
+        g: 0.0,
+        expected: [0.99904, 0.99844, 0.99764],
+      },
+      {
+        name: "back-scattering (g=-0.5)",
+        sigmaS: [100.0, 100.0, 100.0],
+        sigmaA: [150.0, 150.0, 150.0],
+        g: -0.5,
+        expected: [0.5, 0.5, 0.5],
+      },
+      {
+        name: "clamped high g (g=1.0 -> 0.99)",
+        sigmaS: [1000.0, 1000.0, 1000.0],
+        sigmaA: [10.0, 10.0, 10.0],
+        g: 1.0,
+        expected: [0.5, 0.5, 0.5],
+      },
+      {
+        name: "clamped low g (g=-1.5 -> -0.99)",
+        sigmaS: [100.0, 100.0, 100.0],
+        sigmaA: [199.0, 199.0, 199.0],
+        g: -1.5,
+        expected: [0.5, 0.5, 0.5],
+      },
+      {
+        name: "zero coefficients (no NaN)",
+        sigmaS: [0.0, 0.0, 0.0],
+        sigmaA: [0.0, 0.0, 0.0],
+        g: 0.9,
+        expected: [0.0, 0.0, 0.0],
+      },
+    ];
+
+    const gpuRun = await runInWebGPUBrowser(
+      async (cfg) => {
+        const adapter =
+          (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" })) ||
+          (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
+        if (!adapter) throw new Error("No WebGPU adapter in headless Chromium");
+        const device = await adapter.requestDevice();
+        const wgsl = await (await fetch("/js/shaders/wgsl/restir_gi.wgsl")).text();
+        const testWgsl = `${wgsl}\n@compute @workgroup_size(1)\nfn test_mat_diffuse_albedo(@builtin(global_invocation_id) gid: vec3<u32>) {\n  let idx = gid.x;\n  res_out[idx].sample_rad_p = vec4<f32>(mat_diffuse_albedo(materials[idx]), 1.0);\n}\n`;
+        const module = device.createShaderModule({ code: testWgsl });
+        const info = await module.getCompilationInfo();
+        const errs = info.messages.filter((m) => m.type === "error");
+        if (errs.length > 0) {
+          throw new Error(`WGSL compile error: ${errs.map((m) => m.message).join("; ")}`);
+        }
+        const pipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: { module, entryPoint: "test_mat_diffuse_albedo" },
+        });
+        const count = cfg.cases.length;
+        const matData = new Float32Array(count * 32);
+        for (let i = 0; i < count; i++) {
+          const c = cfg.cases[i];
+          const base = i * 32;
+          matData[base + 0] = 8.0; // kind == 8u (subsurface)
+          matData[base + 16] = c.sigmaA[0];
+          matData[base + 17] = c.sigmaA[1];
+          matData[base + 18] = c.sigmaA[2];
+          matData[base + 20] = c.sigmaS[0];
+          matData[base + 21] = c.sigmaS[1];
+          matData[base + 22] = c.sigmaS[2];
+          matData[base + 23] = c.g;
+        }
+        const matBuf = device.createBuffer({
+          size: matData.byteLength,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        device.queue.writeBuffer(matBuf, 0, matData);
+        const resBytes = count * 64;
+        const outBuf = device.createBuffer({
+          size: resBytes,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+        });
+        const readBuf = device.createBuffer({
+          size: resBytes,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        const bg0 = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [{ binding: 3, resource: { buffer: matBuf } }],
+        });
+        const bg1 = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(1),
+          entries: [{ binding: 5, resource: { buffer: outBuf } }],
+        });
+        const enc = device.createCommandEncoder();
+        const pass = enc.beginComputePass();
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bg0);
+        pass.setBindGroup(1, bg1);
+        pass.dispatchWorkgroups(count);
+        pass.end();
+        enc.copyBufferToBuffer(outBuf, 0, readBuf, 0, resBytes);
+        device.queue.submit([enc.finish()]);
+        await readBuf.mapAsync(GPUMapMode.READ);
+        const f32 = new Float32Array(readBuf.getMappedRange());
+        const results = [];
+        for (let i = 0; i < count; i++) {
+          const off = i * 16 + 8; // GiReservoir.sample_rad_p.xyz
+          results.push([f32[off], f32[off + 1], f32[off + 2]]);
+        }
+        readBuf.unmap();
+        readBuf.destroy();
+        outBuf.destroy();
+        matBuf.destroy();
+        device.destroy();
+        return results;
+      },
+      { cases },
+      {
+        repoRoot: REPO_ROOT,
+        staticDirs: siteJsStaticDirs(REPO_ROOT),
+        timeoutMs: 90_000,
+      },
+    );
+    if (!gpuRun.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuRun.reason}`);
+      return;
+    }
+    const outputs = gpuRun.value;
+    assert.equal(outputs.length, cases.length);
+    for (let i = 0; i < cases.length; i++) {
+      const c = cases[i];
+      const got = outputs[i];
+      for (let ch = 0; ch < 3; ch++) {
+        assert.ok(Number.isFinite(got[ch]), `${c.name} channel ${ch} must be finite, got ${got[ch]}`);
+        assert.ok(
+          Math.abs(got[ch] - c.expected[ch]) <= 1e-4,
+          `${c.name} channel ${ch}: got ${got[ch].toFixed(6)}, expected ${c.expected[ch].toFixed(6)}`,
+        );
+      }
+    }
   });
 });

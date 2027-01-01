@@ -44,20 +44,19 @@ pub mod raster;
 pub mod render;
 mod session;
 pub mod status;
+pub mod tank_bridge;
 mod threads;
 
 pub use ocean_bridge::*;
 pub(crate) use status::wave_error_message;
+pub use tank_bridge::*;
 
 use std::string::ToString;
 
 use render::Frame;
-use session::{
-    free_session, image_of, insert, new_line, with_line, with_session, with_tank, Instrument,
-    Session, TankSession,
-};
+use session::{free_session, image_of, new_line, with_line, with_session, Instrument, Session};
 use simbiguity_waves::audio::{self, SAMPLE_RATE};
-use simbiguity_waves::{DoubleSlit, Pipe, PipeEnd, PipeParams, StringParams, WaveString};
+use simbiguity_waves::{Pipe, PipeEnd, PipeParams, StringParams, WaveString};
 use status::{fail, refuse, ERR_HANDLE, ERR_PARAM, OK};
 
 /// The loudest sample handed to the sound card (leaves headroom below 1).
@@ -255,118 +254,6 @@ pub extern "C" fn waves_render_spectrum(h: u32, width: u32, height: u32) -> i32 
     })
 }
 
-/// A two-slit ripple tank: wavelength `wavelength` m, slits `separation` m
-/// apart, a screen 0.9 m behind them, stepped at Courant number `courant`.
-/// A `courant` above √3/2 is refused with the CFL explanation. Returns a
-/// handle, or 0.
-#[no_mangle]
-pub extern "C" fn waves_tank_double_slit(separation: f64, wavelength: f64, courant: f64) -> u32 {
-    let setup = DoubleSlit {
-        wavelength,
-        separation,
-        slit_width: wavelength * 0.5,
-        screen_distance: 0.9,
-        half_height: 0.45,
-        cells_per_wavelength: 10.0,
-        courant,
-    };
-    match setup.build() {
-        Ok(tank) => insert(Session::Tank(TankSession {
-            tank,
-            setup,
-            image: raster::Canvas::default(),
-            settled: false,
-        })),
-        Err(e) => refuse(e),
-    }
-}
-
-/// Steps the tank `steps` times.
-#[no_mangle]
-pub extern "C" fn waves_tank_advance(h: u32, steps: u32) -> i32 {
-    with_tank(h, |t| {
-        let settle = t.setup.settle_time();
-        for _ in 0..steps {
-            t.tank.advance();
-            if !t.settled && t.tank.time() >= settle {
-                // From here on the screen shows the steady pattern only.
-                t.tank.reset_intensity();
-                t.settled = true;
-            }
-        }
-        OK
-    })
-}
-
-/// Forgets the averaged intensity (start measuring afresh).
-#[no_mangle]
-pub extern "C" fn waves_tank_reset_intensity(h: u32) -> i32 {
-    with_tank(h, |t| {
-        t.tank.reset_intensity();
-        OK
-    })
-}
-
-/// Simulated seconds in the tank.
-#[no_mangle]
-pub extern "C" fn waves_tank_time(h: u32) -> f64 {
-    let mut time = f64::NAN;
-    with_tank(h, |t| {
-        time = t.tank.time();
-        OK
-    });
-    time
-}
-
-/// Seconds for the waves to cross from the source to the screen and settle.
-#[no_mangle]
-pub extern "C" fn waves_tank_settle_time(h: u32) -> f64 {
-    let mut time = f64::NAN;
-    with_tank(h, |t| {
-        time = t.setup.settle_time();
-        OK
-    });
-    time
-}
-
-/// Young's predicted fringe spacing `λL/d` in metres.
-#[no_mangle]
-pub extern "C" fn waves_tank_predicted_spacing(h: u32) -> f64 {
-    let mut s = f64::NAN;
-    with_tank(h, |t| {
-        s = t.setup.predicted_spacing();
-        OK
-    });
-    s
-}
-
-/// The fringe spacing measured on the screen, in metres. NaN until the
-/// pattern has settled and been averaged for two periods, or if fewer than
-/// three bright fringes are on the screen.
-#[no_mangle]
-pub extern "C" fn waves_tank_measured_spacing(h: u32) -> f64 {
-    let mut s = f64::NAN;
-    with_tank(h, |t| {
-        if let Some(m) = measure::measured_spacing(&t.tank, &t.setup, t.settled) {
-            s = m;
-        }
-        OK
-    });
-    s
-}
-
-/// Draws the open water of the tank (one pixel per cell, crests light,
-/// troughs dark, walls grey; the absorbing sponge round the edge is left
-/// out) with the screen's averaged brightness as a strip on the right.
-/// Returns the byte length at `waves_image_ptr`; size from `waves_image_width/height`.
-#[no_mangle]
-pub extern "C" fn waves_render_tank(h: u32) -> i32 {
-    with_tank(h, |t| {
-        render::draw_tank(&mut t.image, &t.tank, &t.setup);
-        t.image.pixels.len() as i32
-    })
-}
-
 /// Address of the last rendered image's RGBA bytes.
 #[no_mangle]
 pub extern "C" fn waves_image_ptr(h: u32) -> *const u8 {
@@ -403,6 +290,7 @@ pub extern "C" fn waves_free(h: u32) -> i32 {
 mod tests {
     use super::*;
     use raster::Canvas;
+    use session::{with_tank, TankKind};
     use status::last_error;
 
     /// The page's guitar string: 65 cm at 143 m/s, a little damping.
@@ -530,7 +418,9 @@ mod tests {
         let mut want = Canvas::default();
         let mut nx = 0;
         with_tank(h, |t| {
-            render::draw_tank(&mut want, &t.tank, &t.setup);
+            if let TankKind::DoubleSlit { setup, .. } = &t.kind {
+                render::draw_tank(&mut want, &t.tank, setup);
+            }
             nx = t.tank.nx();
             OK
         });

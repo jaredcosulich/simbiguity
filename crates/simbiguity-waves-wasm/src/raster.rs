@@ -23,6 +23,7 @@ pub struct Canvas {
 
 impl Canvas {
     /// Resizes (if needed) and fills with `colour`.
+    #[inline(never)]
     pub fn clear(&mut self, width: usize, height: usize, colour: Rgb) {
         self.width = width;
         self.height = height;
@@ -33,6 +34,7 @@ impl Canvas {
     }
 
     /// Sets one pixel; points outside the canvas are ignored.
+    #[inline(never)]
     pub fn set(&mut self, x: i64, y: i64, colour: Rgb) {
         if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
             return;
@@ -42,6 +44,7 @@ impl Canvas {
     }
 
     /// Fills the rectangle with corners `(x0, y0)` and `(x1, y1)` inclusive.
+    #[inline(never)]
     pub fn rect(&mut self, x0: i64, y0: i64, x1: i64, y1: i64, colour: Rgb) {
         for y in y0.min(y1)..=y0.max(y1) {
             for x in x0.min(x1)..=x0.max(x1) {
@@ -51,6 +54,7 @@ impl Canvas {
     }
 
     /// A `thickness`-pixel line from `(x0, y0)` to `(x1, y1)` (Bresenham).
+    #[inline(never)]
     pub fn line(&mut self, x0: i64, y0: i64, x1: i64, y1: i64, thickness: i64, colour: Rgb) {
         let (dx, dy) = ((x1 - x0).abs(), -(y1 - y0).abs());
         let (sx, sy) = (if x0 < x1 { 1 } else { -1 }, if y0 < y1 { 1 } else { -1 });
@@ -81,6 +85,7 @@ impl Canvas {
 }
 
 /// Blends `a` toward `b` by `t` in `[0, 1]`.
+#[inline(never)]
 pub fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
     let t = t.clamp(0.0, 1.0);
     let ch = |i: usize| (f64::from(a[i]) + (f64::from(b[i]) - f64::from(a[i])) * t + 0.5) as u8;

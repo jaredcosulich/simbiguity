@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 
 import { WavesError } from "../../../js/engines/waves.js";
 import { RangeControl } from "./range-control.js";
+import { RadioGroup } from "./radio-group.js";
 import { CflError } from "./cfl-error.js";
 import { Tabs } from "./tabs.js";
 import { StringPanel } from "./string-panel.js";
 import { PipePanel } from "./pipe-panel.js";
 import { TankPanel } from "./tank-panel.js";
 import { showStartError } from "./start-error.js";
+import { TANK_PRESET_COPY, normalizePreset, normalizeStrike } from "../tank-presets.js";
 
 /** One fake element: just the properties and methods the components touch. */
 function fakeElement(extra = {}) {
@@ -34,18 +36,24 @@ function fakeDocument() {
   const tabs = ["string", "pipe", "tank"].map((view) => fakeElement({ dataset: { view } }));
   const sections = ["string", "pipe", "tank"].map((view) => fakeElement({ dataset: { view } }));
   const radios = ["open", "closed"].map((value) => fakeElement({ value }));
+  const tankRadios = ["slits", "drum", "rect"].map((value) => fakeElement({ value }));
+  const strikeRadios = ["off-centre", "centre"].map((value) => fakeElement({ value }));
   const prepended = [];
   return {
     ids,
     tabs,
     sections,
     radios,
+    tankRadios,
+    strikeRadios,
     prepended,
     getElementById: byId,
     querySelectorAll(selector) {
       if (selector === ".tabs button") return tabs;
       if (selector === "section[data-view]") return sections;
       if (selector === 'input[name="pipe"]') return radios;
+      if (selector === 'input[name="tank-preset"]') return tankRadios;
+      if (selector === 'input[name="drum-strike"]') return strikeRadios;
       return [];
     },
     createElement: () => fakeElement(),
@@ -79,6 +87,30 @@ function fakeWaves() {
         advance: (n) => { log.push(["tank", "advance", n]); measured = 0.181; },
         draw: () => log.push(["tank", "draw"]),
         free: () => log.push(["tank", "free"]),
+      };
+    },
+    drum({ radius, strikeOffset, courant }) {
+      log.push(["drum", "new", radius, strikeOffset, courant]);
+      if (courant > 0.866) throw new WavesError(`time step too large: ${courant.toFixed(3)} cells per step`);
+      let measured = NaN;
+      return {
+        predictedOvertoneRatio: () => 1.59334,
+        measuredOvertoneRatio: () => measured,
+        advance: (n) => { log.push(["drum", "advance", n]); measured = strikeOffset > 0 ? 1.593 : NaN; },
+        draw: () => log.push(["drum", "draw"]),
+        free: () => log.push(["drum", "free"]),
+      };
+    },
+    closedRect({ width, height, courant }) {
+      log.push(["rect", "new", width, height, courant]);
+      if (courant > 0.866) throw new WavesError(`time step too large: ${courant.toFixed(3)} cells per step`);
+      let measured = NaN;
+      return {
+        predictedOvertoneRatio: () => 1.4733,
+        measuredOvertoneRatio: () => measured,
+        advance: (n) => { log.push(["rect", "advance", n]); measured = 1.473; },
+        draw: () => log.push(["rect", "draw"]),
+        free: () => log.push(["rect", "free"]),
       };
     },
   };
@@ -231,6 +263,64 @@ describe("TankPanel", () => {
     assert.equal(state.courant, 0.6);
     assert.equal(doc.ids.tank.hidden, false);
     assert.ok(!doc.ids["cfl-error"].classList.contains("visible"));
+  });
+
+  // Switching to the drum preset shows Bessel ratio 1.593 and supports centre vs off-centre strikes.
+  it("switches between drum off-centre, drum centre, and rectangular presets", () => {
+    const state = { tank: "drum", strike: "off-centre", d: 0.2, courant: 0.6 };
+    const waves = fakeWaves();
+    const panel = new TankPanel(waves, state, { saved: () => {} });
+    panel.build();
+    assert.equal(doc.ids["tank-heading"].textContent, TANK_PRESET_COPY.drum.heading);
+    assert.equal(doc.ids["tank-predicted"].textContent, "1.593");
+    assert.equal(doc.ids["tank-measured"].textContent, "measuring…");
+    assert.equal(doc.ids["slit-d-control"].hidden, true);
+    assert.equal(doc.ids["drum-strike-controls"].hidden, false);
+    panel.tick();
+    assert.equal(doc.ids["tank-measured"].textContent, "1.593");
+
+    // Centre strike reports axisymmetric-only and passes strikeOffset 0.
+    doc.strikeRadios[1].onchange();
+    assert.equal(state.strike, "centre");
+    assert.equal(doc.ids["tank-measured"].textContent, "axisymmetric only (no f11)");
+    assert.ok(waves.log.some((e) => e[0] === "drum" && e[1] === "new" && e[3] === 0));
+
+    // Rectangular closed tank switches to f21/f11 = 1.473.
+    doc.tankRadios[2].onchange();
+    assert.equal(state.tank, "rect");
+    assert.equal(doc.ids["tank-predicted"].textContent, "1.473");
+    panel.tick();
+    assert.equal(doc.ids["tank-measured"].textContent, "1.473");
+
+    // Strike-again button rebuilds the current resonant tank.
+    const before = waves.log.filter((e) => e[0] === "rect" && e[1] === "new").length;
+    doc.ids["drum-strike-btn"].onclick();
+    assert.equal(waves.log.filter((e) => e[0] === "rect" && e[1] === "new").length, before + 1);
+  });
+});
+
+describe("RadioGroup", () => {
+  // Selects the matching radio button initially and reports changes on click.
+  it("checks the initial option and forwards changes", () => {
+    let lastPicked = null;
+    const group = new RadioGroup("tank-preset", "drum", (v) => { lastPicked = v; });
+    assert.equal(group.inputs.length, 3);
+    assert.deepEqual(group.inputs.map((r) => r.checked), [false, true, false]);
+    group.inputs[2].onchange();
+    assert.equal(lastPicked, group.inputs[2].value);
+  });
+});
+
+describe("tank-presets", () => {
+  // Normalizes preset and strike keys, falling back to safe defaults for unknown values.
+  it("normalizes tank preset and drum strike keys", () => {
+    assert.equal(normalizePreset("drum"), "drum");
+    assert.equal(normalizePreset("rect"), "rect");
+    assert.equal(normalizePreset("slits"), "slits");
+    assert.equal(normalizePreset("unknown"), "slits");
+    assert.equal(normalizeStrike("centre"), "centre");
+    assert.equal(normalizeStrike("off-centre"), "off-centre");
+    assert.equal(normalizeStrike("rim"), "off-centre");
   });
 });
 

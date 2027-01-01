@@ -17,6 +17,10 @@
     .tank-wrap canvas { max-height: 470px; object-fit: contain; }
     .tank-wrap .controls label { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem; }
     .tank-wrap .controls label input { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+    .tank-wrap .controls .preset-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .tank-wrap .controls .preset-group label { display: flex; align-items: center; gap: 0.4rem; }
+    .tank-wrap .controls .preset-group label input { width: auto; }
+    .tank-wrap .controls [hidden] { display: none; }
     canvas[hidden] { display: none; }
     h1 { margin-bottom: 0.2rem; }
     .lede { color: var(--muted); margin-top: 0; }
@@ -43,7 +47,7 @@
   <!-- simbiguity:preload:begin -->
   <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_waves_wasm.wasm"]}</script>
   <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
-  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/engines/waves.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=components/pipe-panel.js><link rel=modulepreload href=components/start-error.js><link rel=modulepreload href=components/string-panel.js><link rel=modulepreload href=components/tabs.js><link rel=modulepreload href=components/tank-panel.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/waves.exports.js><link rel=modulepreload href=../../js/frame-pacer-metrics.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity-waves.js><link rel=modulepreload href=components/cfl-error.js><link rel=modulepreload href=components/range-control.js><link rel=modulepreload href=format.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js>
+  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/engines/waves.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=components/pipe-panel.js><link rel=modulepreload href=components/start-error.js><link rel=modulepreload href=components/string-panel.js><link rel=modulepreload href=components/tabs.js><link rel=modulepreload href=components/tank-panel.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/waves.exports.js><link rel=modulepreload href=../../js/frame-pacer-metrics.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity-waves.js><link rel=modulepreload href=components/cfl-error.js><link rel=modulepreload href=components/radio-group.js><link rel=modulepreload href=components/range-control.js><link rel=modulepreload href=format.js><link rel=modulepreload href=tank-presets.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js>
   <!-- simbiguity:preload:end -->
 </head>
 <body>
@@ -54,7 +58,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-view="string">Plucked string</button>
     <button role="tab" data-view="pipe">Organ pipes</button>
-    <button role="tab" data-view="tank">Two-slit ripple tank</button>
+    <button role="tab" data-view="tank">Ripple tank &amp; drum</button>
   </nav>
 
   <section id="string-section" data-view="string">
@@ -96,8 +100,8 @@
   </section>
 
   <section id="tank-section" data-view="tank" hidden>
-    <h2>Two-slit ripple tank</h2>
-    <p>Straight ripples (λ = 4 cm) pass two narrow slits. Behind them the two new sets of circular ripples overlap:
+    <h2 id="tank-heading">Two-slit ripple tank</h2>
+    <p id="tank-description">Straight ripples (λ = 4 cm) pass two narrow slits. Behind them the two new sets of circular ripples overlap:
       where crest meets crest the water is bright, where crest meets trough it is still.
       On the screen (yellow line, 0.9 m back) the bright fringes are λL/d apart. Move the slits closer and the fringes spread.</p>
     <div class="tank-wrap">
@@ -112,16 +116,26 @@
             Courant–Friedrichs–Lewy (CFL) condition. Here it is c·dt/h ≤ √3/2 ≈ 0.866.
             The engine refuses the step instead of blowing up. Slide the time step back under the limit to bring the water back.</p>
         </div>
-        <p class="caption">Light is a crest, dark a trough. Waves enter from the left. The strip on the right is the screen's average brightness.</p>
+        <p id="tank-caption" class="caption">Light is a crest, dark a trough. Waves enter from the left. The strip on the right is the screen's average brightness.</p>
       </div>
       <div>
         <div class="controls" style="flex-direction: column; align-items: stretch;">
-          <label>Slit separation d <input id="slit-d" type="range" min="0.08" max="0.4" step="0.01"> <span id="slit-d-out"></span></label>
+          <div id="tank-presets" class="preset-group">
+            <label><input type="radio" name="tank-preset" value="slits"> Two-slit interference</label>
+            <label><input type="radio" name="tank-preset" value="drum"> Drum (0.45 m circular rim)</label>
+            <label><input type="radio" name="tank-preset" value="rect"> Rectangular closed tank</label>
+          </div>
+          <div id="drum-strike-controls" class="preset-group" hidden>
+            <label><input type="radio" name="drum-strike" value="off-centre"> Off-centre strike (0.48a)</label>
+            <label><input type="radio" name="drum-strike" value="centre"> Centre strike (axisymmetric)</label>
+          </div>
+          <button id="drum-strike-btn" class="primary" hidden>Strike again</button>
+          <label id="slit-d-control">Slit separation d <input id="slit-d" type="range" min="0.08" max="0.4" step="0.01"> <span id="slit-d-out"></span></label>
           <label>Time step c·dt/h <input id="courant" type="range" min="0.1" max="1.2" step="0.05"> <span id="courant-out"></span></label>
         </div>
         <div class="readouts" style="flex-direction: column;">
-          <span>Young's λL/d: <b id="tank-predicted">–</b></span>
-          <span>Measured on the screen: <b id="tank-measured">waves on their way…</b></span>
+          <span><span id="tank-predicted-label">Young's λL/d:</span> <b id="tank-predicted">–</b></span>
+          <span><span id="tank-measured-label">Measured on the screen:</span> <b id="tank-measured">waves on their way…</b></span>
         </div>
       </div>
     </div>

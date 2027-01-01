@@ -2,14 +2,18 @@
 // can be linked to: e.g. #pipe=closed&d=0.12&courant=0.95.
 
 export const VIEWS = Object.freeze(["string", "pipe", "tank"]);
+export const TANK_PRESETS = Object.freeze(["slits", "drum", "rect"]);
+export const DRUM_STRIKES = Object.freeze(["off-centre", "centre"]);
 
 export const DEFAULTS = Object.freeze({
-  view: "string",  // which panel is showing
-  pluck: 0.2,     // pluck point, as a fraction of the string's length
-  pipe: "open",    // "open" or "closed" (stopped at the left end)
-  pipeLength: 0.6, // metres
-  d: 0.2,          // slit separation, metres
-  courant: 0.6,    // ripple tank Courant number c·dt/h
+  view: "string",       // which panel is showing
+  pluck: 0.2,           // pluck point, as a fraction of the string's length
+  pipe: "open",         // "open" or "closed" (stopped at the left end)
+  pipeLength: 0.6,      // metres
+  tank: "slits",        // "slits", "drum", or "rect"
+  strike: "off-centre", // "off-centre" or "centre" (circular drum)
+  d: 0.2,               // slit separation, metres
+  courant: 0.6,         // ripple tank Courant number c·dt/h
 });
 
 const RANGES = {
@@ -31,15 +35,21 @@ export function stateFromHash(hash) {
   // Without an explicit view, a link that sets a pipe or tank setting opens that panel.
   let view = params.get("view");
   if (!VIEWS.includes(view)) {
-    if (params.has("d") || params.has("courant")) view = "tank";
+    if (params.has("d") || params.has("courant") || params.has("tank") || params.has("strike")) view = "tank";
     else if (params.has("pipe") || params.has("length")) view = "pipe";
     else view = DEFAULTS.view;
   }
+  const rawTank = params.get("tank");
+  const tank = TANK_PRESETS.includes(rawTank) ? rawTank : DEFAULTS.tank;
+  const rawStrike = params.get("strike");
+  const strike = DRUM_STRIKES.includes(rawStrike) ? rawStrike : DEFAULTS.strike;
   return {
     view,
     pluck: params.has("pluck") ? number(params.get("pluck"), "pluck") : DEFAULTS.pluck,
     pipe: params.get("pipe") === "closed" ? "closed" : "open",
     pipeLength: params.has("length") ? number(params.get("length"), "pipeLength") : DEFAULTS.pipeLength,
+    tank,
+    strike,
     d: params.has("d") ? number(params.get("d"), "d") : DEFAULTS.d,
     courant: params.has("courant") ? number(params.get("courant"), "courant") : DEFAULTS.courant,
   };
@@ -51,6 +61,8 @@ export function hashFromState(state) {
   if (state.pluck !== DEFAULTS.pluck) parts.push(`pluck=${state.pluck}`);
   if (state.pipe === "closed") parts.push("pipe=closed");
   if (state.pipeLength !== DEFAULTS.pipeLength) parts.push(`length=${state.pipeLength}`);
+  if (state.tank && state.tank !== DEFAULTS.tank) parts.push(`tank=${state.tank}`);
+  if (state.strike && state.strike !== DEFAULTS.strike) parts.push(`strike=${state.strike}`);
   if (state.d !== DEFAULTS.d) parts.push(`d=${state.d}`);
   if (state.courant !== DEFAULTS.courant) parts.push(`courant=${state.courant}`);
   return parts.length ? `#${parts.join("&")}` : "";

@@ -69,13 +69,39 @@ pub(crate) struct LineSession {
     pub(crate) image: Canvas,
 }
 
+pub(crate) struct ResonantTank {
+    /// Grid index of the probe cell whose displacement is sampled.
+    pub(crate) probe_idx: usize,
+    /// Subsampled probe displacement history for spectral peak estimation.
+    pub(crate) samples: Vec<f64>,
+    /// Number of simulation steps between consecutive recorded samples.
+    pub(crate) sample_stride: u32,
+    /// Sample count at which `cached_ratio` was last computed.
+    pub(crate) cached_at_samples: usize,
+    /// Cached overtone frequency ratio (`f_high / f_low`), if measured.
+    pub(crate) cached_ratio: Option<f64>,
+    /// Expected textbook overtone ratio (`f_high / f_low`).
+    pub(crate) expected_ratio: f64,
+    /// Expected fundamental frequency in Hz.
+    pub(crate) f_low_expected: f64,
+    /// Expected overtone frequency in Hz.
+    pub(crate) f_high_expected: f64,
+}
+
+pub(crate) enum TankKind {
+    DoubleSlit {
+        setup: DoubleSlit,
+        /// Whether the start-up transient has passed and the intensity on the
+        /// screen is being averaged.
+        settled: bool,
+    },
+    Resonant(ResonantTank),
+}
+
 pub(crate) struct TankSession {
     pub(crate) tank: Tank,
-    pub(crate) setup: DoubleSlit,
+    pub(crate) kind: TankKind,
     pub(crate) image: Canvas,
-    /// Whether the start-up transient has passed and the intensity on the
-    /// screen is being averaged.
-    pub(crate) settled: bool,
 }
 
 pub(crate) enum Session {
@@ -91,10 +117,17 @@ thread_local! {
 #[cfg(target_os = "wasi")]
 static SLOTS: Mutex<Vec<Option<Session>>> = Mutex::new(Vec::new());
 
-fn with_slots_mut<R>(f: impl FnOnce(&mut Vec<Option<Session>>) -> R) -> R {
+#[cold]
+#[inline(never)]
+fn handle_err(msg: &str) -> i32 {
+    fail(ERR_HANDLE, msg.to_string())
+}
+
+#[inline(never)]
+fn with_slots_dyn(f: &mut dyn FnMut(&mut Vec<Option<Session>>)) {
     #[cfg(not(target_os = "wasi"))]
     {
-        SLOTS.with(|slots| f(&mut slots.borrow_mut()))
+        SLOTS.with(|slots| f(&mut slots.borrow_mut()));
     }
     #[cfg(target_os = "wasi")]
     {
@@ -102,19 +135,25 @@ fn with_slots_mut<R>(f: impl FnOnce(&mut Vec<Option<Session>>) -> R) -> R {
             Ok(g) => g,
             Err(poisoned) => poisoned.into_inner(),
         };
-        f(&mut guard)
+        f(&mut guard);
     }
 }
 
+#[inline(never)]
 pub(crate) fn insert(session: Session) -> u32 {
-    with_slots_mut(|slots| {
+    let mut session = Some(session);
+    let mut handle = 0;
+    with_slots_dyn(&mut |slots| {
+        let Some(s) = session.take() else { return };
         if let Some(i) = slots.iter().position(Option::is_none) {
-            slots[i] = Some(session);
-            return i as u32 + 1;
+            slots[i] = Some(s);
+            handle = i as u32 + 1;
+            return;
         }
-        slots.push(Some(session));
-        slots.len() as u32
-    })
+        slots.push(Some(s));
+        handle = slots.len() as u32;
+    });
+    handle
 }
 
 /// Runs `f` on session `h`, or returns `missing()` if there is none.
@@ -123,40 +162,68 @@ pub(crate) fn with_session<R>(
     missing: impl FnOnce() -> R,
     f: impl FnOnce(&mut Session) -> R,
 ) -> R {
-    with_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
-        Some(Some(s)) => f(s),
-        _ => missing(),
-    })
+    let mut f = Some(f);
+    let mut out = None;
+    with_slots_dyn(&mut |slots| {
+        if let Some(Some(s)) = slots.get_mut((h as usize).wrapping_sub(1)) {
+            if let Some(func) = f.take() {
+                out = Some(func(s));
+            }
+        }
+    });
+    match out {
+        Some(v) => v,
+        None => missing(),
+    }
+}
+
+#[inline(never)]
+fn with_line_dyn(h: u32, f: &mut dyn FnMut(&mut LineSession) -> i32) -> i32 {
+    let mut res = ERR_HANDLE;
+    with_slots_dyn(&mut |slots| {
+        res = match slots.get_mut((h as usize).wrapping_sub(1)) {
+            Some(Some(Session::Line(l))) => f(l),
+            Some(Some(Session::Tank(_))) => {
+                handle_err("that handle is a tank, not a string or pipe")
+            }
+            _ => handle_err("no such string or pipe"),
+        };
+    });
+    res
 }
 
 pub(crate) fn with_line(h: u32, f: impl FnOnce(&mut LineSession) -> i32) -> i32 {
-    with_session(
-        h,
-        || fail(ERR_HANDLE, "no such string or pipe".to_string()),
-        |s| match s {
-            Session::Line(l) => f(l),
-            Session::Tank(_) => fail(
-                ERR_HANDLE,
-                "that handle is a tank, not a string or pipe".to_string(),
-            ),
-        },
-    )
+    let mut f = Some(f);
+    with_line_dyn(h, &mut |l| match f.take() {
+        Some(func) => func(l),
+        None => OK,
+    })
+}
+
+#[inline(never)]
+fn with_tank_dyn(h: u32, f: &mut dyn FnMut(&mut TankSession) -> i32) -> i32 {
+    let mut res = ERR_HANDLE;
+    with_slots_dyn(&mut |slots| {
+        res = match slots.get_mut((h as usize).wrapping_sub(1)) {
+            Some(Some(Session::Tank(t))) => f(t),
+            Some(Some(Session::Line(_))) => {
+                handle_err("that handle is a string or pipe, not a tank")
+            }
+            _ => handle_err("no such tank"),
+        };
+    });
+    res
 }
 
 pub(crate) fn with_tank(h: u32, f: impl FnOnce(&mut TankSession) -> i32) -> i32 {
-    with_session(
-        h,
-        || fail(ERR_HANDLE, "no such tank".to_string()),
-        |s| match s {
-            Session::Tank(t) => f(t),
-            Session::Line(_) => fail(
-                ERR_HANDLE,
-                "that handle is a string or pipe, not a tank".to_string(),
-            ),
-        },
-    )
+    let mut f = Some(f);
+    with_tank_dyn(h, &mut |t| match f.take() {
+        Some(func) => func(t),
+        None => OK,
+    })
 }
 
+#[inline(never)]
 pub(crate) fn new_line(instrument: Instrument) -> u32 {
     insert(Session::Line(LineSession {
         instrument,
@@ -176,12 +243,17 @@ pub(crate) fn image_of(s: &Session) -> &Canvas {
     }
 }
 
+#[inline(never)]
 pub(crate) fn free_session(h: u32) -> i32 {
-    with_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
-        Some(slot @ Some(_)) => {
-            *slot = None;
-            OK
-        }
-        _ => fail(ERR_HANDLE, "no such handle".to_string()),
-    })
+    let mut res = ERR_HANDLE;
+    with_slots_dyn(&mut |slots| {
+        res = match slots.get_mut((h as usize).wrapping_sub(1)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => handle_err("no such handle"),
+        };
+    });
+    res
 }

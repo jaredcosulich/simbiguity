@@ -29,6 +29,11 @@ export function courant(c) {
   return Number.isFinite(c) ? c.toFixed(2) : DASH;
 }
 
+/** A dimensionless frequency ratio to three places: 1.59334 → "1.593". */
+export function ratio(r) {
+  return Number.isFinite(r) ? r.toFixed(3) : DASH;
+}
+
 /**
  * The first few resonances as a series: [286, 857, 1429, 2000] →
  * "286, 857, 1429, 2000, … Hz". Each is rounded to the nearest hertz.

@@ -25,12 +25,16 @@ function fakeBridge(overrides = {}) {
     waves_string_new: log("waves_string_new", 1),
     waves_pipe_new: log("waves_pipe_new", 2),
     waves_tank_double_slit: log("waves_tank_double_slit", 3),
+    waves_tank_drum: log("waves_tank_drum", 4),
+    waves_tank_closed_rect: log("waves_tank_closed_rect", 5),
     waves_excite: log("waves_excite", 0),
     waves_record: log("waves_record", (h, n) => n),
     waves_audio_ptr: () => 1024,
     waves_free: log("waves_free", 0),
     waves_tank_advance: log("waves_tank_advance", -2),
     waves_tank_predicted_spacing: () => 0.18,
+    waves_tank_predicted_overtone_ratio: () => 1.59334,
+    waves_tank_measured_overtone_ratio: () => 1.5931,
     waves_image_width: () => 0,
     waves_image_height: () => 0,
     ...overrides,
@@ -88,6 +92,19 @@ describe("Waves", () => {
     const canvas = { width: 7, height: 7, getContext: () => assert.fail("should not draw") };
     new Waves(w).blit(1, canvas);
     assert.equal(canvas.width, 7);
+  });
+
+  // Circular drum and closed rectangular tanks forward parameters and expose overtone ratios.
+  it("builds circular drum and closed rect tanks and reads overtone ratios", () => {
+    const { w, calls } = fakeBridge();
+    const waves = new Waves(w);
+    const drum = waves.drum({ radius: 0.45, strikeOffset: 0.48, courant: 0.5 });
+    const rect = waves.closedRect({ width: 1.0, height: 0.8, courant: 0.5 });
+    assert.deepEqual(calls.filter((c) => c[0] === "waves_tank_drum"), [["waves_tank_drum", 0.45, 0.48, 0.5]]);
+    assert.deepEqual(calls.filter((c) => c[0] === "waves_tank_closed_rect"), [["waves_tank_closed_rect", 1.0, 0.8, 0.5]]);
+    assert.equal(drum.predictedOvertoneRatio(), 1.59334);
+    assert.equal(drum.measuredOvertoneRatio(), 1.5931);
+    assert.equal(rect.predictedOvertoneRatio(), 1.59334);
   });
 });
 

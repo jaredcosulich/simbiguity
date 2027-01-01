@@ -12,15 +12,12 @@
 //! dispersion relation
 //! `sin²(ω·dt/2) = -(C²/4)·[⅔(2cos a + 2cos b) + ⅙·4cos a·cos b − 10/3]`.
 
-#[path = "tank_modes_helpers.rs"]
-mod helpers;
-
 use alloc::vec;
 use alloc::vec::Vec;
 use core::f64::consts::PI;
 
 use crate::tank::Tank;
-use helpers::{
+use crate::tank_modes_helpers::{
     closed_tank, effective_extents, mode_shape, nine_point_eigenvalue, project_mode,
     spectral_peak_hz, DT, MODE_PERIODS, SPACING, WAVE_SPEED,
 };

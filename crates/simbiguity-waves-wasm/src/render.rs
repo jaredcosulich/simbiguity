@@ -139,6 +139,31 @@ pub fn water_colour(u: f64) -> Rgb {
     }
 }
 
+/// Draws the `(margin..nx-margin) × (margin..ny-margin)` region of `tank`
+/// onto `image` (sized `(nx - 2*margin + extra_width) × (ny - 2*margin)`),
+/// mapping walls to [`WALL`] and water displacement through [`water_colour`].
+#[inline(never)]
+fn draw_tank_cells(image: &mut Canvas, tank: &Tank, margin: usize, extra_width: usize) {
+    let (nx, ny) = (tank.nx(), tank.ny());
+    let (w, ht) = (nx - 2 * margin, ny - 2 * margin);
+    image.clear(w + extra_width, ht, BACKGROUND);
+    let field = tank.field();
+    let walls = tank.walls();
+    for j in margin..ny - margin {
+        let y = (ny - 1 - margin - j) as i64;
+        let row = j * nx;
+        for i in margin..nx - margin {
+            let k = row + i;
+            let colour = if walls[k] {
+                WALL
+            } else {
+                water_colour(field[k])
+            };
+            image.set((i - margin) as i64, y, colour);
+        }
+    }
+}
+
 /// Draws the open water of `tank` (one pixel per cell, crests light,
 /// troughs dark, walls grey; the absorbing sponge round the edge is left
 /// out) with the screen's averaged brightness as a strip on the right.
@@ -148,24 +173,9 @@ pub fn draw_tank(image: &mut Canvas, tank: &Tank, setup: &DoubleSlit) {
     let margin = ((p.absorbing_width / p.spacing) as usize)
         .min(nx / 3)
         .min(ny / 3);
-    let (w, ht) = (nx - 2 * margin, ny - 2 * margin);
-    image.clear(w + STRIP, ht, BACKGROUND);
-    let field = tank.field();
-    let walls = tank.walls();
-    // Image row 0 is the top of the tank (largest j).
+    let w = nx - 2 * margin;
+    draw_tank_cells(image, tank, margin, STRIP);
     let pixel = |i: usize, j: usize| ((i - margin) as i64, (ny - 1 - margin - j) as i64);
-    for j in margin..ny - margin {
-        for i in margin..nx - margin {
-            let k = j * nx + i;
-            let colour = if walls[k] {
-                WALL
-            } else {
-                water_colour(field[k])
-            };
-            let (x, y) = pixel(i, j);
-            image.set(x, y, colour);
-        }
-    }
     let screen_x = setup.screen_x();
     if let (Ok((si, _)), Ok(profile)) = (tank.cell_at(screen_x, 0.0), tank.screen(screen_x)) {
         let visible = &profile[margin..ny - margin];
@@ -183,6 +193,13 @@ pub fn draw_tank(image: &mut Canvas, tank: &Tank, setup: &DoubleSlit) {
             );
         }
     }
+}
+
+/// Draws a closed tank (such as a circular drum or rectangular box) without
+/// an absorbing sponge crop or a double-slit brightness strip: walls are grey
+/// and open water maps displacement through [`water_colour`].
+pub fn draw_closed_tank(image: &mut Canvas, tank: &Tank) {
+    draw_tank_cells(image, tank, 0, 0);
 }
 
 #[cfg(test)]
@@ -311,5 +328,32 @@ mod tests {
         assert_eq!(c.height, tank.ny() - 2 * margin);
         assert!(count(&c, WALL) > c.height / 2, "barrier missing");
         assert!(count(&c, SCREEN) >= c.height, "screen line missing");
+    }
+
+    /// A closed circular drum renders full `nx × ny` pixels with no sponge
+    /// crop or brightness strip, grey rim walls outside the circle, and
+    /// displaced water inside.
+    #[test]
+    fn closed_drum_renders_rim_and_water_without_strip() {
+        let mut tank = Tank::new(simbiguity_waves::TankParams {
+            width: 0.4,
+            height: 0.4,
+            spacing: 0.01,
+            wave_speed: 1.0,
+            dt: 0.005,
+            absorbing_width: 0.0,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        tank.add_circular_rim(0.2, 0.2, 0.16)
+            .unwrap_or_else(|e| panic!("{e}"));
+        tank.drop_impulse(0.2, 0.2, 0.05, 1.0)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let mut c = Canvas::default();
+        draw_closed_tank(&mut c, &tank);
+        assert_eq!((c.width, c.height), (tank.nx(), tank.ny()));
+        assert_eq!(px(&c, 0, 0), WALL);
+        assert_eq!(px(&c, tank.nx() / 2, tank.ny() / 2), CREST);
+        assert!(count(&c, WALL) > 0);
+        assert!(count(&c, WATER) > 0);
     }
 }

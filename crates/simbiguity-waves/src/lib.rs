@@ -80,6 +80,10 @@ pub mod spectrum;
 pub mod string;
 pub mod tank;
 #[cfg(test)]
+mod tank_drum_tests;
+#[cfg(test)]
+mod tank_modes_helpers;
+#[cfg(test)]
 mod tank_modes_tests;
 mod tank_params;
 #[cfg(test)]

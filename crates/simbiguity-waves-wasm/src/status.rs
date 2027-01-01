@@ -101,6 +101,8 @@ pub(crate) fn push_fixed3(out: &mut String, value: f64) {
     out.push((b'0' + (frac % 10) as u8) as char);
 }
 
+#[cold]
+#[inline(never)]
 pub(crate) fn wave_error_message(e: WaveError) -> String {
     match e {
         WaveError::InvalidParameter(what) => {
@@ -123,6 +125,8 @@ pub(crate) fn wave_error_message(e: WaveError) -> String {
     }
 }
 
+#[cold]
+#[inline(never)]
 pub(crate) fn refuse(e: WaveError) -> u32 {
     fail(ERR_PARAM, wave_error_message(e));
     0

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { hz, metres, shortMetres, percent, courant, series } from "./format.js";
+import { hz, metres, shortMetres, percent, courant, ratio, series } from "./format.js";
 
 describe("hz", () => {
   // The guitar string's 110 Hz shows with one decimal, enough to see 0.5% errors.
@@ -56,6 +56,20 @@ describe("courant", () => {
   it("shows two decimal places", () => {
     assert.equal(courant(0.6), "0.60");
     assert.equal(courant(0.9), "0.90");
+  });
+});
+
+describe("ratio", () => {
+  // Overtone frequency ratios like the drum's 1.59334 and the box's 1.4733 show to three places.
+  it("shows three decimal places", () => {
+    assert.equal(ratio(1.59334), "1.593");
+    assert.equal(ratio(1.4733), "1.473");
+  });
+
+  // Before enough periods have elapsed the engine answers NaN, which shows as a dash.
+  it("shows a dash for missing or non-finite ratios", () => {
+    assert.equal(ratio(NaN), "–");
+    assert.equal(ratio(Infinity), "–");
   });
 });
 

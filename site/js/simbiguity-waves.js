@@ -70,6 +70,14 @@ export class Waves {
     return new Tank(this, this.check(this.w.waves_tank_double_slit(separation, wavelength, courant)));
   }
 
+  drum({ radius = 0.45, strikeOffset = 0.48, courant = 0.5 } = {}) {
+    return new Tank(this, this.check(this.w.waves_tank_drum(radius, strikeOffset, courant)));
+  }
+
+  closedRect({ width = 1.0, height = 0.8, courant = 0.5 } = {}) {
+    return new Tank(this, this.check(this.w.waves_tank_closed_rect(width, height, courant)));
+  }
+
   ocean({ windSpeed = 9, depth = 80, fetch = 250000, hour = 17.65, seed = 42 } = {}) {
     return new Ocean(this, this.check(this.w.waves_ocean_new(windSpeed, depth, fetch, hour, seed >>> 0)));
   }
@@ -136,6 +144,8 @@ class Tank {
   settleTime() { return this.waves.w.waves_tank_settle_time(this.handle); }
   predictedSpacing() { return this.waves.w.waves_tank_predicted_spacing(this.handle); }
   measuredSpacing() { return this.waves.w.waves_tank_measured_spacing(this.handle); }
+  predictedOvertoneRatio() { return this.waves.w.waves_tank_predicted_overtone_ratio(this.handle); }
+  measuredOvertoneRatio() { return this.waves.w.waves_tank_measured_overtone_ratio(this.handle); }
   draw(canvas) {
     this.waves.status(this.waves.w.waves_render_tank(this.handle));
     this.waves.blit(this.handle, canvas);

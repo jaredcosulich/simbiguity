@@ -8,9 +8,71 @@ use simbiguity_waves::{fringe_spacing, DoubleSlit, Tank};
 /// Periods of steady pattern to average before reporting a fringe spacing.
 pub const AVERAGE_PERIODS: f64 = 2.0;
 
+/// First zero `j_{0,1}` of the Bessel function `J_0`.
+pub const BESSEL_J01: f64 = 2.404_825_557_695_773;
+
+/// First zero `j_{1,1}` of the Bessel function `J_1`.
+pub const BESSEL_J11: f64 = 3.831_705_970_207_512_5;
+
+/// Textbook inharmonic overtone ratio `f_{1,1} / f_{0,1} = j_{1,1} / j_{0,1}`
+/// for a circular drum.
+pub const DRUM_OVERTONE_RATIO: f64 = BESSEL_J11 / BESSEL_J01;
+
+/// Minimum simulated time (in periods of the lowest mode) before reporting a
+/// resonant tank's measured overtone ratio.
+pub const RESONANT_MIN_PERIODS: f64 = 8.0;
+
+/// Minimum amplitude ratio of the overtone peak relative to the fundamental
+/// peak required before reporting an overtone ratio (prevents a dead-centre
+/// strike with no nodal-diameter mode from locking onto spectral sidelobes).
+const OVERTONE_MIN_RELATIVE_AMPLITUDE: f64 = 0.05;
+
 /// How far either side of the textbook note to look for the measured one:
 /// half an octave (a factor of √2).
 const HALF_OCTAVE: f64 = core::f64::consts::SQRT_2;
+
+/// Measures the overtone frequency ratio `f_high / f_low` from a probe time
+/// series sampled every `dt_sample` seconds using [`audio::peak_frequency`]
+/// and [`audio::amplitude_at`].
+///
+/// Returns `None` until at least [`RESONANT_MIN_PERIODS`] periods of
+/// `f_low_expected` have been recorded, or if the overtone peak is absent
+/// (for instance when a circular drum is struck dead centre).
+pub fn measured_overtone_ratio(
+    samples: &[f64],
+    dt_sample: f64,
+    f_low_expected: f64,
+    f_high_expected: f64,
+) -> Option<f64> {
+    if samples.len() < 32
+        || !(dt_sample > 0.0 && f_low_expected > 0.0 && f_high_expected > f_low_expected)
+    {
+        return None;
+    }
+    let duration = (samples.len() - 1) as f64 * dt_sample;
+    if duration < RESONANT_MIN_PERIODS / f_low_expected {
+        return None;
+    }
+    let sample_rate = 1.0 / dt_sample;
+    let f_low = audio::peak_frequency(
+        samples,
+        sample_rate,
+        f_low_expected * 0.75,
+        f_low_expected * 1.25,
+    )?;
+    let mag_low = audio::amplitude_at(samples, sample_rate, f_low);
+    let f_high = audio::peak_frequency(
+        samples,
+        sample_rate,
+        f_high_expected * 0.85,
+        f_high_expected * 1.15,
+    )?;
+    let mag_high = audio::amplitude_at(samples, sample_rate, f_high);
+    if mag_low <= 0.0 || mag_high < OVERTONE_MIN_RELATIVE_AMPLITUDE * mag_low {
+        return None;
+    }
+    Some(f_high / f_low)
+}
 
 /// The fundamental heard in `recorded`: the loudest frequency within half an
 /// octave of the `expected` textbook one, using the first half second.
@@ -129,5 +191,46 @@ mod tests {
         let tank = setup.build().unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(measured_spacing(&tank, &setup, false), None);
         assert_eq!(measured_spacing(&tank, &setup, true), None);
+    }
+
+    /// `measured_overtone_ratio` recovers the Bessel ratio 1.59334 from a
+    /// two-tone drum recording, waits until at least `RESONANT_MIN_PERIODS`
+    /// periods have elapsed, returns `None` when the overtone is absent (as
+    /// in a dead-centre strike), and rejects invalid inputs.
+    #[test]
+    fn measured_overtone_ratio_recovers_bessel_ratio_and_guards_edges() {
+        let dt = 0.01;
+        let f01 = 0.85053;
+        let f11 = 1.35519;
+        let two_tone: Vec<f64> = (0..1800)
+            .map(|k| {
+                let t = k as f64 * dt;
+                (2.0 * core::f64::consts::PI * f01 * t).cos()
+                    + 0.6 * (2.0 * core::f64::consts::PI * f11 * t).cos()
+            })
+            .collect();
+        let got = measured_overtone_ratio(&two_tone, dt, f01, f11).unwrap_or(f64::NAN);
+        assert!(
+            (got - DRUM_OVERTONE_RATIO).abs() < 0.005,
+            "expected ~{DRUM_OVERTONE_RATIO:.5}, got {got:.5}"
+        );
+
+        // Fewer than RESONANT_MIN_PERIODS periods yields None.
+        assert_eq!(
+            measured_overtone_ratio(&two_tone[..500], dt, f01, f11),
+            None
+        );
+
+        // Pure fundamental (no overtone) yields None.
+        let axisym: Vec<f64> = (0..1800)
+            .map(|k| (2.0 * core::f64::consts::PI * f01 * k as f64 * dt).cos())
+            .collect();
+        assert_eq!(measured_overtone_ratio(&axisym, dt, f01, f11), None);
+
+        // Degenerate or invalid arguments return None.
+        assert_eq!(measured_overtone_ratio(&[1.0; 10], dt, f01, f11), None);
+        assert_eq!(measured_overtone_ratio(&two_tone, 0.0, f01, f11), None);
+        assert_eq!(measured_overtone_ratio(&two_tone, dt, f11, f01), None);
+        assert_eq!(measured_overtone_ratio(&[0.0; 1800], dt, f01, f11), None);
     }
 }

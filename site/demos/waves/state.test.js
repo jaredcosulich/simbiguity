@@ -11,14 +11,19 @@ describe("stateFromHash", () => {
 
   // A link can choose a view and settings directly.
   it("reads every setting", () => {
-    assert.deepEqual(stateFromHash("#view=pipe&pluck=0.3&pipe=closed&length=0.9&d=0.12&courant=0.95"), {
-      view: "pipe",
-      pluck: 0.3,
-      pipe: "closed",
-      pipeLength: 0.9,
-      d: 0.12,
-      courant: 0.95,
-    });
+    assert.deepEqual(
+      stateFromHash("#view=pipe&pluck=0.3&pipe=closed&length=0.9&tank=drum&strike=centre&d=0.12&courant=0.95"),
+      {
+        view: "pipe",
+        pluck: 0.3,
+        pipe: "closed",
+        pipeLength: 0.9,
+        tank: "drum",
+        strike: "centre",
+        d: 0.12,
+        courant: 0.95,
+      },
+    );
   });
 
   // Without a view, a link that sets a tank setting opens the tank, and one
@@ -26,6 +31,10 @@ describe("stateFromHash", () => {
   it("infers the view from the settings in the link", () => {
     assert.equal(stateFromHash("#d=0.1").view, "tank");
     assert.equal(stateFromHash("#courant=1").view, "tank");
+    assert.equal(stateFromHash("#tank=drum").view, "tank");
+    assert.equal(stateFromHash("#tank=rect").tank, "rect");
+    assert.equal(stateFromHash("#strike=centre").view, "tank");
+    assert.equal(stateFromHash("#strike=centre").strike, "centre");
     assert.equal(stateFromHash("#pipe=closed").view, "pipe");
     assert.equal(stateFromHash("#length=1").view, "pipe");
   });
@@ -40,11 +49,13 @@ describe("stateFromHash", () => {
     assert.equal(s.courant, 0.1);
   });
 
-  // An unknown view name is ignored; any pipe value other than "closed" is open.
+  // An unknown view name is ignored; unknown pipe, tank, and strike fall back to defaults.
   it("ignores an unknown view and pipe type", () => {
-    const s = stateFromHash("#view=ocean&pipe=bent");
-    assert.equal(s.view, "pipe");
+    const s = stateFromHash("#view=ocean&pipe=bent&tank=bell&strike=rim");
+    assert.equal(s.view, "tank");
     assert.equal(s.pipe, "open");
+    assert.equal(s.tank, "slits");
+    assert.equal(s.strike, "off-centre");
     assert.ok(VIEWS.includes(s.view));
   });
 });
@@ -63,7 +74,16 @@ describe("hashFromState", () => {
   // Writing a state and reading it back gives the same state, so every view
   // of the demo can be shared as a link.
   it("round-trips a waves link through stateFromHash", () => {
-    const s = { view: "pipe", pluck: 0.35, pipe: "closed", pipeLength: 1.2, d: 0.3, courant: 0.7 };
+    const s = {
+      view: "pipe",
+      pluck: 0.35,
+      pipe: "closed",
+      pipeLength: 1.2,
+      tank: "drum",
+      strike: "centre",
+      d: 0.3,
+      courant: 0.7,
+    };
     assert.deepEqual(stateFromHash(hashFromState(s)), s);
   });
 });

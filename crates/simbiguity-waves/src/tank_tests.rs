@@ -236,3 +236,66 @@ fn drop_impulse_launches_symmetric_ring_and_validates_inputs() {
     assert!((tank.field()[10 * 21 + 13] - tank.field()[10 * 21 + 7]).abs() < 1e-12);
     assert!((tank.field()[13 * 21 + 10] - tank.field()[7 * 21 + 10]).abs() < 1e-12);
 }
+
+/// `add_circular_rim` encloses a symmetric circular drum whose interior cell
+/// count matches `π a² / h²` within 1%, zeros any pre-existing water outside
+/// the rim, and refuses non-positive radii or rims that do not fit.
+#[test]
+fn add_circular_rim_counts_interior_cells_and_validates_bounds() {
+    let mut tank = Tank::new(TankParams {
+        width: 1.0,
+        height: 1.0,
+        spacing: 0.005,
+        wave_speed: 1.0,
+        dt: 0.0025,
+        absorbing_width: 0.0,
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+
+    assert!(matches!(
+        tank.add_circular_rim(0.5, 0.5, 0.0),
+        Err(WaveError::InvalidParameter(_))
+    ));
+    assert!(matches!(
+        tank.add_circular_rim(0.5, 0.5, -0.1),
+        Err(WaveError::InvalidParameter(_))
+    ));
+    assert_eq!(
+        tank.add_circular_rim(0.5, 0.5, 0.55),
+        Err(WaveError::OutOfBounds)
+    );
+    assert_eq!(
+        tank.add_circular_rim(0.2, 0.5, 0.3),
+        Err(WaveError::OutOfBounds)
+    );
+    assert_eq!(
+        tank.add_circular_rim(f64::NAN, 0.5, 0.2),
+        Err(WaveError::OutOfBounds)
+    );
+
+    let radius = 0.45;
+    tank.add_circular_rim(0.5, 0.5, radius)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let nx = tank.nx();
+    let ny = tank.ny();
+    let walls = tank.walls();
+    let open_cells = walls.iter().filter(|&&w| !w).count();
+    let expected = core::f64::consts::PI * radius * radius / (0.005 * 0.005);
+    let rel_err = (open_cells as f64 - expected).abs() / expected;
+    assert!(
+        rel_err < 0.01,
+        "open cell count {open_cells} deviates from π a²/h² = {expected:.1} by {:.3}%",
+        rel_err * 100.0
+    );
+
+    // 8-fold symmetry: reflection across x, y, and the main diagonal matches.
+    for j in 0..ny {
+        for i in 0..nx {
+            let w = walls[j * nx + i];
+            assert_eq!(w, walls[j * nx + (nx - 1 - i)], "x-symmetry at ({i},{j})");
+            assert_eq!(w, walls[(ny - 1 - j) * nx + i], "y-symmetry at ({i},{j})");
+            assert_eq!(w, walls[i * nx + j], "diagonal symmetry at ({i},{j})");
+        }
+    }
+}

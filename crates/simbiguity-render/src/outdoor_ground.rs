@@ -341,10 +341,29 @@ pub fn build_outdoor_sky_ibl(ambient_lux: f64, sky_color: [f32; 3], version: u64
     let atlas_width = IBL_MIP_COUNT * IBL_TILE_SIZE;
     let atlas_height = IBL_TILE_SIZE;
     let count = (atlas_width * atlas_height) as usize;
-    let mut texels = Vec::with_capacity(count * 4);
     let tr = (nits * tint[0]) as f32;
     let tg = (nits * tint[1]) as f32;
     let tb = (nits * tint[2]) as f32;
+    let mut texels = Vec::with_capacity(count * 4);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut chunk = [0.0f32; 256];
+        for px in chunk.chunks_exact_mut(4) {
+            px[0] = tr;
+            px[1] = tg;
+            px[2] = tb;
+            px[3] = 1.0;
+        }
+        let full_chunks = count / 64;
+        for _ in 0..full_chunks {
+            texels.extend_from_slice(&chunk);
+        }
+        let rem = (count % 64) * 4;
+        if rem > 0 {
+            texels.extend_from_slice(&chunk[..rem]);
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
     for _ in 0..count {
         texels.extend_from_slice(&[tr, tg, tb, 1.0]);
     }

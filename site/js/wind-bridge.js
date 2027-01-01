@@ -15,9 +15,19 @@ export const SCENES = Object.freeze({
 });
 
 export class WindScene {
-  constructor(w, sceneCode) {
+  constructor(w, sceneCode, config = null) {
     this.w = w;
-    this.handle = w.wind_new(sceneCode);
+    if (
+      config &&
+      typeof w.wind_new_with === "function" &&
+      Number.isFinite(config.speed) &&
+      Number.isFinite(config.dir) &&
+      Number.isFinite(config.roughness)
+    ) {
+      this.handle = w.wind_new_with(sceneCode, config.speed, config.dir, config.roughness);
+    } else {
+      this.handle = w.wind_new(sceneCode);
+    }
     if (this.handle === 0) throw new Error(this.lastError());
   }
 

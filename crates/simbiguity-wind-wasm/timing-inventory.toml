@@ -6,3 +6,15 @@ file = "src/perf_tests.rs"
 test = "wind_frame_cost_ratio"
 kind = "SameRunRatio"
 guards = "median interleaved ratio of cached zero-allocation WindView frame vs uncached baseline on Ridge preset (<= 0.5x)"
+
+[[entry]]
+file = "src/perf_tests.rs"
+test = "wind_boot_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase boot wall-time and PCG iteration breakdown across all four wind presets"
+
+[[entry]]
+file = "src/perf_tests.rs"
+test = "wind_boot_cost_ratio"
+kind = "SameRunRatio"
+guards = "median interleaved ratio of single-solve WindView boot + first encode vs legacy boot on Ridge preset (<= 0.45x)"

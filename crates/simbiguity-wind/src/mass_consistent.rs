@@ -92,6 +92,8 @@ pub(crate) struct MassConsistentScratch {
     pub mg_scratch: Option<MgScratch>,
     /// Reusable conjugate gradient scratch vectors.
     pub cg_scratch: simbiguity_math::CgScratch,
+    /// Iteration count recorded by the most recent MGPCG solve.
+    pub last_pcg_iterations: u32,
 }
 
 impl MassConsistentScratch {
@@ -120,6 +122,7 @@ impl MassConsistentScratch {
             mg: None,
             mg_scratch: None,
             cg_scratch: simbiguity_math::CgScratch::new(n),
+            last_pcg_iterations: 0,
         }
     }
 }
@@ -250,6 +253,7 @@ impl MassConsistentField {
         if mean_speed <= 1e-12 {
             self.cell_vel.fill(Vec3::ZERO);
             self.max_divergence = 0.0;
+            scratch.last_pcg_iterations = 0;
             return Ok(());
         }
 

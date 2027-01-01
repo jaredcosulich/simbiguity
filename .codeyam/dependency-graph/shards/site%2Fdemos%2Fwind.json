@@ -5,19 +5,12 @@
       "importedBy": [
         "site/demos/wind/controller.test.js::__file_root__"
       ],
-      "imports": [],
-      "name": "__file_root__"
-    },
-    "site/demos/wind/controller.js::buildWindHandlers": {
-      "filePath": "site/demos/wind/controller.js",
-      "importedBy": [
-        "site/demos/wind/controller.js::createWindController"
-      ],
       "imports": [
-        "site/demos/wind/controller.js::uploadSceneTextures",
-        "site/demos/wind/state.js::SCENE_INFO"
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/wind/profile-chart.js::drawProfileChart",
+        "site/demos/wind/readouts.js::writeReadouts"
       ],
-      "name": "buildWindHandlers"
+      "name": "__file_root__"
     },
     "site/demos/wind/controller.js::createWindController": {
       "filePath": "site/demos/wind/controller.js",
@@ -26,25 +19,47 @@
         "site/demos/wind/demo.js::main"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/demos/wind/controller.js::buildWindHandlers",
-        "site/demos/wind/controller.js::syncWindMeshes",
+        "site/demos/wind/controller.js::instantiateWindScene",
         "site/demos/wind/controller.js::uploadSceneTextures",
         "site/demos/wind/controls.js::bindControls",
         "site/demos/wind/controls.js::syncControls",
         "site/demos/wind/controls.js::syncWindSliders",
-        "site/demos/wind/profile-chart.js::drawProfileChart",
-        "site/demos/wind/readouts.js::writeReadouts",
-        "site/demos/wind/state.js::SCENE_INFO",
+        "site/demos/wind/startup.js::runInitialBoot",
         "site/demos/wind/state.js::hashFromState",
         "site/demos/wind/state.js::stateFromHash"
       ],
       "name": "createWindController"
     },
-    "site/demos/wind/controller.js::syncWindMeshes": {
+    "site/demos/wind/controller.js::instantiateWindScene": {
       "filePath": "site/demos/wind/controller.js",
       "importedBy": [
         "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/wind/state.js::SCENE_INFO"
+      ],
+      "name": "instantiateWindScene"
+    },
+    "site/demos/wind/controller.js::prepareFrame": {
+      "filePath": "site/demos/wind/controller.js",
+      "importedBy": [
+        "site/demos/wind/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "prepareFrame"
+    },
+    "site/demos/wind/controller.js::presentFrame": {
+      "filePath": "site/demos/wind/controller.js",
+      "importedBy": [
+        "site/demos/wind/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "presentFrame"
+    },
+    "site/demos/wind/controller.js::syncWindMeshes": {
+      "filePath": "site/demos/wind/controller.js",
+      "importedBy": [
         "site/demos/wind/controller.test.js::__file_root__"
       ],
       "imports": [],
@@ -53,7 +68,6 @@
     "site/demos/wind/controller.js::uploadSceneTextures": {
       "filePath": "site/demos/wind/controller.js",
       "importedBy": [
-        "site/demos/wind/controller.js::buildWindHandlers",
         "site/demos/wind/controller.js::createWindController",
         "site/demos/wind/controller.test.js::__file_root__"
       ],
@@ -68,6 +82,9 @@
       "imports": [
         "site/demos/wind/controller.js::__file_root__",
         "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controller.js::instantiateWindScene",
+        "site/demos/wind/controller.js::prepareFrame",
+        "site/demos/wind/controller.js::presentFrame",
         "site/demos/wind/controller.js::syncWindMeshes",
         "site/demos/wind/controller.js::uploadSceneTextures"
       ],
@@ -223,8 +240,14 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/startup.js::createBootTimer",
+        "site/demos/wind/startup.js::scheduleDeferredPrewarm",
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/state.js::stateFromHash",
+        "site/js/boot.js::boot",
         "site/js/engines/wind.js::loadWind",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/renderer-select.js::pickExecutor",
         "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas"
       ],
@@ -252,7 +275,7 @@
     "site/demos/wind/profile-chart.js::drawProfileChart": {
       "filePath": "site/demos/wind/profile-chart.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controller.js::__file_root__",
         "site/demos/wind/profile-chart.test.js::__file_root__"
       ],
       "imports": [
@@ -283,7 +306,7 @@
     "site/demos/wind/readouts.js::writeReadouts": {
       "filePath": "site/demos/wind/readouts.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controller.js::__file_root__",
         "site/demos/wind/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -300,11 +323,126 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/wind/startup.js::WIND_GL_SHADERS": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "WIND_GL_SHADERS"
+    },
+    "site/demos/wind/startup.js::WIND_WGSL_SHADERS": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "WIND_WGSL_SHADERS"
+    },
+    "site/demos/wind/startup.js::createBootTimer": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/demo.js::main",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createBootTimer"
+    },
+    "site/demos/wind/startup.js::runInitialBoot": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runInitialBoot"
+    },
+    "site/demos/wind/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/demo.js::main",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/wind/startup.js::windDeferredGlPrograms",
+        "site/demos/wind/startup.js::windDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/wind/startup.js::windDeferredGlPrograms": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::scheduleDeferredPrewarm",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "windDeferredGlPrograms"
+    },
+    "site/demos/wind/startup.js::windDeferredPrewarmKeys": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::scheduleDeferredPrewarm",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "windDeferredPrewarmKeys"
+    },
+    "site/demos/wind/startup.js::windExecutorOptions": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/demo.js::main",
+        "site/demos/wind/startup.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/wind/startup.js::WIND_GL_SHADERS",
+        "site/demos/wind/startup.js::WIND_WGSL_SHADERS",
+        "site/demos/wind/startup.js::windInitialGlPrograms",
+        "site/demos/wind/startup.js::windPrewarmKeys"
+      ],
+      "name": "windExecutorOptions"
+    },
+    "site/demos/wind/startup.js::windInitialGlPrograms": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "windInitialGlPrograms"
+    },
+    "site/demos/wind/startup.js::windPrewarmKeys": {
+      "filePath": "site/demos/wind/startup.js",
+      "importedBy": [
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "windPrewarmKeys"
+    },
+    "site/demos/wind/startup.test.js::__file_root__": {
+      "filePath": "site/demos/wind/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/wind/startup.js::WIND_GL_SHADERS",
+        "site/demos/wind/startup.js::WIND_WGSL_SHADERS",
+        "site/demos/wind/startup.js::createBootTimer",
+        "site/demos/wind/startup.js::runInitialBoot",
+        "site/demos/wind/startup.js::scheduleDeferredPrewarm",
+        "site/demos/wind/startup.js::windDeferredGlPrograms",
+        "site/demos/wind/startup.js::windDeferredPrewarmKeys",
+        "site/demos/wind/startup.js::windExecutorOptions",
+        "site/demos/wind/startup.js::windInitialGlPrograms",
+        "site/demos/wind/startup.js::windPrewarmKeys"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/wind/state.js::SCENE_INFO": {
       "filePath": "site/demos/wind/state.js",
       "importedBy": [
-        "site/demos/wind/controller.js::buildWindHandlers",
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controller.js::instantiateWindScene",
         "site/demos/wind/controls.js::syncControls",
         "site/demos/wind/controls.test.js::__file_root__",
         "site/demos/wind/state.js::hashFromState",
@@ -329,6 +467,7 @@
       "filePath": "site/demos/wind/state.js",
       "importedBy": [
         "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/state.test.js::__file_root__"
       ],
       "imports": [
@@ -358,6 +497,7 @@
         "site/demos/wind/controls.js",
         "site/demos/wind/profile-chart.js",
         "site/demos/wind/readouts.js",
+        "site/demos/wind/startup.js",
         "site/demos/wind/state.js",
         "site/js/terrain-atlas-stream.js"
       ]
@@ -392,6 +532,8 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/wind/controller.js",
+        "site/demos/wind/startup.js",
+        "site/demos/wind/state.js",
         "site/js/boot.js",
         "site/js/engines/wind.js",
         "site/js/orbit-input.js",
@@ -435,11 +577,27 @@
         "site/demos/wind/readouts.js"
       ]
     },
+    "site/demos/wind/startup.js": {
+      "importedBy": [
+        "site/demos/wind/controller.js",
+        "site/demos/wind/demo.js",
+        "site/demos/wind/startup.test.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/wind/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/wind/startup.js"
+      ]
+    },
     "site/demos/wind/state.js": {
       "importedBy": [
         "site/demos/wind/controller.js",
         "site/demos/wind/controls.js",
         "site/demos/wind/controls.test.js",
+        "site/demos/wind/demo.js",
         "site/demos/wind/state.test.js"
       ],
       "imports": []

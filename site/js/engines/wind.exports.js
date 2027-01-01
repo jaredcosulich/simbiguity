@@ -22,6 +22,7 @@ export const EXPORTS = Object.freeze([
   "wind_mesh_vertices_len",
   "wind_mesh_vertices_ptr",
   "wind_new",
+  "wind_new_with",
   "wind_orbit",
   "wind_pack_field_texture",
   "wind_packed_field_ptr",

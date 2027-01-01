@@ -118,7 +118,11 @@ impl ShermanLevel {
         let ny = self.ny;
         let nz = self.nz;
         let stride_z = nx * ny;
+        let d_eta = &self.d_eta[..ny];
+        let cy_unit = &self.cy_unit[..=ny];
         for iz in 0..nz {
+            let has_zb = iz > 0;
+            let has_zf = iz + 1 < nz;
             for ix in 0..nx {
                 let ji = self.j_inv[iz * nx + ix];
                 let jxl = self.jx[iz * (nx + 1) + ix];
@@ -126,29 +130,55 @@ impl ShermanLevel {
                 let jzb = self.jz[iz * nx + ix];
                 let jzf = self.jz[(iz + 1) * nx + ix];
                 let base = (iz * nx + ix) * ny;
+                let xc = &x[base..base + ny];
+                let diag = &self.diag[base..base + ny];
+                let out = &mut ax[base..base + ny];
+                #[cfg(not(target_arch = "wasm32"))]
+                if ix > 0 && ix + 1 < nx && has_zb && has_zf {
+                    let xl = &x[base - ny..base];
+                    let xr = &x[base + ny..base + 2 * ny];
+                    let xb = &x[base - stride_z..base - stride_z + ny];
+                    let xf = &x[base + stride_z..base + stride_z + ny];
+                    for iy in 0..ny {
+                        let de = d_eta[iy];
+                        let mut acc = diag[iy] * xc[iy];
+                        acc -= de * jxl * xl[iy];
+                        acc -= de * jxr * xr[iy];
+                        acc -= de * jzb * xb[iy];
+                        acc -= de * jzf * xf[iy];
+                        if iy > 0 {
+                            acc -= cy_unit[iy] * ji * xc[iy - 1];
+                        }
+                        if iy + 1 < ny {
+                            acc -= cy_unit[iy + 1] * ji * xc[iy + 1];
+                        }
+                        out[iy] = acc;
+                    }
+                    continue;
+                }
                 for iy in 0..ny {
                     let idx = base + iy;
-                    let de = self.d_eta[iy];
-                    let mut acc = self.diag[idx] * x[idx];
+                    let de = d_eta[iy];
+                    let mut acc = diag[iy] * xc[iy];
                     if ix > 0 {
                         acc -= de * jxl * x[idx - ny];
                     }
                     if ix + 1 < nx {
                         acc -= de * jxr * x[idx + ny];
                     }
-                    if iz > 0 {
+                    if has_zb {
                         acc -= de * jzb * x[idx - stride_z];
                     }
-                    if iz + 1 < nz {
+                    if has_zf {
                         acc -= de * jzf * x[idx + stride_z];
                     }
                     if iy > 0 {
-                        acc -= self.cy_unit[iy] * ji * x[idx - 1];
+                        acc -= cy_unit[iy] * ji * xc[iy - 1];
                     }
                     if iy + 1 < ny {
-                        acc -= self.cy_unit[iy + 1] * ji * x[idx + 1];
+                        acc -= cy_unit[iy + 1] * ji * xc[iy + 1];
                     }
-                    ax[idx] = acc;
+                    out[iy] = acc;
                 }
             }
         }
@@ -158,17 +188,21 @@ impl ShermanLevel {
     pub(crate) fn line_solve_scaled(&self, r: &[f64], out: &mut [f64], omega: f64) {
         let ny = self.ny;
         let cols = self.nx * self.nz;
+        let cy_unit = &self.cy_unit[..=ny];
         for col in 0..cols {
             let ji = self.j_inv[col];
             let base = col * ny;
-            out[base] = (omega * r[base]) * self.thomas_inv_denom[base];
+            let rc = &r[base..base + ny];
+            let oc = &mut out[base..base + ny];
+            let inv_d = &self.thomas_inv_denom[base..base + ny];
+            let cp = &self.thomas_c_prime[base..base + ny];
+            oc[0] = (omega * rc[0]) * inv_d[0];
             for iy in 1..ny {
-                let a_sub = -self.cy_unit[iy] * ji;
-                out[base + iy] = (omega * r[base + iy] - a_sub * out[base + iy - 1])
-                    * self.thomas_inv_denom[base + iy];
+                let a_sub = -cy_unit[iy] * ji;
+                oc[iy] = (omega * rc[iy] - a_sub * oc[iy - 1]) * inv_d[iy];
             }
             for iy in (0..(ny - 1)).rev() {
-                out[base + iy] -= self.thomas_c_prime[base + iy] * out[base + iy + 1];
+                oc[iy] -= cp[iy] * oc[iy + 1];
             }
         }
     }

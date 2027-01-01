@@ -4,24 +4,48 @@ import { boot } from "../../js/boot.js";
 import { loadWind } from "../../js/engines/wind.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
-import { pickExecutor } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createWindController } from "./controller.js";
+import {
+  createBootTimer,
+  scheduleDeferredPrewarm,
+  windExecutorOptions,
+} from "./startup.js";
+import { stateFromHash } from "./state.js";
 
 const DEG_TO_RAD = Math.PI / 180;
 
 async function main() {
+  const timer = createBootTimer();
+  timer.mark("wind:boot-start");
+
   const canvas = document.getElementById("view");
   const profileCanvas = document.getElementById("profile-plot");
-  const wind = await loadWind(
+  const initialState = stateFromHash(location.hash);
+
+  timer.mark("wind:bridge-start");
+  const windPromise = loadWind(
     new URL("../../pkg/simbiguity_wind_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  ).then((api) => {
+    timer.mark("wind:bridge-end");
+    timer.measure("wind:bridge", "wind:bridge-start", "wind:bridge-end");
+    return api;
   });
-  // Yield once after WebGL2 shader compilation so software renderers never
-  // stack linking and initial draw into one long main-thread task.
-  await new Promise((r) => setTimeout(r, 0));
+
+  timer.mark("wind:executor-start");
+  const execPromise = pickExecutor(canvas, windExecutorOptions(initialState)).then((ex) => {
+    timer.mark("wind:executor-end");
+    timer.measure("wind:executor", "wind:executor-start", "wind:executor-end");
+    return ex;
+  });
+
+  const [wind, exec] = await Promise.all([windPromise, execPromise]);
+  // Yield once only on software WebGL2 renderers so shader linking and initial
+  // draw do not stack into one long main-thread task.
+  if (exec.backend === "webgl2" && isSoftwareExecutor(exec)) {
+    await new Promise((r) => setTimeout(r, 0));
+  }
 
   let atlasStarted = false;
   const controller = createWindController({
@@ -32,6 +56,7 @@ async function main() {
     onSceneReady: () => {
       if (atlasStarted) return;
       atlasStarted = true;
+      void scheduleDeferredPrewarm(exec, initialState);
       void streamTerrainScannedAtlas(exec, {
         albedoId: 0,
         surfaceId: 1,
@@ -58,7 +83,12 @@ async function main() {
 
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
-  controller.rebuild();
+  await controller.bootInitial(timer);
+  timer.mark("wind:ready");
+  timer.measure("wind:boot-total", "wind:boot-start", "wind:ready");
+  if (typeof globalThis.window === "object" && globalThis.window) {
+    globalThis.window.__windBootTimings = timer.timings;
+  }
 }
 
 boot(main);

@@ -202,6 +202,7 @@
         "site/demos/hands/demo.js::__file_root__",
         "site/demos/hello-circuit/demo.js::__file_root__",
         "site/demos/house/demo.js::__file_root__",
+        "site/demos/house/demo.js::main",
         "site/demos/hurricanes/demo.js::__file_root__",
         "site/demos/imported-model/demo.js::__file_root__",
         "site/demos/indirect/demo.js::__file_root__",
@@ -210,6 +211,7 @@
         "site/demos/lenses/demo.js::__file_root__",
         "site/demos/life/demo.js::__file_root__",
         "site/demos/lightning/demo.js::__file_root__",
+        "site/demos/material-catalog/demo.js::__file_root__",
         "site/demos/material-library/demo.js::__file_root__",
         "site/demos/materials/demo.js::__file_root__",
         "site/demos/mechanisms/demo.js::__file_root__",
@@ -233,6 +235,7 @@
         "site/demos/weather/demo.js::__file_root__",
         "site/demos/wildfire/demo.js::__file_root__",
         "site/demos/wind/demo.js::__file_root__",
+        "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
         "site/demos/world/demo.js::__file_root__"
       ],
@@ -456,6 +459,7 @@
         "site/js/gl-draw-bindings.js::attachShadowLayer",
         "site/js/gl-draw-bindings.js::bindUploadedMesh",
         "site/js/gl-draw-bindings.js::drawFullscreenPass",
+        "site/js/gl-draw-bindings.js::setLightSpectraUniform",
         "site/js/gl-draw-bindings.js::setLightsUniform",
         "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-executor-methods.js::installWebGL2ExecutorMethods",
@@ -469,6 +473,9 @@
         "site/js/wgpu-bundles.js::__file_root__",
         "site/js/wgpu-bundles.test.js::__file_root__",
         "site/js/wgpu-dispatch-resources.js::requireUploadedTexture",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
         "site/js/wgpu-dispatch.js::selectWgpuProgram",
         "site/js/wgpu-dispatch.js::updateWgpuMeshOp",
         "site/js/wgpu-draw.js::recordWgpuDrawStream",
@@ -476,6 +483,7 @@
         "site/js/wgpu-pipelines.js::getOrCompileModule",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline",
         "site/js/wgpu-uniforms.js::writeUniformF32",
+        "site/js/wgpu-uniforms.js::writeUniformLightSpectraAt",
         "site/js/wgpu-uniforms.js::writeUniformLightsAt",
         "site/js/wgpu-uniforms.js::writeUniformMat4At",
         "site/js/wgpu-uniforms.js::writeUniformVec4At",
@@ -536,16 +544,16 @@
         "site/js/device-tier-probe.js::buildProbeCommands",
         "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
         "site/js/engines/worker-protocol.test.js::__file_root__",
-        "site/js/executor-recorder.js::recordExecutor",
-        "site/js/executor-recorder.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-draw-bindings.js::clearBoundTarget",
+        "site/js/gl-draw-bindings.js::setLightSpectraUniform",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
         "site/js/gl-uniform-cache.js::__file_root__",
         "site/js/gl-uniform-cache.js::createProgramUniformCache",
+        "site/js/gl-uniform-cache.js::setCachedUniformLightSpectraAt",
         "site/js/gl-uniform-cache.js::setCachedUniformLightsAt",
         "site/js/gl-uniform-cache.test.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__",
@@ -558,12 +566,14 @@
         "site/js/wgpu-bundle-record.js::applySegmentResourceWord",
         "site/js/wgpu-bundles.test.js::__file_root__",
         "site/js/wgpu-dispatch-resources.js::__file_root__",
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
         "site/js/wgpu-dispatch.js::setWgpuTextures",
         "site/js/wgpu-perf.test.js::__file_root__",
         "site/js/wgpu-resources.js::createNeutralResources",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-uniforms.js::buildLayout",
+        "site/js/wgpu-uniforms.js::writeUniformLightSpectraAt",
         "site/js/wgpu-uniforms.js::writeUniformLightsAt",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
@@ -1001,6 +1011,7 @@
       "filePath": "site/js/device-tier.js",
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/house/startup.js::loadHouseBootResources",
         "site/demos/walk/demo.js::main",
         "site/js/device-tier.test.js::__file_root__"
       ],
@@ -1105,6 +1116,7 @@
         "site/demos/lenses/index.html::__file_root__",
         "site/demos/life/index.html::__file_root__",
         "site/demos/lightning/index.html::__file_root__",
+        "site/demos/material-catalog/index.html::__file_root__",
         "site/demos/material-library/index.html::__file_root__",
         "site/demos/materials/index.html::__file_root__",
         "site/demos/mechanisms/index.html::__file_root__",
@@ -1391,7 +1403,9 @@
     },
     "site/js/executor-recorder.js::hasPersistentSetupOp": {
       "filePath": "site/js/executor-recorder.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/executor-recorder.js::recordExecutor"
+      ],
       "imports": [],
       "name": "hasPersistentSetupOp"
     },
@@ -1402,10 +1416,10 @@
         "site/js/renderer-select.js::pickExecutor"
       ],
       "imports": [
-        "site/js/command-decode.js::__file_root__",
         "site/js/executor-recorder.js::copyMips",
         "site/js/executor-recorder.js::copyTypedArray",
-        "site/js/executor-recorder.js::createRecorderState"
+        "site/js/executor-recorder.js::createRecorderState",
+        "site/js/executor-recorder.js::hasPersistentSetupOp"
       ],
       "name": "recordExecutor"
     },
@@ -1430,7 +1444,6 @@
       "filePath": "site/js/executor-recorder.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/command-decode.js::__file_root__",
         "site/js/executor-recorder.js::recordExecutor",
         "site/js/executor-recorder.js::replayRecording",
         "site/js/executor-recorder.js::wantsExecutorRecording"
@@ -2946,6 +2959,7 @@
         "site/js/gl-draw-bindings.js::clearBoundTarget",
         "site/js/gl-draw-bindings.js::drawFullscreenPass",
         "site/js/gl-draw-bindings.js::replaceUploadedMesh",
+        "site/js/gl-draw-bindings.js::setLightSpectraUniform",
         "site/js/gl-draw-bindings.js::setLightsUniform",
         "site/js/gl-draw-bindings.js::updateUploadedMesh"
       ],
@@ -3035,7 +3049,10 @@
     },
     "site/js/gl-draw-bindings.js::setLightSpectraUniform": {
       "filePath": "site/js/gl-draw-bindings.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__"
@@ -3696,6 +3713,7 @@
       "filePath": "site/js/gl-uniform-cache.js",
       "importedBy": [
         "site/js/gl-uniform-cache.js::setCachedUniformF32",
+        "site/js/gl-uniform-cache.js::setCachedUniformLightSpectraAt",
         "site/js/gl-uniform-cache.js::setCachedUniformLightsAt",
         "site/js/gl-uniform-cache.js::setCachedUniformMat4At",
         "site/js/gl-uniform-cache.js::setCachedUniformVec4At"
@@ -3719,7 +3737,10 @@
     },
     "site/js/gl-uniform-cache.js::setCachedUniformLightSpectraAt": {
       "filePath": "site/js/gl-uniform-cache.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/gl-uniform-cache.test.js::__file_root__",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
       "imports": [
         "site/js/command-decode.js::__file_root__",
         "site/js/gl-uniform-cache.js::ensureProgramUniformCache"
@@ -3771,6 +3792,7 @@
         "site/js/command-decode.js::__file_root__",
         "site/js/gl-uniform-cache.js::createProgramUniformCache",
         "site/js/gl-uniform-cache.js::setCachedUniformF32",
+        "site/js/gl-uniform-cache.js::setCachedUniformLightSpectraAt",
         "site/js/gl-uniform-cache.js::setCachedUniformLightsAt",
         "site/js/gl-uniform-cache.js::setCachedUniformMat4At",
         "site/js/gl-uniform-cache.js::setCachedUniformVec4At"
@@ -5677,6 +5699,7 @@
         "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caves/demo.js::main",
+        "site/demos/clouds/demo.js::attach3dListeners",
         "site/demos/dunes/demo.js::main",
         "site/demos/evolution/demo.js::main",
         "site/demos/films/demo.js::main",
@@ -6390,6 +6413,7 @@
         "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/clouds/demo.js::init3dViewport",
         "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/flagship-room/baked.js::effectiveDpr",
         "site/demos/flagship-room/quality.js::__file_root__",
@@ -6402,6 +6426,7 @@
         "site/demos/physics/loop.js::startPhysicsLoop",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/smoothness/demo.js::displayDpr",
+        "site/demos/wind/demo.js::main",
         "site/demos/world/demo.js::main",
         "site/examples/box-drop/main.js::__file_root__",
         "site/js/device-tier-ui.js::effectiveDprForTier",
@@ -6450,6 +6475,8 @@
         "site/demos/glaciers/demo.js::main",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
+        "site/demos/house/startup.js::__file_root__",
+        "site/demos/house/startup.js::loadHouseBootResources",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/imported-model/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
@@ -6610,6 +6637,7 @@
       "filePath": "site/js/scanned-models.js",
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/house/startup.js::loadHouseBootResources",
         "site/demos/landscape/demo.js::main",
         "site/demos/world/stream.js::startPostFirstFrameScans",
         "site/js/scanned-models.test.js::__file_root__"
@@ -7809,6 +7837,7 @@
         "site/demos/lenses/index.html::__file_root__",
         "site/demos/life/index.html::__file_root__",
         "site/demos/lightning/index.html::__file_root__",
+        "site/demos/material-catalog/index.html::__file_root__",
         "site/demos/material-library/index.html::__file_root__",
         "site/demos/materials/index.html::__file_root__",
         "site/demos/mechanisms/index.html::__file_root__",
@@ -7982,6 +8011,7 @@
       "importedBy": [
         "site/demos/chemistry/demo.js::showReadouts",
         "site/demos/flames/page.js::showReadouts",
+        "site/demos/thermal/demo.js::showFinReadouts",
         "site/demos/thermal/demo.js::showReadouts",
         "site/js/table.test.js::__file_root__"
       ],
@@ -9125,6 +9155,7 @@
         "site/js/gl-draw-bindings.js::clearBoundTarget",
         "site/js/gl-draw-bindings.js::drawFullscreenPass",
         "site/js/gl-draw-bindings.js::replaceUploadedMesh",
+        "site/js/gl-draw-bindings.js::setLightSpectraUniform",
         "site/js/gl-draw-bindings.js::setLightsUniform",
         "site/js/gl-draw-bindings.js::updateUploadedMesh",
         "site/js/gl-ops.js::drawInstanced",
@@ -9513,6 +9544,7 @@
         "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-uniform-cache.js::setCachedUniformF32",
+        "site/js/gl-uniform-cache.js::setCachedUniformLightSpectraAt",
         "site/js/gl-uniform-cache.js::setCachedUniformLightsAt",
         "site/js/gl-uniform-cache.js::setCachedUniformMat4At",
         "site/js/gl-uniform-cache.js::setCachedUniformVec4At",
@@ -10951,7 +10983,8 @@
     "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand": {
       "filePath": "site/js/wgpu-dispatch-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__"
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -10967,7 +11000,8 @@
     "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord": {
       "filePath": "site/js/wgpu-dispatch-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__"
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -11001,7 +11035,6 @@
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::__file_root__",
         "site/js/wgpu-bindgroups.js::computeWgpuViewport",
         "site/js/wgpu-bundles.js::beginSegmentCapture",
         "site/js/wgpu-bundles.js::endSegmentCapture",
@@ -11012,6 +11045,8 @@
         "site/js/wgpu-dispatch-resources.js::dispatchAtlasWord",
         "site/js/wgpu-dispatch-resources.js::dispatchResourceCommand",
         "site/js/wgpu-dispatch-resources.js::dispatchResourceWord",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-draw.js::recordWgpuDraw",
         "site/js/wgpu-draw.js::recordWgpuDrawStream",
         "site/js/wgpu-frame.js::closePass",
@@ -11023,16 +11058,7 @@
         "site/js/wgpu-mesh-resources.js::replaceWgpuMesh",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
         "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
-        "site/js/wgpu-uniforms.js::writeUniformBones",
-        "site/js/wgpu-uniforms.js::writeUniformBonesAt",
-        "site/js/wgpu-uniforms.js::writeUniformF32",
-        "site/js/wgpu-uniforms.js::writeUniformLights",
-        "site/js/wgpu-uniforms.js::writeUniformLightsAt",
-        "site/js/wgpu-uniforms.js::writeUniformMat4",
-        "site/js/wgpu-uniforms.js::writeUniformMat4At",
-        "site/js/wgpu-uniforms.js::writeUniformVec4",
-        "site/js/wgpu-uniforms.js::writeUniformVec4At"
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss"
       ],
       "name": "__file_root__"
     },
@@ -11462,6 +11488,7 @@
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
+        "site/demos/house/startup.js::createHouseGiSettleController",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -11476,6 +11503,7 @@
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
+        "site/demos/house/startup.js::createHouseGiSettleController",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -11487,6 +11515,8 @@
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
+        "site/demos/house/startup.js::createHouseGiSettleController",
+        "site/demos/house/startup.js::finishInitialHouseBoot",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -11500,6 +11530,8 @@
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/house/session.js::buildHouseView",
+        "site/demos/house/startup.js::loadHouseBootResources",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
       "imports": [
@@ -11516,6 +11548,7 @@
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/demo.js::createHouseStateTransitions",
+        "site/demos/house/startup.js::finishInitialHouseBoot",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -13465,6 +13498,7 @@
         "site/js/wgpu-bundle-record.js::recordSegmentFromWords",
         "site/js/wgpu-bundles.js::__file_root__",
         "site/js/wgpu-bundles.js::refreshSegmentPassUniforms",
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
         "site/js/wgpu-draw.js::__file_root__",
         "site/js/wgpu-draw.js::bindDrawPipelineAndState",
         "site/js/wgpu-draw.js::syncDrawUniformSlot",
@@ -13520,6 +13554,7 @@
     "site/js/wgpu-uniforms.js::createUniformBank": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
         "site/js/wgpu-restir-gi.test.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
@@ -13533,6 +13568,7 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/wgpu-bundle-record.js::recordSegmentFromWords",
+        "site/js/wgpu-dispatch-uniforms.test.js::__file_root__",
         "site/js/wgpu-dispatch.js::markUniformDirty",
         "site/js/wgpu-dispatch.js::scanWgpuFrameStream",
         "site/js/wgpu-uniforms.test.js::__file_root__"
@@ -13571,7 +13607,7 @@
     "site/js/wgpu-uniforms.js::writeUniformBones": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -13582,7 +13618,7 @@
     "site/js/wgpu-uniforms.js::writeUniformBonesAt": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-uniforms.js::writeUniformBones",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
@@ -13593,7 +13629,8 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/wgpu-bundle-record.js::recordSegmentFromWords",
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -13604,7 +13641,8 @@
     "site/js/wgpu-uniforms.js::writeUniformLightSpectra": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand"
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
         "site/js/wgpu-uniforms.js::writeUniformLightSpectraAt"
@@ -13615,7 +13653,8 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
-        "site/js/wgpu-uniforms.js::writeUniformLightSpectra"
+        "site/js/wgpu-uniforms.js::writeUniformLightSpectra",
+        "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -13626,7 +13665,7 @@
     "site/js/wgpu-uniforms.js::writeUniformLights": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -13637,7 +13676,7 @@
     "site/js/wgpu-uniforms.js::writeUniformLightsAt": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-uniforms.js::writeUniformLights",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
@@ -13650,7 +13689,7 @@
     "site/js/wgpu-uniforms.js::writeUniformMat4": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -13662,7 +13701,7 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/wgpu-bundle-record.js::recordSegmentFromWords",
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-uniforms.js::writeUniformMat4",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
@@ -13675,7 +13714,7 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformCommand",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -13687,7 +13726,7 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/wgpu-bundle-record.js::recordSegmentFromWords",
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch-uniforms.js::dispatchWgpuUniformWord",
         "site/js/wgpu-frame.js::resetWgpuFrameState",
         "site/js/wgpu-uniforms.js::writeUniformVec4",
         "site/js/wgpu-uniforms.test.js::__file_root__"
@@ -13716,6 +13755,8 @@
         "site/js/wgpu-uniforms.js::writeUniformBones",
         "site/js/wgpu-uniforms.js::writeUniformBonesAt",
         "site/js/wgpu-uniforms.js::writeUniformF32",
+        "site/js/wgpu-uniforms.js::writeUniformLightSpectra",
+        "site/js/wgpu-uniforms.js::writeUniformLightSpectraAt",
         "site/js/wgpu-uniforms.js::writeUniformLights",
         "site/js/wgpu-uniforms.js::writeUniformLightsAt",
         "site/js/wgpu-uniforms.js::writeUniformMat4",
@@ -14040,6 +14081,7 @@
         "site/demos/lenses/demo.js",
         "site/demos/life/demo.js",
         "site/demos/lightning/demo.js",
+        "site/demos/material-catalog/demo.js",
         "site/demos/material-library/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/mechanisms/demo.js",
@@ -14161,8 +14203,6 @@
         "site/js/device-tier.test.js",
         "site/js/engines/worker-protocol.js",
         "site/js/engines/worker-protocol.test.js",
-        "site/js/executor-recorder.js",
-        "site/js/executor-recorder.test.js",
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.test.js",
         "site/js/gl-draw-bindings.js",
@@ -14185,6 +14225,8 @@
         "site/js/wgpu-bundles.js",
         "site/js/wgpu-bundles.test.js",
         "site/js/wgpu-dispatch-resources.js",
+        "site/js/wgpu-dispatch-uniforms.js",
+        "site/js/wgpu-dispatch-uniforms.test.js",
         "site/js/wgpu-dispatch.js",
         "site/js/wgpu-draw.js",
         "site/js/wgpu-executor-methods.js",
@@ -14256,6 +14298,7 @@
         "site/demos/flagship-room/session.js",
         "site/demos/house/controls.js",
         "site/demos/house/demo.js",
+        "site/demos/house/startup.js",
         "site/demos/walk/demo.js",
         "site/js/device-tier.test.js"
       ],
@@ -14322,6 +14365,7 @@
         "site/demos/lenses/index.html",
         "site/demos/life/index.html",
         "site/demos/lightning/index.html",
+        "site/demos/material-catalog/index.html",
         "site/demos/material-library/index.html",
         "site/demos/materials/index.html",
         "site/demos/mechanisms/index.html",
@@ -14387,14 +14431,11 @@
         "site/js/executor-recorder.test.js",
         "site/js/renderer-select.js"
       ],
-      "imports": [
-        "site/js/command-decode.js"
-      ]
+      "imports": []
     },
     "site/js/executor-recorder.test.js": {
       "importedBy": [],
       "imports": [
-        "site/js/command-decode.js",
         "site/js/executor-recorder.js"
       ]
     },
@@ -15428,6 +15469,7 @@
         "site/demos/granular/demo.js",
         "site/demos/hands/demo.js",
         "site/demos/house/demo.js",
+        "site/demos/house/startup.js",
         "site/demos/hurricanes/demo.js",
         "site/demos/imported-model/demo.js",
         "site/demos/indirect/demo.js",
@@ -15508,6 +15550,7 @@
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/house/demo.js",
+        "site/demos/house/startup.js",
         "site/demos/landscape/demo.js",
         "site/demos/world/stream.js",
         "site/js/scanned-models.test.js"
@@ -15822,6 +15865,7 @@
         "site/demos/lenses/index.html",
         "site/demos/life/index.html",
         "site/demos/lightning/index.html",
+        "site/demos/material-catalog/index.html",
         "site/demos/material-library/index.html",
         "site/demos/materials/index.html",
         "site/demos/mechanisms/index.html",
@@ -16555,6 +16599,7 @@
         "site/js/wgpu-bundles.js",
         "site/js/wgpu-caustic-map.js",
         "site/js/wgpu-dispatch-resources.js",
+        "site/js/wgpu-dispatch-uniforms.js",
         "site/js/wgpu-draw.js",
         "site/js/wgpu-frame.js",
         "site/js/wgpu-mesh-resources.js",
@@ -16614,6 +16659,8 @@
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/session.js",
         "site/demos/house/demo.js",
+        "site/demos/house/session.js",
+        "site/demos/house/startup.js",
         "site/demos/indirect/demo.js",
         "site/demos/indirect/loop.js",
         "site/demos/indirect/readouts.js",
@@ -16965,6 +17012,8 @@
         "site/js/webgpu-executor.test.js",
         "site/js/wgpu-bundle-record.js",
         "site/js/wgpu-bundles.js",
+        "site/js/wgpu-dispatch-uniforms.js",
+        "site/js/wgpu-dispatch-uniforms.test.js",
         "site/js/wgpu-dispatch.js",
         "site/js/wgpu-draw.js",
         "site/js/wgpu-frame.js",

@@ -1,6 +1,8 @@
 //! Outdoor atmosphere, layered terrain heightfield adapter, forest stand
 //! attachment, and meadow grass layer setup for `simbiguity-wind-wasm`.
 
+#[cfg(not(target_arch = "wasm32"))]
+use core::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_math::float::{clamp_f64, cos, sin, sin_cos, sqrt};
@@ -24,47 +26,108 @@ use crate::presets::{
     VERTICAL_EXAGGERATION, WORLD_SPAN_M,
 };
 
+#[cfg(not(target_arch = "wasm32"))]
+const HEIGHT_CACHE_SIZE: usize = 2048;
+#[cfg(not(target_arch = "wasm32"))]
+const HEIGHT_CACHE_MASK: usize = HEIGHT_CACHE_SIZE - 1;
+
 /// Layered terrain clipmap heightfield adapter over a [`WindField`] and its
-/// [`PresetTerrain`] land-cover map.
+/// [`PresetTerrain`] land-cover map, with a tiny direct-mapped height cache on
+/// native targets so finite-difference slope queries reuse neighbor heights
+/// evaluated across the clipmap scan.
 pub(crate) struct WindGroundHeightfield<'a> {
     pub wind_field: &'a WindField,
     pub terrain: &'a PresetTerrain,
     pub kind: SceneKind,
+    #[cfg(not(target_arch = "wasm32"))]
+    height_cache: RefCell<Vec<(u64, u64, f64)>>,
 }
 
-impl WindGroundHeightfield<'_> {
-    fn sample_world(&self, rx: f64, rz: f64) -> (f64, f32, bool) {
+impl<'a> WindGroundHeightfield<'a> {
+    pub(crate) fn new(
+        wind_field: &'a WindField,
+        terrain: &'a PresetTerrain,
+        kind: SceneKind,
+    ) -> Self {
+        Self {
+            wind_field,
+            terrain,
+            kind,
+            #[cfg(not(target_arch = "wasm32"))]
+            height_cache: RefCell::new(std::vec![(u64::MAX, u64::MAX, 0.0); HEIGHT_CACHE_SIZE]),
+        }
+    }
+
+    #[inline]
+    fn eval_height(&self, rx: f64, rz: f64) -> f64 {
+        #[cfg(not(target_arch = "wasm32"))]
+        let (kx, kz, slot) = {
+            let kx = rx.to_bits();
+            let kz = rz.to_bits();
+            let slot = ((kx.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ kz.wrapping_mul(0xBF58_476D_1CE4_E5B9))
+                >> 53) as usize
+                & HEIGHT_CACHE_MASK;
+            let cache = self.height_cache.borrow();
+            let entry = cache[slot];
+            if entry.0 == kx && entry.1 == kz {
+                return entry.2;
+            }
+            (kx, kz, slot)
+        };
         let (wx, wz) = render_xz_to_world(rx, rz);
         let inside = (0.0..=WORLD_SPAN_M).contains(&wx) && (0.0..=WORLD_SPAN_M).contains(&wz);
         let cx = clamp_f64(wx, 0.0, WORLD_SPAN_M);
         let cz = clamp_f64(wz, 0.0, WORLD_SPAN_M);
         let h_m = self.wind_field.terrain_height_at(cx, cz);
         let base_y = (h_m * VERTICAL_EXAGGERATION) / METRES_PER_UNIT;
-        if !inside {
+        let y = if !inside {
             let ox = (wx - cx) / METRES_PER_UNIT;
             let oz = (wz - cz) / METRES_PER_UNIT;
-            let dist = sqrt(ox * ox + oz * oz);
-            let fade = clamp_f64(dist / 8.0, 0.0, 1.0);
+            let d2 = ox * ox + oz * oz;
+            let fade = if d2 >= 64.0 {
+                1.0
+            } else {
+                clamp_f64(sqrt(d2) / 8.0, 0.0, 1.0)
+            };
             let hills =
                 (1.8 * sin(rx * 0.032 + rz * 0.025) + 1.1 * cos(rx * 0.058 - rz * 0.044)) * fade;
-            return ((base_y + hills).clamp(-3.0, 22.0), 0.44, false);
+            (base_y + hills).clamp(-3.0, 22.0)
+        } else {
+            base_y
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.height_cache.borrow_mut()[slot] = (kx, kz, y);
         }
-        let ix = clamp_f64(cx / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
-        let iz = clamp_f64(cz / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
+        y
+    }
+
+    fn sample_world(&self, rx: f64, rz: f64, need_moisture: bool) -> (f64, f32) {
+        let y = self.eval_height(rx, rz);
+        if !need_moisture {
+            return (y, 0.46);
+        }
+        let (wx, wz) = render_xz_to_world(rx, rz);
+        if !((0.0..=WORLD_SPAN_M).contains(&wx) && (0.0..=WORLD_SPAN_M).contains(&wz)) {
+            return (y, 0.44);
+        }
+        let ix = clamp_f64(wx / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
+        let iz = clamp_f64(wz / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
         let z0 = self.terrain.base_z0[iz * GRID_N + ix];
         let forest_floor = if z0 > 0.25 { 0.62 } else { 0.46 };
-        (base_y, forest_floor, true)
+        (y, forest_floor)
     }
 }
 
 impl Heightfield for WindGroundHeightfield<'_> {
     fn height_at(&self, x: f64, z: f64) -> f64 {
-        self.sample_world(x, z).0
+        self.sample_world(x, z, false).0
     }
 
     fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {
         let s = spacing.max(0.1);
-        let (y, moist, _inside) = self.sample_world(x, z);
+        let (y, moist) = self.sample_world(x, z, true);
         let hx = (self.height_at(x + s, z) - self.height_at(x - s, z)) / (2.0 * s);
         let hz = (self.height_at(x, z + s) - self.height_at(x, z - s)) / (2.0 * s);
         let n = Vec3::new(-hx, 1.0, -hz).normalize().unwrap_or(Vec3::Y);
@@ -81,6 +144,24 @@ impl Heightfield for WindGroundHeightfield<'_> {
             moisture: ridge_dry,
             ..GroundFieldSample::default()
         }))
+    }
+}
+
+/// Updates the scene's layered terrain clipmap from `wind_field` and `terrain`,
+/// optionally invalidating existing levels first (needed after roughness edits).
+pub(crate) fn update_wind_clipmap(
+    scene: &mut Scene,
+    wind_field: &WindField,
+    terrain: &PresetTerrain,
+    kind: SceneKind,
+    invalidate: bool,
+) {
+    let hf = WindGroundHeightfield::new(wind_field, terrain, kind);
+    if let Some(t) = scene.terrain.as_mut() {
+        if invalidate {
+            t.clipmap.invalidate();
+        }
+        t.clipmap.update_layered(0.0, 0.0, &hf);
     }
 }
 
@@ -202,11 +283,7 @@ mod tests {
         let terrain = build_preset_terrain(SceneKind::WindOverRidge, 0.03);
         let wf =
             build_wind_field(SceneKind::WindOverRidge, &terrain, 11.0, 270.0).expect("ridge field");
-        let hf = WindGroundHeightfield {
-            wind_field: &wf,
-            terrain: &terrain,
-            kind: SceneKind::WindOverRidge,
-        };
+        let hf = WindGroundHeightfield::new(&wf, &terrain, SceneKind::WindOverRidge);
         let y_crest = hf.height_at(0.0, 0.0);
         let y_outer = hf.height_at(60.0, 60.0);
         assert!(y_crest.is_finite() && y_crest > 0.0);
@@ -258,5 +335,8 @@ mod tests {
         assert_eq!(layer.grid_height, 4);
         assert_eq!(layer.bend_texels.len(), 16);
         assert!(!layer.transforms.is_empty());
+
+        // `update_wind_clipmap` is a safe no-op without terrain and refreshes when attached.
+        update_wind_clipmap(&mut scene, &wf, &terrain, SceneKind::CalmMorning, true);
     }
 }

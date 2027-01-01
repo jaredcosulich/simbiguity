@@ -96,6 +96,14 @@ const float* wind_mesh_vertices_ptr(uintptr_t handle, uint32_t id);
  */
 uintptr_t wind_new(uint32_t scene_code);
 
+/*
+ * Allocates a wind landscape scene for `scene_code` (`0..=3`) configured
+ * directly with `speed_m_s` (m/s), meteorological `from_deg` (degrees), and
+ * aerodynamic roughness length `roughness_m` (m) in a single mass-consistent
+ * solve, returning its opaque handle (or `0` on error).
+ */
+uintptr_t wind_new_with(uint32_t scene_code, double speed_m_s, double from_deg, double roughness_m);
+
 /* Orbits the camera by `(d_yaw, d_pitch)` radians. */
 int32_t wind_orbit(uintptr_t handle, double d_yaw, double d_pitch);
 

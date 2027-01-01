@@ -32,7 +32,14 @@ function fakeWindExports() {
   const w = {
     memory,
     wind_abi_version: () => 1,
-    wind_new: (code) => (code > 3 ? 0 : 9),
+    wind_new: (code) => {
+      calls.push(["new", code]);
+      return code > 3 ? 0 : 9;
+    },
+    wind_new_with: (code, speed, dir, roughness) => {
+      calls.push(["new_with", code, speed, dir, roughness]);
+      return code > 3 || !Number.isFinite(speed) || roughness <= 0 ? 0 : 11;
+    },
     wind_free: (h) => calls.push(["free", h]),
     wind_advance: (h, s) => {
       calls.push(["advance", h, s]);
@@ -139,5 +146,22 @@ describe("WindScene", () => {
     assert.throws(() => scene.advance(-1), /negative advance/);
     assert.throws(() => scene.setRoughness(0), /z0 must be positive/);
     scene.free();
+  });
+
+  // Routes sceneWithConfig to wind_new_with when finite parameters are supplied, falling back to wind_new when absent or non-finite.
+  it("routes sceneWithConfig to wind_new_with and falls back cleanly when unavailable", () => {
+    const { w, calls, put, setErrorLen } = fakeWindExports();
+    const api = windFromExports(w);
+
+    const custom = api.sceneWithConfig("forest", 16, 220, 0.8);
+    assert.deepEqual(calls[0], ["new_with", 3, 16, 220, 0.8]);
+    custom.free();
+
+    const fallbackNan = new WindScene(w, 2, { speed: Number.NaN, dir: 270, roughness: 0.03 });
+    assert.deepEqual(calls[2], ["new", 2]);
+    fallbackNan.free();
+
+    setErrorLen(put(0, "bad roughness"));
+    assert.throws(() => api.sceneWithConfig("ridge", 11, 270, 0), /bad roughness/);
   });
 });

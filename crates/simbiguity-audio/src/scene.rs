@@ -54,7 +54,6 @@ impl Scene {
         self.rooms.push(PlacedRoom { room, min, max });
         id
     }
-
     /// Adds a wall-and-doorway between two rooms and returns its [`PortalId`].
     pub fn add_portal(&mut self, portal: Portal) -> Result<PortalId, AudioError> {
         for r in portal.rooms {
@@ -81,7 +80,6 @@ impl Scene {
     pub fn room_mut(&mut self, id: RoomId) -> Option<&mut PlacedRoom> {
         self.rooms.get_mut(id.index())
     }
-
     /// The doorways, in the order they were added.
     pub fn portals(&self) -> &[Portal] {
         &self.portals
@@ -482,7 +480,6 @@ mod tests {
         assert!(scene.portal(PortalId(9)).is_none());
         assert!(scene.portal_mut(PortalId(9)).is_none());
     }
-
     /// `Scene::from_acoustic_layout` converts a multi-room `AcousticLayout`
     /// with interior portals, exterior portals (mapped to `None`), floor
     /// patches, and absorbers into a live `Scene`, and rejects empty layouts.

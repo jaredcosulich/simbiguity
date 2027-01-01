@@ -10,7 +10,7 @@
 
 use alloc::vec::Vec;
 
-#[cfg(not(feature = "shadow-cache"))]
+#[cfg(any(test, not(feature = "shadow-cache")))]
 use simbiguity_math::Mat4;
 use simbiguity_math::Vec3;
 
@@ -851,7 +851,7 @@ fn draw_shadow_view_uncached(
     }
 }
 
-#[cfg(all(feature = "skinning", not(feature = "shadow-cache")))]
+#[cfg(all(feature = "skinning", any(test, not(feature = "shadow-cache"))))]
 #[inline(never)]
 fn draw_skinned_shadow_casters(
     scene: &Scene,
@@ -1823,5 +1823,48 @@ mod tests {
         assert_eq!(effective_sun_cascade_size(&s), CASCADE_MAP_SIZE);
         s.shadow_cascade_size = 64;
         assert_eq!(effective_sun_cascade_size(&s), 256);
+    }
+
+    /// Uncached skinned shadow pass emits `DepthSkinned`, bone palettes, and
+    /// indexed depth draws only for shadow-casting nodes with non-empty palettes,
+    /// then restores `Program::Depth`.
+    #[cfg(feature = "skinning")]
+    #[test]
+    fn draw_skinned_shadow_casters_encodes_depth_skinned_and_restores_depth() {
+        use crate::skinning::{pack_skin_buffer, BonePalette, SkinVertex};
+
+        let mut s = Scene::new();
+        let mesh = Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        let skin = pack_skin_buffer(&alloc::vec![SkinVertex::rigid(0); mesh.vertex_count()]);
+        let mid = s.add_skinned_mesh(mesh, skin);
+        let pid = s.add_bone_palette(BonePalette::identity(2));
+        let empty_pid = s.add_bone_palette(BonePalette::from_mat4s(&[]));
+        let mat = Material::pbr([0.5, 0.5, 0.5], 0.5, 0.0);
+        s.add_skinned_node(mid, Mat4::IDENTITY, mat, pid);
+        // Hidden skinned node and empty-palette node must both be skipped.
+        let non_caster = s.add_skinned_node(mid, Mat4::IDENTITY, mat, pid);
+        s.node_mut(non_caster).visible = false;
+        s.add_skinned_node(mid, Mat4::IDENTITY, mat, empty_pid);
+        let opaque: Vec<usize> = (0..s.nodes.len()).collect();
+        let mut out = CommandBuffer::new();
+        draw_skinned_shadow_casters(&s, &opaque, &Mat4::IDENTITY, [0.0, 5.0, 0.0, 0.0], &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+        assert_eq!(
+            cmds.first(),
+            Some(&Command::SetProgram(Program::DepthSkinned))
+        );
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetBonePalette { .. })));
+        assert_eq!(
+            cmds.iter()
+                .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+                .count(),
+            1
+        );
+        assert!(cmds
+            .iter()
+            .rev()
+            .any(|c| matches!(c, Command::SetProgram(Program::Depth))));
     }
 }

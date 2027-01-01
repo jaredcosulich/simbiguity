@@ -329,7 +329,6 @@ fn wisdom_holman_handles_single_central_body_and_fallbacks() {
     let mut empty = System::new(Integrator::WisdomHolman);
     empty.try_step(Seconds(100.0)).expect("empty step");
 }
-
 /// Verifies `kozai_max_eccentricity`, `kozai_constant`, and `planet_in_binary_kozai`
 /// across sub-critical, critical, high-inclination, retrograde, and invalid inputs.
 #[test]

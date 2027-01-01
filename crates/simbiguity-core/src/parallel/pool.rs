@@ -33,16 +33,35 @@ fn wait_unpoison<'a, T>(cv: &Condvar, guard: MutexGuard<'a, T>) -> MutexGuard<'a
     }
 }
 
+#[repr(align(64))]
+struct CachePadded<T>(T);
+
 struct Shared {
-    generation: AtomicU64,
-    shutdown: AtomicBool,
-    chunks: AtomicUsize,
-    job_data: AtomicUsize,
-    next_chunk: AtomicUsize,
-    remaining_workers: AtomicUsize,
-    parked_workers: AtomicUsize,
+    dispatch: CachePadded<(AtomicU64, AtomicBool, AtomicUsize, AtomicUsize)>,
+    next_chunk: CachePadded<AtomicUsize>,
+    remaining_workers: CachePadded<AtomicUsize>,
+    parked_workers: CachePadded<AtomicUsize>,
     sleep_lock: Mutex<()>,
     work_cv: Condvar,
+}
+
+impl Shared {
+    #[inline(always)]
+    fn generation(&self) -> &AtomicU64 {
+        &self.dispatch.0 .0
+    }
+    #[inline(always)]
+    fn shutdown(&self) -> &AtomicBool {
+        &self.dispatch.0 .1
+    }
+    #[inline(always)]
+    fn chunks(&self) -> &AtomicUsize {
+        &self.dispatch.0 .2
+    }
+    #[inline(always)]
+    fn job_data(&self) -> &AtomicUsize {
+        &self.dispatch.0 .3
+    }
 }
 
 /// Persistent `std::thread` worker pool implementing [`Executor`].
@@ -83,7 +102,10 @@ struct WorkerDoneGuard<'a> {
 
 impl Drop for WorkerDoneGuard<'_> {
     fn drop(&mut self) {
-        self.shared.remaining_workers.fetch_sub(1, Ordering::AcqRel);
+        self.shared
+            .remaining_workers
+            .0
+            .fetch_sub(1, Ordering::AcqRel);
     }
 }
 
@@ -95,9 +117,12 @@ struct RunGuard<'a> {
 impl Drop for RunGuard<'_> {
     fn drop(&mut self) {
         // Cancel any unclaimed chunks if the calling thread panicked.
-        self.shared.next_chunk.store(self.chunks, Ordering::Release);
+        self.shared
+            .next_chunk
+            .0
+            .store(self.chunks, Ordering::Release);
         let mut spins = 0usize;
-        while self.shared.remaining_workers.load(Ordering::Acquire) > 0 {
+        while self.shared.remaining_workers.0.load(Ordering::Acquire) > 0 {
             if spins < 4096 {
                 core::hint::spin_loop();
                 spins += 1;
@@ -105,18 +130,18 @@ impl Drop for RunGuard<'_> {
                 thread::yield_now();
             }
         }
-        self.shared.job_data.store(0, Ordering::Release);
+        self.shared.job_data().store(0, Ordering::Release);
     }
 }
 
 fn worker_loop(shared: Arc<Shared>) {
     let mut seen_gen = 0u64;
     loop {
-        let mut cur_gen = shared.generation.load(Ordering::Acquire);
+        let mut cur_gen = shared.generation().load(Ordering::Acquire);
         if cur_gen == seen_gen {
             let mut spins = 0usize;
             while cur_gen == seen_gen {
-                if shared.shutdown.load(Ordering::Acquire) {
+                if shared.shutdown().load(Ordering::Acquire) {
                     return;
                 }
                 if spins < WORKER_SPIN_ITERS {
@@ -124,29 +149,29 @@ fn worker_loop(shared: Arc<Shared>) {
                     spins += 1;
                 } else {
                     let mut g = lock_unpoison(&shared.sleep_lock);
-                    shared.parked_workers.fetch_add(1, Ordering::SeqCst);
-                    while shared.generation.load(Ordering::SeqCst) == seen_gen
-                        && !shared.shutdown.load(Ordering::SeqCst)
+                    shared.parked_workers.0.fetch_add(1, Ordering::SeqCst);
+                    while shared.generation().load(Ordering::SeqCst) == seen_gen
+                        && !shared.shutdown().load(Ordering::SeqCst)
                     {
                         g = wait_unpoison(&shared.work_cv, g);
                     }
-                    shared.parked_workers.fetch_sub(1, Ordering::SeqCst);
+                    shared.parked_workers.0.fetch_sub(1, Ordering::SeqCst);
                     drop(g);
-                    if shared.shutdown.load(Ordering::Acquire) {
+                    if shared.shutdown().load(Ordering::Acquire) {
                         return;
                     }
                     spins = 0;
                 }
-                cur_gen = shared.generation.load(Ordering::Acquire);
+                cur_gen = shared.generation().load(Ordering::Acquire);
             }
         }
         seen_gen = cur_gen;
-        let chunks = shared.chunks.load(Ordering::Acquire);
-        let job_data = shared.job_data.load(Ordering::Acquire);
+        let chunks = shared.chunks().load(Ordering::Acquire);
+        let job_data = shared.job_data().load(Ordering::Acquire);
         let _done = WorkerDoneGuard { shared: &shared };
         if job_data != 0 {
             loop {
-                let idx = shared.next_chunk.fetch_add(1, Ordering::Relaxed);
+                let idx = shared.next_chunk.0.fetch_add(1, Ordering::Relaxed);
                 if idx >= chunks {
                     break;
                 }
@@ -171,13 +196,15 @@ impl ThreadPool {
         let target = threads.max(1);
         let want_workers = target.saturating_sub(1);
         let shared = Arc::new(Shared {
-            generation: AtomicU64::new(0),
-            shutdown: AtomicBool::new(false),
-            chunks: AtomicUsize::new(0),
-            job_data: AtomicUsize::new(0),
-            next_chunk: AtomicUsize::new(0),
-            remaining_workers: AtomicUsize::new(0),
-            parked_workers: AtomicUsize::new(0),
+            dispatch: CachePadded((
+                AtomicU64::new(0),
+                AtomicBool::new(false),
+                AtomicUsize::new(0),
+                AtomicUsize::new(0),
+            )),
+            next_chunk: CachePadded(AtomicUsize::new(0)),
+            remaining_workers: CachePadded(AtomicUsize::new(0)),
+            parked_workers: CachePadded(AtomicUsize::new(0)),
             sleep_lock: Mutex::new(()),
             work_cv: Condvar::new(),
         });
@@ -222,14 +249,15 @@ impl ThreadPool {
         let _serial_run = lock_unpoison(&self.run_lock);
         let job_slot: &(dyn Fn(usize) + Sync) = job;
         let job_data = (&raw const job_slot) as usize;
-        self.shared.chunks.store(chunks, Ordering::Relaxed);
-        self.shared.job_data.store(job_data, Ordering::Relaxed);
-        self.shared.next_chunk.store(0, Ordering::Relaxed);
+        self.shared.chunks().store(chunks, Ordering::Relaxed);
+        self.shared.job_data().store(job_data, Ordering::Relaxed);
+        self.shared.next_chunk.0.store(0, Ordering::Relaxed);
         self.shared
             .remaining_workers
+            .0
             .store(worker_count, Ordering::Relaxed);
-        self.shared.generation.fetch_add(1, Ordering::SeqCst);
-        if self.shared.parked_workers.load(Ordering::SeqCst) > 0 {
+        self.shared.generation().fetch_add(1, Ordering::SeqCst);
+        if self.shared.parked_workers.0.load(Ordering::SeqCst) > 0 {
             let _g = lock_unpoison(&self.shared.sleep_lock);
             self.shared.work_cv.notify_all();
         }
@@ -238,7 +266,7 @@ impl ThreadPool {
             chunks,
         };
         loop {
-            let idx = self.shared.next_chunk.fetch_add(1, Ordering::Relaxed);
+            let idx = self.shared.next_chunk.0.fetch_add(1, Ordering::Relaxed);
             if idx >= chunks {
                 break;
             }
@@ -267,7 +295,7 @@ impl Executor for ThreadPool {
 
 impl Drop for ThreadPool {
     fn drop(&mut self) {
-        self.shared.shutdown.store(true, Ordering::SeqCst);
+        self.shared.shutdown().store(true, Ordering::SeqCst);
         {
             let _g = lock_unpoison(&self.shared.sleep_lock);
             self.shared.work_cv.notify_all();

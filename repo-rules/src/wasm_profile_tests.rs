@@ -530,7 +530,9 @@ fn wasm_size_growth_per_bridge() {
     let sim_only_bridges: &[(&str, u64)] = &[
         ("simbiguity_flocks_wasm.wasm", 246_000),
         ("simbiguity_quakes_wasm.wasm", 296_000),
-        ("simbiguity_optics_wasm.wasm", 194_000),
+        // Includes the approved +11,000 B `descartes-rainbow.txt` allowance from 20fadbfad
+        // over 194,000 B (effective budget 202,500 B vs 201,933 B measured).
+        ("simbiguity_optics_wasm.wasm", 205_000),
         ("simbiguity_fireflies_wasm.wasm", 240_000),
         ("simbiguity_rhythms_wasm.wasm", 79_000),
         ("simbiguity_weather_wasm.wasm", 169_500),

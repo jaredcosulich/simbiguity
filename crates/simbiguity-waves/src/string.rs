@@ -577,4 +577,30 @@ mod tests {
             );
         }
     }
+
+    /// `discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist
+    /// frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range
+    /// `asin` arguments without producing NaN, and raises pitch when `mu > 0`.
+    #[test]
+    fn discrete_mode_frequency_handles_zero_nyquist_and_stiffness() {
+        let dt = 1.0e-3;
+        assert_eq!(discrete_mode_frequency(32, dt, 0.5, 0.0, 0), 0.0);
+
+        let nyquist = 0.5 / dt;
+        let at_nyquist = discrete_mode_frequency(32, dt, 1.0, 0.0, 32);
+        assert!(
+            (at_nyquist - nyquist).abs() < 1e-12,
+            "at_nyquist={at_nyquist} expected={nyquist}"
+        );
+
+        let clamped = discrete_mode_frequency(32, dt, 1.0 + 1e-9, 0.0, 32);
+        assert!(
+            clamped.is_finite() && (clamped - nyquist).abs() < 1e-12,
+            "clamped={clamped}"
+        );
+
+        let flex = discrete_mode_frequency(32, dt, 0.5, 0.0, 4);
+        let stiff = discrete_mode_frequency(32, dt, 0.5, 0.2, 4);
+        assert!(stiff > flex, "stiff={stiff} should exceed flex={flex}");
+    }
 }

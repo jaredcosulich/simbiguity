@@ -19,7 +19,6 @@ use simbiguity_orbits::{
     propagate_universal, resonant_angle, BodyId, Elements, HohmannTransfer, Integrator, System, AU,
     DAY, GM_JUPITER, GM_SUN,
 };
-
 /// Integrates a Sun+planets system for `total_days` at step `dt` and returns
 /// the mean sidereal period (in days) of `body_idx` relative to body 0.
 pub fn measure_mean_period_days(

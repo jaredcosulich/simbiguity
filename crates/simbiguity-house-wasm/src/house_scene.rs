@@ -656,35 +656,59 @@ mod tests {
             "house should pack at most 1 IES LUT row, got {}",
             view.borrow().scene.ies_profiles.len()
         );
-        let derived_profiles = view.borrow().scene.ies_profiles.clone();
-        let legacy_profiles = std::vec![IesProfile::drum_shade()];
+        let legacy_profiles = core::cell::RefCell::new(std::vec![IesProfile::drum_shade()]);
+        let derived_active = core::cell::Cell::new(true);
 
         // Warm up caches so steady-state frame encoding is measured on the same
-        // hot HouseView allocation without two-heap cache/TLB asymmetry.
+        // hot HouseView allocation without two-heap cache/TLB asymmetry or
+        // per-round Vec<IesProfile>::clone_from heap noise.
         for _ in 0..4 {
             let mut v = view.borrow_mut();
-            v.scene.ies_profiles.clone_from(&derived_profiles);
             let _ = v.encode(1280, 720);
-            v.scene.ies_profiles.clone_from(&legacy_profiles);
+            core::mem::swap(
+                &mut v.scene.ies_profiles,
+                &mut *legacy_profiles.borrow_mut(),
+            );
             let _ = v.encode(1280, 720);
+            core::mem::swap(
+                &mut v.scene.ies_profiles,
+                &mut *legacy_profiles.borrow_mut(),
+            );
         }
 
-        // Keep each half-round short (~1-2 ms, well inside one OS scheduling
-        // quantum) across 100 balanced rounds so rare VM preemption stalls stay
-        // isolated outliers in the median instead of skewing multi-quantum runs.
+        // Batch 8 encodes per half-round across 25 interleaved rounds using O(1)
+        // profile swaps so neither side pays asymmetric Vec clone overhead and
+        // rare VM timer/scheduler jitter stays isolated in the median.
+        const ENCODES_PER_HALF: usize = 8;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
-            100,
+            25,
             || {
                 let mut v = view.borrow_mut();
-                v.scene.ies_profiles.clone_from(&derived_profiles);
-                let words = v.encode(1280, 720);
-                let _ = core::hint::black_box(words.len());
+                if !derived_active.get() {
+                    core::mem::swap(
+                        &mut v.scene.ies_profiles,
+                        &mut *legacy_profiles.borrow_mut(),
+                    );
+                    derived_active.set(true);
+                }
+                for _ in 0..ENCODES_PER_HALF {
+                    let words = v.encode(1280, 720);
+                    let _ = core::hint::black_box(words.len());
+                }
             },
             || {
                 let mut v = view.borrow_mut();
-                v.scene.ies_profiles.clone_from(&legacy_profiles);
-                let words = v.encode(1280, 720);
-                let _ = core::hint::black_box(words.len());
+                if derived_active.get() {
+                    core::mem::swap(
+                        &mut v.scene.ies_profiles,
+                        &mut *legacy_profiles.borrow_mut(),
+                    );
+                    derived_active.set(false);
+                }
+                for _ in 0..ENCODES_PER_HALF {
+                    let words = v.encode(1280, 720);
+                    let _ = core::hint::black_box(words.len());
+                }
             },
         );
         if let Err(msg) = simbiguity_core::timing::check_ratio_budget(

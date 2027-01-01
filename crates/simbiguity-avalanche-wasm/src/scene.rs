@@ -34,7 +34,6 @@ fn step_field_and_tracker(field: &mut AvalancheField, tracker: &mut BlockTracker
         rem -= chunk;
     }
 }
-
 fn init_scene_meshes(
     scene: &mut Scene,
     field: &AvalancheField,

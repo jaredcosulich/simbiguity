@@ -69,7 +69,6 @@
       "filePath": "crates/simbiguity-plants/src/canopy.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
@@ -82,10 +81,10 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::age_years",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::infl_r2",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::kill_r2",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::light_dir",
-        "crates/simbiguity-plants/src/canopy.rs::StepParams::probe_dist",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::seg_len",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
         "crates/simbiguity-plants/src/species.rs::Species"
@@ -103,11 +102,22 @@
       "imports": [],
       "name": "StepParams::age_years"
     },
+    "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd": {
+      "filePath": "crates/simbiguity-plants/src/canopy.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/canopy.rs::StepParams",
+        "crates/simbiguity-plants/src/canopy.rs::crown_targets",
+        "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
+        "crates/simbiguity-plants/src/canopy.rs::self_prune_shaded",
+        "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds"
+      ],
+      "imports": [],
+      "name": "StepParams::crowd"
+    },
     "crates/simbiguity-plants/src/canopy.rs::StepParams::infl_r2": {
       "filePath": "crates/simbiguity-plants/src/canopy.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
-        "crates/simbiguity-plants/src/canopy.rs::accumulate_attractor_pulls",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step"
       ],
       "imports": [],
@@ -128,8 +138,8 @@
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
-        "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader"
+        "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
+        "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -154,7 +164,6 @@
       "filePath": "crates/simbiguity-plants/src/canopy.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds"
       ],
@@ -165,12 +174,15 @@
       "filePath": "crates/simbiguity-plants/src/canopy.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
+        "crates/simbiguity-plants/src/canopy.rs::crowding_factor",
         "crates/simbiguity-plants/src/canopy.rs::crown_targets",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
-        "crates/simbiguity-plants/src/canopy.rs::sample_attractors"
+        "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
+        "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds"
       ],
       "imports": [
         "crates/simbiguity-plants/src/species.rs::Species"
@@ -199,6 +211,71 @@
         "length_squared",
         "normalize",
         "skip"
+      ]
+    },
+    "crates/simbiguity-plants/src/canopy.rs::build_branches": {
+      "filePath": "crates/simbiguity-plants/src/canopy.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/colonisation.rs::Plant::rebuild_outputs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
+        "crates/simbiguity-plants/src/pipe_model.rs::compute_tree_radii",
+        "crates/simbiguity-plants/src/species.rs::Species",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::GrowthNode"
+      ],
+      "name": "build_branches",
+      "namedMethods": [
+        "and_then",
+        "enumerate",
+        "get",
+        "iter",
+        "len",
+        "map_or",
+        "min",
+        "new",
+        "push",
+        "skip",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-plants/src/canopy.rs::build_leaves": {
+      "filePath": "crates/simbiguity-plants/src/canopy.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/colonisation.rs::Plant::rebuild_leaves"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
+        "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics",
+        "crates/simbiguity-plants/src/leaf_optics.rs::SeasonState",
+        "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves",
+        "crates/simbiguity-plants/src/phyllotaxis.rs::golden_angle_rad",
+        "crates/simbiguity-plants/src/species.rs::Species",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "name": "build_leaves",
+      "namedMethods": [
+        "clamp",
+        "enumerate",
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "max",
+        "new",
+        "push",
+        "wrapping_add",
+        "wrapping_mul"
       ]
     },
     "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid": {
@@ -240,9 +317,6 @@
         "deposit_neighbour",
         "deposit_point",
         "floor",
-        "fold",
-        "iter",
-        "map",
         "max",
         "new"
       ]
@@ -265,7 +339,6 @@
         "crates/simbiguity-plants/src/canopy.rs::StepParams::kill_r2",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::light_dir",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
-        "crates/simbiguity-plants/src/canopy.rs::accumulate_attractor_pulls",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
@@ -288,6 +361,7 @@
         "any",
         "cmp",
         "deposit_point",
+        "enumerate",
         "extend",
         "from",
         "is_empty",
@@ -296,6 +370,7 @@
         "length_squared",
         "min",
         "new",
+        "normalize",
         "push",
         "retain",
         "sort_by",
@@ -345,6 +420,26 @@
         "normalize"
       ]
     },
+    "crates/simbiguity-plants/src/canopy.rs::crowding_factor": {
+      "filePath": "crates/simbiguity-plants/src/canopy.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/colonisation.rs::Plant",
+        "crates/simbiguity-plants/src/colonisation.rs::Plant::grow_year"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
+        "crates/simbiguity-plants/src/light.rs::NeighbourCanopy",
+        "crates/simbiguity-plants/src/species.rs::Species"
+      ],
+      "name": "crowding_factor",
+      "namedMethods": [
+        "clamp",
+        "is_empty",
+        "max",
+        "sqrt"
+      ]
+    },
     "crates/simbiguity-plants/src/canopy.rs::crown_targets": {
       "filePath": "crates/simbiguity-plants/src/canopy.rs",
       "importedBy": [
@@ -358,6 +453,7 @@
         "crates/simbiguity-plants/src/canopy.rs::CrownTargets::crown_r",
         "crates/simbiguity-plants/src/canopy.rs::CrownTargets::target_h",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::age_years",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
         "crates/simbiguity-plants/src/species.rs::Species"
       ],
@@ -365,7 +461,8 @@
       "namedMethods": [
         "exp",
         "from",
-        "max"
+        "max",
+        "min"
       ]
     },
     "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure": {
@@ -413,10 +510,8 @@
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::age_years",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::light_dir",
-        "crates/simbiguity-plants/src/canopy.rs::StepParams::probe_dist",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::seg_len",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
@@ -437,7 +532,6 @@
         "enumerate",
         "exposure_at",
         "iter",
-        "light_gradient_at",
         "map_or",
         "max_by",
         "normalize",
@@ -465,8 +559,8 @@
         "crates/simbiguity-plants/src/canopy.rs::CrownTargets::crown_base",
         "crates/simbiguity-plants/src/canopy.rs::CrownTargets::crown_r",
         "crates/simbiguity-plants/src/canopy.rs::CrownTargets::target_h",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
@@ -488,7 +582,6 @@
         "exposure_at",
         "len",
         "max",
-        "min",
         "new",
         "next_f64",
         "powf",
@@ -505,7 +598,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::grow_year"
       ],
       "imports": [
-        "crates/simbiguity-plants/src/canopy.rs::SHADE_PRUNE_YEARS",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd",
         "crates/simbiguity-plants/src/types.rs::GrowthNode"
       ],
       "name": "self_prune_shaded",
@@ -570,8 +663,10 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::age_years",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::crowd",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::light_dir",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::seg_len",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
+        "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
@@ -591,9 +686,12 @@
       "namedMethods": [
         "any",
         "chain",
+        "clamp",
         "dot",
+        "exposure_at",
         "iter",
         "length_squared",
+        "light_gradient_at",
         "new",
         "normalize",
         "push",
@@ -710,7 +808,7 @@
         "crates/simbiguity-plants/src/sway.rs::BranchModes",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -725,14 +823,15 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-plants/src/canopy.rs::MAX_NODES",
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
+        "crates/simbiguity-plants/src/canopy.rs::crowding_factor",
         "crates/simbiguity-plants/src/canopy.rs::crown_targets",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
         "crates/simbiguity-plants/src/canopy.rs::self_prune_shaded",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Input",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::apply",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::aspect_ratio",
@@ -880,6 +979,7 @@
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
+        "crates/simbiguity-plants/src/canopy.rs::crowding_factor",
         "crates/simbiguity-plants/src/canopy.rs::crown_targets",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
@@ -1140,7 +1240,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::set_season"
       ],
       "imports": [
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::height",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::optics",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::season",
@@ -1166,7 +1266,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species"
       ],
       "imports": [
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::nodes",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::rebuild_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
@@ -1696,7 +1796,7 @@
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_plant",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs::PlantError::InvalidDayOfYear",
@@ -4084,7 +4184,7 @@
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::leaf_optics",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::species_leaf_optics",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::leaf_optics",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::optics",
@@ -4093,7 +4193,7 @@
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/types.rs::PlantState",
         "crates/simbiguity-plants/src/types.rs::PlantState::optics",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
@@ -4176,7 +4276,7 @@
         "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics",
         "crates/simbiguity-plants/src/leaf_optics.rs::seasonal_pigments",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/leaf_optics.rs::LeafPigments::anthocyanin",
@@ -4321,7 +4421,7 @@
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::season_state",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::season_states",
         "crates/simbiguity-plants-wasm/src/forest_sync.rs::sync_stand_instances",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::season",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::season_state",
@@ -4330,7 +4430,7 @@
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/types.rs::PlantState",
         "crates/simbiguity-plants/src/types.rs::PlantState::season",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/leaf_optics.rs::LeafPigments",
@@ -4684,6 +4784,7 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
+        "crates/simbiguity-plants/src/canopy.rs::crowding_factor",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::grow_year",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::grow_years",
@@ -4698,7 +4799,7 @@
         "crates/simbiguity-plants/src/types.rs::PlantInput::SetNeighbours",
         "crates/simbiguity-plants/src/types.rs::PlantSnapshot",
         "crates/simbiguity-plants/src/types.rs::PlantSnapshot::neighbours",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4730,8 +4831,7 @@
       "importedBy": [
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::new",
-        "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
-        "crates/simbiguity-plants/src/light.rs::neighbour_voxel_shadow"
+        "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour"
       ],
       "imports": [],
       "name": "NeighbourCanopy::density"
@@ -4750,7 +4850,6 @@
       "filePath": "crates/simbiguity-plants/src/light.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy",
-        "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::light_gradient_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new"
       ],
@@ -4791,20 +4890,19 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::new",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::shadow_grid",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -4814,17 +4912,14 @@
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::crown_radius_m",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::density",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::height_m",
-        "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::new",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::position",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::idx",
-        "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::nx",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::ny",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::nz",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::origin",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::shadow",
-        "crates/simbiguity-plants/src/light.rs::ShadowGrid::voxel_size",
-        "crates/simbiguity-plants/src/light.rs::neighbour_voxel_shadow"
+        "crates/simbiguity-plants/src/light.rs::ShadowGrid::voxel_size"
       ],
       "inherentMethod": true,
       "name": "ShadowGrid::deposit_neighbour",
@@ -4832,8 +4927,8 @@
         "clamp",
         "idx",
         "max",
-        "new",
         "normalize",
+        "sqrt",
         "unwrap_or"
       ]
     },
@@ -4842,18 +4937,16 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::new",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::shadow_grid",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::round",
@@ -4888,11 +4981,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -4900,7 +4991,7 @@
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::shadow_grid",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::light_gradient_at",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
@@ -4931,11 +5022,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -4945,7 +5034,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::nx",
@@ -4959,18 +5048,16 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::new",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::shadow_grid",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4995,11 +5082,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5008,9 +5093,8 @@
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy",
         "crates/simbiguity-plants/src/light.rs::NeighbourCanopy::new",
-        "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::light_gradient_at",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -5037,11 +5121,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5053,7 +5135,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::idx",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "ShadowGrid::nx"
@@ -5063,11 +5145,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5078,7 +5158,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "ShadowGrid::ny"
@@ -5088,11 +5168,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5104,7 +5182,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::idx",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "ShadowGrid::nz"
@@ -5114,11 +5192,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5128,7 +5204,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_neighbour",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::world_to_cell",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -5144,11 +5220,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5159,7 +5233,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "ShadowGrid::shadow"
@@ -5169,11 +5243,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5184,7 +5256,7 @@
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::light_gradient_at",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::new",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::world_to_cell",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "ShadowGrid::voxel_size"
@@ -5194,11 +5266,9 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy.rs::shade_avoidance_cue",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy",
         "crates/simbiguity-plants/src/forest/canopy.rs::StandCanopy::evaluate_stand",
@@ -5207,7 +5277,7 @@
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::deposit_point",
         "crates/simbiguity-plants/src/light.rs::ShadowGrid::exposure_at",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -5713,7 +5783,7 @@
     "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves": {
       "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
       "importedBy": [
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -5758,7 +5828,7 @@
     "crates/simbiguity-plants/src/phyllotaxis.rs::golden_angle_rad": {
       "filePath": "crates/simbiguity-plants/src/phyllotaxis.rs",
       "importedBy": [
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves",
         "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
@@ -5853,7 +5923,7 @@
     "crates/simbiguity-plants/src/pipe_model.rs::compute_tree_radii": {
       "filePath": "crates/simbiguity-plants/src/pipe_model.rs",
       "importedBy": [
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/roots/growth.rs::apply_pipe_radii"
       ],
@@ -8492,7 +8562,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::maple",
         "crates/simbiguity-plants/src/species.rs::Species::oak",
         "crates/simbiguity-plants/src/species.rs::Species::pine",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
@@ -8577,11 +8647,12 @@
         "crates/simbiguity-plants/examples/plants_quickstart.rs::run",
         "crates/simbiguity-plants/src/canopy.rs::StepParams",
         "crates/simbiguity-plants/src/canopy.rs::StepParams::species",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::crowding_factor",
         "crates/simbiguity-plants/src/canopy.rs::crown_targets",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::sample_attractors",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::new",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
@@ -11023,8 +11094,8 @@
         "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::compute_crown_bounds",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_rig",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/colonisation.rs::branches",
@@ -11044,7 +11115,7 @@
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
         "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -11175,15 +11246,13 @@
     "crates/simbiguity-plants/src/types.rs::GrowthNode": {
       "filePath": "crates/simbiguity-plants/src/types.rs",
       "importedBy": [
-        "crates/simbiguity-plants/src/canopy.rs::accumulate_attractor_pulls",
+        "crates/simbiguity-plants/src/canopy.rs::build_branches",
         "crates/simbiguity-plants/src/canopy.rs::build_shadow_grid",
         "crates/simbiguity-plants/src/canopy.rs::colonisation_step",
-        "crates/simbiguity-plants/src/canopy.rs::compute_bud_step",
         "crates/simbiguity-plants/src/canopy.rs::evaluate_node_exposure",
         "crates/simbiguity-plants/src/canopy.rs::extend_apical_leader",
         "crates/simbiguity-plants/src/canopy.rs::self_prune_shaded",
         "crates/simbiguity-plants/src/canopy.rs::spawn_candidate_buds",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_branches",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::new",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::nodes",
@@ -11310,7 +11379,7 @@
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::spawn_canopy_leaves",
         "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::collect_species_anchors",
         "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::compute_crown_bounds",
-        "crates/simbiguity-plants/src/canopy_outputs.rs::build_leaves",
+        "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/colonisation.rs::leaves",
@@ -11326,7 +11395,7 @@
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::transforms",
         "crates/simbiguity-plants/src/sway.rs::accumulate_subtrees",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/quat.rs::Quat",
@@ -11430,7 +11499,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::apply",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -11502,7 +11571,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::snapshot",
         "crates/simbiguity-plants/src/colonisation.rs::Snapshot",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -11650,7 +11719,7 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::update_state_cache",
         "crates/simbiguity-plants/src/colonisation.rs::State",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics",
@@ -11777,15 +11846,25 @@
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/colonisation.rs",
+        "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/light.rs",
         "crates/simbiguity-plants/src/light.rs",
+        "crates/simbiguity-plants/src/phyllotaxis.rs",
+        "crates/simbiguity-plants/src/phyllotaxis.rs",
+        "crates/simbiguity-plants/src/pipe_model.rs",
         "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/types.rs",
+        "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/types.rs"
       ]
     },
@@ -11832,7 +11911,7 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/sway.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -11849,8 +11928,9 @@
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/canopy.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/error.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
         "crates/simbiguity-plants/src/leaf_optics.rs",
@@ -11898,7 +11978,7 @@
         "crates/simbiguity-plants/src/roots/soil.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/sway.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
     },
@@ -12073,10 +12153,8 @@
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
         "crates/simbiguity-plants-wasm/src/forest_sync.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
@@ -12089,9 +12167,9 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/src/types.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs",
@@ -12110,7 +12188,6 @@
     "crates/simbiguity-plants/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-plants/src/canopy.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/error.rs",
         "crates/simbiguity-plants/src/fall.rs",
@@ -12145,7 +12222,6 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-plants/src/canopy.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/error.rs",
@@ -12268,15 +12344,12 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/types.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs"
-      ],
-      "namedMethods": [
-        "too_many_arguments"
       ]
     },
     "crates/simbiguity-plants/src/oscillator.rs": {
@@ -12327,8 +12400,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-plants/examples/plants_quickstart.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -12350,7 +12423,7 @@
       "importedBy": [
         "crates/simbiguity-plants/examples/plants_quickstart.rs",
         "crates/simbiguity-plants/examples/plants_quickstart.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -12481,7 +12554,6 @@
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants/examples/plants_quickstart.rs",
         "crates/simbiguity-plants/src/canopy.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/fall/field.rs",
         "crates/simbiguity-plants/src/fall/plate.rs",
@@ -12503,7 +12575,7 @@
         "crates/simbiguity-plants/src/roots.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-plants/tests/roots_budget.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs",
@@ -12560,9 +12632,8 @@
         "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants/src/canopy.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
-        "crates/simbiguity-plants/src/canopy_outputs.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
+        "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
@@ -12582,11 +12653,11 @@
         "crates/simbiguity-plants/src/roots/uptake.rs",
         "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants/src/sway.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs",
-        "crates/simbiguity/src/prelude.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",

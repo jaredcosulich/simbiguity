@@ -128,7 +128,6 @@ pub extern "C" fn materials_list() -> i32 {
 pub extern "C" fn materials_sources() -> i32 {
     write_text(sources_json::sources_json(simbiguity_materials::SOURCES))
 }
-
 /// Writes material `index`'s look, mechanics, heat, and sound properties as
 /// JSON into the text buffer and returns its byte length, or [`ERR_INDEX`].
 #[no_mangle]
@@ -148,7 +147,6 @@ pub extern "C" fn materials_entry_sources(index: u32) -> i32 {
         Err(code) => code,
     }
 }
-
 /// Writes the static and kinetic friction between catalog materials `a` and
 /// `b` as JSON into the text buffer and returns its byte length, or
 /// [`ERR_INDEX`].
@@ -304,7 +302,6 @@ mod tests {
         assert_eq!(materials_entry_sources(oob), ERR_INDEX);
         assert!(last_error().contains("out of range"), "{}", last_error());
     }
-
     /// Out-of-range catalog indices return `ERR_INDEX` and leave a UTF-8 error
     /// message readable through `materials_last_error_ptr`/`len`.
     #[test]

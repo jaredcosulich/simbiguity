@@ -294,7 +294,6 @@ fn coulomb_block_tracker_and_com_readouts_match_physics() {
         view.block_tracker.initial_com_x_m
     );
 }
-
 struct StageBreakdownMs {
     step_ms: f64,
     diff_ms: f64,

@@ -698,7 +698,6 @@ mod tests {
             tex.pixels = norm_px;
         }
     }
-
     /// Verifies `water_depth_color` handles dry floor, deep ocean, and
     /// intermediate coastal shoaling depths continuously without NaNs.
     #[test]

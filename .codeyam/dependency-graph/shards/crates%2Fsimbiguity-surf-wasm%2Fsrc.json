@@ -132,7 +132,7 @@
     "crates/simbiguity-surf-wasm/src/geometry.rs::beach_surface_y": {
       "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::fill_beach_vis_y"
       ],
       "imports": [
@@ -177,9 +177,11 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_surface_y",
+        "crates/simbiguity-surf-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-surf-wasm/src/presets.rs::GRID_H",
         "crates/simbiguity-surf-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-surf-wasm/src/presets.rs::world_to_render",
         "crates/simbiguity-surf/src/sim.rs::SurfZone"
       ],
       "name": "build_beach_mesh",
@@ -1203,7 +1205,20 @@
     },
     "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache": {
       "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::capillary_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new"
+      ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::a",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::b",
@@ -1213,7 +1228,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::ix",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::iy",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_hash_u16"
       ],
       "name": "CellNoiseCache"
@@ -1224,8 +1238,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
       "imports": [],
@@ -1237,7 +1249,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut::build",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut::encode",
@@ -1252,8 +1263,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::linear_to_srgb_u8",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
@@ -1266,7 +1275,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
       "imports": [],
@@ -1275,8 +1283,7 @@
     "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval": {
       "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval"
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::a",
@@ -1285,7 +1292,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::d",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::ix",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::iy",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_hash_u16"
       ],
       "inherentMethod": true,
@@ -1300,7 +1306,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
         "crates/simbiguity-surf-wasm/src/noise.rs::hash01",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_hash_u16",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
@@ -1314,7 +1319,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
         "crates/simbiguity-surf-wasm/src/noise.rs::EMPTY",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_hash_u16",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
@@ -1342,7 +1346,6 @@
         "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut"
       ],
       "imports": [
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::new",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut"
       ],
       "name": "LUT",
@@ -1678,10 +1681,7 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/noise.rs::LUT",
         "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
-        "crates/simbiguity-surf-wasm/src/textures.rs::shade_beach_texel",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx::lut",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::encode_tinted_rgba"
+        "crates/simbiguity-surf-wasm/src/textures.rs::shade_beach_texel"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::b",
@@ -1753,7 +1753,9 @@
     },
     "crates/simbiguity-surf-wasm/src/noise.rs::capillary_height": {
       "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
@@ -1761,7 +1763,9 @@
     },
     "crates/simbiguity-surf-wasm/src/noise.rs::fbm2": {
       "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
@@ -1787,7 +1791,8 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
         "crates/simbiguity-surf-wasm/src/textures.rs::shade_beach_texel",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::shade_wet_texel_pair"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [],
       "name": "lin_u8",
@@ -1800,7 +1805,8 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut::build",
-        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures"
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::powf",
@@ -1814,15 +1820,13 @@
     "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut": {
       "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::LUT",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::new",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut::build"
       ],
@@ -1837,7 +1841,6 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::eval",
-        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::ensure_covers",
         "crates/simbiguity-surf-wasm/src/noise.rs::value_noise"
       ],
       "imports": [
@@ -1856,10 +1859,10 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/noise.rs::capillary_height",
         "crates/simbiguity-surf-wasm/src/noise.rs::fbm2",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_beach_dry_color",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::value_noise_x2_fallback"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache::a",
@@ -1879,7 +1882,7 @@
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
-        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::fill_beach_vis_y",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets_into",
@@ -1906,10 +1909,10 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::drop_dye_at_pixel",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::drop_dye_default",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::prepare_noise_lattices"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/presets.rs::CELL_SIZE_M",
@@ -1930,10 +1933,10 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::drop_dye_at_pixel",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::drop_dye_default",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_z_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::prepare_noise_lattices"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/presets.rs::CELL_SIZE_M",
@@ -1967,7 +1970,6 @@
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/determinism.rs::build_probe_surf",
-        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
@@ -2281,7 +2283,7 @@
     "crates/simbiguity-surf-wasm/src/presets.rs::world_to_render": {
       "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_buoy_offsets_into",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets_into"
@@ -2557,7 +2559,6 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::spray_idx",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::step",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::tex_cache",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text_len",
@@ -2565,19 +2566,16 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::texture_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::textures",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_hashes",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_mesh",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
         "crates/simbiguity-surf-wasm/src/scene.rs::build_water_material",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_instances",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-surf-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
         "crates/simbiguity-surf-wasm/src/textures.rs::create_surf_textures",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::hash_texture_bytes",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf/src/error.rs::SurfError",
         "crates/simbiguity-surf/src/sim.rs::SurfZone"
@@ -2635,8 +2633,7 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions"
+        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::texture_versions"
@@ -2956,26 +2953,22 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::spray_idx",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::step",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::tex_cache",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text_len",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text_ptr",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::textures",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_hashes",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_mesh",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
         "crates/simbiguity-surf-wasm/src/scene.rs::build_water_material",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_instances",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-surf-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
         "crates/simbiguity-surf-wasm/src/textures.rs::create_surf_textures",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::hash_texture_bytes",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf/src/error.rs::SurfError",
         "crates/simbiguity-surf/src/sim.rs::SurfZone"
@@ -3024,14 +3017,12 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::text",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::textures",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_hashes",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_mesh",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_instances",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-surf-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
         "crates/simbiguity-surf-wasm/src/textures.rs::create_surf_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
@@ -3095,7 +3086,6 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sim",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::spray_idx",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::tex_cache",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::textures",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_mesh",
@@ -3112,7 +3102,6 @@
         "max",
         "refresh_readouts",
         "refresh_static_fields",
-        "sync_water_texture_versions",
         "wrapping_add"
       ]
     },
@@ -3148,10 +3137,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::new",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::set_params",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_instances",
-        "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes"
+        "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -3317,7 +3304,7 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals"
       ],
       "imports": [
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache"
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache"
       ],
       "name": "SurfView::tex_cache"
     },
@@ -3399,10 +3386,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::new",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals",
-        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sync_water_texture_versions",
         "crates/simbiguity-surf-wasm/src/scene.rs::build_water_material",
-        "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes"
+        "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes"
       ],
       "imports": [
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures"
@@ -4367,21 +4352,361 @@
       "imports": [],
       "name": "zero_u8_vec"
     },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::grid",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::world"
+      ],
+      "name": "AxisLut"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::grid": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new"
+      ],
+      "imports": [],
+      "name": "AxisLut::grid"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "AxisLut::i0"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "AxisLut::i1"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "AxisLut::t"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::world": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new"
+      ],
+      "imports": [],
+      "name": "AxisLut::world"
+    },
     "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE": {
       "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/lib.rs::__file_root__",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache::new",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
         "crates/simbiguity-surf-wasm/src/textures.rs::create_surf_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/tests/bridge.rs::c_abi_lifecycle_meshes_textures_encode_and_readouts"
       ],
       "imports": [],
       "name": "SURF_TEX_SIZE"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView",
+        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
+        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::new",
+        "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::tex_cache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/textures.rs::mark_dirty_wet_cells",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
+        "crates/simbiguity-surf-wasm/src/noise.rs::value_noise",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_X_M",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_Z_M",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::grid",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::world",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_baked",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_dry_color",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_fingerprint",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::bed_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::brk_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_crest",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_face_glow",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_cells",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_rows",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::last_wetness",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::beach_inputs_fingerprint",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bilerp",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "name": "SurfTexCache"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_baked": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::beach_baked"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_dry_color": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::beach_dry_color"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_fingerprint": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::beach_fingerprint"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::bed_texel": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::bed_texel"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::brk_texel": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::brk_texel"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_crest": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::cell_crest"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_face_glow": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::cell_face_glow"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_cells": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/textures.rs::mark_dirty_wet_cells"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::dirty_wet_cells"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_rows": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/textures.rs::mark_dirty_wet_cells"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::dirty_wet_rows"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/textures.rs::shade_beach_texel"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "SurfTexCache::dry_base"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::last_wetness": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/textures.rs::mark_dirty_wet_cells"
+      ],
+      "imports": [],
+      "name": "SurfTexCache::last_wetness"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
+        "crates/simbiguity-surf-wasm/src/noise.rs::value_noise",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_X_M",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_Z_M",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::grid",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::world",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_baked",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_dry_color",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_fingerprint",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::bed_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::brk_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_crest",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::cell_face_glow",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_cells",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_rows",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::last_wetness",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "inherentMethod": true,
+      "name": "SurfTexCache::new",
+      "namedMethods": [
+        "clamp",
+        "min",
+        "params",
+        "push",
+        "refresh_static_fields",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_baked",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::bed_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::brk_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bilerp",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "inherentMethod": true,
+      "name": "SurfTexCache::refresh_static_fields",
+      "namedMethods": [
+        "bed",
+        "breaker_intensity",
+        "params"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut"
+      ],
+      "name": "SurfTexCache::x_lut"
+    },
+    "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut": {
+      "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut"
+      ],
+      "name": "SurfTexCache::z_lut"
     },
     "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures": {
       "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
@@ -4391,10 +4716,10 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::textures",
         "crates/simbiguity-surf-wasm/src/scene.rs::build_water_material",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
-        "crates/simbiguity-surf-wasm/src/scene.rs::water_texture_hashes",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
         "crates/simbiguity-surf-wasm/src/textures.rs::create_surf_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [
@@ -4481,6 +4806,7 @@
         "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_X_M",
         "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_Z_M",
         "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures::beach_albedo",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures::beach_mr",
@@ -4507,8 +4833,21 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i0",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::i1",
+        "crates/simbiguity-surf-wasm/src/textures.rs::AxisLut::t",
         "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_baked",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_dry_color",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::beach_fingerprint",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::bed_texel",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_cells",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_rows",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::last_wetness",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::x_lut",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::z_lut",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures::beach_albedo",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures::beach_mr",
@@ -4535,6 +4874,7 @@
     "crates/simbiguity-surf-wasm/src/textures.rs::beach_inputs_fingerprint": {
       "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
       "importedBy": [
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
       ],
       "imports": [],
@@ -4547,9 +4887,10 @@
     "crates/simbiguity-surf-wasm/src/textures.rs::bilerp": {
       "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache::refresh_static_fields",
-        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::refresh_static_fields",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [],
       "name": "bilerp"
@@ -4583,7 +4924,10 @@
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures_cached"
       ],
       "imports": [
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache"
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_cells",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dirty_wet_rows",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::last_wetness"
       ],
       "name": "mark_dirty_wet_cells",
       "namedMethods": [
@@ -4601,7 +4945,8 @@
         "crates/simbiguity-render/src/rain.rs::wet_material",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-surf-wasm/src/noise.rs::SrgbLut",
-        "crates/simbiguity-surf-wasm/src/noise.rs::lin_u8"
+        "crates/simbiguity-surf-wasm/src/noise.rs::lin_u8",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::dry_base"
       ],
       "name": "shade_beach_texel",
       "namedMethods": [
@@ -6035,15 +6380,363 @@
         "to_array"
       ]
     },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::DEEP_SEA": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color"
+      ],
+      "imports": [],
+      "name": "DEEP_SEA"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::DYE_COL": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [],
+      "name": "DYE_COL"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::FOAM_COL": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [],
+      "name": "FOAM_COL"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::SAND_BED": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color"
+      ],
+      "imports": [],
+      "name": "SAND_BED"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::SHALLOW_TINT": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color"
+      ],
+      "imports": [],
+      "name": "SHALLOW_TINT"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::TURQ": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [],
+      "name": "TURQ"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WATER_SIGMA_A": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color"
+      ],
+      "imports": [],
+      "name": "WATER_SIGMA_A"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::capillary_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time"
+      ],
+      "name": "WaterNoiseCaches"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c1": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_c1"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c2": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_c2"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x1": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_x1"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x2": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_x2"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z1": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_z1"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z2": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::cap_z2"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::capillary_pair": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time"
+      ],
+      "inherentMethod": true,
+      "name": "WaterNoiseCaches::capillary_pair",
+      "namedMethods": [
+        "eval"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::fine"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o1": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::lace_o1"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o2": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache"
+      ],
+      "name": "WaterNoiseCaches::lace_o2"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/noise.rs::CellNoiseCache",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o2"
+      ],
+      "inherentMethod": true,
+      "name": "WaterNoiseCaches::new"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::burley_ref",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::omega",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::sun_backlight",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::xi0"
+      ],
+      "name": "WaterShadeCtx"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::burley_ref": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
+      "imports": [],
+      "name": "WaterShadeCtx::burley_ref"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::omega": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
+      "imports": [],
+      "name": "WaterShadeCtx::omega"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::sun_backlight": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
+      "imports": [],
+      "name": "WaterShadeCtx::sun_backlight"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::capillary_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal"
+      ],
+      "imports": [],
+      "name": "WaterShadeCtx::time"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::xi0": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel"
+      ],
+      "imports": [],
+      "name": "WaterShadeCtx::xi0"
+    },
     "crates/simbiguity-surf-wasm/src/water_textures.rs::__file_root__": {
       "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Simulation",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::LAT_CAP_1",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::LAT_CAP_2"
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/subsurface.rs::burley_profile",
+        "crates/simbiguity-surf-wasm/src/noise.rs::lin_u8",
+        "crates/simbiguity-surf-wasm/src/noise.rs::linear_to_srgb_u8",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_X_M",
+        "crates/simbiguity-surf-wasm/src/presets.rs::DOMAIN_Z_M",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::burley_ref",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::omega",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::sun_backlight",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::xi0",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
+        "crates/simbiguity-surf/src/dispersion.rs::angular_frequency_from_period",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "name": "bake_water_textures",
+      "namedMethods": [
+        "clamp",
+        "get_mut",
+        "max",
+        "min",
+        "params",
+        "state"
+      ]
     },
     "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached": {
       "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
@@ -6054,44 +6747,41 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::rebuild_visuals"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-surf-wasm/src/noise.rs::lin_u8",
         "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::LAT_FINE",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::LAT_LACE_1",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::LAT_LACE_2",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::SURF_TEX_SIZE",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
         "crates/simbiguity-surf-wasm/src/textures.rs::SurfTextures",
+        "crates/simbiguity-surf-wasm/src/textures.rs::bilerp",
         "crates/simbiguity-surf-wasm/src/textures.rs::three_tex_pixels_mut",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::capillary_pair_for",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::classify_cells_and_vel_bounds",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::prepare_noise_lattices",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::shade_wet_texel_pair",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::write_fast_albedo_pair",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FAST_DEEP_MASK",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FAST_DRY_MASK",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FoamDyeRow",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::exp2_frac_lut",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::write_capillary_normal_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye",
         "crates/simbiguity-surf/src/sim.rs::SurfZone"
       ],
       "name": "bake_water_textures_cached",
       "namedMethods": [
         "any",
+        "clamp",
         "dye",
+        "encode",
         "foam",
         "iter",
+        "max",
+        "new",
         "params",
-        "splat",
         "state",
         "surface_elevation",
         "vel_x",
@@ -6101,14 +6791,14 @@
     "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color": {
       "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
       "importedBy": [
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::DEEP_SEA",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::SAND_BED",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::SHALLOW_TINT",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::WATER_SIGMA_A"
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::DEEP_SEA",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SAND_BED",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SHALLOW_TINT",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WATER_SIGMA_A"
       ],
       "name": "dry_floor_color"
     },
@@ -6118,18 +6808,18 @@
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/subsurface.rs::burley_profile",
-        "crates/simbiguity-surf-wasm/src/noise.rs::srgb_lut",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::DEEP_SEA",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs::encode_tinted_rgba",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
+        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::burley_ref",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::sun_backlight",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time",
         "crates/simbiguity-surf/src/dispersion.rs::angular_frequency_from_period",
         "crates/simbiguity-surf/src/sim.rs::SurfZone"
       ],
@@ -6141,8 +6831,129 @@
         "params",
         "phase",
         "state",
-        "to_bits",
         "wave_height"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/subsurface.rs::burley_profile",
+        "crates/simbiguity-surf-wasm/src/noise.rs::capillary_height",
+        "crates/simbiguity-surf-wasm/src/noise.rs::fbm2",
+        "crates/simbiguity-surf-wasm/src/noise.rs::value_noise",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::DEEP_SEA",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::DYE_COL",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::FOAM_COL",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SAND_BED",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SHALLOW_TINT",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::TURQ",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WATER_SIGMA_A",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::burley_ref",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::omega",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::sun_backlight",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::xi0",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "name": "shade_water_texel",
+      "namedMethods": [
+        "bed_at",
+        "breaker_intensity_at",
+        "clamp",
+        "curl_amount",
+        "dye_at",
+        "elevation_at",
+        "foam_at",
+        "max",
+        "new",
+        "normalize",
+        "phase",
+        "unwrap_or",
+        "velocity_at",
+        "wave_height"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_c2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_x2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::cap_z2",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::capillary_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::new",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterShadeCtx::time"
+      ],
+      "name": "water_capillary_normal",
+      "namedMethods": [
+        "capillary_pair",
+        "new",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::DEEP_SEA",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SAND_BED",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::SHALLOW_TINT",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WATER_SIGMA_A"
+      ],
+      "name": "water_depth_color",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-surf-wasm/src/water_textures.rs::water_foam_and_dye": {
+      "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "importedBy": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached"
+      ],
+      "imports": [
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::DYE_COL",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::FOAM_COL",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::TURQ",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::fine",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o1",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::WaterNoiseCaches::lace_o2"
+      ],
+      "name": "water_foam_and_dye",
+      "namedMethods": [
+        "clamp",
+        "eval",
+        "max"
       ]
     }
   },
@@ -6221,10 +7032,7 @@
         "crates/simbiguity-surf-wasm/src/readouts.rs",
         "crates/simbiguity-surf-wasm/src/scene.rs",
         "crates/simbiguity-surf-wasm/src/status.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs"
       ],
       "importedBy": [
@@ -6314,13 +7122,10 @@
         "crates/simbiguity-surf-wasm/src/status.rs",
         "crates/simbiguity-surf-wasm/src/status.rs",
         "crates/simbiguity-surf-wasm/src/status.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs"
       ]
@@ -6394,21 +7199,11 @@
       "importedBy": [
         "crates/simbiguity-surf-wasm/src/lib.rs",
         "crates/simbiguity-surf-wasm/src/markers.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
@@ -6418,8 +7213,7 @@
         "crates/simbiguity-surf-wasm/src/water_textures.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/simd.rs"
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-surf-wasm/src/presets.rs": {
@@ -6472,20 +7266,10 @@
         "crates/simbiguity-surf-wasm/src/scene.rs",
         "crates/simbiguity-surf-wasm/src/scene.rs",
         "crates/simbiguity-surf-wasm/src/scene.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
@@ -6583,14 +7367,11 @@
         "crates/simbiguity-surf-wasm/src/presets.rs",
         "crates/simbiguity-surf-wasm/src/readouts.rs",
         "crates/simbiguity-surf-wasm/src/readouts.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf/src/error.rs",
@@ -6690,9 +7471,7 @@
         "crates/simbiguity-surf-wasm/src/scene.rs",
         "crates/simbiguity-surf-wasm/src/scene.rs",
         "crates/simbiguity-surf-wasm/src/scene.rs",
-        "crates/simbiguity-surf-wasm/src/scene.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
@@ -6720,7 +7499,6 @@
         "crates/simbiguity-surf-wasm/src/presets.rs",
         "crates/simbiguity-surf-wasm/src/presets.rs",
         "crates/simbiguity-surf-wasm/src/presets.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf/src/sim.rs"
       ]
     },
@@ -6849,14 +7627,9 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/timing.rs",
-        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/subsurface.rs",
@@ -6872,46 +7645,17 @@
         "crates/simbiguity-surf-wasm/src/presets.rs",
         "crates/simbiguity-surf-wasm/src/presets.rs",
         "crates/simbiguity-surf-wasm/src/presets.rs",
-        "crates/simbiguity-surf-wasm/src/presets.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
-        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
-        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
+        "crates/simbiguity-surf-wasm/src/textures.rs",
         "crates/simbiguity-surf/src/dispersion.rs",
         "crates/simbiguity-surf/src/sim.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     }
   }

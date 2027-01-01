@@ -295,7 +295,6 @@ impl Tank {
         }
     }
 }
-
 impl simbiguity_core::Simulation for Tank {
     type State = Tank;
     type Input = TankInput;

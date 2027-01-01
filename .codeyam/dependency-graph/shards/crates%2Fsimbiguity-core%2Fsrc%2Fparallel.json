@@ -1,5 +1,21 @@
 {
   "entities": {
+    "crates/simbiguity-core/src/parallel/pool.rs::CachePadded": {
+      "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::parked_workers",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::remaining_workers",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work"
+      ],
+      "imports": [],
+      "name": "CachePadded"
+    },
     "crates/simbiguity-core/src/parallel/pool.rs::DEFAULT_MIN_PARALLEL_WORK": {
       "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
       "importedBy": [
@@ -44,7 +60,6 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_inner",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_work",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
-        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
       "imports": [
@@ -100,6 +115,7 @@
       ],
       "name": "RunGuard<'_>::drop",
       "namedMethods": [
+        "job_data",
         "load",
         "spin_loop",
         "store",
@@ -121,8 +137,10 @@
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
@@ -148,13 +166,32 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_inner",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_work",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
-        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
       "imports": [
-        "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks"
+        "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch"
       ],
+      "inherentMethod": true,
       "name": "Shared::chunks"
+    },
+    "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch": {
+      "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::shutdown",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded"
+      ],
+      "name": "Shared::dispatch"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation": {
       "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
@@ -164,10 +201,12 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_inner",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
-        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch"
+      ],
+      "inherentMethod": true,
       "name": "Shared::generation"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data": {
@@ -179,10 +218,12 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::run_inner",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
-        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch"
+      ],
+      "inherentMethod": true,
       "name": "Shared::job_data"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk": {
@@ -197,7 +238,9 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded"
+      ],
       "name": "Shared::next_chunk"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::parked_workers": {
@@ -211,7 +254,9 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded"
+      ],
       "name": "Shared::parked_workers"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::remaining_workers": {
@@ -226,7 +271,9 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::WorkerDoneGuard<'_>::drop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded"
+      ],
       "name": "Shared::remaining_workers"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::shutdown": {
@@ -237,10 +284,12 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::drop",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads",
-        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::with_min_work",
         "crates/simbiguity-core/src/parallel/pool.rs::worker_loop"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch"
+      ],
+      "inherentMethod": true,
       "name": "Shared::shutdown"
     },
     "crates/simbiguity-core/src/parallel/pool.rs::Shared::sleep_lock": {
@@ -294,6 +343,7 @@
         "crates/simbiguity-waves-wasm/src/threads.rs::with_pool_mut"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded",
         "crates/simbiguity-core/src/parallel/pool.rs::DEFAULT_MIN_PARALLEL_WORK",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
@@ -301,6 +351,7 @@
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard<'_>::drop",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
@@ -362,6 +413,7 @@
         "drain",
         "join",
         "notify_all",
+        "shutdown",
         "store"
       ]
     },
@@ -398,6 +450,7 @@
         "crates/simbiguity-core/src/parallel/pool.rs::min_work"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded",
         "crates/simbiguity-core/src/parallel/pool.rs::DEFAULT_MIN_PARALLEL_WORK",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
@@ -405,6 +458,7 @@
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard<'_>::drop",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
@@ -519,7 +573,10 @@
       "inherentMethod": true,
       "name": "ThreadPool::run_inner",
       "namedMethods": [
+        "chunks",
         "fetch_add",
+        "generation",
+        "job_data",
         "len",
         "load",
         "notify_all",
@@ -595,6 +652,7 @@
         "crates/simbiguity-core/src/parallel/pool.rs::threads"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded",
         "crates/simbiguity-core/src/parallel/pool.rs::DEFAULT_MIN_PARALLEL_WORK",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
@@ -602,6 +660,7 @@
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard<'_>::drop",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
@@ -643,16 +702,13 @@
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::threads"
       ],
       "imports": [
-        "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::chunks",
+        "crates/simbiguity-core/src/parallel/pool.rs::CachePadded",
         "crates/simbiguity-core/src/parallel/pool.rs::RunGuard::shared",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared",
-        "crates/simbiguity-core/src/parallel/pool.rs::Shared::chunks",
-        "crates/simbiguity-core/src/parallel/pool.rs::Shared::generation",
-        "crates/simbiguity-core/src/parallel/pool.rs::Shared::job_data",
+        "crates/simbiguity-core/src/parallel/pool.rs::Shared::dispatch",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::next_chunk",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::parked_workers",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::remaining_workers",
-        "crates/simbiguity-core/src/parallel/pool.rs::Shared::shutdown",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::sleep_lock",
         "crates/simbiguity-core/src/parallel/pool.rs::Shared::work_cv",
         "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool::min_work",
@@ -873,9 +929,13 @@
       ],
       "name": "worker_loop",
       "namedMethods": [
+        "chunks",
         "fetch_add",
         "fetch_sub",
+        "generation",
+        "job_data",
         "load",
+        "shutdown",
         "spin_loop"
       ]
     }
@@ -894,7 +954,6 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-waves-wasm/src/threads.rs",
-        "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades4.rs"
       ],
       "imports": []

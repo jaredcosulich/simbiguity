@@ -76,6 +76,8 @@ mod impulse;
 mod impulse_fixed;
 #[cfg(not(target_arch = "wasm32"))]
 mod impulse_fixed_x2;
+#[cfg(not(target_arch = "wasm32"))]
+mod impulse_fixed_x2_pack;
 mod impulse_prepare;
 pub mod integrate;
 mod joint_rows;

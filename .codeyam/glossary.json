@@ -79522,6 +79522,15 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Packs four manifold contact points from two fixed-A constraints into 2-wide F64x2 SIMD arrays for lockstep solving.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs",
+    "name": "pack_points",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs"
+  },
+  {
     "description": "Packs depth, temperature, salinity, and density tuples per water layer into a flat f32 buffer.",
     "filePath": "crates/simbiguity-ice-wasm/src/readouts.rs",
     "name": "pack_profile_floats",
@@ -92596,15 +92605,6 @@
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
-    "description": "Rotates two 3D vectors by the conjugates of two quaternions packed in F64x2 SIMD lanes.",
-    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
-    "name": "quat_conj_rotate_x2",
-    "tags": [
-      "rigid-body-contacts"
-    ],
-    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
-  },
-  {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
     "filePath": "crates/simbiguity-flocks/src/environment.rs",
     "name": "quat_from_basis",
@@ -92628,6 +92628,15 @@
     "description": "Inline quaternion-vector rotation reproducing Quat::rotate bit-for-bit in hot solver loops.",
     "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
     "name": "quat_rotate",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
+  },
+  {
+    "description": "Rotates two 3D vectors by two unit quaternions packed in F64x2 SIMD lanes, matching scalar quat_rotate bit-for-bit.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "quat_rotate_x2",
     "tags": [
       "rigid-body-contacts"
     ],
@@ -118291,12 +118300,12 @@
   },
   {
     "description": "Advances orientation with implicit gyroscopic integration for packed SIMD pairs containing at least one asymmetric-inertia body.",
-    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs",
     "name": "step_asymmetric_gyro",
     "tags": [
       "rigid-body-contacts"
     ],
-    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs"
   },
   {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",

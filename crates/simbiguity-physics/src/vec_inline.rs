@@ -8,6 +8,8 @@
 //! inline so solver sweeps stay bit-identical and fast.
 
 #[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::simd::Mask64x2;
+#[cfg(not(target_arch = "wasm32"))]
 use simbiguity_math::F64x2;
 use simbiguity_math::{Quat, Vec3};
 
@@ -54,7 +56,15 @@ impl Vec3x2 {
         }
     }
 
-    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn select(mask: Mask64x2, if_true: Self, if_false: Self) -> Self {
+        Self {
+            x: F64x2::select(mask, if_true.x, if_false.x),
+            y: F64x2::select(mask, if_true.y, if_false.y),
+            z: F64x2::select(mask, if_true.z, if_false.z),
+        }
+    }
+
     #[inline(always)]
     pub(crate) fn sub(self, o: Self) -> Self {
         Self {
@@ -83,14 +93,7 @@ impl Vec3x2 {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    #[inline(always)]
-    pub(crate) fn dot(self, o: Self) -> F64x2 {
-        self.x * o.x + self.y * o.y + self.z * o.z
-    }
-
     /// Exact `Vec3::dot` order: `((0.0 + a.x*b.x) + a.y*b.y) + a.z*b.z`.
-    #[cfg(feature = "softbody")]
     #[inline(always)]
     pub(crate) fn dot_zero(self, o: Self, zero: F64x2) -> F64x2 {
         ((zero + self.x * o.x) + self.y * o.y) + self.z * o.z
@@ -138,26 +141,27 @@ pub(crate) fn unpack_quats(q: [F64x2; 4]) -> (Quat, Quat) {
     (Quat::new(w0, x0, y0, z0), Quat::new(w1, x1, y1, z1))
 }
 
-/// Rotates `v` by `q.conjugate()` for two quaternions packed in `F64x2` lanes.
+/// Rotates `v` by unit quaternion `q` for two quaternions packed in `F64x2`
+/// lanes, matching `quat_rotate` bit-for-bit.
 #[cfg(not(target_arch = "wasm32"))]
 #[inline(always)]
-pub(crate) fn quat_conj_rotate_x2(q: [F64x2; 4], v: Vec3x2) -> Vec3x2 {
-    let zero = F64x2::splat(0.0);
+pub(crate) fn quat_rotate_x2(q: [F64x2; 4], v: Vec3x2) -> Vec3x2 {
     let u = Vec3x2 {
-        x: zero - q[1],
-        y: zero - q[2],
-        z: zero - q[3],
+        x: q[1],
+        y: q[2],
+        z: q[3],
     };
     let t = u.cross(v).scale(F64x2::splat(2.0));
     v.add(t.scale(q[0])).add(u.cross(t))
 }
 
-/// Advances two unit quaternions in `F64x2` lanes by world angular velocity `w`.
+/// Advances two unit quaternions in `F64x2` lanes by world angular velocity `w`,
+/// matching `RigidBody::integrate_orientation` bit-for-bit.
 #[cfg(not(target_arch = "wasm32"))]
 #[inline(always)]
 pub(crate) fn integrate_orientation_x2(q: &mut [F64x2; 4], w: Vec3x2, half_h: F64x2) {
     let [cw, cx, cy, cz] = *q;
-    let dq_w = F64x2::splat(0.0) - w.x * cx - w.y * cy - w.z * cz;
+    let dq_w = -w.x * cx - w.y * cy - w.z * cz;
     let dq_x = w.x * cw + w.y * cz - w.z * cy;
     let dq_y = w.y * cw + w.z * cx - w.x * cz;
     let dq_z = w.z * cw + w.x * cy - w.y * cx;
@@ -168,7 +172,7 @@ pub(crate) fn integrate_orientation_x2(q: &mut [F64x2; 4], w: Vec3x2, half_h: F6
         cz + dq_z * half_h,
     );
     let len = (nw * nw + nx * nx + ny * ny + nz * nz).sqrt();
-    let ok = len.gt(F64x2::splat(0.0));
+    let ok = len.gt(F64x2::splat(0.0)) & len.lt(F64x2::splat(f64::INFINITY));
     q[0] = F64x2::select(ok, nw / len, F64x2::splat(1.0));
     q[1] = F64x2::select(ok, nx / len, F64x2::splat(0.0));
     q[2] = F64x2::select(ok, ny / len, F64x2::splat(0.0));
@@ -320,6 +324,116 @@ mod tests {
             for &v in &vecs {
                 assert_vec_bits_eq(quat_rotate(q, v), q.rotate(v));
             }
+        }
+    }
+
+    /// Verifies `Vec3x2::select`, `sub`, and `dot_zero` match scalar `Vec3`
+    /// bit-for-bit across all mask combinations and signed-zero inputs.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn vec3x2_select_and_dot_zero_match_scalar_bit_for_bit() {
+        let a0 = Vec3::new(1.5, -2.25, 3.75);
+        let a1 = Vec3::new(-0.0, 0.0, -0.0);
+        let b0 = Vec3::new(-0.125, 4.1, -9.81);
+        let b1 = Vec3::new(0.0, -0.0, 0.0);
+        let va = Vec3x2::new(a0, a1);
+        let vb = Vec3x2::new(b0, b1);
+        let zero = F64x2::splat(0.0);
+
+        for m0 in [false, true] {
+            for m1 in [false, true] {
+                let mask = Mask64x2::from_bools([m0, m1]);
+                let (r0, r1) = Vec3x2::select(mask, va, vb).unpack();
+                assert_vec_bits_eq(r0, if m0 { a0 } else { b0 });
+                assert_vec_bits_eq(r1, if m1 { a1 } else { b1 });
+            }
+        }
+
+        let (sub0, sub1) = va.sub(vb).unpack();
+        assert_vec_bits_eq(sub0, sub(a0, b0));
+        assert_vec_bits_eq(sub1, sub(a1, b1));
+
+        let [dz0, dz1] = va.dot_zero(vb, zero).to_array();
+        assert_eq!(dz0.to_bits(), dot(a0, b0).to_bits());
+        assert_eq!(dz1.to_bits(), dot(a1, b1).to_bits());
+    }
+
+    /// Verifies `quat_rotate_x2` matches scalar `quat_rotate` and
+    /// `Quat::rotate` bit-for-bit for identity, axis-aligned, and arbitrary
+    /// tilted unit quaternions.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn quat_rotate_x2_matches_quat_rotate_bit_for_bit() {
+        let quats = [
+            Quat::IDENTITY,
+            Quat::from_axis_angle(Vec3::Y, 1.2345),
+            Quat::from_axis_angle(Vec3::new(1.0, -2.0, 3.0), 2.1),
+            Quat::from_axis_angle(Vec3::new(-0.4, 0.7, -0.5), 0.87),
+        ];
+        let vecs = [
+            Vec3::ZERO,
+            Vec3::X,
+            Vec3::new(0.03, -0.0015, 0.01),
+            Vec3::new(-4.43, 1.2, -0.7),
+        ];
+        for i in 0..quats.len() {
+            let (q0, q1) = (quats[i], quats[(i + 1) % quats.len()]);
+            let pq = pack_quats(q0, q1);
+            for j in 0..vecs.len() {
+                let (v0, v1) = (vecs[j], vecs[(j + 1) % vecs.len()]);
+                let (r0, r1) = quat_rotate_x2(pq, Vec3x2::new(v0, v1)).unpack();
+                assert_vec_bits_eq(r0, quat_rotate(q0, v0));
+                assert_vec_bits_eq(r1, quat_rotate(q1, v1));
+                assert_vec_bits_eq(r0, q0.rotate(v0));
+                assert_vec_bits_eq(r1, q1.rotate(v1));
+            }
+        }
+    }
+
+    /// Verifies `integrate_orientation_x2` matches `RigidBody::integrate_orientation`
+    /// bit-for-bit across tilted quaternions, zero spin, and non-finite fallback.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn integrate_orientation_x2_matches_rigid_body_bit_for_bit() {
+        let pairs = [
+            (
+                Quat::from_axis_angle(Vec3::new(1.0, -2.0, 3.0), 1.7),
+                Vec3::new(0.8, -3.5, 1.1),
+                Quat::IDENTITY,
+                Vec3::ZERO,
+            ),
+            (
+                Quat::from_axis_angle(Vec3::new(-0.3, 0.9, 0.2), 0.65),
+                Vec3::new(-1.2, 0.4, 2.7),
+                Quat::from_axis_angle(Vec3::new(0.5, 0.5, -0.7), 2.3),
+                Vec3::new(f64::INFINITY, 0.0, 0.0),
+            ),
+        ];
+        let h = 1.0 / (60.0 * 12.0);
+        for (q0, w0, q1, w1) in pairs {
+            let mut b0 =
+                crate::rigid::RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::ZERO)
+                    .unwrap();
+            let mut b1 =
+                crate::rigid::RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::ZERO)
+                    .unwrap();
+            b0.orientation = q0;
+            b1.orientation = q1;
+            b0.integrate_orientation(h, w0);
+            b1.integrate_orientation(h, w1);
+
+            let mut pq = pack_quats(q0, q1);
+            integrate_orientation_x2(&mut pq, Vec3x2::new(w0, w1), F64x2::splat(0.5 * h));
+            let (r0, r1) = unpack_quats(pq);
+
+            assert_eq!(r0.w.to_bits(), b0.orientation.w.to_bits());
+            assert_eq!(r0.x.to_bits(), b0.orientation.x.to_bits());
+            assert_eq!(r0.y.to_bits(), b0.orientation.y.to_bits());
+            assert_eq!(r0.z.to_bits(), b0.orientation.z.to_bits());
+            assert_eq!(r1.w.to_bits(), b1.orientation.w.to_bits());
+            assert_eq!(r1.x.to_bits(), b1.orientation.x.to_bits());
+            assert_eq!(r1.y.to_bits(), b1.orientation.y.to_bits());
+            assert_eq!(r1.z.to_bits(), b1.orientation.z.to_bits());
         }
     }
 

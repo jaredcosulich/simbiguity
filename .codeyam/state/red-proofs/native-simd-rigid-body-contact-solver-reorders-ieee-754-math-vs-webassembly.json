@@ -1,0 +1,68 @@
+{
+  "provenAt": "2027-01-01T03:46:52Z",
+  "slug": "native-simd-rigid-body-contact-solver-reorders-ieee-754-math-vs-webassembly",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+      "find": "let d1 = -(self.k22 * v1 - self.k12 * v2) * self.inv_det;",
+      "replace": "let d1 = (-self.k22 * self.inv_det) * v1 + (self.k12 * self.inv_det) * v2;"
+    }
+  ],
+  "withFixSource": "reused run 2027-01-01T03:36:25Z",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 35,
+      "buildSecs": 15,
+      "testsSecs": 0
+    }
+  },
+  "tests": {
+    "impulse_fixed_x2::tests::solve_isolated_fixed_a_4pt_x2_tilted_pairs_match_scalar_bit_for_bit": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2027-01-01T03:46:52Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+            "find": "let d1 = -(self.k22 * v1 - self.k12 * v2) * self.inv_det;",
+            "replace": "let d1 = (-self.k22 * self.inv_det) * v1 + (self.k12 * self.inv_det) * v2;"
+          }
+        ]
+      }
+    },
+    "impulse_fixed_x2::tests::solve_isolated_fixed_a_4pt_x4_tilted_quad_matches_scalar_bit_for_bit": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2027-01-01T03:46:52Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+            "find": "let d1 = -(self.k22 * v1 - self.k12 * v2) * self.inv_det;",
+            "replace": "let d1 = (-self.k22 * self.inv_det) * v1 + (self.k12 * self.inv_det) * v2;"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "impulse_fixed_x2::tests::solve_isolated_fixed_a_4pt_x2_tilted_pairs_match_scalar_bit_for_bit",
+      "impulse_fixed_x2::tests::solve_isolated_fixed_a_4pt_x4_tilted_quad_matches_scalar_bit_for_bit"
+    ]
+  }
+}

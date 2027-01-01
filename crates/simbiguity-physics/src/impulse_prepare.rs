@@ -42,8 +42,6 @@ pub(crate) fn new_constraint_from_slice(
                 rb: p.point,
                 local_a: p.point,
                 local_b: p.point,
-                rb_x_n: Vec3::ZERO,
-                dw_b: Vec3::ZERO,
                 separation: p.separation,
                 gap: p.separation,
                 normal_mass: 0.0,
@@ -87,16 +85,6 @@ pub(crate) fn new_constraint_from_slice(
         patch: PatchFriction {
             ra: Vec3::ZERO,
             rb: Vec3::ZERO,
-            #[cfg(not(target_arch = "wasm32"))]
-            rb_x_t1: Vec3::ZERO,
-            #[cfg(not(target_arch = "wasm32"))]
-            rb_x_t2: Vec3::ZERO,
-            #[cfg(not(target_arch = "wasm32"))]
-            dw_b1: Vec3::ZERO,
-            #[cfg(not(target_arch = "wasm32"))]
-            dw_b2: Vec3::ZERO,
-            #[cfg(not(target_arch = "wasm32"))]
-            dw_twist_b: Vec3::ZERO,
             k: (0.0, 0.0, 0.0),
             inv_det: 0.0,
             lambda: (0.0, 0.0),
@@ -161,16 +149,6 @@ pub(crate) fn prepare(
     c.patch = PatchFriction {
         ra: fa,
         rb: fb,
-        #[cfg(not(target_arch = "wasm32"))]
-        rb_x_t1: rb1,
-        #[cfg(not(target_arch = "wasm32"))]
-        rb_x_t2: rb2,
-        #[cfg(not(target_arch = "wasm32"))]
-        dw_b1,
-        #[cfg(not(target_arch = "wasm32"))]
-        dw_b2,
-        #[cfg(not(target_arch = "wasm32"))]
-        dw_twist_b,
         k: (k11, k12, k22),
         inv_det,
         lambda: (0.0, 0.0),
@@ -204,11 +182,6 @@ pub(crate) fn prepare(
         let ran = cross(p.ra, normal);
         let rbn = cross(p.rb, normal);
         let dw_b = sb.inv_inertia(rbn);
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            p.rb_x_n = rbn;
-            p.dw_b = dw_b;
-        }
         let k_n = sa.inv_mass + sb.inv_mass + dot(ran, sa.inv_inertia(ran)) + dot(rbn, dw_b);
         p.normal_mass = if k_n > 0.0 { 1.0 / k_n } else { 0.0 };
 

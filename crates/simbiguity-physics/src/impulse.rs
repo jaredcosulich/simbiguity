@@ -84,11 +84,6 @@ pub(crate) struct Point {
     /// Contact point in A's frame (world if A is fixed) and B's frame.
     pub(crate) local_a: Vec3,
     pub(crate) local_b: Vec3,
-    /// Precomputed `rb × normal` and `I_b⁻¹ (rb × normal)` for fast fixed-A solves.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) rb_x_n: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) dw_b: Vec3,
     pub(crate) separation: f64,
     pub(crate) gap: f64,
     pub(crate) normal_mass: f64,
@@ -106,10 +101,6 @@ impl Point {
         rb: Vec3::ZERO,
         local_a: Vec3::ZERO,
         local_b: Vec3::ZERO,
-        #[cfg(not(target_arch = "wasm32"))]
-        rb_x_n: Vec3::ZERO,
-        #[cfg(not(target_arch = "wasm32"))]
-        dw_b: Vec3::ZERO,
         separation: 0.0,
         gap: 0.0,
         normal_mass: 0.0,
@@ -132,16 +123,6 @@ impl Point {
 pub(crate) struct PatchFriction {
     pub(crate) ra: Vec3,
     pub(crate) rb: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) rb_x_t1: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) rb_x_t2: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) dw_b1: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) dw_b2: Vec3,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) dw_twist_b: Vec3,
     /// The 2×2 friction mass matrix (k11, k12, k22).
     pub(crate) k: (f64, f64, f64),
     pub(crate) inv_det: f64,

@@ -2,225 +2,63 @@
 //! 4-point ground/static bodies.
 
 use simbiguity_math::simd::Mask64x2;
-use simbiguity_math::{F64x2, Quat, Vec3};
+use simbiguity_math::F64x2;
 
 use crate::contacts::MAX_MANIFOLD_POINTS;
 use crate::impulse::{Constraint, Softness, SolverBody, SLIP_SPEED_THRESHOLD};
+use crate::impulse_fixed_x2_pack::PackedPair;
 use crate::rigid::RigidBody;
-use crate::vec_inline::{
-    dot, integrate_orientation_x2, pack_quats, quat_conj_rotate_x2, scale, unpack_quats, Vec3x2,
-};
-
-#[derive(Clone, Copy)]
-struct PackedPair {
-    normal: Vec3x2,
-    t1: Vec3x2,
-    t2: Vec3x2,
-    v: Vec3x2,
-    w: Vec3x2,
-    pos: Vec3x2,
-    q: [F64x2; 4],
-    n_inv_m: Vec3x2,
-    t1_inv_m: Vec3x2,
-    t2_inv_m: Vec3x2,
-    movable: Mask64x2,
-    move_mask: Mask64x2,
-    dv_force: Vec3x2,
-    dw_torque: Vec3x2,
-    has_torque: bool,
-    sym_both: bool,
-    local_b: [Vec3x2; MAX_MANIFOLD_POINTS],
-    sep_minus_a: [F64x2; MAX_MANIFOLD_POINTS],
-    rb_x_n: [Vec3x2; MAX_MANIFOLD_POINTS],
-    dw_b: [Vec3x2; MAX_MANIFOLD_POINTS],
-    neg_normal_mass: [F64x2; MAX_MANIFOLD_POINTS],
-    neg_normal_mass_soft: [F64x2; MAX_MANIFOLD_POINTS],
-    lambda_n: [F64x2; MAX_MANIFOLD_POINTS],
-    max_lambda_n: [F64x2; MAX_MANIFOLD_POINTS],
-    gap: [F64x2; MAX_MANIFOLD_POINTS],
-    rb_x_t1: Vec3x2,
-    rb_x_t2: Vec3x2,
-    dw_b1: Vec3x2,
-    dw_b2: Vec3x2,
-    dw_twist_b: Vec3x2,
-    f11: F64x2,
-    f12: F64x2,
-    f22: F64x2,
-    has_det: Mask64x2,
-    l1: F64x2,
-    l2: F64x2,
-    twist_mass: F64x2,
-    twist_radius: F64x2,
-    has_twist: Mask64x2,
-    lambda_twist: F64x2,
-    mu_static: F64x2,
-    mu_kinetic: F64x2,
-    stuck: Mask64x2,
-}
+use crate::vec_inline::Vec3x2;
 
 impl PackedPair {
-    #[allow(clippy::too_many_arguments)]
-    fn pack(
-        c0: &Constraint,
-        c1: &Constraint,
-        b0: &RigidBody,
-        b1: &RigidBody,
-        s0: &SolverBody,
-        s1: &SolverBody,
-        h: f64,
-        soft: &Softness,
-    ) -> Self {
-        let zero = F64x2::splat(0.0);
-        let z3 = Vec3x2::new(Vec3::ZERO, Vec3::ZERO);
-        let dv = |b: &RigidBody| {
-            if !b.kinematic && !b.sleeping {
-                scale(b.force, b.inv_mass * h)
-            } else {
-                Vec3::ZERO
-            }
-        };
-        let dw = |b: &RigidBody, s: &SolverBody| {
-            if !b.kinematic && !b.sleeping && b.torque != Vec3::ZERO {
-                scale(s.inv_inertia(b.torque), h)
-            } else {
-                Vec3::ZERO
-            }
-        };
-        let is_sym = |b: &RigidBody| {
-            let i = b.inv_inertia_body;
-            i.x == i.y && i.y == i.z
-        };
-        let movable = Mask64x2::from_bools([s0.is_movable(), s1.is_movable()]);
-        let inv_mass = F64x2::select(movable, F64x2::new(s0.inv_mass, s1.inv_mass), zero);
-        let normal = Vec3x2::new(c0.normal, c1.normal);
-        let t1 = Vec3x2::new(c0.t1, c1.t1);
-        let t2 = Vec3x2::new(c0.t2, c1.t2);
-        let mov_scale = F64x2::select(movable, F64x2::splat(1.0), zero);
-        let m_soft = F64x2::splat(soft.mass_scale);
-        let (mut local_b, mut sep_minus_a, mut rb_x_n, mut dw_b) =
-            ([z3; 4], [zero; 4], [z3; 4], [z3; 4]);
-        let (mut neg_normal_mass, mut neg_normal_mass_soft) = ([zero; 4], [zero; 4]);
-        let (mut lambda_n, mut max_lambda_n) = ([zero; 4], [zero; 4]);
-        for i in 0..MAX_MANIFOLD_POINTS {
-            let (p0, p1) = (c0.points[i], c1.points[i]);
-            local_b[i] = Vec3x2::new(p0.local_b, p1.local_b);
-            sep_minus_a[i] = F64x2::new(
-                p0.separation - dot(p0.local_a, c0.normal),
-                p1.separation - dot(p1.local_a, c1.normal),
-            );
-            rb_x_n[i] = Vec3x2::new(p0.rb_x_n, p1.rb_x_n);
-            dw_b[i] = Vec3x2::new(p0.dw_b, p1.dw_b).scale(mov_scale);
-            let nm = F64x2::new(p0.normal_mass, p1.normal_mass);
-            neg_normal_mass[i] = zero - nm;
-            neg_normal_mass_soft[i] = (zero - nm) * m_soft;
-            lambda_n[i] = F64x2::new(p0.lambda_n, p1.lambda_n);
-            max_lambda_n[i] = F64x2::new(p0.max_lambda_n, p1.max_lambda_n);
-        }
-        let (f0, f1) = (c0.patch, c1.patch);
-        let inv_det = F64x2::new(f0.inv_det, f1.inv_det);
-        Self {
-            normal,
-            t1,
-            t2,
-            v: Vec3x2::new(s0.v, s1.v),
-            w: Vec3x2::new(s0.w, s1.w),
-            pos: Vec3x2::new(b0.position, b1.position),
-            q: pack_quats(b0.orientation, b1.orientation),
-            n_inv_m: normal.scale(inv_mass),
-            t1_inv_m: t1.scale(inv_mass),
-            t2_inv_m: t2.scale(inv_mass),
-            movable,
-            move_mask: Mask64x2::from_bools([
-                !b0.sleeping || b0.kinematic,
-                !b1.sleeping || b1.kinematic,
-            ]),
-            dv_force: Vec3x2::new(dv(b0), dv(b1)),
-            dw_torque: Vec3x2::new(dw(b0, s0), dw(b1, s1)),
-            has_torque: b0.torque != Vec3::ZERO || b1.torque != Vec3::ZERO,
-            sym_both: is_sym(b0) && is_sym(b1),
-            local_b,
-            sep_minus_a,
-            rb_x_n,
-            dw_b,
-            neg_normal_mass,
-            neg_normal_mass_soft,
-            lambda_n,
-            max_lambda_n,
-            gap: [zero; 4],
-            rb_x_t1: Vec3x2::new(f0.rb_x_t1, f1.rb_x_t1),
-            rb_x_t2: Vec3x2::new(f0.rb_x_t2, f1.rb_x_t2),
-            dw_b1: Vec3x2::new(f0.dw_b1, f1.dw_b1).scale(mov_scale),
-            dw_b2: Vec3x2::new(f0.dw_b2, f1.dw_b2).scale(mov_scale),
-            dw_twist_b: Vec3x2::new(f0.dw_twist_b, f1.dw_twist_b).scale(mov_scale),
-            f11: (zero - F64x2::new(f0.k.2, f1.k.2)) * inv_det,
-            f12: F64x2::new(f0.k.1, f1.k.1) * inv_det,
-            f22: (zero - F64x2::new(f0.k.0, f1.k.0)) * inv_det,
-            has_det: Mask64x2::from_bools([f0.inv_det > 0.0, f1.inv_det > 0.0]),
-            l1: F64x2::new(f0.lambda.0, f1.lambda.0),
-            l2: F64x2::new(f0.lambda.1, f1.lambda.1),
-            twist_mass: F64x2::new(f0.twist_mass, f1.twist_mass),
-            twist_radius: F64x2::new(f0.twist_radius, f1.twist_radius),
-            has_twist: Mask64x2::from_bools([
-                f0.twist_mass > 0.0 && f0.twist_radius > 0.0,
-                f1.twist_mass > 0.0 && f1.twist_radius > 0.0,
-            ]),
-            lambda_twist: F64x2::new(f0.lambda_twist, f1.lambda_twist),
-            mu_static: F64x2::new(c0.friction, c1.friction),
-            mu_kinetic: F64x2::new(c0.friction_kinetic, c1.friction_kinetic),
-            stuck: Mask64x2::from_bools([c0.stuck, c1.stuck]),
-        }
+    #[inline(always)]
+    fn inv_inertia(&self, x: Vec3x2, zero: F64x2) -> Vec3x2 {
+        let [c0, c1, c2] = self.axes;
+        c0.scale(self.inv_i.x * c0.dot_zero(x, zero))
+            .add(c1.scale(self.inv_i.y * c1.dot_zero(x, zero)))
+            .add(c2.scale(self.inv_i.z * c2.dot_zero(x, zero)))
     }
 
     #[inline(always)]
-    fn refresh_gaps(&mut self) {
-        let pos_n = self.pos.dot(self.normal);
-        let n_local = quat_conj_rotate_x2(self.q, self.normal);
-        for i in 0..MAX_MANIFOLD_POINTS {
-            self.gap[i] = self.sep_minus_a[i] + pos_n + self.local_b[i].dot(n_local);
-        }
+    fn apply_impulse(&mut self, active: Mask64x2, rb: Vec3x2, j: Vec3x2, zero: F64x2) {
+        let v_next = self.v.add(j.scale(self.inv_mass));
+        let w_next = self.w.add(self.inv_inertia(rb.cross(j), zero));
+        self.v = Vec3x2::select(active, v_next, self.v);
+        self.w = Vec3x2::select(active, w_next, self.w);
+    }
+
+    #[inline(always)]
+    fn apply_angular_impulse(&mut self, active: Mask64x2, torque: Vec3x2, zero: F64x2) {
+        let w_next = self.w.add(self.inv_inertia(torque, zero));
+        self.w = Vec3x2::select(active, w_next, self.w);
     }
 
     #[inline(always)]
     fn apply_forces_and_warm_start(&mut self) {
-        self.v = self.v.add(self.dv_force);
-        if self.has_torque {
-            self.w = self.w.add(self.dw_torque);
+        let zero = F64x2::splat(0.0);
+        if self.dynamic_mask.any() {
+            self.v = Vec3x2::select(self.dynamic_mask, self.v.add(self.dv_force), self.v);
+            if self.torque_mask.any() {
+                self.w = Vec3x2::select(self.torque_mask, self.w.add(self.dw_torque), self.w);
+            }
         }
         if self.movable.any() {
-            let sum_n = self.lambda_n[0] + self.lambda_n[1] + self.lambda_n[2] + self.lambda_n[3];
-            self.v = self.v.add(self.n_inv_m.scale(sum_n));
             for i in 0..MAX_MANIFOLD_POINTS {
-                self.w = self.w.add(self.dw_b[i].scale(self.lambda_n[i]));
+                let active = self.movable & self.lambda_n[i].ne(zero);
+                if active.any() {
+                    let j = self.normal.scale(self.lambda_n[i]);
+                    self.apply_impulse(active, self.rb[i], j, zero);
+                }
             }
-            self.v = self
-                .v
-                .add(self.t1_inv_m.scale(self.l1))
-                .add(self.t2_inv_m.scale(self.l2));
-            self.w = self
-                .w
-                .add(self.dw_b1.scale(self.l1))
-                .add(self.dw_b2.scale(self.l2))
-                .add(self.dw_twist_b.scale(self.lambda_twist));
-        }
-    }
-
-    #[inline(always)]
-    fn advance_pose(
-        &mut self,
-        b0: &mut RigidBody,
-        b1: &mut RigidBody,
-        h: f64,
-        step_h: F64x2,
-        half_step: F64x2,
-    ) {
-        if self.move_mask.any() {
-            self.pos = self.pos.add(self.v.scale(step_h));
-            if self.sym_both {
-                integrate_orientation_x2(&mut self.q, self.w, half_step);
-            } else {
-                step_asymmetric_gyro(self, b0, b1, h);
+            let f_active = self.movable & (self.l1.ne(zero) | self.l2.ne(zero));
+            if f_active.any() {
+                let j = self.t1.scale(self.l1).add(self.t2.scale(self.l2));
+                self.apply_impulse(f_active, self.patch_rb, j, zero);
             }
-            self.refresh_gaps();
+            let t_active = self.movable & self.lambda_twist.ne(zero);
+            if t_active.any() {
+                self.apply_angular_impulse(t_active, self.normal.scale(self.lambda_twist), zero);
+            }
         }
     }
 
@@ -229,7 +67,10 @@ impl PackedPair {
         let zero = F64x2::splat(0.0);
         let gap = self.gap[i];
         let pos_gap = gap.gt(zero);
-        let vn = self.v.dot(self.normal) + self.w.dot(self.rb_x_n[i]);
+        let vn = self
+            .v
+            .add(self.w.cross(self.rb[i]))
+            .dot_zero(self.normal, zero);
         let old_l = self.lambda_n[i];
         let delta = match soft {
             Some(s) => {
@@ -249,57 +90,82 @@ impl PackedPair {
             }
             None => {
                 let bias = F64x2::select(pos_gap, gap * inv_h, zero);
-                self.neg_normal_mass[i] * (vn + bias)
+                self.neg_normal_mass[i] * (vn + bias) - zero * old_l
             }
         };
         let new_l = (old_l + delta).max(zero);
         let applied = new_l - old_l;
         self.lambda_n[i] = new_l;
         self.max_lambda_n[i] = self.max_lambda_n[i].max(new_l);
-        self.v = self.v.add(self.n_inv_m.scale(applied));
-        self.w = self.w.add(self.dw_b[i].scale(applied));
+        let active = self.movable & applied.ne(zero);
+        if active.any() {
+            let j = self.normal.scale(applied);
+            self.apply_impulse(active, self.rb[i], j, zero);
+        }
         new_l
+    }
+
+    #[inline(always)]
+    fn sweep_tangent_friction(&mut self, mu: F64x2, total_n: F64x2, zero: F64x2) {
+        let f_cond = self.has_det & (total_n.gt(zero) | self.l1.ne(zero) | self.l2.ne(zero));
+        if !f_cond.any() {
+            return;
+        }
+        let vr = self.v.add(self.w.cross(self.patch_rb));
+        let v1 = vr.dot_zero(self.t1, zero);
+        let v2 = vr.dot_zero(self.t2, zero);
+        let d1 = -(self.k22 * v1 - self.k12 * v2) * self.inv_det;
+        let d2 = -(self.k11 * v2 - self.k12 * v1) * self.inv_det;
+        let mut l1 = self.l1 + d1;
+        let mut l2 = self.l2 + d2;
+        let max_f = mu * total_n;
+        let len2 = l1 * l1 + l2 * l2;
+        let over = len2.gt(max_f * max_f);
+        if over.any() {
+            let len = len2.sqrt();
+            let s = F64x2::select(len.gt(zero), max_f / len, zero);
+            l1 = F64x2::select(over, l1 * s, l1);
+            l2 = F64x2::select(over, l2 * s, l2);
+        }
+        let next_l1 = F64x2::select(f_cond, l1, self.l1);
+        let next_l2 = F64x2::select(f_cond, l2, self.l2);
+        let a1 = next_l1 - self.l1;
+        let a2 = next_l2 - self.l2;
+        self.l1 = next_l1;
+        self.l2 = next_l2;
+        let apply_f = self.movable & f_cond & (a1.ne(zero) | a2.ne(zero));
+        if apply_f.any() {
+            let j = self.t1.scale(a1).add(self.t2.scale(a2));
+            self.apply_impulse(apply_f, self.patch_rb, j, zero);
+        }
+    }
+
+    #[inline(always)]
+    fn sweep_twist_friction(&mut self, mu: F64x2, total_n: F64x2, zero: F64x2) {
+        let t_cond = self.has_twist & (total_n.gt(zero) | self.lambda_twist.ne(zero));
+        if !t_cond.any() {
+            return;
+        }
+        let spin = self.w.dot_zero(self.normal, zero);
+        let max_t = mu * total_n * self.twist_radius;
+        let clamped = (self.lambda_twist - spin * self.twist_mass)
+            .max(-max_t)
+            .min(max_t);
+        let next_lt = F64x2::select(t_cond, clamped, self.lambda_twist);
+        let applied = next_lt - self.lambda_twist;
+        self.lambda_twist = next_lt;
+        let apply_t = self.movable & t_cond & applied.ne(zero);
+        if apply_t.any() {
+            self.apply_angular_impulse(apply_t, self.normal.scale(applied), zero);
+        }
     }
 
     #[inline(always)]
     fn sweep_friction(&mut self, total_n: F64x2) {
         let zero = F64x2::splat(0.0);
         let mu = F64x2::select(self.stuck, self.mu_static, self.mu_kinetic);
-        if self.has_det.any() {
-            let v1 = self.v.dot(self.t1) + self.w.dot(self.rb_x_t1);
-            let v2 = self.v.dot(self.t2) + self.w.dot(self.rb_x_t2);
-            let mut l1 = self.l1 + self.f11 * v1 + self.f12 * v2;
-            let mut l2 = self.l2 + self.f22 * v2 + self.f12 * v1;
-            let max_f = mu * total_n;
-            let len2 = l1 * l1 + l2 * l2;
-            let over = len2.gt(max_f * max_f);
-            if over.any() {
-                let len = len2.sqrt();
-                let s = F64x2::select(len.gt(zero), max_f / len, zero);
-                l1 = F64x2::select(over, l1 * s, l1);
-                l2 = F64x2::select(over, l2 * s, l2);
-            }
-            let next_l1 = F64x2::select(self.has_det, l1, self.l1);
-            let next_l2 = F64x2::select(self.has_det, l2, self.l2);
-            let a1 = next_l1 - self.l1;
-            let a2 = next_l2 - self.l2;
-            self.l1 = next_l1;
-            self.l2 = next_l2;
-            self.v = self
-                .v
-                .add(self.t1_inv_m.scale(a1))
-                .add(self.t2_inv_m.scale(a2));
-            self.w = self.w.add(self.dw_b1.scale(a1)).add(self.dw_b2.scale(a2));
-        }
-        if self.has_twist.any() {
-            let spin = self.w.dot(self.normal);
-            let max_t = mu * total_n * self.twist_radius;
-            let clamped = (self.lambda_twist - spin * self.twist_mass).clamp(zero - max_t, max_t);
-            let next_lt = F64x2::select(self.has_twist, clamped, self.lambda_twist);
-            let applied = next_lt - self.lambda_twist;
-            self.lambda_twist = next_lt;
-            self.w = self.w.add(self.dw_twist_b.scale(applied));
-        }
+        self.sweep_tangent_friction(mu, total_n, zero);
+        self.sweep_twist_friction(mu, total_n, zero);
     }
 
     #[inline(always)]
@@ -319,12 +185,14 @@ impl PackedPair {
     #[inline(always)]
     fn update_stick_slip(&mut self, slip_thresh: F64x2, slip_thresh2: F64x2) {
         let zero = F64x2::splat(0.0);
-        let total_n = self.lambda_n[0] + self.lambda_n[1] + self.lambda_n[2] + self.lambda_n[3];
+        let total_n =
+            (((zero + self.lambda_n[0]) + self.lambda_n[1]) + self.lambda_n[2]) + self.lambda_n[3];
         let active = total_n.gt(zero);
         if active.any() {
-            let v1 = self.v.dot(self.t1) + self.w.dot(self.rb_x_t1);
-            let v2 = self.v.dot(self.t2) + self.w.dot(self.rb_x_t2);
-            let spin_slip = self.w.dot(self.normal).abs() * self.twist_radius;
+            let vr = self.v.add(self.w.cross(self.patch_rb));
+            let v1 = vr.dot_zero(self.t1, zero);
+            let v2 = vr.dot_zero(self.t2, zero);
+            let spin_slip = self.w.dot_zero(self.normal, zero).abs() * self.twist_radius;
             let now_stuck = (v1 * v1 + v2 * v2).le(slip_thresh2) & spin_slip.le(slip_thresh);
             let [a0, a1] = active.to_bools();
             let [s_old0, s_old1] = self.stuck.to_bools();
@@ -334,38 +202,6 @@ impl PackedPair {
                 if a1 { s_new1 } else { s_old1 },
             ]);
         }
-    }
-
-    fn unpack(
-        &self,
-        c0: &mut Constraint,
-        c1: &mut Constraint,
-        b0: &mut RigidBody,
-        b1: &mut RigidBody,
-        s0: &mut SolverBody,
-        s1: &mut SolverBody,
-    ) {
-        let ((v0, v1), (w0, w1), (p0, p1)) = (self.v.unpack(), self.w.unpack(), self.pos.unpack());
-        let (q0, q1) = unpack_quats(self.q);
-        let [m0, m1] = self.move_mask.to_bools();
-        if m0 {
-            (b0.position, b0.orientation, b0.angular_velocity) = (p0, q0, w0);
-        }
-        if m1 {
-            (b1.position, b1.orientation, b1.angular_velocity) = (p1, q1, w1);
-        }
-        (s0.v, s0.w, s1.v, s1.w) = (v0, w0, v1, w1);
-        for i in 0..MAX_MANIFOLD_POINTS {
-            (c0.points[i].lambda_n, c1.points[i].lambda_n) = self.lambda_n[i].to_array().into();
-            (c0.points[i].max_lambda_n, c1.points[i].max_lambda_n) =
-                self.max_lambda_n[i].to_array().into();
-            (c0.points[i].gap, c1.points[i].gap) = self.gap[i].to_array().into();
-        }
-        let [pl10, pl11] = self.l1.to_array();
-        let [pl20, pl21] = self.l2.to_array();
-        (c0.patch.lambda, c1.patch.lambda) = ((pl10, pl20), (pl11, pl21));
-        (c0.patch.lambda_twist, c1.patch.lambda_twist) = self.lambda_twist.to_array().into();
-        (c0.stuck, c1.stuck) = self.stuck.to_bools().into();
     }
 }
 
@@ -478,26 +314,10 @@ pub(crate) fn solve_isolated_fixed_a_4pt_x4(
     p1.unpack(c2, c3, b2, b3, s2, s3);
 }
 
-#[inline(never)]
-fn step_asymmetric_gyro(p: &mut PackedPair, b0: &mut RigidBody, b1: &mut RigidBody, h: f64) {
-    let ((w0, w1), (q0, q1), [m0, m1]) = (p.w.unpack(), unpack_quats(p.q), p.move_mask.to_bools());
-    let step_one = |moving: bool, w: Vec3, q: Quat, b: &mut RigidBody| -> Vec3 {
-        if !moving {
-            return w;
-        }
-        b.orientation = q;
-        b.angular_velocity = w;
-        if w != Vec3::ZERO {
-            b.step_gyroscopic(h);
-        }
-        b.angular_velocity
-    };
-    p.w = Vec3x2::new(step_one(m0, w0, q0, b0), step_one(m1, w1, q1, b1));
-    p.q = pack_quats(b0.orientation, b1.orientation);
-}
-
 #[cfg(test)]
 mod tests {
+    use simbiguity_math::{Quat, Vec3};
+
     use super::*;
     use crate::contacts::collide_half_space;
     use crate::impulse::{new_constraint, prepare, solve_isolated_fixed_a};
@@ -513,9 +333,77 @@ mod tests {
         }
     }
 
+    fn assert_vec_bits_eq(a: Vec3, b: Vec3) {
+        assert_eq!(a.x.to_bits(), b.x.to_bits());
+        assert_eq!(a.y.to_bits(), b.y.to_bits());
+        assert_eq!(a.z.to_bits(), b.z.to_bits());
+    }
+
+    fn assert_quat_bits_eq(a: Quat, b: Quat) {
+        assert_eq!(a.w.to_bits(), b.w.to_bits());
+        assert_eq!(a.x.to_bits(), b.x.to_bits());
+        assert_eq!(a.y.to_bits(), b.y.to_bits());
+        assert_eq!(a.z.to_bits(), b.z.to_bits());
+    }
+
+    fn assert_state_bits_eq(
+        b_s: &RigidBody,
+        b_v: &RigidBody,
+        s_s: &SolverBody,
+        s_v: &SolverBody,
+        c_s: &Constraint,
+        c_v: &Constraint,
+    ) {
+        assert_vec_bits_eq(b_s.position, b_v.position);
+        assert_quat_bits_eq(b_s.orientation, b_v.orientation);
+        assert_vec_bits_eq(s_s.v, s_v.v);
+        assert_vec_bits_eq(s_s.w, s_v.w);
+        for i in 0..MAX_MANIFOLD_POINTS {
+            assert_eq!(
+                c_s.points[i].lambda_n.to_bits(),
+                c_v.points[i].lambda_n.to_bits()
+            );
+            assert_eq!(
+                c_s.points[i].max_lambda_n.to_bits(),
+                c_v.points[i].max_lambda_n.to_bits()
+            );
+            assert_eq!(c_s.points[i].gap.to_bits(), c_v.points[i].gap.to_bits());
+        }
+        assert_eq!(c_s.patch.lambda.0.to_bits(), c_v.patch.lambda.0.to_bits());
+        assert_eq!(c_s.patch.lambda.1.to_bits(), c_v.patch.lambda.1.to_bits());
+        assert_eq!(
+            c_s.patch.lambda_twist.to_bits(),
+            c_v.patch.lambda_twist.to_bits()
+        );
+        assert_eq!(c_s.stuck, c_v.stuck);
+    }
+
+    /// Builds a box resting on a tilted plane (`normal`, `offset`) with an
+    /// in-plane yaw so its bottom face yields a full 4-point manifold on a
+    /// non-axis-aligned normal and rotated orientation.
+    fn make_tilted_box_on_plane(
+        mass: f64,
+        half: Vec3,
+        normal: Vec3,
+        offset: f64,
+        plane_pos: Vec3,
+        yaw: f64,
+    ) -> RigidBody {
+        let axis = Vec3::Y.cross(normal);
+        let angle = Vec3::Y.dot(normal).clamp(-1.0, 1.0).acos();
+        let align = Quat::from_axis_angle(axis, angle);
+        let orient = (Quat::from_axis_angle(normal, yaw) * align).normalize();
+        let on_plane = plane_pos - normal * plane_pos.dot(normal);
+        let pos = on_plane + normal * (offset + half.y - 5e-4);
+        let mut b = RigidBody::new_box(mass, half, pos).unwrap();
+        b.orientation = orient;
+        b.force = Vec3::new(0.3 * mass, -9.81 * mass, -0.2 * mass);
+        b
+    }
+
     /// Verifies that the 2-wide `F64x2` isolated ground solver matches the
-    /// scalar `solve_isolated_fixed_a` path across both symmetric sliding cubes
-    /// and asymmetric spinning keys.
+    /// scalar `solve_isolated_fixed_a` path bit-for-bit across both symmetric
+    /// sliding cubes and asymmetric spinning keys.
     #[test]
     fn solve_isolated_fixed_a_4pt_x2_matches_scalar_path() {
         let mut b0_s =
@@ -570,19 +458,150 @@ mod tests {
             &soft,
         );
 
-        assert!((b0_s.position - b0_v.position).length() < 1e-12);
-        assert!((b1_s.position - b1_v.position).length() < 1e-12);
-        assert!((s0_s.v - s0_v.v).length() < 1e-12);
-        assert!((s1_s.v - s1_v.v).length() < 1e-12);
-        assert!((s0_s.w - s0_v.w).length() < 1e-12);
-        assert!((s1_s.w - s1_v.w).length() < 1e-12);
-        assert_eq!(c0_s.stuck, c0_v.stuck);
-        assert_eq!(c1_s.stuck, c1_v.stuck);
+        assert_state_bits_eq(&b0_s, &b0_v, &s0_s, &s0_v, &c0_s, &c0_v);
+        assert_state_bits_eq(&b1_s, &b1_v, &s1_s, &s1_v, &c1_s, &c1_v);
+    }
+
+    /// Verifies that the 2-wide `F64x2` solver is strictly bit-identical to the
+    /// scalar `solve_isolated_fixed_a` path for tilted 4-point box pairs across
+    /// symmetric cubes, asymmetric spinning boxes with torque and warm-start
+    /// impulses, and mixed moving/sleeping or identity/tilted lane pairs.
+    #[test]
+    fn solve_isolated_fixed_a_4pt_x2_tilted_pairs_match_scalar_bit_for_bit() {
+        let normal = Vec3::new(0.23, 0.94, -0.25).normalize().unwrap();
+        let offset = 0.15;
+        let h = 1.0 / (60.0 * 12.0);
+        let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
+
+        // Pair 1: two symmetric tilted cubes with non-zero warm-start, torque,
+        // sliding, and spin (exercises `sym_both == true` orientation path).
+        let mut sym0 = make_tilted_box_on_plane(
+            1.2,
+            Vec3::new(0.11, 0.11, 0.11),
+            normal,
+            offset,
+            Vec3::new(0.0, 0.0, 0.0),
+            0.73,
+        );
+        sym0.linear_velocity = Vec3::new(0.35, -0.18, -0.27);
+        sym0.angular_velocity = Vec3::new(0.15, 2.3, -0.4);
+        sym0.torque = Vec3::new(0.02, -0.05, 0.01);
+
+        let mut sym1 = make_tilted_box_on_plane(
+            0.8,
+            Vec3::new(0.09, 0.09, 0.09),
+            normal,
+            offset,
+            Vec3::new(1.5, 0.0, -0.8),
+            -1.17,
+        );
+        sym1.linear_velocity = Vec3::new(-0.12, -0.05, 0.19);
+        sym1.angular_velocity = Vec3::ZERO;
+
+        // Pair 2: two asymmetric tilted boxes with warm-start impulses and
+        // distinct principal inertias (exercises `step_asymmetric_gyro`).
+        let mut asym0 = make_tilted_box_on_plane(
+            0.35,
+            Vec3::new(0.14, 0.05, 0.08),
+            normal,
+            offset,
+            Vec3::new(-1.2, 0.0, 0.7),
+            0.41,
+        );
+        asym0.linear_velocity = Vec3::new(0.6, -0.22, 0.31);
+        asym0.angular_velocity = Vec3::new(0.8, -3.5, 1.1);
+        asym0.torque = Vec3::new(-0.01, 0.03, -0.02);
+
+        let mut asym1 = make_tilted_box_on_plane(
+            1.7,
+            Vec3::new(0.07, 0.12, 0.19),
+            normal,
+            offset,
+            Vec3::new(2.1, 0.0, 1.3),
+            2.05,
+        );
+        asym1.linear_velocity = Vec3::new(-0.45, -0.08, -0.52);
+        asym1.angular_velocity = Vec3::new(-0.3, 1.7, 0.5);
+
+        // Pair 3: mixed lanes — identity-orientation cube vs tilted sleeping
+        // cube (exercises `any_id && !all_id`, `move_mask`, `dynamic_mask`).
+        let mut mix0 =
+            RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(0.0, 0.0995, 0.0)).unwrap();
+        mix0.force = Vec3::new(0.4, -9.81, -0.3);
+        mix0.linear_velocity = Vec3::new(0.2, -0.05, 0.1);
+        let mut mix1 = make_tilted_box_on_plane(
+            1.0,
+            Vec3::new(0.1, 0.1, 0.1),
+            normal,
+            offset,
+            Vec3::new(3.0, 0.0, 0.0),
+            0.9,
+        );
+        mix1.sleeping = true;
+
+        let cases = [
+            (sym0, sym1, normal, offset, normal, offset, true),
+            (asym0, asym1, normal, offset, normal, offset, true),
+            (mix0, mix1, Vec3::Y, 0.0, normal, offset, false),
+        ];
+
+        for (mut b0_s, mut b1_s, n0, d0, n1, d1, seed_warm_start) in cases {
+            let bodies_init = [b0_s.clone(), b1_s.clone()];
+            let m0 = collide_half_space(n0, d0, &b0_s.core(), 0.02).unwrap();
+            let m1 = collide_half_space(n1, d1, &b1_s.core(), 0.02).unwrap();
+            assert_eq!(m0.points.len(), MAX_MANIFOLD_POINTS);
+            assert_eq!(m1.points.len(), MAX_MANIFOLD_POINTS);
+
+            let mut c0_s = new_constraint(2, 0, (u32::MAX, 0, 0), m0, (0.6, 0.42), 0.15);
+            let mut c1_s = new_constraint(2, 1, (u32::MAX, 1, 0), m1, (0.55, 0.35), 0.1);
+            let solver_init = [
+                make_solver_body(&b0_s),
+                make_solver_body(&b1_s),
+                SolverBody::FIXED,
+            ];
+            let cache = ContactCache::default();
+            prepare(&mut c0_s, &bodies_init, &solver_init, &cache);
+            prepare(&mut c1_s, &bodies_init, &solver_init, &cache);
+            if seed_warm_start {
+                for i in 0..MAX_MANIFOLD_POINTS {
+                    c0_s.points[i].lambda_n = 0.04 * (i + 1) as f64;
+                    c1_s.points[i].lambda_n = 0.03 * (4 - i) as f64;
+                }
+                c0_s.patch.lambda = (0.025, -0.018);
+                c0_s.patch.lambda_twist = 0.004;
+                c1_s.patch.lambda = (-0.015, 0.022);
+                c1_s.patch.lambda_twist = -0.003;
+            }
+
+            let (mut b0_v, mut b1_v) = (b0_s.clone(), b1_s.clone());
+            let (mut c0_v, mut c1_v) = (c0_s.clone(), c1_s.clone());
+            let (mut s0_s, mut s1_s) = (solver_init[0], solver_init[1]);
+            let (mut s0_v, mut s1_v) = (solver_init[0], solver_init[1]);
+
+            solve_isolated_fixed_a(&mut c0_s, &mut b0_s, &mut s0_s, h, 1.0 / h, 12, 2, &soft);
+            solve_isolated_fixed_a(&mut c1_s, &mut b1_s, &mut s1_s, h, 1.0 / h, 12, 2, &soft);
+            solve_isolated_fixed_a_4pt_x2(
+                &mut c0_v,
+                &mut c1_v,
+                &mut b0_v,
+                &mut b1_v,
+                &mut s0_v,
+                &mut s1_v,
+                h,
+                1.0 / h,
+                12,
+                2,
+                &soft,
+            );
+
+            assert_state_bits_eq(&b0_s, &b0_v, &s0_s, &s0_v, &c0_s, &c0_v);
+            assert_state_bits_eq(&b1_s, &b1_v, &s1_s, &s1_v, &c1_s, &c1_v);
+        }
     }
 
     /// Verifies that the 4-body interleaved `2 × F64x2` isolated ground solver
-    /// matches the scalar `solve_isolated_fixed_a` path across symmetric,
-    /// asymmetric spinning, and resting bodies.
+    /// matches the scalar `solve_isolated_fixed_a` path bit-for-bit across
+    /// symmetric, asymmetric spinning, and resting bodies.
     #[test]
     fn solve_isolated_fixed_a_4pt_x4_matches_scalar_path() {
         let mut bs_s = [
@@ -660,10 +679,122 @@ mod tests {
         );
 
         for i in 0..4 {
-            assert!((bs_s[i].position - bs_v[i].position).length() < 1e-12);
-            assert!((ss_s[i].v - ss_v[i].v).length() < 1e-12);
-            assert!((ss_s[i].w - ss_v[i].w).length() < 1e-12);
-            assert_eq!(cs_s[i].stuck, cs_v[i].stuck);
+            assert_state_bits_eq(&bs_s[i], &bs_v[i], &ss_s[i], &ss_v[i], &cs_s[i], &cs_v[i]);
+        }
+    }
+
+    /// Verifies that `solve_isolated_fixed_a_4pt_x4` matches the scalar
+    /// `solve_isolated_fixed_a` path bit-for-bit across four tilted 4-point
+    /// boxes with warm-start impulses, torques, friction slip, and spin.
+    #[test]
+    fn solve_isolated_fixed_a_4pt_x4_tilted_quad_matches_scalar_bit_for_bit() {
+        let normal = Vec3::new(-0.19, 0.96, 0.21).normalize().unwrap();
+        let offset = -0.25;
+        let mut bs_s = [
+            make_tilted_box_on_plane(
+                1.1,
+                Vec3::new(0.1, 0.1, 0.1),
+                normal,
+                offset,
+                Vec3::new(0.0, 0.0, 0.0),
+                0.52,
+            ),
+            make_tilted_box_on_plane(
+                0.25,
+                Vec3::new(0.12, 0.04, 0.07),
+                normal,
+                offset,
+                Vec3::new(1.2, 0.0, 0.4),
+                -0.88,
+            ),
+            make_tilted_box_on_plane(
+                1.8,
+                Vec3::new(0.14, 0.14, 0.14),
+                normal,
+                offset,
+                Vec3::new(-1.5, 0.0, 1.1),
+                1.41,
+            ),
+            make_tilted_box_on_plane(
+                0.65,
+                Vec3::new(0.09, 0.06, 0.15),
+                normal,
+                offset,
+                Vec3::new(2.4, 0.0, -0.9),
+                -2.3,
+            ),
+        ];
+        bs_s[0].linear_velocity = Vec3::new(0.32, -0.14, -0.21);
+        bs_s[0].angular_velocity = Vec3::new(0.2, 1.8, -0.3);
+        bs_s[1].linear_velocity = Vec3::new(-0.55, -0.19, 0.44);
+        bs_s[1].angular_velocity = Vec3::new(-0.4, 4.2, 0.7);
+        bs_s[1].torque = Vec3::new(0.015, -0.025, 0.01);
+        bs_s[2].linear_velocity = Vec3::ZERO;
+        bs_s[2].angular_velocity = Vec3::ZERO;
+        bs_s[3].linear_velocity = Vec3::new(0.18, -0.06, 0.29);
+        bs_s[3].angular_velocity = Vec3::new(0.1, -2.9, -0.2);
+
+        let cache = ContactCache::default();
+        let solver_init = [
+            make_solver_body(&bs_s[0]),
+            make_solver_body(&bs_s[1]),
+            make_solver_body(&bs_s[2]),
+            make_solver_body(&bs_s[3]),
+            SolverBody::FIXED,
+        ];
+        let mut cs_s: [Constraint; 4] = core::array::from_fn(|i| {
+            let m = collide_half_space(normal, offset, &bs_s[i].core(), 0.02).unwrap();
+            assert_eq!(m.points.len(), MAX_MANIFOLD_POINTS);
+            let mut c = new_constraint(4, i, (u32::MAX, i as u32, 0), m, (0.55, 0.38), 0.12);
+            prepare(&mut c, &bs_s, &solver_init, &cache);
+            for p_idx in 0..MAX_MANIFOLD_POINTS {
+                c.points[p_idx].lambda_n = 0.02 * (i + p_idx + 1) as f64;
+            }
+            c.patch.lambda = (0.015 * (i as f64 - 1.5), -0.012 * (i as f64 - 0.5));
+            c.patch.lambda_twist = 0.002 * (i as f64 - 1.0);
+            c
+        });
+
+        let mut bs_v = bs_s.clone();
+        let mut cs_v = cs_s.clone();
+        let mut ss_s = [
+            solver_init[0],
+            solver_init[1],
+            solver_init[2],
+            solver_init[3],
+        ];
+        let mut ss_v = ss_s;
+
+        let h = 1.0 / (60.0 * 12.0);
+        let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
+        for i in 0..4 {
+            solve_isolated_fixed_a(
+                &mut cs_s[i],
+                &mut bs_s[i],
+                &mut ss_s[i],
+                h,
+                1.0 / h,
+                12,
+                2,
+                &soft,
+            );
+        }
+        let [c0, c1, c2, c3] = &mut cs_v;
+        let [b0, b1, b2, b3] = &mut bs_v;
+        let [s0, s1, s2, s3] = &mut ss_v;
+        solve_isolated_fixed_a_4pt_x4(
+            [c0, c1, c2, c3],
+            [b0, b1, b2, b3],
+            [s0, s1, s2, s3],
+            h,
+            1.0 / h,
+            12,
+            2,
+            &soft,
+        );
+
+        for i in 0..4 {
+            assert_state_bits_eq(&bs_s[i], &bs_v[i], &ss_s[i], &ss_v[i], &cs_s[i], &cs_v[i]);
         }
     }
 }

@@ -1,0 +1,108 @@
+{
+  "timestamp": "2027-01-01T03:48:31Z",
+  "title": "Align native SIMD isolated contact solver IEEE-754 order to WebAssembly",
+  "feature": "Native SIMD rigid-body contact solver reorders IEEE-754 math vs WebAssembly",
+  "type": "bugfix",
+  "userRequest": "## Root cause\nThe native-only 2-wide isolated-box contact solver pre-multiplies inverse-mass basis vectors and inverse-determinant friction matrix entries, changing IEEE-754 rounding order relative to the scalar contact solver used on WebAssembly. On scenes with multiple tilted isolated rigid bodies, that native/WASM rounding difference can cause trajectories to diverge.\n\n## Evidence\n- `fnd-cfdc06b395a4` (wrong-result): native `#[cfg(not(target_arch = \"wasm32\"))]` fast paths reordered IEEE-754 operations relative to `wasm32`; scalar paths were aligned, while `impulse_fixed_x2` still reorders operations.\n- `crates/simbiguity-physics/src/lib.rs:77` gates `mod impulse_fixed_x2` to `#[cfg(not(target_arch = \"wasm32\"))]`, and `crates/simbiguity-physics/src/impulse_fixed.rs:99` dispatches to it only off `wasm32`.\n- `crates/simbiguity-physics/src/impulse_fixed_x2.rs:129` pre-multiplies `n_inv_m`, `t1_inv_m`, `t2_inv_m` and `crates/simbiguity-physics/src/impulse_fixed_x2.rs:155` pre-multiplies `f11`, `f12`, `f22` by `inv_det`.\n\n## Smallest fix\nMatch the exact scalar IEEE-754 operation order in `crates/simbiguity-physics/src/impulse_fixed_x2.rs` to `crates/simbiguity-physics/src/impulse_fixed.rs` and add a bit-identity regression test covering tilted isolated 4-point box pairs.\n\n## Cost of leaving it\nMulti-box rigid-body scenes can silently diverge between native tests and browser WebAssembly runs, breaking cross-platform determinism guarantees.",
+  "description": "Aligned the native 2-wide F64x2 isolated 4-point contact solver (impulse_fixed_x2.rs, impulse_fixed_x2_pack.rs, vec_inline.rs) to the exact scalar IEEE-754 operation order of impulse_fixed.rs and WebAssembly, removing pre-multiplied inverse-mass/inv_det shortcuts and obsolete native-only precomputed fields on Point and PatchFriction in impulse.rs and impulse_prepare.rs. Extracted packed pair state, gap refresh (using forward quat_rotate_x2 with identity fast-path), and pose integration (skipping orientation renormalization on zero-spin/sleeping lanes) into impulse_fixed_x2_pack.rs, fixed torsional twist clamping to use max/min so +0.0/-0.0 sign bits match scalar clamp_f64, and added strict to_bits() bit-identity regression tests for tilted 4-point box pairs and quads (both proven fault-pinning via prove-red). Scope verdict: all plan items delivered, none deferred (this cycle owns no project deliverables and none are open).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/native-simd-rigid-body-contact-solver-reorders-ieee-754-math-vs-webassembly.md\t.codeyam/plans/completed/native-simd-rigid-body-contact-solver-reorders-ieee-754-math-vs-webassembly.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_prepare.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/vec_inline.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/native-simd-rigid-body-contact-solver-reorders-ieee-754-math-vs-webassembly.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 31,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 123,
+    "passed": 18,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 349,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2,
+        "passed": 2
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

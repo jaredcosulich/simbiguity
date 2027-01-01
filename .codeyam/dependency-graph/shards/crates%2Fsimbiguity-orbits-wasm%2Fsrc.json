@@ -74,7 +74,9 @@
     },
     "crates/simbiguity-orbits-wasm/src/determinism.rs::orbits_det_probe": {
       "filePath": "crates/simbiguity-orbits-wasm/src/determinism.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::__file_root__"
+      ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/determinism.rs::probe"
       ],
@@ -82,7 +84,9 @@
     },
     "crates/simbiguity-orbits-wasm/src/determinism.rs::orbits_det_replay": {
       "filePath": "crates/simbiguity-orbits-wasm/src/determinism.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::__file_root__"
+      ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/determinism.rs::replay"
       ],
@@ -129,7 +133,10 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/tests.rs::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/determinism.rs::orbits_det_probe",
+        "crates/simbiguity-orbits-wasm/src/determinism.rs::orbits_det_replay"
+      ],
       "name": "__file_root__"
     },
     "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error": {
@@ -160,6 +167,20 @@
         "with"
       ]
     },
+    "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_add_trojans",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_launch_hohmann",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_time_rate",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_step"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error_display"
+      ],
+      "name": "finish_result"
+    },
     "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_abi_version": {
       "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
       "importedBy": [],
@@ -173,7 +194,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
       "name": "orbits_add_trojans",
@@ -240,7 +261,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
       "name": "orbits_launch_hohmann",
@@ -366,6 +387,7 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
         "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error_display",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView"
       ],
@@ -454,7 +476,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
       "name": "orbits_set_kozai_inclination",
@@ -483,7 +505,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
       "name": "orbits_set_time_rate",
@@ -496,7 +518,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
       "name": "orbits_step",
@@ -601,14 +623,9 @@
     "crates/simbiguity-orbits-wasm/src/lib.rs::set_error": {
       "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_add_trojans",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_launch_hohmann",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_new",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_integrator",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_scale_mode",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_time_rate",
-        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_step",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view",
         "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
       ],
@@ -618,6 +635,21 @@
         "borrow_mut",
         "clear",
         "push_str",
+        "with"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/lib.rs::set_error_display": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::finish_result",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_new"
+      ],
+      "imports": [],
+      "name": "set_error_display",
+      "namedMethods": [
+        "borrow_mut",
+        "clear",
+        "fmt",
         "with"
       ]
     },
@@ -4167,7 +4199,6 @@
       "name": "OrbitsView::refresh_readouts",
       "namedMethods": [
         "angular_momentum",
-        "clone",
         "compute_hohmann_metrics",
         "compute_kozai_metrics",
         "compute_mercury_metrics",
@@ -4478,6 +4509,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs",
+        "crates/simbiguity-orbits/src/error.rs",
         "crates/simbiguity-orbits/src/integrate.rs"
       ],
       "namedMethods": [

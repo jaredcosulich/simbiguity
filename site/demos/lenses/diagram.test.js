@@ -137,6 +137,33 @@ describe("drawDiagram", () => {
     const labelsOff = ctxOff.ops.filter(([k]) => k === "fillText").map(([, t]) => t);
     assert.ok(!labelsOff.includes("Marginal"));
   });
+
+  // Draws raindrop RGB ray kinds and primary or secondary rainbow angle labels.
+  it("draws raindrop RGB segments and primary or secondary rainbow labels", () => {
+    for (const [k, angle, expected] of [[1, 41.79, "Primary 41.8°"], [2, 51.41, "Secondary 51.4°"]]) {
+      const ctx = makeFakeContext();
+      const canvas = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctx };
+      drawDiagram(canvas, {
+        bench: "raindrop",
+        internalReflections: k,
+        bounds: { xMin: -2.45, xMax: 1.45, yMin: -1.45, yMax: 1.45 },
+        segments: [
+          { x1: -2.3, y1: 0.86, x2: -0.51, y2: 0.86, kind: 14, style: 0 },
+          { x1: -0.51, y1: 0.86, x2: 0.8, y2: 0.6, kind: 11, style: 0 },
+          { x1: -0.51, y1: 0.86, x2: 0.8, y2: 0.58, kind: 12, style: 2 },
+          { x1: -0.51, y1: 0.86, x2: 0.8, y2: 0.56, kind: 13, style: 0 },
+        ],
+        markers: [
+          { x: 0, y: 0, kind: 2, value: k },
+          { x: -1.65, y: k === 1 ? -1.18 : 1.18, kind: 9, value: angle },
+        ],
+      });
+      const labels = ctx.ops.filter(([op]) => op === "fillText").map(([, t]) => t);
+      assert.ok(labels.includes("Raindrop"));
+      assert.ok(labels.includes(expected));
+      assert.equal(ctx.ops.filter(([op]) => op === "stroke").length, 4);
+    }
+  });
 });
 
 describe("blitRgba", () => {

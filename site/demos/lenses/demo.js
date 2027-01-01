@@ -6,7 +6,7 @@ import { boot } from "../../js/boot.js";
 import { loadOptics } from "../../js/engines/optics.js";
 import { bindControls, syncControls } from "./controls.js";
 import { blitRgba, drawDiagram, objectDistanceFromPointer } from "./diagram.js";
-import { readoutText, writeReadouts } from "./readouts.js";
+import { readoutText, viewCopyForState, writeReadouts } from "./readouts.js";
 import { hashFromState, stateFromHash } from "./state.js";
 
 function diagramOptions() {
@@ -41,6 +41,8 @@ async function main() {
         eyePointM: state.eyePointM,
         worn: state.worn,
       });
+    } else if (state.bench === "raindrop") {
+      bench.setRaindrop({ internalReflections: state.raindropReflections });
     } else {
       bench.setAnamorphic(state);
     }
@@ -48,28 +50,17 @@ async function main() {
     lastResult = bench.eval();
     drawDiagram(diagramCanvas, lastResult, { ...diagramOptions(), edgeRays: state.edgeRays });
 
+    const copy = viewCopyForState(state, lastResult.viewCount);
+    viewMainTitle.textContent = copy.mainTitle;
+    diagramHint.textContent = copy.hint;
     if (lastResult.viewCount === 2) {
-      viewMainTitle.textContent = "On the table (anamorphic smear)";
-      viewSecondTitle.textContent = "Seen in the cylinder (made whole)";
+      viewSecondTitle.textContent = copy.secondTitle;
       viewSecondWrap.hidden = false;
       blitRgba(viewMain, lastResult.views[0], lastResult.viewWidth, lastResult.viewHeight);
       blitRgba(viewSecond, lastResult.views[1], lastResult.viewWidth, lastResult.viewHeight);
-      diagramHint.textContent = "Side view: eye rays bounce off the cylinder onto the smeared table.";
     } else {
       viewSecondWrap.hidden = true;
-      viewMainTitle.textContent =
-        state.bench === "magnifier"
-          ? "What the eye sees through the glass"
-          : state.worn
-            ? "What the eye sees with prescribed glasses"
-            : "What the bare eye sees (uncorrected)";
       blitRgba(viewMain, lastResult.views[0], lastResult.viewWidth, lastResult.viewHeight);
-      diagramHint.textContent =
-        state.bench === "magnifier"
-          ? state.edgeRays
-            ? "Exact Snell trace at 5 aperture heights: marginal rays cross short of the paraxial focus F′. Flip the lens to compare."
-            : "Drag left or right on the ray diagram to slide the engraved plate across the focal point F."
-          : "Toggle between bare eye and prescribed spectacles to see rays focus onto the retina.";
     }
 
     writeReadouts(document, readoutText(lastResult));

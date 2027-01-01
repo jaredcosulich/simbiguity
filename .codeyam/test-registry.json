@@ -716,6 +716,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Alexander's dark band between the primary and secondary green bows spans `θ₂ − θ₁ = 9.6255°` (±0.02°) at `n = 1.335`.",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "alexanders_dark_band_width",
+      "line": 115,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Plateau, Mesa, LakeBasin and StormSlope presets evolve their expected geomorphological features.",
       "file": "crates/simbiguity-terrain/tests/unit.rs",
       "format": "cargo",
@@ -2485,6 +2494,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Blue light (`450 nm`, `n = 1.340`) sits inside red at 41.0710° in the primary bow (±0.01°), giving a 1.30° RGB spread.",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "blue_primary_rainbow_angle",
+      "line": 84,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Appending offsets the second mesh's indices past the first mesh's vertices.",
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
@@ -3478,6 +3496,15 @@
       "key": "bridge_headers::tests::write_all_and_check_all_detect_missing_and_stale_headers",
       "line": 280,
       "registeredAt": "2026-12-15T17:10:21.830163679+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Illuminating the droplet disc uniformly in `b²` with 200,000 rays (`n = 1.335`) piles exit rays into a caustic whose densest `0.05°` histogram bin sits at `41.7882° ± 0.05°`.",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "brightest_exit_angle_is_the_rainbow",
+      "line": 166,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
       "runner": "cargo"
     },
     {
@@ -11806,6 +11833,69 @@
       "runner": "cargo"
     },
     {
+      "description": "An on-axis sunlight ray (`impact = 0`) hits the droplet straight on, bounces straight back with `D₁ = 180°` (antisolar angle `0°`), and returns forward after two internal reflections (`D₂ = 360°`).",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::center_ray_bounces_straight_back_at_180_degrees",
+      "line": 265,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Closed-form `rainbow_impact`, `rainbow_angle`, and `antisolar_angle_deg` match textbook values and reject `k = 0` or indices without a real caustic.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::closed_form_rainbow_helpers_compute_angles_and_validate_inputs",
+      "line": 348,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Grazing or missing rays (`impact >= 1`) return `RayMissed`, while negative or non-finite impact parameters are refused as invalid.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::impact_at_or_above_one_and_invalid_impacts_are_refused",
+      "line": 286,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`inward_unit_normal` points toward the origin from any sphere hit and refuses the degenerate origin; `step_inside_unit_sphere` refuses outward rays.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::inward_unit_normal_and_inside_chord_handle_valid_and_degenerate_cases",
+      "line": 368,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`histogram_bin_count` and `rainbow_histogram` reject invalid counts or bin widths and conserve the total number of traced rays across all bins.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::rainbow_histogram_validates_parameters_and_conserves_rays",
+      "line": 388,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A droplet must be denser than air (`n > 1` and finite); values at or below 1.0 or non-finite indices are refused across all entry points.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::refractive_index_at_or_below_one_is_refused",
+      "line": 304,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`trace_droplet_ray` records `k + 2` unit-circle vertices and a unit exit direction whose deviation agrees with `trace_droplet` for `k = 0, 1, 2`.",
+      "file": "crates/simbiguity-optics/src/droplet.rs",
+      "format": "cargo",
+      "key": "droplet::tests::trace_droplet_ray_records_unit_sphere_vertices_and_matches_scalar_trace",
+      "line": 328,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Dry adiabatic lapse rate g / c_p equals 9.77 K/km ± 0.01 (plan: required).",
       "file": "crates/simbiguity-weather/tests/moist_acceptance.rs",
       "format": "cargo",
@@ -18194,6 +18284,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Green light (`546 nm`, `n = 1.335`) peaks at 41.7882° in the primary bow (±0.01°).",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "green_primary_rainbow_angle",
+      "line": 71,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Two internal reflections (`k = 2`) produce the colour-reversed secondary rainbow with green (`n = 1.335`) at 51.4136° (±0.01°) and red inside blue.",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "green_secondary_rainbow_angle",
+      "line": 97,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A valid tangential sliding lid builds a grid whose normal faces on the sliding side remain fixed at zero (impermeable to pressure projection) while interior tangential faces remain free to move.",
       "file": "crates/simbiguity-fluids/src/grid/boundary.rs",
       "format": "cargo",
@@ -23530,11 +23638,65 @@
       "runner": "cargo"
     },
     {
+      "description": "`compute_raindrop_metrics` reproduces Descartes' primary, secondary, textbook, and Alexander's band angles directly from ray tracing.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop::tests::compute_raindrop_metrics_matches_descartes_values",
+      "line": 219,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`push_raindrop_fan` emits incoming white rays plus `k + 2` segments per RGB ray for each of the 7 impact heights.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop::tests::push_raindrop_fan_emits_expected_segment_counts_for_primary_and_secondary",
+      "line": 235,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`histogram_peak_in_range` finds the largest count across RGB channels in the requested window and floors at 1.0 when all bins are empty.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop_sky::tests::histogram_peak_in_range_finds_window_max_with_floor_one",
+      "line": 166,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Rendering traced RGB histograms produces a bright primary bow (~42°), a visibly darker Alexander's band (~46°), and a secondary bow (~51.5°).",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop_sky::tests::render_sky_strip_shows_primary_bow_alexanders_dark_band_and_secondary_bow",
+      "line": 190,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sample_hist` linearly interpolates between adjacent bins and safely returns zero on empty histograms or non-positive scales.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop_sky::tests::sample_hist_interpolates_and_handles_empty_or_zero_scale",
+      "line": 156,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sky_strip_column_rgb` lifts brightness monotonically with caustic density and `plot_pixel_rgb` highlights RGB bars and degree tick marks.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+      "format": "cargo",
+      "key": "lenses::raindrop_sky::tests::sky_and_plot_pixel_helpers_respond_to_caustic_density",
+      "line": 177,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the anamorphic cylindrical mirror emits both table-smear and restored reflection buffers and round-trips mirror coordinates within 1.0 pixel.",
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_anamorphic_round_trip",
-      "line": 323,
+      "line": 347,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23543,7 +23705,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_distance_spectacles_focal_infinity_and_errors",
-      "line": 349,
+      "line": 373,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23552,7 +23714,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_edge_rays_spherical_aberration_forms_and_errors",
-      "line": 391,
+      "line": 415,
       "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "cargo"
     },
@@ -23561,7 +23723,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_image_04_lens_2m_object",
-      "line": 304,
+      "line": 328,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23570,8 +23732,17 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_magnifier_5cm_relaxed",
-      "line": 254,
+      "line": 278,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the Descartes' rainbow raindrop bench across primary (`k = 1`) and secondary (`k = 2`) bows: header metrics, RGB ray segments, rainbow marker, sky strip RGBA buffer, and invalid handle/reflection errors.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "format": "cargo",
+      "key": "lenses::tests::lenses_bench_raindrop_primary_secondary_and_errors",
+      "line": 496,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
       "runner": "cargo"
     },
     {
@@ -23579,7 +23750,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_reading_glasses_1m_near_point",
-      "line": 278,
+      "line": 302,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -33628,6 +33799,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Textbook water (`n = 4/3`) traced ray by ray bends sunlight into Descartes' primary rainbow at 42.0297° from the antisolar point (±0.01°).",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "primary_rainbow_at_descartes_angle",
+      "line": 46,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`ordered_f64_key`, `next_strictly_higher`, and `MinHeap` preserve total order across negative/positive floats, huge magnitudes, and tie-breaks.",
       "file": "crates/simbiguity-terrain/src/priority_flood.rs",
       "format": "cargo",
@@ -35448,6 +35628,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The minimum-deviation primary rainbow ray at `n = 1.335` enters the droplet at Descartes' impact parameter `b / R = 0.859801` (±1e-4).",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "rainbow_ray_enters_at_descartes_impact",
+      "line": 129,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Raising the equilibrium-line altitude (ELA) causes a steady valley glacier's terminus to retreat strictly up-valley (higher bed elevation and smaller `x`).",
       "file": "crates/simbiguity-glaciers/tests/acceptance.rs",
       "format": "cargo",
@@ -37220,6 +37409,15 @@
       "format": "cargo",
       "key": "reconstruct::tests::wet_beside_dry_island_reconstructs_zero_interface_depth",
       "registeredAt": "2026-12-14T17:08:33Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Red light (`656 nm`, `n = 1.331`) forms the outer rim of the primary rainbow at 42.3698° from the antisolar point (±0.01°).",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "red_primary_rainbow_angle",
+      "line": 58,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
       "runner": "cargo"
     },
     {
@@ -51133,7 +51331,7 @@
       "file": "site/demos/lenses/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps out-of-range parameters and ignores invalid inputs",
-      "line": 56,
+      "line": 67,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53874,6 +54072,15 @@
       "runner": "node"
     },
     {
+      "description": "Decodes Descartes rainbow primary, secondary, and Alexander band metrics for the raindrop bench.",
+      "file": "site/js/engines/optics-lenses.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes raindrop rainbow angles and reflection count from header",
+      "line": 84,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Decodes reaction-time evaluation buffer into Hick curve, PDFs and paired samples.",
       "file": "site/demos/perception/decoders.test.js",
       "format": "junit-xml",
@@ -54697,7 +54904,7 @@
       "file": "site/js/engines/optics-lenses.test.js",
       "format": "junit-xml",
       "key": "test › delegates bench setters eval multi-view RGBA buffers and free",
-      "line": 86,
+      "line": 107,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55264,7 +55471,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › dispatches patches for every control interaction",
-      "line": 97,
+      "line": 103,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -56031,6 +56238,15 @@
       "key": "test › draws probe loss and attention charts",
       "line": 50,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Draws raindrop RGB ray kinds and primary or secondary rainbow angle labels.",
+      "file": "site/demos/lenses/diagram.test.js",
+      "format": "junit-xml",
+      "key": "test › draws raindrop RGB segments and primary or secondary rainbow labels",
+      "line": 142,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
       "runner": "node"
     },
     {
@@ -59026,7 +59242,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats anamorphic cylinder bench readouts",
-      "line": 147,
+      "line": 149,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59368,7 +59584,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats edge-ray spherical aberration readouts in millimetres for every lens form",
-      "line": 161,
+      "line": 163,
       "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
@@ -59719,7 +59935,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats magnifier readouts for virtual real and infinity states",
-      "line": 66,
+      "line": 68,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59764,7 +59980,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats metre distances directly as millimetres",
-      "line": 16,
+      "line": 18,
       "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
@@ -59782,7 +59998,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats millimetre centimetre metre and infinite lengths",
-      "line": 27,
+      "line": 29,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59994,6 +60210,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats Descartes rainbow primary and secondary readouts with RGB angles and Alexander's band.",
+      "file": "site/demos/lenses/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats raindrop primary and secondary rainbow readouts",
+      "line": 206,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies describeRendererBackend formats labels for hardware and software WebGPU and WebGL2 backends.",
       "file": "site/js/renderer-select.test.js",
       "format": "junit-xml",
@@ -60007,7 +60232,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats reading and distance spectacles readouts",
-      "line": 121,
+      "line": 123,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60115,7 +60340,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats signed optical powers in dioptres",
-      "line": 38,
+      "line": 40,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60493,7 +60718,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats virtual real and at-infinity thin lens equations",
-      "line": 48,
+      "line": 50,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -65407,7 +65632,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › marks active optical bench tab pressed",
-      "line": 46,
+      "line": 47,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -73597,7 +73822,7 @@
       "file": "site/demos/lenses/diagram.test.js",
       "format": "junit-xml",
       "key": "test › resizes canvas and blits RGBA buffer via ImageData",
-      "line": 144,
+      "line": 171,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74241,6 +74466,15 @@
       "runner": "node"
     },
     {
+      "description": "Selects accurate titles and hints for magnifier, spectacles, anamorphic, and raindrop benches.",
+      "file": "site/demos/lenses/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › returns bench-specific titles and hints across all four benches",
+      "line": 238,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Each preset selects its physically matched default floor surface.",
       "file": "site/demos/breakage/state.test.js",
       "format": "junit-xml",
@@ -74578,7 +74812,7 @@
       "file": "site/demos/lenses/state.test.js",
       "format": "junit-xml",
       "key": "test › returns empty string for default state",
-      "line": 80,
+      "line": 91,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75730,7 +75964,7 @@
       "file": "site/demos/lenses/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips every bench configuration through hash string",
-      "line": 86,
+      "line": 97,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79816,7 +80050,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › synchronizes tabs panels sliders and eye-point label to state",
-      "line": 57,
+      "line": 59,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80266,7 +80500,7 @@
       "file": "site/js/engines/optics-lenses.test.js",
       "format": "junit-xml",
       "key": "test › throws bridge last error when handle allocation fails",
-      "line": 157,
+      "line": 187,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83641,7 +83875,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › writes readout values to matching r-prefixed elements",
-      "line": 206,
+      "line": 251,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -91553,7 +91787,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::axis_crossing_by_similar_triangles",
-      "line": 252,
+      "line": 265,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91598,7 +91832,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::edge_rays_focus_short_spherical_aberration",
-      "line": 165,
+      "line": 178,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91607,7 +91841,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::exact_refraction_at_a_flat_face_obeys_snell",
-      "line": 133,
+      "line": 146,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91751,7 +91985,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::rays_that_miss_a_sphere_or_have_no_direction_are_refused",
-      "line": 227,
+      "line": 240,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91787,7 +92021,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::steep_rays_are_totally_internally_reflected",
-      "line": 148,
+      "line": 161,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91796,7 +92030,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::straight_on_rays_pass_and_rays_behind_a_face_miss",
-      "line": 199,
+      "line": 212,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91848,7 +92082,7 @@
       "file": "crates/simbiguity-optics/src/trace.rs",
       "format": "cargo",
       "key": "trace::tests::tracing_through_nothing_changes_nothing",
-      "line": 267,
+      "line": 280,
       "registeredAt": "2026-12-07T03:17:00.522778891+00:00",
       "runner": "cargo"
     },
@@ -91859,6 +92093,15 @@
       "key": "trace::tests::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
       "line": 900,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Ray-by-ray traced deviation agrees with Descartes' closed-form formula `D_k(b) = k·180° + 2i − 2(k + 1)r` within `1e-9` degrees across 1,000 impact parameters for both `k = 1` and `k = 2`.",
+      "file": "crates/simbiguity-optics/tests/rainbow.rs",
+      "format": "cargo",
+      "key": "traced_deviation_matches_descartes_formula",
+      "line": 142,
+      "registeredAt": "2027-01-01T08:09:19.267127350+00:00",
       "runner": "cargo"
     },
     {

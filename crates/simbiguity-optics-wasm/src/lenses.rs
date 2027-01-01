@@ -10,12 +10,15 @@
 mod aberration;
 mod anamorphic;
 mod eval;
+mod raindrop;
+mod raindrop_sky;
 mod render;
 
 use alloc::vec::Vec;
 
 use crate::{clear_err, fail_i32, optics_err_msg, OUT_F64, OUT_RGBA};
 use eval::{eval_anamorphic, eval_magnifier, eval_spectacles};
+use raindrop::eval_raindrop;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -23,6 +26,7 @@ pub(crate) enum BenchKind {
     Magnifier = 0,
     Spectacles = 1,
     Anamorphic = 2,
+    Raindrop = 3,
 }
 
 pub(crate) struct LensesSession {
@@ -39,6 +43,7 @@ pub(crate) struct LensesSession {
     cyl_height: f64,
     eye_height: f64,
     eye_distance: f64,
+    raindrop_reflections: u32,
 }
 
 impl Default for LensesSession {
@@ -57,6 +62,7 @@ impl Default for LensesSession {
             cyl_height: 0.12,
             eye_height: 0.36,
             eye_distance: 0.44,
+            raindrop_reflections: 1,
         }
     }
 }
@@ -97,7 +103,8 @@ pub unsafe extern "C" fn optics_lenses_free(handle: u32) -> i32 {
     }
 }
 
-/// Selects the active bench (`0 = magnifier`, `1 = spectacles`, `2 = anamorphic`).
+/// Selects the active bench (`0 = magnifier`, `1 = spectacles`,
+/// `2 = anamorphic`, `3 = raindrop`).
 #[no_mangle]
 pub unsafe extern "C" fn optics_lenses_set_bench(handle: u32, bench: u32) -> i32 {
     clear_err();
@@ -105,6 +112,7 @@ pub unsafe extern "C" fn optics_lenses_set_bench(handle: u32, bench: u32) -> i32
         0 => BenchKind::Magnifier,
         1 => BenchKind::Spectacles,
         2 => BenchKind::Anamorphic,
+        3 => BenchKind::Raindrop,
         _ => return fail_i32(-2, "invalid bench"),
     };
     let Some(s) = session_mut(handle) else {
@@ -215,6 +223,21 @@ pub unsafe extern "C" fn optics_lenses_set_anamorphic(
     0
 }
 
+/// Configures Descartes' rainbow raindrop bench (`internal_reflections`:
+/// `1 = primary bow`, `2 = secondary bow`).
+#[no_mangle]
+pub unsafe extern "C" fn optics_lenses_set_raindrop(handle: u32, internal_reflections: u32) -> i32 {
+    clear_err();
+    if !(1..=2).contains(&internal_reflections) {
+        return fail_i32(-2, "invalid internal reflections");
+    }
+    let Some(s) = session_mut(handle) else {
+        return -1;
+    };
+    s.raindrop_reflections = internal_reflections;
+    0
+}
+
 /// Evaluates the currently active optical bench, writing header metrics,
 /// diagram segments and markers into `OUT_F64` and the "what the eye sees"
 /// RGBA frame(s) into `OUT_RGBA`.
@@ -228,6 +251,7 @@ pub unsafe extern "C" fn optics_lenses_eval(handle: u32) -> i32 {
         BenchKind::Magnifier => eval_magnifier(s, &mut OUT_F64, &mut OUT_RGBA),
         BenchKind::Spectacles => eval_spectacles(s, &mut OUT_F64, &mut OUT_RGBA),
         BenchKind::Anamorphic => eval_anamorphic(s, &mut OUT_F64, &mut OUT_RGBA),
+        BenchKind::Raindrop => eval_raindrop(s, &mut OUT_F64, &mut OUT_RGBA),
     };
     match res {
         Ok(()) => 0,
@@ -461,6 +485,50 @@ mod tests {
                 !has_kind10,
                 "paraxial mode should not emit kind-10 edge rays"
             );
+            assert_eq!(optics_lenses_free(h), 0);
+        }
+    }
+
+    /// Verifies the Descartes' rainbow raindrop bench across primary (`k = 1`)
+    /// and secondary (`k = 2`) bows: header metrics, RGB ray segments, rainbow
+    /// marker, sky strip RGBA buffer, and invalid handle/reflection errors.
+    #[test]
+    fn lenses_bench_raindrop_primary_secondary_and_errors() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            assert_eq!(optics_lenses_set_raindrop(99999, 1), -1);
+
+            let h = optics_lenses_new();
+            assert_eq!(optics_lenses_set_raindrop(h, 0), -2);
+            assert_eq!(optics_lenses_set_raindrop(h, 3), -2);
+
+            assert_eq!(optics_lenses_set_bench(h, 3), 0);
+            assert_eq!(optics_lenses_set_raindrop(h, 1), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+            let p1 = out_f64();
+            assert_eq!(p1[0], 3.0);
+            assert!((p1[1] - 42.3698).abs() <= 0.01, "primary R = {}", p1[1]);
+            assert!((p1[2] - 41.7882).abs() <= 0.01, "primary G = {}", p1[2]);
+            assert!((p1[3] - 41.0710).abs() <= 0.01, "primary B = {}", p1[3]);
+            assert!((p1[5] - 51.4136).abs() <= 0.01, "secondary G = {}", p1[5]);
+            assert!((p1[7] - 9.6255).abs() <= 0.02, "Alexander band = {}", p1[7]);
+            assert!((p1[12] - 42.0297).abs() <= 0.01, "textbook = {}", p1[12]);
+            assert_eq!(p1[13], 1.0);
+            assert_eq!(p1[21], 1.0);
+            assert_eq!(optics_rgba_len(), VIEW_W * VIEW_H * 4);
+            let seg_count = p1[22] as usize;
+            let has_kind = |k: u32| (0..seg_count).any(|i| p1[24 + i * 6 + 4] as u32 == k);
+            assert!(has_kind(11) && has_kind(12) && has_kind(13) && has_kind(14));
+
+            assert_eq!(optics_lenses_set_raindrop(h, 2), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+            let p2 = out_f64();
+            assert_eq!(p2[13], 2.0);
+            assert!(
+                p2[22] > p1[22],
+                "secondary bow adds one internal chord per RGB ray"
+            );
+
             assert_eq!(optics_lenses_free(h), 0);
         }
     }

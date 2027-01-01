@@ -23,9 +23,9 @@
 //! - **Ray-transfer matrices** ([`ray_matrix::RayMatrix`]): any chain of lenses,
 //!   gaps and curved glass surfaces for rays near the axis (the *paraxial*
 //!   approximation), multiplied together into one 2 × 2 matrix.
-//! - **Exact ray tracing** ([`trace::trace`]): Snell's law at real
-//!   spherical surfaces, for the aberrations a cheap lens shows at its
-//!   edge.
+//! - **Exact ray tracing** ([`trace::trace`], [`droplet`]): Snell's law at real
+//!   spherical surfaces, for spherical aberration in lenses and Descartes'
+//!   rainbow in a raindrop.
 //! - **Apertures and pinholes** ([`aperture`]): brightness as photometry
 //!   (`E = L·A/f²`, with `cos⁴` fall-off) and a pinhole's blur from
 //!   geometry and diffraction, with Lord Rayleigh's best hole.
@@ -70,6 +70,7 @@ pub mod caustics;
 mod caustics_refract;
 mod caustics_splat;
 mod caustics_splat_fallback;
+pub mod droplet;
 pub mod error;
 pub mod lens;
 pub mod mirror;
@@ -88,6 +89,10 @@ pub use caustics::{
     caustic_irradiance_grid_rgb_into, caustic_irradiance_rgb, fresnel_transmittance,
     water_dispersion_indices, water_lens_focal_depth, water_lens_heights, CausticMap,
     SpectralCausticMap, WATER_DISPERSION_RGB, WATER_REFRACTIVE_INDEX,
+};
+pub use droplet::{
+    antisolar_angle_deg, descartes_deviation, rainbow_angle, rainbow_histogram, rainbow_impact,
+    trace_droplet, trace_droplet_ray, DropletRay,
 };
 pub use error::OpticsError;
 pub use lens::{lensmaker, Image, ThinLens};

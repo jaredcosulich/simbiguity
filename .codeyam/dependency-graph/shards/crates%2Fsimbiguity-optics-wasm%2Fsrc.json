@@ -3065,6 +3065,7 @@
       "imports": [
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles"
       ],
       "name": "BenchKind"
@@ -3090,6 +3091,16 @@
       ],
       "imports": [],
       "name": "BenchKind::Magnifier"
+    },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench"
+      ],
+      "imports": [],
+      "name": "BenchKind::Raindrop"
     },
     "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
@@ -3138,6 +3149,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
       ],
@@ -3206,6 +3218,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
       ],
@@ -3281,6 +3294,16 @@
       "imports": [],
       "name": "LensesSession::object_distance"
     },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop"
+      ],
+      "imports": [],
+      "name": "LensesSession::raindrop_reflections"
+    },
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
@@ -3316,12 +3339,14 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs::eval_raindrop",
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_F64",
         "crates/simbiguity-optics-wasm/src/lib.rs::OUT_RGBA",
         "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
@@ -3396,6 +3421,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::BenchKind::Spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
@@ -3418,6 +3444,20 @@
       "name": "optics_lenses_set_magnifier",
       "namedMethods": [
         "is_finite"
+      ]
+    },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::raindrop_reflections",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
+        "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
+        "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32"
+      ],
+      "name": "optics_lenses_set_raindrop",
+      "namedMethods": [
+        "contains"
       ]
     },
     "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles": {
@@ -3444,6 +3484,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles"
       ],
       "imports": [
@@ -3896,6 +3937,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_calm",
@@ -3932,6 +3974,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_raindrop",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_spectacles",
         "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_pool_add_source",
@@ -4770,6 +4813,8 @@
         "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs"
       ],
       "importedBy": [
@@ -4786,6 +4831,9 @@
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs",

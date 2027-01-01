@@ -31,6 +31,9 @@ export function syncControls(doc, state) {
   for (const b of doc.querySelectorAll("[data-lens-form]")) {
     b.setAttribute("aria-pressed", String(b.dataset.lensForm === (state.lensForm ?? "flat-first")));
   }
+  for (const b of doc.querySelectorAll("[data-raindrop-k]")) {
+    b.setAttribute("aria-pressed", String(Number(b.dataset.raindropK) === (state.raindropReflections ?? 1)));
+  }
   const flipBtn = doc.getElementById("flip-lens");
   if (flipBtn) {
     flipBtn.dataset.nextForm = state.lensForm === "flat-first" ? "curved-first" : "flat-first";
@@ -75,6 +78,11 @@ export function bindControls(doc, go) {
   }
   for (const b of doc.querySelectorAll("[data-lens-form]")) {
     b.addEventListener("click", () => go({ edgeRays: true, lensForm: b.dataset.lensForm }));
+  }
+  for (const b of doc.querySelectorAll("[data-raindrop-k]")) {
+    b.addEventListener("click", () =>
+      go({ raindropReflections: Number(b.dataset.raindropK) === 2 ? 2 : 1 }),
+    );
   }
   const flipBtn = doc.getElementById("flip-lens");
   flipBtn?.addEventListener("click", () =>

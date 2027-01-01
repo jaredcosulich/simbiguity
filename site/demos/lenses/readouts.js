@@ -61,10 +61,31 @@ export function edgeRaysReadoutText(r) {
   };
 }
 
+/** Formats the Descartes' rainbow readout block for the raindrop bench. Pure. */
+export function raindropReadoutText(r) {
+  const isSecondary = r.internalReflections === 2;
+  const primary = `primary ${r.primaryGreenDeg.toFixed(2)}° (Descartes: ${r.descartesPrimaryDeg.toFixed(2)}°)`;
+  const equation = isSecondary
+    ? `secondary ${r.secondaryGreenDeg.toFixed(2)}° (Descartes: ${r.descartesSecondaryDeg.toFixed(2)}°) · ${primary}`
+    : primary;
+  const impact = isSecondary ? r.secondaryImpact : r.primaryImpact;
+  return {
+    equation,
+    distances: `Primary R ${r.primaryRedDeg.toFixed(1)}° · G ${r.primaryGreenDeg.toFixed(1)}° · B ${r.primaryBlueDeg.toFixed(1)}°`,
+    magnification: `Secondary R ${r.secondaryRedDeg.toFixed(1)}° · G ${r.secondaryGreenDeg.toFixed(1)}° · B ${r.secondaryBlueDeg.toFixed(1)}°`,
+    kind: isSecondary
+      ? "2 internal reflections (colours reversed)"
+      : "1 internal reflection (red outside blue)",
+    power: `Alexander's band ${r.alexanderBandDeg.toFixed(2)}° · b/R = ${impact.toFixed(4)}`,
+    blur: `n = 4/3 textbook ${r.textbookPrimaryDeg.toFixed(2)}° · RGB spread ${r.primarySpreadDeg.toFixed(2)}°`,
+  };
+}
+
 /**
  * Formats all readout rows for a decoded `LensesBench.eval()` result. Pure.
  */
 export function readoutText(r) {
+  if (r.bench === "raindrop") return raindropReadoutText(r);
   if (r.bench === "magnifier") {
     if (r.edgeRays) return edgeRaysReadoutText(r);
     const kind = r.atInfinity
@@ -113,6 +134,43 @@ export function readoutText(r) {
     kind: "Virtual, upright, restored in cylinder",
     power: `Smear band ${fmtLen(r.objectDistanceM)} deep`,
     blur: "Exact specular reflection",
+  };
+}
+
+/** Returns the caption titles and diagram hint for the active bench state. Pure. */
+export function viewCopyForState(state, viewCount) {
+  if (viewCount === 2) {
+    return {
+      mainTitle: "On the table (anamorphic smear)",
+      secondTitle: "Seen in the cylinder (made whole)",
+      hint: "Side view: eye rays bounce off the cylinder onto the smeared table.",
+    };
+  }
+  if (state.bench === "magnifier") {
+    return {
+      mainTitle: "What the eye sees through the glass",
+      secondTitle: "",
+      hint: state.edgeRays
+        ? "Exact Snell trace at 5 aperture heights: marginal rays cross short of the paraxial focus F′. Flip the lens to compare."
+        : "Drag left or right on the ray diagram to slide the engraved plate across the focal point F.",
+    };
+  }
+  if (state.bench === "raindrop") {
+    return {
+      mainTitle: "Sky strip from traced histograms (34°–58°): primary, Alexander's band, secondary",
+      secondTitle: "",
+      hint:
+        state.raindropReflections === 2
+          ? "Two internal reflections: exit rays bunch at 50.4° (red), 51.4° (green), and 52.7° (blue) with reversed colour order."
+          : "Exact Snell trace through a water drop: exit rays bunch at 42.4° (red), 41.8° (green), and 41.1° (blue).",
+    };
+  }
+  return {
+    mainTitle: state.worn
+      ? "What the eye sees with prescribed glasses"
+      : "What the bare eye sees (uncorrected)",
+    secondTitle: "",
+    hint: "Toggle between bare eye and prescribed spectacles to see rays focus onto the retina.",
   };
 }
 

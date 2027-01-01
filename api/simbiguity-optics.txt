@@ -36,6 +36,17 @@ caustics.rs: pub fn water_lens_focal_depth(radius: f64, n_water: f64) -> Result<
 caustics.rs: pub fn water_lens_heights(width: usize, height: usize, cell_size: f64, radius: f64, aperture: f64) -> Result<Vec<f64>, OpticsError>
 caustics.rs: pub fn caustic_irradiance(heights: &[f64], cell_size: f64, sun_dir: Vec3, depth: f64, n_water: f64) -> Result<CausticMap, OpticsError>
 caustics.rs: pub fn caustic_irradiance_grid(heights: &[f64], width: usize, height: usize, cell_size: f64, sun_dir: Vec3, depth: f64, n_water: f64) -> Result<CausticMap, OpticsError>
+droplet.rs: pub struct DropletRay
+droplet.rs: struct DropletRay :: pub vertices: Vec<Vec2>
+droplet.rs: struct DropletRay :: pub exit_direction: Vec2
+droplet.rs: struct DropletRay :: pub deviation_deg: f64
+droplet.rs: pub fn trace_droplet(impact: f64, n: f64, internal_reflections: u32) -> Result<f64, OpticsError>
+droplet.rs: pub fn trace_droplet_ray(impact: f64, n: f64, internal_reflections: u32) -> Result<DropletRay, OpticsError>
+droplet.rs: pub fn descartes_deviation(impact: f64, n: f64, internal_reflections: u32) -> Result<f64, OpticsError>
+droplet.rs: pub fn antisolar_angle_deg(deviation_deg: f64) -> f64
+droplet.rs: pub fn rainbow_impact(n: f64, internal_reflections: u32) -> Result<f64, OpticsError>
+droplet.rs: pub fn rainbow_angle(n: f64, internal_reflections: u32) -> Result<f64, OpticsError>
+droplet.rs: pub fn rainbow_histogram(n: f64, internal_reflections: u32, rays: usize, bin_deg: f64) -> Result<Vec<u32>, OpticsError>
 error.rs: pub enum OpticsError
 error.rs: OpticsError :: InvalidParameter(&'static str)
 error.rs: OpticsError :: ImageAtInfinity
@@ -64,6 +75,7 @@ lens.rs: pub fn defocus_blur(aperture: f64, image_distance: f64, screen_distance
 lib.rs: pub mod aberration
 lib.rs: pub mod aperture
 lib.rs: pub mod caustics
+lib.rs: pub mod droplet
 lib.rs: pub mod error
 lib.rs: pub mod lens
 lib.rs: pub mod mirror
@@ -73,6 +85,7 @@ lib.rs: pub mod trace
 lib.rs: pub use aberration::{best_form_radii, best_form_shape_q, longitudinal_spherical_aberration, seidel_spherical_coefficient}
 lib.rs: pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN}
 lib.rs: pub use caustics::{caustic_irradiance, caustic_irradiance_grid, caustic_irradiance_grid_rgb, caustic_irradiance_grid_rgb_into, caustic_irradiance_rgb, fresnel_transmittance, water_dispersion_indices, water_lens_focal_depth, water_lens_heights, CausticMap, SpectralCausticMap, WATER_DISPERSION_RGB, WATER_REFRACTIVE_INDEX}
+lib.rs: pub use droplet::{antisolar_angle_deg, descartes_deviation, rainbow_angle, rainbow_histogram, rainbow_impact, trace_droplet, trace_droplet_ray, DropletRay}
 lib.rs: pub use error::OpticsError
 lib.rs: pub use lens::{lensmaker, Image, ThinLens}
 lib.rs: pub use mirror::{reflect, ConeMirror, CylinderMirror, PlaneMirror, SphericalMirror}

@@ -79,18 +79,40 @@ describe("decodeLensesEval", () => {
     assert.equal(res.seidelLsaM, 0.0045);
     assert.equal(res.seidelCoeff, 11.667);
   });
+
+  // Decodes Descartes rainbow primary, secondary, and Alexander band metrics for the raindrop bench.
+  it("decodes raindrop rainbow angles and reflection count from header", () => {
+    const raw = Float64Array.from([
+      3, 42.3698, 41.7882, 41.0710, 50.3651, 51.4136, 52.7088, 9.6255,
+      41.7882, 51.4136, 0.8598, 0.9499, 42.0297, 2, 1.2988,
+      -2.45, 1.45, -1.45, 1.45, 256, 192, 1, 0, 0,
+    ]);
+    const res = decodeLensesEval(raw);
+    assert.equal(res.bench, "raindrop");
+    assert.equal(res.primaryRedDeg, 42.3698);
+    assert.equal(res.primaryGreenDeg, 41.7882);
+    assert.equal(res.primaryBlueDeg, 41.0710);
+    assert.equal(res.secondaryGreenDeg, 51.4136);
+    assert.equal(res.alexanderBandDeg, 9.6255);
+    assert.equal(res.descartesPrimaryDeg, 41.7882);
+    assert.equal(res.descartesSecondaryDeg, 51.4136);
+    assert.equal(res.textbookPrimaryDeg, 42.0297);
+    assert.equal(res.internalReflections, 2);
+    assert.equal(res.primarySpreadDeg, 1.2988);
+  });
 });
 
 describe("createLensesBench", () => {
   // Wraps all lenses C-ABI setters, eval RGBA splitting, and idempotent free.
   it("delegates bench setters eval multi-view RGBA buffers and free", () => {
-    const state = { bench: 0, f: 0.05, u: 0.04, edge: 0, form: 0, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, freeCount: 0 };
+    const state = { bench: 0, f: 0.05, u: 0.04, edge: 0, form: 0, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, raindropK: 1, freeCount: 0 };
     const exports = makeFakeOpticsExports({
       optics_lenses_set_bench: (_h, b) => { state.bench = b; return 0; },
       optics_lenses_set_magnifier: (_h, f, u) => { state.f = f; state.u = u; return 0; },
       optics_lenses_set_aberration: (_h, e, fm) => { state.edge = e; state.form = fm; return 0; },
       optics_lenses_set_spectacles: (_h, m, e, w) => { state.mode = m; state.eyePoint = e; state.worn = w; return 0; },
       optics_lenses_set_anamorphic: (_h, r) => { state.radius = r; return 0; },
+      optics_lenses_set_raindrop: (_h, k) => { state.raindropK = k; return 0; },
       optics_lenses_free: () => { state.freeCount += 1; return 0; },
       optics_lenses_eval: () => {
         const f64 = new Float64Array(exports.memory.buffer, 64, 24);
@@ -147,6 +169,14 @@ describe("createLensesBench", () => {
     assert.equal(anamEv.views.length, 2);
     assert.equal(anamEv.views[0][0], 33);
     assert.equal(anamEv.views[1][0], 199);
+
+    bench.setBench("raindrop");
+    bench.setRaindrop({ internalReflections: 2 });
+    assert.equal(state.raindropK, 2);
+    bench.setRaindrop({ internalReflections: 1 });
+    assert.equal(state.raindropK, 1);
+    const dropEv = bench.eval();
+    assert.equal(dropEv.bench, "raindrop");
 
     bench.free();
     bench.free();

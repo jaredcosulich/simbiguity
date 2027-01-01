@@ -16,12 +16,13 @@ function fakeDoc() {
     addEventListener(type, fn) { listeners.push({ type, fn, el: this }); },
   });
   const all = {
-    "[data-bench]": ["magnifier", "spectacles", "anamorphic"].map((bench) => el({ bench })),
-    "[data-bench-panel]": ["magnifier", "spectacles", "anamorphic"].map((benchPanel) => el({ benchPanel })),
+    "[data-bench]": ["magnifier", "spectacles", "anamorphic", "raindrop"].map((bench) => el({ bench })),
+    "[data-bench-panel]": ["magnifier", "spectacles", "anamorphic", "raindrop"].map((benchPanel) => el({ benchPanel })),
     "[data-spec-mode]": ["reading", "distance"].map((specMode) => el({ specMode })),
     "[data-glasses]": ["off", "on"].map((glasses) => el({ glasses })),
     "[data-edge-rays]": ["off", "on"].map((edgeRays) => el({ edgeRays })),
     "[data-lens-form]": ["flat-first", "curved-first", "best-form"].map((lensForm) => el({ lensForm })),
+    "[data-raindrop-k]": ["1", "2"].map((raindropK) => el({ raindropK })),
   };
   const ids = {
     "u-slider": el(),
@@ -48,6 +49,7 @@ describe("pressedBenches", () => {
       magnifier: false,
       spectacles: true,
       anamorphic: false,
+      raindrop: false,
     });
   });
 });
@@ -68,8 +70,8 @@ describe("syncControls", () => {
       eyeDistanceM: 0.52,
     };
     syncControls(doc, state);
-    assert.deepEqual(all["[data-bench]"].map((b) => b.attrs["aria-pressed"]), ["false", "true", "false"]);
-    assert.deepEqual(all["[data-bench-panel]"].map((p) => p.hidden), [true, false, true]);
+    assert.deepEqual(all["[data-bench]"].map((b) => b.attrs["aria-pressed"]), ["false", "true", "false", "false"]);
+    assert.deepEqual(all["[data-bench-panel]"].map((p) => p.hidden), [true, false, true, true]);
     assert.deepEqual(all["[data-spec-mode]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.deepEqual(all["[data-glasses]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.equal(ids["u-slider"].value, "85");
@@ -89,6 +91,10 @@ describe("syncControls", () => {
 
     syncControls(doc, { ...DEFAULTS, edgeRays: true, lensForm: "curved-first" });
     assert.equal(ids["flip-lens"].dataset.nextForm, "flat-first");
+
+    syncControls(doc, { ...DEFAULTS, bench: "raindrop", raindropReflections: 2 });
+    assert.deepEqual(all["[data-bench]"].map((b) => b.attrs["aria-pressed"]), ["false", "false", "false", "true"]);
+    assert.deepEqual(all["[data-raindrop-k]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
   });
 });
 
@@ -107,6 +113,8 @@ describe("bindControls", () => {
     fire(all["[data-edge-rays]"][1], "click");
     fire(all["[data-edge-rays]"][0], "click");
     fire(all["[data-lens-form]"][2], "click");
+    fire(all["[data-raindrop-k]"][1], "click");
+    fire(all["[data-raindrop-k]"][0], "click");
     fire(ids["flip-lens"], "click");
     ids["u-slider"].value = "85";
     fire(ids["u-slider"], "input");
@@ -129,6 +137,8 @@ describe("bindControls", () => {
       { edgeRays: true, focalLengthM: 0.1 },
       { edgeRays: false },
       { edgeRays: true, lensForm: "best-form" },
+      { raindropReflections: 2 },
+      { raindropReflections: 1 },
       { edgeRays: true, lensForm: "curved-first" },
       { objectDistanceM: 0.085 },
       { focalLengthM: 0.075 },

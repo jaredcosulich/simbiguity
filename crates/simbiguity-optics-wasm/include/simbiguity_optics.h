@@ -165,11 +165,20 @@ int32_t optics_lenses_set_aberration(uint32_t handle, uint32_t edge_rays, uint32
 /* Configures the anamorphic cylinder bench parameters in metres. */
 int32_t optics_lenses_set_anamorphic(uint32_t handle, double radius, double height, double eye_height, double eye_distance);
 
-/* Selects the active bench (`0 = magnifier`, `1 = spectacles`, `2 = anamorphic`). */
+/*
+ * Selects the active bench (`0 = magnifier`, `1 = spectacles`,
+ * `2 = anamorphic`, `3 = raindrop`).
+ */
 int32_t optics_lenses_set_bench(uint32_t handle, uint32_t bench);
 
 /* Configures the magnifying glass / thin-lens bench parameters in metres. */
 int32_t optics_lenses_set_magnifier(uint32_t handle, double focal_length, double object_distance, double aperture);
+
+/*
+ * Configures Descartes' rainbow raindrop bench (`internal_reflections`:
+ * `1 = primary bow`, `2 = secondary bow`).
+ */
+int32_t optics_lenses_set_raindrop(uint32_t handle, uint32_t internal_reflections);
 
 /*
  * Configures the spectacles bench (`mode`: `0 = reading`, `1 = distance`;

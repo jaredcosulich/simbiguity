@@ -90,6 +90,7 @@
     <button type="button" data-bench="magnifier" aria-pressed="true">Magnifying glass</button>
     <button type="button" data-bench="spectacles" aria-pressed="false">Spectacles</button>
     <button type="button" data-bench="anamorphic" aria-pressed="false">Anamorphic cylinder</button>
+    <button type="button" data-bench="raindrop" aria-pressed="false">Raindrop</button>
   </nav>
 
   <div class="stage">
@@ -179,6 +180,19 @@
         <input id="eye-dist-slider" type="range" min="28" max="70" step="2" value="44">
         <div class="scale"><span>28 cm</span><span>44 cm</span><span>70 cm</span></div>
       </div>
+
+      <div class="controls" data-bench-panel="raindrop" hidden>
+        <h2>Internal reflections</h2>
+        <div class="row">
+          <button type="button" data-raindrop-k="1" aria-pressed="true">Primary bow (1 bounce)</button>
+          <button type="button" data-raindrop-k="2" aria-pressed="false">Secondary bow (2 bounces)</button>
+        </div>
+        <p class="hint">
+          Rays enter at heights across the upper half of a spherical water drop
+          (<code>n_R = 1.331</code>, <code>n_G = 1.335</code>, <code>n_B = 1.340</code>)
+          and bunch at Descartes' minimum-deviation caustic.
+        </p>
+      </div>
     </div>
   </div>
 
@@ -201,10 +215,18 @@
       the cylinder sample table points farther out, and its curved walls fan the image sideways. Painting the inverse
       distortion onto the table leaves an unrecognizable smear that snaps whole again in the cylinder's reflection.
     </p>
+    <h2>Descartes' rainbow in a raindrop</h2>
+    <p>
+      Tracing sunlight ray by ray through a spherical water drop produces Descartes' minimum-deviation caustic:
+      after one internal reflection, red (42.4°), green (41.8°) and blue (41.1°) exit rays crowd at the primary
+      bow; after two internal reflections, the colours reverse at the secondary bow (50.4°–52.7°), leaving
+      Alexander's dark band 9.6° wide between them.
+    </p>
   </section>
 
   <p class="source">Source: <code>crates/simbiguity-optics/src/lens.rs</code>,
     <code>crates/simbiguity-optics/src/mirror.rs</code>,
+    <code>crates/simbiguity-optics/src/droplet.rs</code>,
     <code>crates/simbiguity-optics-wasm/src/lenses.rs</code>.</p>
 
   <script type="module" src="demo.js"></script>

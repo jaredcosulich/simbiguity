@@ -17,6 +17,10 @@ export const COLORS = Object.freeze({
   8: "#9333ea", // dashed virtual extension
   9: "#475569", // eye / cornea / cylinder body
   10: "#e11d48", // exact marginal / edge ray (Snell trace)
+  11: "#dc2626", // raindrop red ray (656 nm, n = 1.331)
+  12: "#16a34a", // raindrop green ray (546 nm, n = 1.335)
+  13: "#2563eb", // raindrop blue ray (450 nm, n = 1.340)
+  14: "#d97706", // incoming white sunlight ray
 });
 
 /** Maps a pointer horizontal coordinate on the diagram to a clamped object distance `u` (m). */
@@ -55,7 +59,9 @@ function drawMarker(ctx, m, result, { mapX, mapY, h, scale, labelColor, showEdge
         ? "Cylinder"
         : result.bench === "spectacles"
           ? "Glasses"
-          : "Lens";
+          : result.bench === "raindrop"
+            ? "Raindrop"
+            : "Lens";
     ctx.fillText(lbl, mx, h - 7 * scale);
   } else if (m.kind === 3) {
     ctx.fillStyle = "#16a34a";
@@ -94,6 +100,10 @@ function drawMarker(ctx, m, result, { mapX, mapY, h, scale, labelColor, showEdge
     ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillText("Marginal", mx, Math.max(15 * scale, my - 10 * scale));
+  } else if (m.kind === 9) {
+    ctx.fillStyle = labelColor;
+    const bow = result.internalReflections === 2 ? "Secondary" : "Primary";
+    ctx.fillText(`${bow} ${m.value.toFixed(1)}°`, mx, Math.min(h - 7 * scale, Math.max(15 * scale, my)));
   }
 }
 

@@ -1,8 +1,28 @@
 // optics-lenses.js — Lenses & Mirrors bench decoder and handle wrapper for
 // simbiguity_optics_wasm. Split from optics.js to keep both modules concise.
 
-export const LENS_BENCHES = Object.freeze(["magnifier", "spectacles", "anamorphic"]);
+export const LENS_BENCHES = Object.freeze(["magnifier", "spectacles", "anamorphic", "raindrop"]);
 export const LENS_FORMS = Object.freeze(["flat-first", "curved-first", "best-form"]);
+
+/** Decodes raindrop-bench header fields when `isRaindrop` is true, else zeros. */
+function decodeRaindropFields(buf, isRaindrop) {
+  return {
+    primaryRedDeg: isRaindrop ? buf[1] : 0,
+    primaryGreenDeg: isRaindrop ? buf[2] : 0,
+    primaryBlueDeg: isRaindrop ? buf[3] : 0,
+    secondaryRedDeg: isRaindrop ? buf[4] : 0,
+    secondaryGreenDeg: isRaindrop ? buf[5] : 0,
+    secondaryBlueDeg: isRaindrop ? buf[6] : 0,
+    alexanderBandDeg: isRaindrop ? buf[7] : 0,
+    descartesPrimaryDeg: isRaindrop ? buf[8] : 0,
+    descartesSecondaryDeg: isRaindrop ? buf[9] : 0,
+    primaryImpact: isRaindrop ? buf[10] : 0,
+    secondaryImpact: isRaindrop ? buf[11] : 0,
+    textbookPrimaryDeg: isRaindrop ? buf[12] : 0,
+    internalReflections: isRaindrop ? (Math.round(buf[13]) === 2 ? 2 : 1) : 1,
+    primarySpreadDeg: isRaindrop ? buf[14] : 0,
+  };
+}
 
 /** Decodes the f64 header, ray segments, and markers from `optics_lenses_eval`. */
 export function decodeLensesEval(buf) {
@@ -29,12 +49,14 @@ export function decodeLensesEval(buf) {
       value: buf[off + 3],
     });
   }
+  const bench = LENS_BENCHES[buf[0] | 0] ?? "magnifier";
+  const isRaindrop = bench === "raindrop";
   const marginalMarker = markers.find((m) => m.kind === 8);
   const lensMarker = markers.find((m) => m.kind === 2);
   const edgeRays = Boolean(marginalMarker);
   const lensForm = edgeRays && lensMarker ? (LENS_FORMS[lensMarker.value | 0] ?? "flat-first") : "flat-first";
   return {
-    bench: LENS_BENCHES[buf[0] | 0] ?? "magnifier",
+    bench,
     focalLengthM: buf[1],
     objectDistanceM: buf[2],
     imageDistanceM: buf[3],
@@ -56,6 +78,7 @@ export function decodeLensesEval(buf) {
     lsaM: edgeRays ? buf[13] : 0,
     seidelLsaM: edgeRays ? buf[14] : 0,
     seidelCoeff: marginalMarker ? marginalMarker.value : 0,
+    ...decodeRaindropFields(buf, isRaindrop),
     bounds: { xMin: buf[15], xMax: buf[16], yMin: buf[17], yMax: buf[18] },
     viewWidth: buf[19] | 0,
     viewHeight: buf[20] | 0,
@@ -114,6 +137,11 @@ export function createLensesBench(wasm, bridge) {
       bridge.check(
         wasm.optics_lenses_set_anamorphic(this.handle, radiusM, heightM, eyeHeightM, eyeDistanceM),
       );
+    }
+
+    setRaindrop({ internalReflections = 1 } = {}) {
+      const k = internalReflections === 2 ? 2 : 1;
+      bridge.check(wasm.optics_lenses_set_raindrop(this.handle, k));
     }
 
     eval() {

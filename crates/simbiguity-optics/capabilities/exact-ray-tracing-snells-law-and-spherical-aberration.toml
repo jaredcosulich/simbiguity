@@ -1,14 +1,15 @@
 [[capability]]
 name = "Exact ray tracing: Snell's law and spherical aberration"
-description = "A ray at 30° into glass of index 1.5 leaves at 19.47°; past 41.8° going out of glass it is totally internally reflected; through a plano-convex lens, rays 15 mm from the axis focus more than 2 mm short of the paraxial focus."
-model = "Snell's law in vector form at spherical and flat surfaces, in one meridional plane, with no small-angle approximation."
+description = "A ray at 30° into glass of index 1.5 leaves at 19.47°; past 41.8° going out of glass it is totally internally reflected; through a plano-convex lens, rays 15 mm from the axis focus more than 2 mm short of the paraxial focus; through a spherical raindrop, ray-by-ray tracing reproduces Descartes' primary rainbow at 42.03° (n = 4/3), water's RGB dispersion (red 42.37° outside blue 41.07°), the colour-reversed secondary bow (51.41° green), and Alexander's dark band 9.63° wide."
+model = "Snell's law and specular reflection in vector form at spherical and flat surfaces, in one meridional plane, with no small-angle approximation."
 assumptions = [
     "Rays stay in one plane through the axis (meridional rays only).",
-    "Monochromatic: one refractive index per glass.",
-    "Reflection losses at each surface are not counted.",
+    "Monochromatic per ray trace: dispersion is evaluated by tracing separate refractive indices.",
+    "Fresnel reflection losses at each surface are not weighted in the geometric deviation.",
 ]
-valid_range = "Any ray that meets each surface on its vertex side; misses and total internal reflection are reported as errors."
+valid_range = "Any ray that meets each surface on its vertex side (or enters a unit droplet with 0 ≤ b/R < 1 and n > 1); misses and total internal reflection are reported as errors."
 references = [
     { title = "Smith, Modern Optical Engineering, 4th ed. (McGraw-Hill, 2008), ch. 10", url = "https://www.accessengineeringlibrary.com/content/book/9780071476874" },
+    { title = "Descartes, Les Météores, Discourse VIII (1637); Newton, Opticks, Book I Part II Prop. IX (1704)", url = "https://www.gutenberg.org/ebooks/33504" },
 ]
-proves = ["trace::tests"]
+proves = ["trace::tests", "droplet::tests", "tests/rainbow"]

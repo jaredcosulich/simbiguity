@@ -5462,6 +5462,12 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Angle in degrees from the antisolar point (`0°` straight back toward the sun, `180°` forward) corresponding to a total ray `deviation_deg`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "antisolar_angle_deg",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
     "description": "Returns `true` when any command in `commands` covers `crate_name`'s `test_name` under `-- --ignored`.",
     "filePath": "repo-rules/src/ignored_test_gate.rs",
     "name": "any_command_covers_ignored_test",
@@ -17991,6 +17997,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Traces RGB antisolar-angle histograms for `internal_reflections` bounces.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "build_rgb_histograms",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
+  },
+  {
     "description": "Precomputes the static 29-point basalt and andesite log-viscosity versus temperature JSON suffix once per scene.",
     "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
     "name": "build_rheology_curves_json",
@@ -26710,6 +26722,12 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Clockwise turning angle in `[0, π]` radians from unit direction `from` to `to`. Normalises `-0.0` so an exact 180° reversal (`impact = 0`) yields `+π`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "clockwise_turn_rad",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
     "description": "Formats the seconds-pendulum escapement readout beside its 1.000 s textbook period.",
     "filePath": "site/demos/mechanisms/readouts.js",
     "name": "clockworkClockText",
@@ -29520,6 +29538,12 @@
     "filePath": "crates/simbiguity-surf/src/currents.rs",
     "name": "compute_radiation_forcing",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Computes traced primary and secondary RGB rainbow metrics plus Descartes closed-form checks for green light (`546 nm`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+    "name": "compute_raindrop_metrics",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs"
   },
   {
     "description": "Finds steepest-descent D8 downstream receiver indices and distances on an elevation grid and counts interior pits.",
@@ -34728,6 +34752,12 @@
     "testFile": "site/js/engines/learn-decode.test.js"
   },
   {
+    "description": "Decodes raindrop-bench header fields when `isRaindrop` is true, else zeros.",
+    "filePath": "site/js/engines/optics-lenses.js",
+    "name": "decodeRaindropFields",
+    "testFile": "site/js/engines/optics-lenses.test.js"
+  },
+  {
     "description": "Decodes the flat f64 buffer from perception_reaction_eval into Donders stats, Hick curve, PDFs and paired samples.",
     "filePath": "site/js/engines/perception.js",
     "name": "decodeReactionOutput",
@@ -36230,6 +36260,12 @@
       "manifests"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Closed-form Descartes deviation `D_k(b) = k·180° + 2i − 2(k + 1)r` in degrees for impact parameter `impact = sin i ∈ [0, 1)`, refractive index `n > 1`, and `internal_reflections = k`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "descartes_deviation",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
   },
   {
     "description": "Plain-English regime label for the Jansen–Rit cortical column.",
@@ -43594,6 +43630,12 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Evaluates Descartes' rainbow raindrop bench into `out` and `rgba`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+    "name": "eval_raindrop",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs"
   },
   {
     "description": "Evaluates 8-layer terrain splat weights and far colour from river elevation, slope, wetness, and flow.",
@@ -59600,6 +59642,18 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Validates `bin_deg` and returns the number of bins spanning `[0°, 180°]`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "histogram_bin_count",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Returns the maximum bin count across all 3 RGB histograms within `[lo_bin, hi_bin]`, floored at `1.0` so normalisation never divides by zero.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "histogram_peak_in_range",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
+  },
+  {
     "description": "Evaluates the Manchester historical coal-soot trajectory across 1800..=2020 for the timeline scrubber.",
     "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
     "name": "historical_demo_soot",
@@ -63365,6 +63419,12 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
+    "description": "Unit inward normal at point `pos` on the unit sphere centred at the origin.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "inward_unit_normal",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
   },
   {
     "description": "Computes the exact finite-sample index of coincidence from a 26-letter count histogram and its total.",
@@ -78893,6 +78953,12 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
+    "description": "Configures Descartes' rainbow raindrop bench (`internal_reflections`: `1 = primary bow`, `2 = secondary bow`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+    "name": "optics_lenses_set_raindrop",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
     "description": "Configures reading or distance spectacles mode, eye near/far point, and worn state",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
     "name": "optics_lenses_set_spectacles",
@@ -88266,6 +88332,12 @@
     "testFile": "site/demos/tides/views.test.js"
   },
   {
+    "description": "Computes one histogram plot pixel at vertical fraction `norm_y ∈ [0, 1]`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "plot_pixel_rgb",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
+  },
+  {
     "description": "Computes Heskestad's Gaussian thermal plume half-width max(PLUME_SPREAD_RATIO * dz, PLUME_MIN_HALF_WIDTH) above the virtual origin.",
     "filePath": "crates/simbiguity-chemistry/src/flames.rs",
     "name": "plume_half_width_for",
@@ -91625,6 +91697,12 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Pushes a 48-segment polygonal circle outline for the unit droplet.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+    "name": "push_droplet_outline",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs"
+  },
+  {
     "description": "Appends the decoded character for a supported TOML escape sequence or returns an error.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "push_escape",
@@ -92286,6 +92364,12 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials-wasm/src/json.rs"
+  },
+  {
+    "description": "Traces and pushes the incoming white sunlight fan and RGB internal + exit segments for `k` internal reflections.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+    "name": "push_raindrop_fan",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs"
   },
   {
     "description": "Records a non-empty (start, end) batch slice range.",
@@ -93932,6 +94016,30 @@
       "surface-weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Closed-form Descartes rainbow angle in degrees from the antisolar point (`θ₁ = 180° − D₁,min` for the primary bow, `θ₂ = D₂,min − 180°` for the secondary bow) for refractive index `n` and `internal_reflections = k ≥ 1`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "rainbow_angle",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Traces `rays` sunlight rays distributed uniformly in `b²` (uniform illumination across the droplet's circular cross-section) through [`trace_droplet`] and bins their antisolar exit angles over `[0°, 180°]` into bins of width `bin_deg` degrees.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "rainbow_histogram",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Normalised impact parameter `b / R = sin i` at Descartes' minimum deviation `cos² i = (n² − 1) / (k(k + 2))` for `internal_reflections = k ≥ 1`.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "rainbow_impact",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Formats the Descartes' rainbow readout block for the raindrop bench. Pure.",
+    "filePath": "site/demos/lenses/readouts.js",
+    "name": "raindropReadoutText",
+    "testFile": "site/demos/lenses/readouts.test.js"
   },
   {
     "description": "How fast a raindrop of `diameter_mm` falls once air drag balances its weight, m/s, read off [`GUNN_KINZER`]'s measurements by straight-line interpolation.  Small drops fall slowly (drizzle drifts), but the speed levels off near 9 m/s: big drops flatten into a bun shape, which raises their drag, and above about 6 mm they break up. A 2 mm drop falls at 6.49 m/s. Sizes outside the table are held at its ends.",
@@ -96952,6 +97060,12 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Reflects direction `d` off a surface with unit normal `n` in the meridional plane: `r = d − 2(d · n)n`.",
+    "filePath": "crates/simbiguity-optics/src/trace.rs",
+    "name": "reflect_direction",
+    "testFile": "crates/simbiguity-optics/src/trace.rs"
+  },
+  {
     "description": "Reflection coefficient `(r - z0) / (r + z0)`, with open (`Infinity`) returning `+1`.",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "reflectionCoeff",
@@ -96973,6 +97087,12 @@
     "filePath": "crates/simbiguity-surf/src/dispersion.rs",
     "name": "refract_angle",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Refracts unit direction `d` across an interface with unit normal `n` facing the incoming ray (`n · d ≤ 0`) and index ratio `eta = n_before / n_after` using Snell's law in vector form.",
+    "filePath": "crates/simbiguity-optics/src/trace.rs",
+    "name": "refract_direction",
+    "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
     "description": "Refracts a 2-wide F64x2 surface cell pair for one spectral channel and returns floor offset and transmitted energy",
@@ -102776,6 +102896,12 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Renders the rainbow sky strip (top) and RGB histogram profile (bottom) over `θ ∈ [34°, 58°]` from the traced primary and secondary histograms.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "render_sky_strip",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
   },
   {
     "description": "Renders the book page or distant Snellen chart either blurred for bare eye or framed and sharp through glasses",
@@ -109346,6 +109472,12 @@
     "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
   },
   {
+    "description": "Samples a histogram linearly at `theta_deg`, normalised by `scale`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "sample_hist",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
+  },
+  {
     "description": "Samples a [time, r, flash_fraction, mean_freq_hz] history row from the swarm for the 2D order chart.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/readouts.rs",
     "name": "sample_history",
@@ -114755,6 +114887,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_sky_dome.rs"
   },
   {
+    "description": "Maps normalised RGB caustic density `combined` in `[0, 1]` to a sky-strip RGB triplet.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs",
+    "name": "sky_strip_column_rgb",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop_sky.rs"
+  },
+  {
     "description": "WASM export computing Newtonian equilibrium tide components and lunar/solar geometry.",
     "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
     "name": "sky_tides_equilibrium",
@@ -119649,6 +119787,12 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Advances a ray on the unit sphere (centred at the origin) along its inward unit direction to the far crossing on the sphere.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "step_inside_unit_sphere",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
   },
   {
     "description": "Filament temperature after a time step, from the implicit backward-Euler heat balance; stable for any step size.",
@@ -125939,6 +126083,24 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Traces a parallel sunlight ray arriving along `+z` at normalised height `impact` (`b / R ∈ [0, 1)`) through a unit spherical droplet of refractive index `n > 1` with `internal_reflections` bounces, returning the total unwrapped deviation in degrees. Reuses [`trace_surface`] for entry and the shared vector Snell/reflection helpers in [`crate::trace`] for every internal chord and exit.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "trace_droplet",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Core meridional spherical-droplet tracer executing entry refraction via trace_surface, k internal reflections, and exit refraction while invoking a vertex callback.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "trace_droplet_core",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
+    "description": "Traces a meridional ray through a unit spherical droplet and returns its full sequence of sphere hit points, exit unit direction, and total deviation in degrees.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "trace_droplet_ray",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
     "description": "Traces one collimated ray at height h through both singlet surfaces, appends its three kind-10 segments into OUT_F64, and returns its exact axial crossing.",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
     "name": "trace_edge_ray",
@@ -125970,6 +126132,12 @@
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "trace_live_ray_linear",
     "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Finds `(impact, min_deviation_deg)` of `trace_droplet(b, n, k)` on `(0, 1)` via golden-section search without consulting the closed-form formula.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
+    "name": "trace_min_deviation",
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs"
   },
   {
     "description": "Selects and clones a physically scaled outdoor SkyIbl for TraceScene sky-miss evaluation, falling back cleanly for uncalibrated unit-scale IBLs.",
@@ -129189,6 +129357,12 @@
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
   },
   {
+    "description": "Validates normalized droplet impact parameter b/R in [0, 1), returning RayMissed for grazing/missing rays >= 1 and InvalidParameter for negative or non-finite values.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "validate_impact",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
+  },
+  {
     "description": "Validates that a demo [interaction] kind is orbit, walk, slider:<id>, or click:<selector>.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "validate_interaction_kind",
@@ -129326,6 +129500,12 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Validates that the droplet refractive index n is finite and strictly greater than 1.0.",
+    "filePath": "crates/simbiguity-optics/src/droplet.rs",
+    "name": "validate_refractive_index",
+    "testFile": "crates/simbiguity-optics/src/droplet.rs"
   },
   {
     "description": "Validates that a signal slice is non-empty and contains only finite f64 values.",
@@ -129970,6 +130150,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Returns the caption titles and diagram hint for the active bench state. Pure.",
+    "filePath": "site/demos/lenses/readouts.js",
+    "name": "viewCopyForState",
+    "testFile": "site/demos/lenses/readouts.test.js"
   },
   {
     "description": "Computes a 64-bit fingerprint for one shadow view from light parameters, view-projection matrix, and frustum-visible static and instanced casters.",

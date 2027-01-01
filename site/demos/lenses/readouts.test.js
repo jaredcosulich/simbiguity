@@ -7,7 +7,9 @@ import {
   fmtLen,
   fmtMm,
   formatThinLensEquation,
+  raindropReadoutText,
   readoutText,
+  viewCopyForState,
   writeReadouts,
 } from "./readouts.js";
 
@@ -198,6 +200,49 @@ describe("readoutText", () => {
     });
     assert.equal(best.equation, "LSA = 1.1 mm · Seidel 1.1 mm (h = 10.0 mm)");
     assert.match(best.power, /Best-form singlet/);
+  });
+
+  // Formats Descartes rainbow primary and secondary readouts with RGB angles and Alexander's band.
+  it("formats raindrop primary and secondary rainbow readouts", () => {
+    const base = {
+      bench: "raindrop",
+      primaryRedDeg: 42.3698,
+      primaryGreenDeg: 41.7882,
+      primaryBlueDeg: 41.0710,
+      secondaryRedDeg: 50.3651,
+      secondaryGreenDeg: 51.4136,
+      secondaryBlueDeg: 52.7088,
+      alexanderBandDeg: 9.6255,
+      descartesPrimaryDeg: 41.7882,
+      descartesSecondaryDeg: 51.4136,
+      primaryImpact: 0.8598,
+      secondaryImpact: 0.9499,
+      textbookPrimaryDeg: 42.0297,
+      primarySpreadDeg: 1.2988,
+      internalReflections: 1,
+    };
+    const p1 = readoutText(base);
+    assert.equal(p1.equation, "primary 41.79° (Descartes: 41.79°)");
+    assert.match(p1.distances, /42\.4°.*41\.8°.*41\.1°/);
+    assert.match(p1.power, /Alexander's band 9\.63°/);
+    assert.match(p1.blur, /42\.03°/);
+
+    const p2 = raindropReadoutText({ ...base, internalReflections: 2 });
+    assert.match(p2.equation, /^secondary 51\.41° \(Descartes: 51\.41°\)/);
+    assert.match(p2.kind, /colours reversed/);
+  });
+});
+
+describe("viewCopyForState", () => {
+  // Selects accurate titles and hints for magnifier, spectacles, anamorphic, and raindrop benches.
+  it("returns bench-specific titles and hints across all four benches", () => {
+    assert.match(viewCopyForState({ bench: "anamorphic" }, 2).secondTitle, /cylinder/);
+    assert.match(viewCopyForState({ bench: "magnifier", edgeRays: false }, 1).hint, /Drag left/);
+    assert.match(viewCopyForState({ bench: "magnifier", edgeRays: true }, 1).hint, /Exact Snell/);
+    assert.match(viewCopyForState({ bench: "spectacles", worn: false }, 1).mainTitle, /bare eye/);
+    assert.match(viewCopyForState({ bench: "spectacles", worn: true }, 1).mainTitle, /prescribed glasses/);
+    assert.match(viewCopyForState({ bench: "raindrop", raindropReflections: 1 }, 1).hint, /42\.4°/);
+    assert.match(viewCopyForState({ bench: "raindrop", raindropReflections: 2 }, 1).hint, /reversed/);
   });
 });
 

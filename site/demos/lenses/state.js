@@ -34,6 +34,7 @@ export const DEFAULTS = Object.freeze({
   heightM: 0.12,
   eyeHeightM: 0.36,
   eyeDistanceM: 0.44,
+  raindropReflections: 1,
 });
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -73,6 +74,7 @@ export function stateFromHash(hash) {
   const edgeRays = isFlagOn(p.get("edge"));
   const formRaw = p.get("form");
   const lensForm = LENS_FORMS.includes(formRaw) ? formRaw : DEFAULTS.lensForm;
+  const raindropReflections = p.get("k") === "2" ? 2 : DEFAULTS.raindropReflections;
 
   return {
     bench,
@@ -100,6 +102,7 @@ export function stateFromHash(hash) {
       p.has("ez") && Number.isFinite(ezRaw) && ezRaw > 0
         ? clamp(round3(ezRaw), EYE_DIST_MIN_M, EYE_DIST_MAX_M)
         : DEFAULTS.eyeDistanceM,
+    raindropReflections,
   };
 }
 
@@ -123,6 +126,8 @@ export function hashFromState(state) {
   } else if (s.bench === "anamorphic") {
     if (s.radiusM !== DEFAULTS.radiusM) p.push(`r=${s.radiusM}`);
     if (s.eyeDistanceM !== DEFAULTS.eyeDistanceM) p.push(`ez=${s.eyeDistanceM}`);
+  } else if (s.bench === "raindrop") {
+    if (s.raindropReflections === 2) p.push("k=2");
   }
   return p.length ? `#${p.join("&")}` : "";
 }

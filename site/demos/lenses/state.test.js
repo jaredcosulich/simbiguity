@@ -50,6 +50,17 @@ describe("stateFromHash", () => {
     assert.equal(anam.bench, "anamorphic");
     assert.equal(anam.radiusM, 0.06);
     assert.equal(anam.eyeDistanceM, 0.55);
+
+    const drop1 = stateFromHash("#bench=raindrop");
+    assert.equal(drop1.bench, "raindrop");
+    assert.equal(drop1.raindropReflections, 1);
+
+    const drop2 = stateFromHash("#bench=raindrop&k=2");
+    assert.equal(drop2.bench, "raindrop");
+    assert.equal(drop2.raindropReflections, 2);
+
+    const dropBad = stateFromHash("#bench=raindrop&k=9");
+    assert.equal(dropBad.raindropReflections, 1);
   });
 
   // Clamps out-of-range numeric values and ignores unknown bench or garbage inputs.
@@ -91,6 +102,8 @@ describe("hashFromState", () => {
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "reading", eyePointM: 1.0, worn: true },
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "distance", eyePointM: 0.5, worn: false },
       { ...DEFAULTS, bench: "anamorphic", radiusM: 0.06, eyeDistanceM: 0.52 },
+      { ...DEFAULTS, bench: "raindrop", raindropReflections: 1 },
+      { ...DEFAULTS, bench: "raindrop", raindropReflections: 2 },
     ];
     for (const s of cases) {
       const h = hashFromState(s);

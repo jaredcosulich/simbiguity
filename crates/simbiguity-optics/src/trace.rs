@@ -35,6 +35,26 @@ pub struct ExactRay {
     pub direction: Vec2,
 }
 
+/// Refracts unit direction `d` across an interface with unit normal `n`
+/// facing the incoming ray (`n · d ≤ 0`) and index ratio `eta = n_before / n_after`
+/// using Snell's law in vector form.
+pub(crate) fn refract_direction(d: Vec2, n: Vec2, eta: f64) -> Result<Vec2, OpticsError> {
+    let cos_i = -n.dot(d);
+    let k = 1.0 - eta * eta * (1.0 - cos_i * cos_i);
+    if k < 0.0 {
+        return Err(OpticsError::TotalInternalReflection);
+    }
+    let t = d * eta + n * (eta * cos_i - float::sqrt(k));
+    t.normalize()
+        .ok_or(OpticsError::InvalidParameter("ray direction"))
+}
+
+/// Reflects direction `d` off a surface with unit normal `n` in the meridional
+/// plane: `r = d − 2(d · n)n`.
+pub(crate) fn reflect_direction(d: Vec2, n: Vec2) -> Vec2 {
+    d - n * (2.0 * d.dot(n))
+}
+
 /// Refracts `ray` exactly at `surface` with Snell's law in vector form
 /// (`n₁ sin θ₁ = n₂ sin θ₂`, no small-angle approximation). Returns the
 /// refracted ray starting at the hit point.
@@ -80,17 +100,10 @@ pub fn trace_surface(ray: ExactRay, surface: &Surface) -> Result<ExactRay, Optic
         normal
     };
     let eta = surface.n_before / surface.n_after;
-    let cos_i = -n.dot(d);
-    let k = 1.0 - eta * eta * (1.0 - cos_i * cos_i);
-    if k < 0.0 {
-        return Err(OpticsError::TotalInternalReflection);
-    }
-    let t = d * eta + n * (eta * cos_i - float::sqrt(k));
+    let direction = refract_direction(d, n, eta)?;
     Ok(ExactRay {
         origin: hit,
-        direction: t
-            .normalize()
-            .ok_or(OpticsError::InvalidParameter("ray direction"))?,
+        direction,
     })
 }
 

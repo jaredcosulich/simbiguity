@@ -4,19 +4,21 @@
 #[cfg(not(target_arch = "wasm32"))]
 use simbiguity_math::float;
 
-#[cfg(not(target_arch = "wasm32"))]
-use crate::terrain_material::linear_to_srgb_u8;
 use crate::terrain_material::TERRAIN_LAYER_COUNT;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::terrain_material::{linear_to_srgb_u8, pack_splat_rgba, GroundLayerWeights};
 
-/// Exact sorted 255-entry `f32` decision-threshold table plus 257-entry
-/// bucket index for [`linear_to_srgb_u8`], built once per bake or clipmap
-/// update (~510 `powf` calls instead of ~113,000) with bit-identical `u8`
-/// output for every `f32`. Gated to native targets to keep outdoor WASM
-/// bridges compact.
+/// Exact sorted 255-entry `f32` decision-threshold table plus 4097-entry
+/// bucket index for [`linear_to_srgb_u8`], built once per process when `std`
+/// is enabled. Because the minimum gap between consecutive sRGB thresholds
+/// (`~3.035e-4` near zero) strictly exceeds `1 / 4096` (`~2.441e-4`), every
+/// bucket spans at most one threshold, making [`Self::encode`] completely
+/// loop-free and bit-identical to [`linear_to_srgb_u8`] for every `f32`.
+/// Gated to native targets to keep outdoor WASM bridges compact.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct SrgbThresholds {
     pub(super) thresholds: [f32; 256],
-    bucket_lo: [u8; 257],
+    bucket_lo: [u8; 4097],
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -39,10 +41,10 @@ impl SrgbThresholds {
             }
             *slot = t;
         }
-        let mut bucket_lo = [0u8; 257];
+        let mut bucket_lo = [0u8; 4097];
         let mut idx = 0usize;
         for (b, slot) in bucket_lo.iter_mut().enumerate() {
-            let x = b as f32 * (1.0 / 256.0);
+            let x = b as f32 * (1.0 / 4096.0);
             while idx < 255 && x >= thresholds[idx] {
                 idx += 1;
             }
@@ -54,8 +56,24 @@ impl SrgbThresholds {
         }
     }
 
+    /// Runs `f` with a shared cached [`SrgbThresholds`] table (built once per
+    /// process when `std` is enabled; built on stack otherwise).
+    #[inline]
+    pub(crate) fn with_cached<R>(f: impl FnOnce(&Self) -> R) -> R {
+        #[cfg(feature = "std")]
+        {
+            static CACHE: std::sync::OnceLock<SrgbThresholds> = std::sync::OnceLock::new();
+            f(CACHE.get_or_init(Self::build))
+        }
+        #[cfg(not(feature = "std"))]
+        {
+            let lut = Self::build();
+            f(&lut)
+        }
+    }
+
     /// Evaluates [`linear_to_srgb_u8`] over the exact threshold table with zero
-    /// `powf` calls.
+    /// `powf` calls and no loop.
     #[inline(always)]
     pub(crate) fn encode(&self, c: f32) -> u8 {
         if c <= 0.0 || c.is_nan() {
@@ -64,12 +82,56 @@ impl SrgbThresholds {
         if c >= 1.0 {
             return 255;
         }
-        let b = (c * 256.0) as usize;
-        let mut idx = usize::from(self.bucket_lo[b.min(256)]);
-        while idx < 255 && c >= self.thresholds[idx] {
-            idx += 1;
+        let b = (c * 4096.0) as usize;
+        let idx = usize::from(self.bucket_lo[b]);
+        idx as u8 + u8::from(c >= self.thresholds[idx])
+    }
+
+    /// Packs linear RGB + perceptual roughness into an RGBA8 far-ground word.
+    #[inline]
+    pub(crate) fn pack_far_rgba(&self, rgb: [f32; 3], rough: f32) -> u32 {
+        let r = u32::from(self.encode(rgb[0]));
+        let g = u32::from(self.encode(rgb[1]));
+        let b = u32::from(self.encode(rgb[2]));
+        let a = (float::floor(f64::from(rough.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255);
+        r | (g << 8) | (b << 16) | (a << 24)
+    }
+}
+
+/// 1-slot cached packer for repeated [`GroundLayerWeights`] on native clipmap updates.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct LayeredSlotPacker<'a> {
+    pub(crate) srgb_lut: &'a SrgbThresholds,
+    last: Option<(GroundLayerWeights, (u16, u32, u32, u32))>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'a> LayeredSlotPacker<'a> {
+    #[inline]
+    pub(crate) fn new(srgb_lut: &'a SrgbThresholds) -> Self {
+        Self {
+            srgb_lut,
+            last: None,
         }
-        idx as u8
+    }
+
+    #[inline]
+    pub(crate) fn pack(&mut self, gl: GroundLayerWeights) -> (u16, u32, u32, u32) {
+        if let Some((prev, packed)) = self.last {
+            if prev == gl {
+                return packed;
+            }
+        }
+        let far = self.srgb_lut.pack_far_rgba(gl.far_color, gl.far_roughness);
+        let w = gl.splat;
+        let packed = (
+            u16::from(gl.overlay_surface.0) | (u16::from(gl.overlay_surface.1) << 8),
+            pack_splat_rgba([w[0], w[1], w[2], w[3]]),
+            pack_splat_rgba([w[4], w[5], w[6], w[7]]),
+            far,
+        );
+        self.last = Some((gl, packed));
+        packed
     }
 }
 

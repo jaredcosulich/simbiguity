@@ -11,6 +11,7 @@
         "site/demos/dunes/controls.js::syncControls",
         "site/demos/dunes/flux-chart.js::drawFluxChart",
         "site/demos/dunes/readouts.js::writeReadouts",
+        "site/demos/dunes/startup.js::runInitialBoot",
         "site/demos/dunes/state.js::hashFromState",
         "site/demos/dunes/state.js::stateFromHash"
       ],
@@ -33,6 +34,22 @@
       ],
       "imports": [],
       "name": "createDunesController"
+    },
+    "site/demos/dunes/controller.js::prepareFrame": {
+      "filePath": "site/demos/dunes/controller.js",
+      "importedBy": [
+        "site/demos/dunes/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "prepareFrame"
+    },
+    "site/demos/dunes/controller.js::presentFrame": {
+      "filePath": "site/demos/dunes/controller.js",
+      "importedBy": [
+        "site/demos/dunes/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "presentFrame"
     },
     "site/demos/dunes/controller.js::syncSceneMeshes": {
       "filePath": "site/demos/dunes/controller.js",
@@ -58,6 +75,8 @@
       "imports": [
         "site/demos/dunes/controller.js::__file_root__",
         "site/demos/dunes/controller.js::createDunesController",
+        "site/demos/dunes/controller.js::prepareFrame",
+        "site/demos/dunes/controller.js::presentFrame",
         "site/demos/dunes/controller.js::syncSceneMeshes",
         "site/demos/dunes/controller.js::uploadSceneTextures"
       ],
@@ -162,8 +181,14 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/dunes/controller.js::createDunesController",
+        "site/demos/dunes/startup.js::createBootTimer",
+        "site/demos/dunes/startup.js::dunesExecutorOptions",
+        "site/demos/dunes/startup.js::scheduleDeferredPrewarm",
+        "site/demos/dunes/state.js::stateFromHash",
+        "site/js/boot.js::boot",
         "site/js/engines/aeolian.js::loadAeolian",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/renderer-select.js::pickExecutor",
         "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas"
       ],
@@ -238,6 +263,111 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/dunes/startup.js::DUNES_WGSL_SHADERS": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/startup.js::dunesExecutorOptions",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DUNES_WGSL_SHADERS"
+    },
+    "site/demos/dunes/startup.js::createBootTimer": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/demo.js::main",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createBootTimer"
+    },
+    "site/demos/dunes/startup.js::dunesDeferredGlPrograms": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/startup.js::scheduleDeferredPrewarm",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dunesDeferredGlPrograms"
+    },
+    "site/demos/dunes/startup.js::dunesDeferredPrewarmKeys": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/startup.js::scheduleDeferredPrewarm",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dunesDeferredPrewarmKeys"
+    },
+    "site/demos/dunes/startup.js::dunesExecutorOptions": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/demo.js::main",
+        "site/demos/dunes/startup.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/dunes/startup.js::DUNES_WGSL_SHADERS",
+        "site/demos/dunes/startup.js::dunesInitialGlPrograms",
+        "site/demos/dunes/startup.js::dunesPrewarmKeys"
+      ],
+      "name": "dunesExecutorOptions"
+    },
+    "site/demos/dunes/startup.js::dunesInitialGlPrograms": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/startup.js::dunesExecutorOptions",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dunesInitialGlPrograms"
+    },
+    "site/demos/dunes/startup.js::dunesPrewarmKeys": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/startup.js::dunesExecutorOptions",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dunesPrewarmKeys"
+    },
+    "site/demos/dunes/startup.js::runInitialBoot": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/controller.js::__file_root__",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runInitialBoot"
+    },
+    "site/demos/dunes/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/dunes/startup.js",
+      "importedBy": [
+        "site/demos/dunes/demo.js::main",
+        "site/demos/dunes/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/dunes/startup.js::dunesDeferredGlPrograms",
+        "site/demos/dunes/startup.js::dunesDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/dunes/startup.test.js::__file_root__": {
+      "filePath": "site/demos/dunes/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/dunes/startup.js::DUNES_WGSL_SHADERS",
+        "site/demos/dunes/startup.js::createBootTimer",
+        "site/demos/dunes/startup.js::dunesDeferredGlPrograms",
+        "site/demos/dunes/startup.js::dunesDeferredPrewarmKeys",
+        "site/demos/dunes/startup.js::dunesExecutorOptions",
+        "site/demos/dunes/startup.js::dunesInitialGlPrograms",
+        "site/demos/dunes/startup.js::dunesPrewarmKeys",
+        "site/demos/dunes/startup.js::runInitialBoot",
+        "site/demos/dunes/startup.js::scheduleDeferredPrewarm"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/dunes/state.js::SCENE_INFO": {
       "filePath": "site/demos/dunes/state.js",
       "importedBy": [
@@ -266,6 +396,7 @@
       "filePath": "site/demos/dunes/state.js",
       "importedBy": [
         "site/demos/dunes/controller.js::__file_root__",
+        "site/demos/dunes/demo.js::main",
         "site/demos/dunes/state.test.js::__file_root__"
       ],
       "imports": [
@@ -295,6 +426,7 @@
         "site/demos/dunes/controls.js",
         "site/demos/dunes/flux-chart.js",
         "site/demos/dunes/readouts.js",
+        "site/demos/dunes/startup.js",
         "site/demos/dunes/state.js",
         "site/js/terrain-atlas-stream.js"
       ]
@@ -329,6 +461,8 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/dunes/controller.js",
+        "site/demos/dunes/startup.js",
+        "site/demos/dunes/state.js",
         "site/js/boot.js",
         "site/js/engines/aeolian.js",
         "site/js/orbit-input.js",
@@ -372,11 +506,27 @@
         "site/demos/dunes/readouts.js"
       ]
     },
+    "site/demos/dunes/startup.js": {
+      "importedBy": [
+        "site/demos/dunes/controller.js",
+        "site/demos/dunes/demo.js",
+        "site/demos/dunes/startup.test.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/dunes/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/dunes/startup.js"
+      ]
+    },
     "site/demos/dunes/state.js": {
       "importedBy": [
         "site/demos/dunes/controller.js",
         "site/demos/dunes/controls.js",
         "site/demos/dunes/controls.test.js",
+        "site/demos/dunes/demo.js",
         "site/demos/dunes/state.test.js"
       ],
       "imports": []

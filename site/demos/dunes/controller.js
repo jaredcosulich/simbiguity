@@ -6,6 +6,7 @@ import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";
 import { drawFluxChart } from "./flux-chart.js";
 import { writeReadouts } from "./readouts.js";
+import { runInitialBoot } from "./startup.js";
 import { hashFromState, SCENE_INFO, stateFromHash } from "./state.js";
 
 /** Default live fast-forward animation cadence (ms) so software WebGL stays responsive. */
@@ -88,6 +89,31 @@ function buildControlHandlers(ctx) {
 }
 
 /**
+ * Syncs dynamic meshes, resizes `canvas` to its DPR viewport size, and encodes
+ * the current frame command buffer and physical readouts.
+ */
+export function prepareFrame(sim, exec, canvas, win, uploadedVersion) {
+  const nextVersion = syncSceneMeshes(sim, exec, uploadedVersion);
+  const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return {
+    uploadedVersion: nextVersion,
+    words: sim.frame(w, h),
+    readouts: sim.readouts(),
+  };
+}
+
+/** Submits encoded frame commands to `exec` and updates DOM readouts and flux chart. */
+export function presentFrame(exec, doc, fluxCanvas, words, readouts) {
+  exec.execute(words);
+  writeReadouts(doc, readouts);
+  drawFluxChart(fluxCanvas, readouts);
+}
+
+/**
  * Creates the controller managing the active `AeolianScene`, GPU mesh/texture
  * synchronization, live stepping timer, and DOM control bindings.
  */
@@ -98,6 +124,7 @@ export function createDunesController({
   exec,
   doc = document,
   win = window,
+  onSceneReady = null,
 }) {
   let state = stateFromHash(win.location.hash);
   let sim = null;
@@ -105,18 +132,20 @@ export function createDunesController({
   let uploadedVersion = -1;
   let stepTimer = null;
 
+  const prepareCurrentFrame = () => {
+    const prepared = prepareFrame(sim, exec, canvas, win, uploadedVersion);
+    uploadedVersion = prepared.uploadedVersion;
+    return prepared;
+  };
+
+  const presentCurrentFrame = (words, readouts) => {
+    presentFrame(exec, doc, fluxCanvas, words, readouts);
+  };
+
   const draw = () => {
     if (!sim) return;
-    uploadedVersion = syncSceneMeshes(sim, exec, uploadedVersion);
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    exec.execute(sim.frame(w, h));
-    const r = sim.readouts();
-    writeReadouts(doc, r);
-    drawFluxChart(fluxCanvas, r);
+    const { words, readouts } = prepareCurrentFrame();
+    presentCurrentFrame(words, readouts);
   };
 
   const refreshFrame = () => {
@@ -150,7 +179,7 @@ export function createDunesController({
     win.history.replaceState(null, "", nextHash);
   };
 
-  const rebuild = () => {
+  const buildScene = () => {
     sim?.free();
     uploadedVersion = -1;
     sim = aeolian.scene(state.scene);
@@ -162,12 +191,32 @@ export function createDunesController({
     ) {
       sim.setWind(state.uStar, state.dir);
     }
+    uploadSceneTextures(sim, exec);
     syncControls(doc, state, paused);
     syncInputs(doc, state.uStar, state.dir, state.material);
-    refreshFrame();
+  };
+
+  const finishReady = () => {
     scheduleNextStep();
     if (doc.body?.dataset) doc.body.dataset.ready = "true";
+    if (onSceneReady) onSceneReady();
   };
+
+  const rebuild = () => {
+    buildScene();
+    draw();
+    finishReady();
+  };
+
+  const bootInitial = (timer = null) =>
+    runInitialBoot({
+      buildScene,
+      prepareCurrentFrame,
+      presentCurrentFrame,
+      exec,
+      finishReady,
+      timer,
+    });
 
   const go = (next) => {
     state = { ...state, ...next };
@@ -198,6 +247,7 @@ export function createDunesController({
 
   return {
     rebuild,
+    bootInitial,
     draw,
     handlers,
     getState: () => ({ ...state, paused }),

@@ -130,16 +130,20 @@ pub(crate) fn bake_dune_texture(
     let max_h = sand.iter().copied().fold(0.5_f64, f64::max);
 
     for iz in 0..n {
+        let iz_f = iz as f64;
+        let along_z = iz_f * wdir.y;
+        let cross_z = iz_f * wdir.x;
+        let row = iz * n;
         for ix in 0..n {
-            let idx = iz * n + ix;
+            let idx = row + ix;
             let h = sand[idx];
             let shadowed = shadow[idx] != 0;
             let h_norm = (h / max_h).clamp(0.0, 1.0);
             let bare_mix = (1.0 - (h / 0.14)).clamp(0.0, 1.0);
 
             // Subtle wind-normal micro-ripple pattern on exposed sand/snow.
-            let along = ix as f64 * wdir.x + iz as f64 * wdir.y;
-            let cross = -(ix as f64) * wdir.y + (iz as f64) * wdir.x;
+            let along = ix as f64 * wdir.x + along_z;
+            let cross = -(ix as f64) * wdir.y + cross_z;
             let ripple = if shadowed || bare_mix > 0.7 {
                 0.0
             } else {
@@ -224,14 +228,16 @@ pub(crate) fn build_saltation_ribbons(field: &DuneField, phase: f64) -> Mesh {
     let sand = field.sand_depths();
     let shadow = field.shadow_mask();
 
-    let mut vertices = Vec::new();
-    let mut indices = Vec::new();
     let ribbon_half_w = 0.13;
     let ribbon_len_m = (4.0 + 5.0 * ((max_u / u_t) - 1.0).clamp(0.0, 2.0)).min(9.5);
     let segments = 5usize;
 
     // Sample a staggered grid of exposed active cells for crisp, readable streamers.
     let stride = 7usize;
+    let grid_samples = (n - 6).div_ceil(stride).max(1);
+    let max_ribbons = grid_samples * grid_samples;
+    let mut vertices = Vec::with_capacity(max_ribbons * (segments + 1) * 12);
+    let mut indices = Vec::with_capacity(max_ribbons * segments * 6);
     for iz in (3..(n - 3)).step_by(stride) {
         for ix in (3..(n - 3)).step_by(stride) {
             let idx = iz * n + ix;

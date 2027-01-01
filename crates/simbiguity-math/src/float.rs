@@ -206,12 +206,44 @@ pub fn sin_cos(x: f64) -> (f64, f64) {
 
 /// Sine. See [`sin_cos`] for accuracy.
 pub fn sin(x: f64) -> f64 {
-    sin_cos(x).0
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if !x.is_finite() {
+            return f64::NAN;
+        }
+        let (r, q) = reduce_quadrant(x);
+        match q {
+            0 => kernel_sin(r),
+            1 => kernel_cos(r),
+            2 => -kernel_sin(r),
+            _ => -kernel_cos(r),
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        sin_cos(x).0
+    }
 }
 
 /// Cosine. See [`sin_cos`] for accuracy.
 pub fn cos(x: f64) -> f64 {
-    sin_cos(x).1
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if !x.is_finite() {
+            return f64::NAN;
+        }
+        let (r, q) = reduce_quadrant(x);
+        match q {
+            0 => kernel_cos(r),
+            1 => -kernel_sin(r),
+            2 => -kernel_cos(r),
+            _ => kernel_sin(r),
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        sin_cos(x).1
+    }
 }
 
 /// Tangent, as `sin / cos` (relative error grows near the poles at ±π/2).

@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 
 use crate::werner::{map_coord, BoundaryMode};
 
-const D8_OFFSETS: [(isize, isize, bool); 8] = [
+pub(crate) const D8_OFFSETS: [(isize, isize, bool); 8] = [
     (-1, -1, true),
     (0, -1, false),
     (1, -1, true),
@@ -14,6 +14,17 @@ const D8_OFFSETS: [(isize, isize, bool); 8] = [
     (0, 1, false),
     (1, 1, true),
 ];
+
+/// Decomposes a flat cell index `idx` into `(ix, iz)` using bitmasks when `nx`
+/// is a power of two.
+#[inline(always)]
+pub(crate) fn grid_coords(idx: usize, nx: usize) -> (usize, usize) {
+    if nx.is_power_of_two() {
+        (idx & (nx - 1), idx >> nx.trailing_zeros())
+    } else {
+        (idx % nx, idx / nx)
+    }
+}
 
 /// Seeds the initial active queue for [`crate::avalanche::relax_repose`].
 pub(crate) fn seed_active_queue(
@@ -65,7 +76,7 @@ pub(crate) fn seed_active_queue(
 /// over-steepened neighbours in `nbr_idx[..count]`, updating `next_active`.
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn redistribute_excess(
+pub(crate) fn redistribute_excess(
     idx: usize,
     h_loose: f64,
     count: usize,
@@ -97,6 +108,61 @@ fn redistribute_excess(
         in_active[idx] = 1;
         next_active.push(idx);
     }
+}
+
+/// Collects over-steepened D8 candidate neighbours, redistributes excess sand
+/// from `idx`, and enqueues active neighbours. Returns whether sand moved.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn collect_and_redistribute_d8(
+    idx: usize,
+    h_loose: f64,
+    tol: f64,
+    cands: &[(usize, f64); 8],
+    sand: &mut [f64],
+    next_active: &mut Vec<usize>,
+    in_active: &mut [u8],
+) -> bool {
+    let mut nbr_idx = [0usize; 8];
+    let mut excess = [0.0f64; 8];
+    let mut count = 0usize;
+    let mut total_excess = 0.0;
+    let mut max_excess = 0.0;
+
+    for &(ni, ex) in cands {
+        if ex > tol {
+            nbr_idx[count] = ni;
+            excess[count] = ex;
+            count += 1;
+            total_excess += ex;
+            if ex > max_excess {
+                max_excess = ex;
+            }
+        }
+    }
+
+    if count == 0 || total_excess <= tol {
+        return false;
+    }
+
+    redistribute_excess(
+        idx,
+        h_loose,
+        count,
+        &nbr_idx,
+        &excess,
+        total_excess,
+        max_excess,
+        sand,
+        next_active,
+        in_active,
+    );
+    for &(ni, _) in cands {
+        if sand[ni] > 1e-12 && in_active[ni] == 0 {
+            in_active[ni] = 1;
+            next_active.push(ni);
+        }
+    }
+    true
 }
 
 /// Fast-rejects and relaxes a single interior cell `idx` (`0 < ix < nx - 1`,
@@ -158,46 +224,7 @@ pub(crate) fn relax_interior_cell(
         (i_dr, hi - h_dr - crit_diag),
     ];
 
-    let mut nbr_idx = [0usize; 8];
-    let mut excess = [0.0f64; 8];
-    let mut count = 0usize;
-    let mut total_excess = 0.0;
-    let mut max_excess = 0.0;
-
-    for (ni, ex) in cands {
-        if ex > tol {
-            nbr_idx[count] = ni;
-            excess[count] = ex;
-            count += 1;
-            total_excess += ex;
-            if ex > max_excess {
-                max_excess = ex;
-            }
-        }
-    }
-
-    if count == 0 || total_excess <= tol {
-        return;
-    }
-
-    redistribute_excess(
-        idx,
-        h_loose,
-        count,
-        &nbr_idx,
-        &excess,
-        total_excess,
-        max_excess,
-        sand,
-        next_active,
-        in_active,
-    );
-    for (ni, _) in cands {
-        if sand[ni] > 1e-12 && in_active[ni] == 0 {
-            in_active[ni] = 1;
-            next_active.push(ni);
-        }
-    }
+    let _ = collect_and_redistribute_d8(idx, h_loose, tol, &cands, sand, next_active, in_active);
 }
 
 /// Relaxes a single over-steepened cell `idx` toward its D8 neighbours,
@@ -216,8 +243,7 @@ pub(crate) fn relax_cell(
     next_active: &mut Vec<usize>,
     in_active: &mut [u8],
 ) {
-    let ix = idx % nx;
-    let iz = idx / nx;
+    let (ix, iz) = grid_coords(idx, nx);
     if ix > 0 && ix + 1 < nx && iz > 0 && iz + 1 < nz {
         relax_interior_cell(
             idx,

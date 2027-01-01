@@ -3,7 +3,7 @@
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_aeolian::{AeolianError, BoundaryMode, DuneField, GrainMaterial};
+use simbiguity_aeolian::{AeolianError, DuneField, GrainMaterial};
 use simbiguity_core::Rng;
 use simbiguity_math::float::{cos, exp, sin, sin_cos};
 use simbiguity_math::{Vec2, Vec3};
@@ -194,8 +194,35 @@ pub fn world_to_render(p: Vec3) -> Vec3 {
     )
 }
 
+#[inline]
+fn row_mound_dz2<const M: usize>(z: f64, mounds: &[(f64, f64, f64, f64, f64); M]) -> [f64; M] {
+    let mut out = [0.0; M];
+    for (slot, &(_, cz, _, _, sz)) in out.iter_mut().zip(mounds.iter()) {
+        let dz = (z - cz) / sz;
+        *slot = dz * dz;
+    }
+    out
+}
+
+#[inline]
+fn add_gaussian_mounds<const M: usize>(
+    mut h: f64,
+    x: f64,
+    mounds: &[(f64, f64, f64, f64, f64); M],
+    dz2: &[f64; M],
+) -> f64 {
+    for (m, &(cx, _, amp, sx, _)) in mounds.iter().enumerate() {
+        let dx = (x - cx) / sx;
+        let arg = dx * dx + dz2[m];
+        if arg < 42.0 {
+            h += amp * exp(-arg);
+        }
+    }
+    h
+}
+
 /// Populates initial loose sand/snow heights and non-erodible obstacles for `kind`.
-fn seed_preset_heights(kind: SceneKind) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn seed_preset_heights(kind: SceneKind) -> (Vec<f64>, Vec<f64>) {
     let n = GRID_N * GRID_N;
     let mut heights = vec![0.0; n];
     let mut obstacles = vec![0.0; n];
@@ -203,43 +230,41 @@ fn seed_preset_heights(kind: SceneKind) -> (Vec<f64>, Vec<f64>) {
 
     match kind {
         SceneKind::Barchans => {
+            const MOUNDS: [(f64, f64, f64, f64, f64); 4] = [
+                (18.0_f64, 20.0_f64, 2.4_f64, 8.5_f64, 8.0_f64),
+                (42.0, 42.0, 2.8, 9.5, 9.0),
+                (16.0, 48.0, 1.9, 7.5, 7.0),
+                (46.0, 16.0, 2.0, 8.0, 7.5),
+            ];
             for iz in 0..GRID_N {
+                let z = iz as f64;
+                let z_phase = 0.25 * sin(z * 0.16);
+                let dz2 = row_mound_dz2(z, &MOUNDS);
+                let row = iz * GRID_N;
                 for ix in 0..GRID_N {
                     let x = ix as f64;
-                    let z = iz as f64;
                     let noise = 0.02 * (rng.next_f64() - 0.5);
-                    let ripple = 0.04 * sin(x * 0.35 + 0.25 * sin(z * 0.16));
-                    let mut h = (0.20 + ripple + noise).max(0.06);
-                    for &(cx, cz, amp, sx, sz) in &[
-                        (18.0_f64, 20.0_f64, 2.4_f64, 8.5_f64, 8.0_f64),
-                        (42.0, 42.0, 2.8, 9.5, 9.0),
-                        (16.0, 48.0, 1.9, 7.5, 7.0),
-                        (46.0, 16.0, 2.0, 8.0, 7.5),
-                    ] {
-                        let dx = (x - cx) / sx;
-                        let dz = (z - cz) / sz;
-                        h += amp * exp(-(dx * dx + dz * dz));
-                    }
-                    heights[iz * GRID_N + ix] = h;
+                    let ripple = 0.04 * sin(x * 0.35 + z_phase);
+                    let base = (0.20 + ripple + noise).max(0.06);
+                    heights[row + ix] = add_gaussian_mounds(base, x, &MOUNDS, &dz2);
                 }
             }
         }
         SceneKind::BelowThreshold => {
+            const MOUNDS: [(f64, f64, f64, f64, f64); 3] = [
+                (24.0_f64, 30.0_f64, 2.9_f64, 10.0_f64, 9.5_f64),
+                (46.0, 22.0, 2.1, 8.5, 8.0),
+                (44.0, 46.0, 2.0, 8.5, 7.5),
+            ];
             for iz in 0..GRID_N {
+                let z = iz as f64;
+                let z_phase = 0.25 * cos(z * 0.2);
+                let dz2 = row_mound_dz2(z, &MOUNDS);
+                let row = iz * GRID_N;
                 for ix in 0..GRID_N {
                     let x = ix as f64;
-                    let z = iz as f64;
-                    let mut h = 0.18 + 0.04 * sin(x * 0.40 + 0.25 * cos(z * 0.2));
-                    for &(cx, cz, amp, sx, sz) in &[
-                        (24.0_f64, 30.0_f64, 2.9_f64, 10.0_f64, 9.5_f64),
-                        (46.0, 22.0, 2.1, 8.5, 8.0),
-                        (44.0, 46.0, 2.0, 8.5, 7.5),
-                    ] {
-                        let dx = (x - cx) / sx;
-                        let dz = (z - cz) / sz;
-                        h += amp * exp(-(dx * dx + dz * dz));
-                    }
-                    heights[iz * GRID_N + ix] = h;
+                    let base = 0.18 + 0.04 * sin(x * 0.40 + z_phase);
+                    heights[row + ix] = add_gaussian_mounds(base, x, &MOUNDS, &dz2);
                 }
             }
         }
@@ -255,20 +280,18 @@ fn seed_preset_heights(kind: SceneKind) -> (Vec<f64>, Vec<f64>) {
             }
         }
         SceneKind::WindReversal => {
+            const MOUNDS: [(f64, f64, f64, f64, f64); 2] = [
+                (22.0_f64, 32.0_f64, 3.1_f64, 9.5_f64, 14.5_f64),
+                (45.0, 32.0, 2.7, 9.0, 13.5),
+            ];
             for iz in 0..GRID_N {
+                let z = iz as f64;
+                let dz2 = row_mound_dz2(z, &MOUNDS);
+                let row = iz * GRID_N;
                 for ix in 0..GRID_N {
                     let x = ix as f64;
-                    let z = iz as f64;
-                    let mut h = 0.20 + 0.02 * (rng.next_f64() - 0.5);
-                    for &(cx, cz, amp, sx, sz) in &[
-                        (22.0_f64, 32.0_f64, 3.1_f64, 9.5_f64, 14.5_f64),
-                        (45.0, 32.0, 2.7, 9.0, 13.5),
-                    ] {
-                        let dx = (x - cx) / sx;
-                        let dz = (z - cz) / sz;
-                        h += amp * exp(-(dx * dx + dz * dz));
-                    }
-                    heights[iz * GRID_N + ix] = h;
+                    let base = 0.20 + 0.02 * (rng.next_f64() - 0.5);
+                    heights[row + ix] = add_gaussian_mounds(base, x, &MOUNDS, &dz2);
                 }
             }
         }
@@ -284,23 +307,20 @@ fn warm_preset_field(
     mat_kind: MaterialKind,
     u_star: f64,
     from_deg: f64,
-    boundary: BoundaryMode,
 ) -> Result<DuneField, AeolianError> {
     match kind {
         SceneKind::Barchans => {
             field.set_wind_direction(wind_dir_from_deg(270.0))?;
             field.set_uniform_friction_velocity(u_star)?;
-            for _ in 0..28 {
-                field.advance(43_200.0);
+            field.advance_steps(28, 43_200.0);
+            if from_deg != 270.0 {
+                field.set_wind_direction(wind_dir_from_deg(from_deg))?;
             }
-            field.set_wind_direction(wind_dir_from_deg(from_deg))?;
         }
         SceneKind::BelowThreshold => {
             field.set_wind_direction(wind_dir_from_deg(270.0))?;
             field.set_uniform_friction_velocity(0.48)?;
-            for _ in 0..24 {
-                field.advance(43_200.0);
-            }
+            field.advance_steps(24, 43_200.0);
             let sculpted = field.sand_depths().to_vec();
             field = DuneField::new(
                 GRID_N,
@@ -309,29 +329,22 @@ fn warm_preset_field(
                 CELL_SIZE_M,
                 mat_kind.to_grain_material(),
             )?
-            .with_seed(kind.seed())
-            .with_boundary(boundary);
+            .with_seed(kind.seed());
             field.set_wind_direction(wind_dir_from_deg(from_deg))?;
             field.set_uniform_friction_velocity(u_star)?;
         }
         SceneKind::SnowFence => {
             field.set_wind_direction(wind_dir_from_deg(from_deg))?;
             field.set_uniform_friction_velocity(u_star)?;
-            for _ in 0..10 {
-                field.advance(7_200.0);
-            }
+            field.advance_steps(10, 7_200.0);
         }
         SceneKind::WindReversal => {
             field.set_wind_direction(wind_dir_from_deg(270.0))?;
             field.set_uniform_friction_velocity(0.50)?;
-            for _ in 0..24 {
-                field.advance(43_200.0);
-            }
+            field.advance_steps(24, 43_200.0);
             field.set_wind_direction(wind_dir_from_deg(from_deg))?;
             field.set_uniform_friction_velocity(u_star)?;
-            for _ in 0..6 {
-                field.advance(43_200.0);
-            }
+            field.advance_steps(6, 43_200.0);
         }
     }
     Ok(field)
@@ -345,20 +358,20 @@ pub fn build_preset_field(
     from_deg: f64,
 ) -> Result<(DuneField, Vec<f64>), AeolianError> {
     let (heights, obstacles) = seed_preset_heights(kind);
-    let boundary = BoundaryMode::Periodic;
 
-    let field = DuneField::new(
+    let mut field = DuneField::new(
         GRID_N,
         GRID_N,
         &heights,
         CELL_SIZE_M,
         mat_kind.to_grain_material(),
     )?
-    .with_seed(kind.seed())
-    .with_boundary(boundary)
-    .with_obstacles(&obstacles)?;
+    .with_seed(kind.seed());
+    if kind.has_fence() {
+        field.set_obstacles(&obstacles)?;
+    }
 
-    let warmed = warm_preset_field(field, kind, mat_kind, u_star, from_deg, boundary)?;
+    let warmed = warm_preset_field(field, kind, mat_kind, u_star, from_deg)?;
     Ok((warmed, obstacles))
 }
 

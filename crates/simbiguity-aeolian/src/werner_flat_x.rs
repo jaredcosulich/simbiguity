@@ -6,7 +6,9 @@ use simbiguity_math::float::sqrt;
 
 use crate::transport::{threshold_friction_velocity, GrainMaterial, BAGNOLD_REFERENCE_DIAMETER_M};
 use crate::werner::{BoundaryMode, FastStepRng};
-use crate::werner_flat_x_splash::{apply_flat_x_splash_closed, apply_flat_x_splash_periodic};
+use crate::werner_flat_x_splash::{
+    apply_flat_x_splash_closed, apply_flat_x_splash_periodic, apply_flat_x_splash_periodic_fast,
+};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::werner_flat_x_stream::step_flat_x_streaming_periodic;
 
@@ -259,6 +261,7 @@ fn step_flat_x_impl<const USE_SIMD: bool>(
     us: f64,
     material: &GrainMaterial,
     boundary: BoundaryMode,
+    compute_shadow_and_slope: bool,
     in_shadow: &mut [u8],
     sand: &mut [f64],
     removed_buf: &mut [f64],
@@ -301,6 +304,7 @@ fn step_flat_x_impl<const USE_SIMD: bool>(
             p_bed,
             p_bed_u32,
             p_bare_u32,
+            compute_shadow_and_slope,
             in_shadow,
             sand,
             removed_buf,
@@ -332,6 +336,19 @@ fn step_flat_x_impl<const USE_SIMD: bool>(
         return FlatXStepResult::idle(mean_flux);
     }
 
+    if periodic && !compute_shadow_and_slope {
+        apply_flat_x_splash_periodic_fast(nx, nz, landed_buf, removed_buf, sand);
+        return FlatXStepResult {
+            mean_flux,
+            moved: true,
+            max_abs_delta: 0.0,
+            vol_sum: 0.0,
+            max_h: 0.0,
+            shadowed_count: None,
+            max_slope_deg: None,
+        };
+    }
+
     let (max_abs_delta, vol_sum, max_h) = if periodic {
         apply_flat_x_splash_periodic::<USE_SIMD>(nx, nz, landed_buf, removed_buf, sand)
     } else {
@@ -361,6 +378,7 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
     us: f64,
     material: &GrainMaterial,
     boundary: BoundaryMode,
+    compute_shadow_and_slope: bool,
     in_shadow: &mut [u8],
     sand: &mut [f64],
     removed_buf: &mut [f64],
@@ -376,6 +394,7 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
         us,
         material,
         boundary,
+        compute_shadow_and_slope,
         in_shadow,
         sand,
         removed_buf,
@@ -395,6 +414,7 @@ pub(crate) fn step_slab_transport_flat_x_uniform_scalar(
     us: f64,
     material: &GrainMaterial,
     boundary: BoundaryMode,
+    compute_shadow_and_slope: bool,
     in_shadow: &mut [u8],
     sand: &mut [f64],
     removed_buf: &mut [f64],
@@ -410,6 +430,7 @@ pub(crate) fn step_slab_transport_flat_x_uniform_scalar(
         us,
         material,
         boundary,
+        compute_shadow_and_slope,
         in_shadow,
         sand,
         removed_buf,

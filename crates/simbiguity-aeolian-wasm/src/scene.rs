@@ -2,15 +2,16 @@
 //! `simbiguity-wind`, and `simbiguity-render`.
 
 use std::string::String;
+use std::sync::OnceLock;
 
 use simbiguity_aeolian::{AeolianError, DuneField};
 use simbiguity_core::Simulation;
-use simbiguity_math::float::{clamp_f64, cos, sin, sin_cos, sqrt};
+use simbiguity_math::float::sin_cos;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    apply_outdoor_atmosphere, attach_layered_ground, encode_frame, eval_ground_layers,
-    ClipmapConfig, CommandBuffer, FrameBuf, GroundFieldSample, GroundLayerWeights, Heightfield,
-    LightSource, Look, Maps, Material, MeshId, NodeId, OrbitCamera, Scene, TextureId,
+    apply_outdoor_atmosphere, bake_terrain_material_atlas, encode_frame, ClipmapConfig,
+    CommandBuffer, FrameBuf, LightSource, Look, Maps, Material, MeshId, NodeId, OrbitCamera, Scene,
+    Texture, TextureId,
 };
 use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
 use simbiguity_sky::sun::solar_position;
@@ -20,92 +21,55 @@ use crate::geometry::{
     bake_dune_texture, build_saltation_ribbons, build_snow_fence_mesh, create_dune_texture,
     create_fence_wood_texture,
 };
+use crate::ground::DunesGroundHeightfield;
 use crate::presets::{
-    build_preset_field, preset_camera, wind_dir_from_deg, MaterialKind, SceneKind, GRID_N,
-    METRES_PER_UNIT, VERTICAL_EXAGGERATION, WORLD_SPAN_M,
+    build_preset_field, preset_camera, wind_dir_from_deg, MaterialKind, SceneKind,
 };
 use crate::readouts::format_readouts;
 
-struct DunesGroundHeightfield<'a> {
-    field: &'a DuneField,
+/// Attaches the deterministic `4 × 2` terrain material atlas and layered
+/// clipmap to `scene`, caching the immutable `(64, 128, 707)` atlas textures
+/// across preset constructions and restarts.
+pub(crate) fn attach_dunes_ground(scene: &mut Scene, cfg: ClipmapConfig) {
+    static ATLAS: OnceLock<(Texture, Texture, Texture)> = OnceLock::new();
+    let (alb, nra, det) = ATLAS.get_or_init(|| bake_terrain_material_atlas(64, 128, 707));
+    let alb_id = scene.add_texture(alb.clone());
+    let nra_id = scene.add_texture(nra.clone());
+    let det_id = scene.add_texture(det.clone());
+    let maps = Maps {
+        albedo: Some(alb_id),
+        metal_rough: Some(nra_id),
+        normal: Some(det_id),
+        triplanar: true,
+        triplanar_scale: 0.58,
+        normal_strength: 1.20,
+        parallax_scale: 0.045,
+        detail_scale: 3.2,
+        detail_strength: 0.65,
+        macro_variation: 0.16,
+        terrain_splat: true,
+        ..Maps::NONE
+    };
+    let mat = Material::textured(maps, 1.0, 0.0);
+    let terrain = scene.add_terrain(cfg, mat);
+    terrain.world_size = 280.0;
+    terrain.clipmap.set_layered_splat(true);
+}
+
+/// Refreshes the layered ground clipmap from `field`, optionally invalidating
+/// cached rings first.
+pub(crate) fn update_scene_clipmap(
+    scene: &mut Scene,
+    field: &DuneField,
     material_kind: MaterialKind,
-}
-
-impl DunesGroundHeightfield<'_> {
-    fn sample_grid(arr: &[f64], u: f64, v: f64) -> f64 {
-        let gx = clamp_f64(u * (GRID_N - 1) as f64, 0.0, (GRID_N - 1) as f64);
-        let gz = clamp_f64(v * (GRID_N - 1) as f64, 0.0, (GRID_N - 1) as f64);
-        let x0 = (gx as usize).min(GRID_N - 1);
-        let z0 = (gz as usize).min(GRID_N - 1);
-        let x1 = (x0 + 1).min(GRID_N - 1);
-        let z1 = (z0 + 1).min(GRID_N - 1);
-        let tx = gx - x0 as f64;
-        let tz = gz - z0 as f64;
-        let a = arr[z0 * GRID_N + x0];
-        let b = arr[z0 * GRID_N + x1];
-        let c = arr[z1 * GRID_N + x0];
-        let d = arr[z1 * GRID_N + x1];
-        (a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz
-    }
-
-    fn sample_state(&self, rx: f64, rz: f64) -> (f64, f64, bool) {
-        let half = 0.5 * WORLD_SPAN_M;
-        let wx = rx * METRES_PER_UNIT + half;
-        let wz = rz * METRES_PER_UNIT + half;
-        let inside = (0.0..=WORLD_SPAN_M).contains(&wx) && (0.0..=WORLD_SPAN_M).contains(&wz);
-        let u = clamp_f64(wx / WORLD_SPAN_M, 0.0, 1.0);
-        let v = clamp_f64(wz / WORLD_SPAN_M, 0.0, 1.0);
-        let bed = Self::sample_grid(self.field.bedrock(), u, v);
-        let sand = Self::sample_grid(self.field.sand_depths(), u, v);
-        let base_y = ((bed + sand) * VERTICAL_EXAGGERATION) / METRES_PER_UNIT;
-        if !inside {
-            let cx = clamp_f64(wx, 0.0, WORLD_SPAN_M);
-            let cz = clamp_f64(wz, 0.0, WORLD_SPAN_M);
-            let ox = (wx - cx) / METRES_PER_UNIT;
-            let oz = (wz - cz) / METRES_PER_UNIT;
-            let dist = sqrt(ox * ox + oz * oz);
-            let fade = clamp_f64(dist / 6.0, 0.0, 1.0);
-            let swells =
-                (0.55 * sin(rx * 0.14 + rz * 0.09) + 0.35 * cos(rx * 0.23 - rz * 0.16)) * fade;
-            return ((base_y + swells).clamp(-1.5, 10.0), sand.max(0.25), false);
+    invalidate: bool,
+) {
+    let hf = DunesGroundHeightfield::new(field, material_kind);
+    if let Some(t) = scene.terrain.as_mut() {
+        if invalidate {
+            t.clipmap.invalidate();
         }
-        (base_y, sand, true)
-    }
-}
-
-impl Heightfield for DunesGroundHeightfield<'_> {
-    fn height_at(&self, x: f64, z: f64) -> f64 {
-        self.sample_state(x, z).0
-    }
-
-    fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {
-        let s = spacing.max(0.05);
-        let (y, depth, _inside) = self.sample_state(x, z);
-        let hx = (self.height_at(x + s, z) - self.height_at(x - s, z)) / (2.0 * s);
-        let hz = (self.height_at(x, z + s) - self.height_at(x, z - s)) / (2.0 * s);
-        let n = Vec3::new(-hx, 1.0, -hz).normalize().unwrap_or(Vec3::Y);
-        let slope = sqrt((1.0 - n.y * n.y).max(0.0)) as f32;
-
-        if self.material_kind.is_snow() {
-            Some(eval_ground_layers(&GroundFieldSample {
-                elevation: (y as f32) * 20.0 + 180.0,
-                slope: (slope * 0.85).clamp(0.0, 0.72),
-                moisture: 0.35,
-                snow_depth_m: (depth as f32 * 2.2).max(0.0),
-                sediment: 0.35,
-                ..GroundFieldSample::default()
-            }))
-        } else {
-            let sand_cover = clamp_f64(depth / 0.10, 0.18, 1.0) as f32;
-            Some(eval_ground_layers(&GroundFieldSample {
-                elevation: (y as f32) * 18.0 + 125.0,
-                slope: (slope * 0.65).clamp(0.0, 0.55),
-                moisture: 0.06,
-                sand_cover,
-                sediment: 0.75,
-                ..GroundFieldSample::default()
-            }))
-        }
+        t.clipmap.update_layered(0.0, 0.0, &hf);
     }
 }
 
@@ -160,7 +124,7 @@ impl AeolianView {
             min_height: -2.0,
             max_height: 12.0,
         };
-        attach_layered_ground(&mut scene, clip_cfg, 280.0, 0.58, 64, 128, 707);
+        attach_dunes_ground(&mut scene, clip_cfg);
 
         let dune_tex = create_dune_texture(&mut scene);
         let ribbon_mesh = scene.add_mesh(build_saltation_ribbons(&field, 0.0));
@@ -180,15 +144,7 @@ impl AeolianView {
             scene.add_node(fence_mesh, Mat4::IDENTITY, fence_mat);
         }
 
-        {
-            let hf = DunesGroundHeightfield {
-                field: &field,
-                material_kind,
-            };
-            if let Some(t) = scene.terrain.as_mut() {
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
+        update_scene_clipmap(&mut scene, &field, material_kind, false);
 
         bake_dune_texture(&mut scene, dune_tex, &field, material_kind);
 
@@ -264,17 +220,8 @@ impl AeolianView {
         if let Some(slot) = self.scene.meshes.get_mut(self.ribbon_mesh.0 as usize) {
             *slot = build_saltation_ribbons(&self.field, self.ribbon_phase);
         }
-        {
-            let hf = DunesGroundHeightfield {
-                field: &self.field,
-                material_kind: self.material_kind,
-            };
-            if let Some(t) = self.scene.terrain.as_mut() {
-                t.clipmap.invalidate();
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-            self.buf.terrain_sent = None;
-        }
+        update_scene_clipmap(&mut self.scene, &self.field, self.material_kind, true);
+        self.buf.terrain_sent = None;
         bake_dune_texture(
             &mut self.scene,
             self.dune_tex,
@@ -327,6 +274,62 @@ impl AeolianView {
         self.text.as_ptr()
     }
 
+    #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_boot_parts(
+        kind: SceneKind,
+        material_kind: MaterialKind,
+        u_star: f64,
+        from_deg: f64,
+        field: DuneField,
+        initial_volume_m3: f64,
+        scene: Scene,
+        dune_tex: TextureId,
+        ribbon_mesh: MeshId,
+        ribbon_node: NodeId,
+    ) -> Self {
+        let mut view = Self {
+            kind,
+            material_kind,
+            u_star,
+            from_deg,
+            field,
+            initial_volume_m3,
+            ribbon_phase: 0.0,
+            scene,
+            camera: preset_camera(kind),
+            dune_tex,
+            ribbon_mesh,
+            ribbon_node,
+            mesh_version: 1,
+            buf: FrameBuf::new(),
+            out: CommandBuffer::new(),
+            text: String::new(),
+        };
+        view.refresh_readouts();
+        view
+    }
+
+    #[cfg(test)]
+    pub(crate) fn encoded_words(&self) -> &[u32] {
+        self.out.words()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn readout_text(&self) -> &str {
+        &self.text
+    }
+
+    #[cfg(test)]
+    pub(crate) fn dune_tex_id(&self) -> TextureId {
+        self.dune_tex
+    }
+
+    #[cfg(test)]
+    pub(crate) fn ribbon_mesh_id(&self) -> MeshId {
+        self.ribbon_mesh
+    }
+
     /// Returns a deterministic 64-bit FNV-1a fingerprint over the full dune
     /// heightfield and elapsed time for bit-exact native-vs-WASM checks.
     pub fn fingerprint(&self) -> u64 {
@@ -345,7 +348,7 @@ impl AeolianView {
     }
 }
 
-fn ribbon_material(mat_kind: MaterialKind) -> Material {
+pub(crate) fn ribbon_material(mat_kind: MaterialKind) -> Material {
     if mat_kind.is_snow() {
         Material::unlit([0.85, 0.95, 1.0]).with_emissive(1.45)
     } else {
@@ -353,7 +356,7 @@ fn ribbon_material(mat_kind: MaterialKind) -> Material {
     }
 }
 
-fn apply_sky_and_lights(scene: &mut Scene, mat_kind: MaterialKind, ibl_version: u64) {
+pub(crate) fn apply_sky_and_lights(scene: &mut Scene, mat_kind: MaterialKind, ibl_version: u64) {
     let (lat, hour, turb, sky_col, ev100) = if mat_kind.is_snow() {
         (58.0, 11.2, 1.9, [0.30f32, 0.56, 0.96], 13.6)
     } else {

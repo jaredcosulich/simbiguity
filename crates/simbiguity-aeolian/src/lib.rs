@@ -60,6 +60,9 @@ extern crate std;
 
 mod avalanche;
 mod avalanche_cell;
+// Kept native-only to stay inside the 221,500 B `simbiguity_aeolian_wasm.wasm` size budget.
+#[cfg(not(target_arch = "wasm32"))]
+mod avalanche_flat;
 pub mod error;
 mod field;
 mod field_step;
@@ -71,6 +74,8 @@ mod tests;
 pub mod transport;
 pub mod werner;
 mod werner_flat_x;
+#[cfg(not(target_arch = "wasm32"))]
+mod werner_flat_x_hops;
 mod werner_flat_x_splash;
 #[cfg(not(target_arch = "wasm32"))]
 mod werner_flat_x_stream;

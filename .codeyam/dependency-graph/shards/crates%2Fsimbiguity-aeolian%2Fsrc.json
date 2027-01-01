@@ -111,16 +111,45 @@
       "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell",
-        "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue"
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat"
       ],
       "imports": [],
       "name": "D8_OFFSETS"
     },
-    "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess": {
+    "crates/simbiguity-aeolian/src/avalanche_cell.rs::collect_and_redistribute_d8": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_interior_cell",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_cell_flat"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess"
+      ],
+      "name": "collect_and_redistribute_d8",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_cell.rs::grid_coords": {
       "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell",
-        "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_interior_cell"
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat"
+      ],
+      "imports": [],
+      "name": "grid_coords",
+      "namedMethods": [
+        "is_power_of_two",
+        "trailing_zeros"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::collect_and_redistribute_d8",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat"
       ],
       "imports": [],
       "name": "redistribute_excess",
@@ -137,6 +166,7 @@
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::D8_OFFSETS",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::grid_coords",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_interior_cell",
         "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode",
@@ -155,18 +185,18 @@
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell"
       ],
       "imports": [
-        "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess"
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::collect_and_redistribute_d8"
       ],
       "name": "relax_interior_cell",
       "namedMethods": [
-        "min",
-        "push"
+        "min"
       ]
     },
     "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue": {
       "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose_impl"
+        "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose_impl",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::D8_OFFSETS",
@@ -179,9 +209,140 @@
         "push"
       ]
     },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::MAX_ROUNDS": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl"
+      ],
+      "imports": [],
+      "name": "MAX_ROUNDS"
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::find_next_steep_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_row_simd_flat"
+      ],
+      "imports": [],
+      "name": "find_next_steep_flat",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::D8_OFFSETS",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::grid_coords",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::redistribute_excess",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_cell_flat",
+        "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode",
+        "crates/simbiguity-aeolian/src/werner.rs::map_coord"
+      ],
+      "name": "relax_cell_flat",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_cell_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_row_simd_flat",
+        "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode"
+      ],
+      "name": "relax_full_grid_pass_flat",
+      "namedMethods": [
+        "clear",
+        "fill"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_cell_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_row_simd_flat"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::collect_and_redistribute_d8"
+      ],
+      "name": "relax_interior_cell_flat",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_row_simd_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::find_next_steep_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_interior_cell_flat"
+      ],
+      "name": "relax_interior_row_simd_flat"
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl",
+        "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode"
+      ],
+      "name": "relax_repose_flat"
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::MAX_ROUNDS",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat",
+        "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode",
+        "crates/simbiguity-math/src/float.rs::tan"
+      ],
+      "name": "relax_repose_flat_impl",
+      "namedMethods": [
+        "clear",
+        "is_empty",
+        "iter",
+        "len",
+        "swap",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_scalar": {
+      "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl",
+        "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode"
+      ],
+      "name": "relax_repose_flat_scalar"
+    },
     "crates/simbiguity-aeolian/src/error.rs::AeolianError": {
       "filePath": "crates/simbiguity-aeolian/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::legacy_build_preset_field",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::legacy_new",
         "crates/simbiguity-aeolian-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-aeolian-wasm/src/presets.rs::warm_preset_field",
         "crates/simbiguity-aeolian-wasm/src/scene.rs::AeolianView",
@@ -312,18 +473,24 @@
     "crates/simbiguity-aeolian/src/field.rs::DuneField": {
       "filePath": "crates/simbiguity-aeolian/src/field.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::LegacyDunesGroundHeightfield",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::LegacyDunesGroundHeightfield::field",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::legacy_build_preset_field",
         "crates/simbiguity-aeolian-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-aeolian-wasm/src/determinism.rs::fingerprint_sim",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs::bake_dune_texture",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs::build_dune_mesh",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs::build_saltation_ribbons",
+        "crates/simbiguity-aeolian-wasm/src/ground.rs::DunesGroundHeightfield",
+        "crates/simbiguity-aeolian-wasm/src/ground.rs::DunesGroundHeightfield::field",
+        "crates/simbiguity-aeolian-wasm/src/ground.rs::DunesGroundHeightfield<'a>::new",
         "crates/simbiguity-aeolian-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-aeolian-wasm/src/presets.rs::warm_preset_field",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-aeolian-wasm/src/scene.rs::AeolianView",
         "crates/simbiguity-aeolian-wasm/src/scene.rs::AeolianView::field",
-        "crates/simbiguity-aeolian-wasm/src/scene.rs::DunesGroundHeightfield",
-        "crates/simbiguity-aeolian-wasm/src/scene.rs::DunesGroundHeightfield::field",
+        "crates/simbiguity-aeolian-wasm/src/scene.rs::AeolianView::from_boot_parts",
+        "crates/simbiguity-aeolian-wasm/src/scene.rs::update_scene_clipmap",
         "crates/simbiguity-aeolian/examples/aeolian_quickstart.rs::main",
         "crates/simbiguity-aeolian/examples/aeolian_quickstart.rs::run",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
@@ -919,21 +1086,27 @@
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose",
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose_scalar",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_scalar",
         "crates/simbiguity-aeolian/src/field.rs::DuneField",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_general",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_scalar",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_scalar",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::apply",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::flat_slope_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::recompute_shadows",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::refresh_summary",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::restore",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::snapshot",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::state",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::Input",
         "crates/simbiguity-aeolian/src/field_step.rs::Snapshot",
         "crates/simbiguity-aeolian/src/field_step.rs::State",
@@ -948,6 +1121,7 @@
         "crates/simbiguity-aeolian/src/transport.rs::threshold_friction_velocity",
         "crates/simbiguity-aeolian/src/transport.rs::volumetric_flux",
         "crates/simbiguity-aeolian/src/werner.rs::step_slab_transport",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::FlatXStepResult",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform_scalar",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -965,28 +1139,27 @@
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step"
       ],
       "imports": [
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
         "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD"
       ],
       "inherentMethod": true,
       "name": "DuneField::advance",
       "namedMethods": [
-        "advance_impl"
+        "advance_steps_impl"
       ]
     },
     "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform": {
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl"
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::flat_slope_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::recompute_shadows",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_with_mode",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::state",
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform",
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform_scalar",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode",
         "crates/simbiguity-math/src/float.rs::tan"
       ],
       "inherentMethod": true,
@@ -995,10 +1168,12 @@
         "copied",
         "flat_slope_with_mode",
         "fold",
+        "is_none",
         "iter",
         "max",
         "recompute_shadows",
-        "relax_with_mode",
+        "relax_flat_with_mode",
+        "step_flat_x_with_mode",
         "sum",
         "to_radians",
         "unwrap_or_else"
@@ -1008,7 +1183,7 @@
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl"
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::recompute_shadows",
@@ -1024,12 +1199,43 @@
         "relax_with_mode"
       ]
     },
-    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl": {
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_scalar": {
+      "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl"
+      ],
+      "inherentMethod": true,
+      "name": "DuneField::advance_scalar",
+      "namedMethods": [
+        "advance_steps_impl"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps": {
+      "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD"
+      ],
+      "inherentMethod": true,
+      "name": "DuneField::advance_steps",
+      "namedMethods": [
+        "advance_steps_impl"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl": {
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_scalar"
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_scalar",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_scalar"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
@@ -1041,7 +1247,7 @@
         "crates/simbiguity-math/src/float.rs::floor"
       ],
       "inherentMethod": true,
-      "name": "DuneField::advance_impl",
+      "name": "DuneField::advance_steps_impl",
       "namedMethods": [
         "abs",
         "advance_flat_x_uniform",
@@ -1051,18 +1257,18 @@
         "min"
       ]
     },
-    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_scalar": {
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_scalar": {
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField"
       ],
       "imports": [
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl"
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl"
       ],
       "inherentMethod": true,
-      "name": "DuneField::advance_scalar",
+      "name": "DuneField::advance_steps_scalar",
       "namedMethods": [
-        "advance_impl"
+        "advance_steps_impl"
       ]
     },
     "crates/simbiguity-aeolian/src/field_step.rs::DuneField::apply": {
@@ -1130,12 +1336,29 @@
         "max_slope_deg"
       ]
     },
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode": {
+      "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_scalar",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_with_mode"
+      ],
+      "inherentMethod": true,
+      "name": "DuneField::relax_flat_with_mode",
+      "namedMethods": [
+        "relax_with_mode"
+      ]
+    },
     "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_with_mode": {
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_general"
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_general",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::relax_flat_with_mode"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose",
@@ -1180,7 +1403,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::recompute_shadows",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::refresh_summary"
       ],
@@ -1203,6 +1426,20 @@
         "advance",
         "get"
       ]
+    },
+    "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode": {
+      "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::FlatXStepResult",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform_scalar"
+      ],
+      "inherentMethod": true,
+      "name": "DuneField::step_flat_x_with_mode"
     },
     "crates/simbiguity-aeolian/src/field_step.rs::Input": {
       "filePath": "crates/simbiguity-aeolian/src/field_step.rs",
@@ -2639,9 +2876,10 @@
     "crates/simbiguity-aeolian/src/transport.rs::saltation_hop_cells": {
       "filePath": "crates/simbiguity-aeolian/src/transport.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::measure_warmup_substeps_and_paths",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
         "crates/simbiguity-aeolian/src/tests.rs::bagnold_flux_volumetric_flux_and_hop_cells_behaviour"
       ],
       "imports": [
@@ -2673,11 +2911,12 @@
     "crates/simbiguity-aeolian/src/transport.rs::threshold_friction_velocity": {
       "filePath": "crates/simbiguity-aeolian/src/transport.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::measure_warmup_substeps_and_paths",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs::build_saltation_ribbons",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-aeolian/examples/aeolian_quickstart.rs::run",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
         "crates/simbiguity-aeolian/src/tests.rs::bagnold_flux_volumetric_flux_and_hop_cells_behaviour",
         "crates/simbiguity-aeolian/src/tests.rs::threshold_friction_velocity_handles_presets_cohesion_and_invalid_inputs",
         "crates/simbiguity-aeolian/src/transport.rs::bagnold_flux",
@@ -2708,9 +2947,10 @@
     "crates/simbiguity-aeolian/src/transport.rs::volumetric_flux": {
       "filePath": "crates/simbiguity-aeolian/src/transport.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::measure_warmup_substeps_and_paths",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_impl",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_steps_impl",
         "crates/simbiguity-aeolian/src/tests.rs::bagnold_flux_volumetric_flux_and_hop_cells_behaviour"
       ],
       "imports": [
@@ -2723,14 +2963,18 @@
     "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode": {
       "filePath": "crates/simbiguity-aeolian/src/werner.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian-wasm/src/presets.rs::build_preset_field",
-        "crates/simbiguity-aeolian-wasm/src/presets.rs::warm_preset_field",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs::legacy_build_preset_field",
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_full_grid_pass",
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose",
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose_impl",
         "crates/simbiguity-aeolian/src/avalanche.rs::relax_repose_scalar",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_full_grid_pass_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_impl",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_repose_flat_scalar",
         "crates/simbiguity-aeolian/src/field.rs::DuneField",
         "crates/simbiguity-aeolian/src/field.rs::DuneField::boundary",
         "crates/simbiguity-aeolian/src/field.rs::DuneField::new",
@@ -2803,8 +3047,10 @@
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::compute_flat_x_hops_general_row",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::compute_flat_x_hops_grid",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_flat_x_impl",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [
@@ -2900,6 +3146,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::relax_cell",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs::seed_active_queue",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs::relax_cell_flat",
         "crates/simbiguity-aeolian/src/slope.rs::accumulate_edge_slopes_with_bedrock",
         "crates/simbiguity-aeolian/src/slope.rs::max_slope_deg_flat_scalar",
         "crates/simbiguity-aeolian/src/werner.rs::deposit_with_splash"
@@ -3005,6 +3252,8 @@
     "crates/simbiguity-aeolian/src/werner_flat_x.rs::FlatXStepResult": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_flat_x_impl",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform_scalar",
@@ -3117,8 +3366,9 @@
       "importedBy": [
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::compute_flat_x_hops_general_row",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::compute_flat_x_hops_grid",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic"
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
       ],
       "imports": [],
       "name": "MAX_BOUNCES"
@@ -3213,6 +3463,7 @@
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::compute_flat_x_hops_grid",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_closed",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic_fast",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic",
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-math/src/float.rs::sqrt"
@@ -3229,7 +3480,7 @@
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode",
         "crates/simbiguity-aeolian/src/werner.rs::__file_root__"
       ],
       "imports": [
@@ -3245,7 +3496,7 @@
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
-        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::advance_flat_x_uniform",
+        "crates/simbiguity-aeolian/src/field_step.rs::DuneField::step_flat_x_with_mode",
         "crates/simbiguity-aeolian/src/werner.rs::__file_root__"
       ],
       "imports": [
@@ -3256,6 +3507,206 @@
         "crates/simbiguity-core/src/rng.rs::Rng"
       ],
       "name": "step_slab_transport_flat_x_uniform_scalar"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::base_slab",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::cdf_bed",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::hop_cells",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::inv_cell",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bare_u32",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bed_u32"
+      ],
+      "name": "HopParams"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::base_slab": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed"
+      ],
+      "imports": [],
+      "name": "HopParams::base_slab"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::cdf_bed": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
+      ],
+      "imports": [],
+      "name": "HopParams::cdf_bed"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::hop_cells": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
+      ],
+      "imports": [],
+      "name": "HopParams::hop_cells"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::inv_cell": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed"
+      ],
+      "imports": [],
+      "name": "HopParams::inv_cell"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed"
+      ],
+      "imports": [],
+      "name": "HopParams::nx"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bare_u32": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic"
+      ],
+      "imports": [],
+      "name": "HopParams::p_bare_u32"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bed_u32": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic"
+      ],
+      "imports": [],
+      "name": "HopParams::p_bed_u32"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::MAX_BOUNCES",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::hop_cells",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bare_u32",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::p_bed_u32"
+      ],
+      "name": "bounce_target_pos_x_periodic",
+      "namedMethods": [
+        "next_u32"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::MAX_BOUNCES",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::base_slab",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::cdf_bed",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::hop_cells",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::inv_cell",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::sample_bounces",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "compute_row_hops_cdf_fast_simd",
+      "namedMethods": [
+        "clamp",
+        "from_array",
+        "min",
+        "next_u32",
+        "saturating_sub",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::MAX_BOUNCES",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::base_slab",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::cdf_bed",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::hop_cells",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::inv_cell",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::sample_bounces"
+      ],
+      "name": "compute_row_hops_pos_x_periodic",
+      "namedMethods": [
+        "any",
+        "clamp",
+        "fill",
+        "is_power_of_two",
+        "iter",
+        "min",
+        "next_u32"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_shadowed": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::base_slab",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::inv_cell",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::bounce_target_pos_x_periodic"
+      ],
+      "name": "compute_row_hops_shadowed",
+      "namedMethods": [
+        "clamp",
+        "min"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::sample_bounces": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_cdf_fast_simd",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic"
+      ],
+      "imports": [],
+      "name": "sample_bounces",
+      "namedMethods": [
+        "from"
+      ]
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_closed": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
@@ -3273,7 +3724,8 @@
     "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_flat_x_impl"
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_flat_x_impl",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic_fast"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_edge",
@@ -3284,6 +3736,17 @@
         "chain",
         "once"
       ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic_fast": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_flat_x_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_fast"
+      ],
+      "name": "apply_flat_x_splash_periodic_fast"
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_edge": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
@@ -3297,6 +3760,24 @@
       "namedMethods": [
         "abs",
         "max"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_fast": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_flat_x_splash_periodic_fast",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "apply_splash_row_periodic_fast",
+      "namedMethods": [
+        "from_array",
+        "max",
+        "splat",
+        "to_array"
       ]
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_simd": {
@@ -3319,108 +3800,103 @@
         "to_array"
       ]
     },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams": {
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::base_slab",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::cdf_bed",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::hop_cells",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::inv_cell",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bare_u32",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bed_u32"
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::shadowed_total",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum"
       ],
-      "name": "HopParams"
+      "name": "StreamMetrics"
     },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::base_slab": {
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
-      ],
-      "imports": [],
-      "name": "HopParams::base_slab"
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::cdf_bed": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
-      ],
-      "imports": [],
-      "name": "HopParams::cdf_bed"
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::hop_cells": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
-      ],
-      "imports": [],
-      "name": "HopParams::hop_cells"
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::inv_cell": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
-      ],
-      "imports": [],
-      "name": "HopParams::inv_cell"
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [],
-      "name": "HopParams::nx"
+      "name": "StreamMetrics::max_abs_delta"
     },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bare_u32": {
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [],
-      "name": "HopParams::p_bare_u32"
+      "name": "StreamMetrics::max_card_diff"
     },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bed_u32": {
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [],
-      "name": "HopParams::p_bed_u32"
+      "name": "StreamMetrics::max_diag_diff"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+      ],
+      "imports": [],
+      "name": "StreamMetrics::max_h"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::shadowed_total": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+      ],
+      "imports": [],
+      "name": "StreamMetrics::shadowed_total"
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum": {
+      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+      ],
+      "imports": [],
+      "name": "StreamMetrics::vol_sum"
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row"
       ],
       "imports": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff",
         "crates/simbiguity-math/src/stencil.rs::EdgeMode",
         "crates/simbiguity-math/src/stencil/ops.rs::max_d8_row_pair"
       ],
@@ -3430,72 +3906,17 @@
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row"
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx"
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum"
       ],
       "name": "apply_row_splash_and_shadow_pos_x_periodic",
       "namedMethods": [
         "fill"
-      ]
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic"
-      ],
-      "imports": [
-        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs::MAX_BOUNCES",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::base_slab",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::cdf_bed",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::hop_cells",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::inv_cell",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::sample_bounces",
-        "crates/simbiguity-math/src/simd.rs::F64x2"
-      ],
-      "name": "compute_row_hops_cdf_fast_simd",
-      "namedMethods": [
-        "clamp",
-        "from_array",
-        "min",
-        "next_u32",
-        "saturating_sub",
-        "splat",
-        "to_array"
-      ]
-    },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic": {
-      "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
-      "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
-      ],
-      "imports": [
-        "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs::MAX_BOUNCES",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::base_slab",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::cdf_bed",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::hop_cells",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::inv_cell",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bare_u32",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bed_u32",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::sample_bounces"
-      ],
-      "name": "compute_row_hops_pos_x_periodic",
-      "namedMethods": [
-        "any",
-        "clamp",
-        "fill",
-        "iter",
-        "min",
-        "next_u32"
       ]
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows": {
@@ -3504,23 +3925,37 @@
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
       "imports": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_fast",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::shadowed_total",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic"
       ],
       "name": "finalize_streaming_wrap_rows"
     },
-    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::sample_bounces": {
+    "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
       "importedBy": [
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_cdf_fast_simd",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic"
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic"
       ],
-      "imports": [],
-      "name": "sample_bounces",
-      "namedMethods": [
-        "from"
-      ]
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs::apply_splash_row_periodic_fast",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::shadowed_total",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic"
+      ],
+      "name": "process_streaming_interior_row"
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::step_flat_x_streaming_periodic": {
       "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
@@ -3532,24 +3967,24 @@
         "crates/simbiguity-aeolian/src/werner.rs::FastStepRng",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::FlatXStepResult",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::build_geometric_cdf",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::base_slab",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::cdf_bed",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::hop_cells",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::inv_cell",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::nx",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bare_u32",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::HopParams::p_bed_u32",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::accumulate_row_pair_slope_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::apply_row_splash_and_shadow_pos_x_periodic",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::HopParams",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs::compute_row_hops_pos_x_periodic",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_abs_delta",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_card_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_diag_diff",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::max_h",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::shadowed_total",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::StreamMetrics::vol_sum",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::finalize_streaming_wrap_rows",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs::process_streaming_interior_row",
         "crates/simbiguity-math/src/float.rs::atan"
       ],
       "name": "step_flat_x_streaming_periodic",
       "namedMethods": [
         "abs",
         "copy_from_slice",
+        "default",
         "max",
         "split_at_mut",
         "swap",
@@ -3563,6 +3998,8 @@
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/field_step.rs",
         "crates/simbiguity-aeolian/src/field_step.rs",
@@ -3592,6 +4029,11 @@
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "imports": [
@@ -3602,11 +4044,37 @@
         "too_many_arguments"
       ]
     },
+    "crates/simbiguity-aeolian/src/avalanche_flat.rs": {
+      "declaredBy": [
+        "crates/simbiguity-aeolian/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/field_step.rs",
+        "crates/simbiguity-aeolian/src/field_step.rs",
+        "crates/simbiguity-aeolian/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/avalanche.rs",
+        "crates/simbiguity-aeolian/src/avalanche.rs",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/werner.rs",
+        "crates/simbiguity-aeolian/src/werner.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
     "crates/simbiguity-aeolian/src/error.rs": {
       "declaredBy": [
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
         "crates/simbiguity-aeolian-wasm/src/presets.rs",
         "crates/simbiguity-aeolian-wasm/src/scene.rs",
         "crates/simbiguity-aeolian/examples/aeolian_quickstart.rs",
@@ -3630,8 +4098,10 @@
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
         "crates/simbiguity-aeolian-wasm/src/determinism.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+        "crates/simbiguity-aeolian-wasm/src/ground.rs",
         "crates/simbiguity-aeolian-wasm/src/presets.rs",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs",
         "crates/simbiguity-aeolian-wasm/src/scene.rs",
@@ -3672,6 +4142,8 @@
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
@@ -3687,11 +4159,13 @@
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-math/src/stencil.rs"
       ]
     },
@@ -3699,6 +4173,7 @@
       "declaresModules": [
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/error.rs",
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/field_step.rs",
@@ -3709,6 +4184,7 @@
         "crates/simbiguity-aeolian/src/transport.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs"
       ],
@@ -3734,6 +4210,7 @@
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/error.rs",
         "crates/simbiguity-aeolian/src/error.rs",
         "crates/simbiguity-aeolian/src/field.rs",
@@ -3761,6 +4238,7 @@
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
         "crates/simbiguity-math/src/vec.rs"
@@ -3889,9 +4367,13 @@
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
         "crates/simbiguity-aeolian-wasm/src/determinism.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
         "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+        "crates/simbiguity-aeolian-wasm/src/ground.rs",
         "crates/simbiguity-aeolian-wasm/src/presets.rs",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs",
         "crates/simbiguity-aeolian-wasm/src/readouts.rs",
@@ -3963,10 +4445,12 @@
         "crates/simbiguity-aeolian/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-aeolian-wasm/src/presets.rs",
+        "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
         "crates/simbiguity-aeolian/src/avalanche.rs",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs",
         "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+        "crates/simbiguity-aeolian/src/avalanche_flat.rs",
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/field_step.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
@@ -3981,6 +4465,7 @@
         "crates/simbiguity-aeolian/src/tests.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
         "crates/simbiguity-aeolian/tests/acceptance.rs",
         "crates/simbiguity/src/prelude.rs"
@@ -4009,10 +4494,12 @@
       "importedBy": [
         "crates/simbiguity-aeolian/src/field_step.rs",
         "crates/simbiguity-aeolian/src/field_step.rs",
+        "crates/simbiguity-aeolian/src/field_step.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
-        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs"
       ],
@@ -4024,12 +4511,30 @@
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/float.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs": {
+      "declaredBy": [
+        "crates/simbiguity-aeolian/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/lib.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/werner.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     },
     "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs": {
@@ -4040,6 +4545,8 @@
         "crates/simbiguity-aeolian/src/lib.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs"
       ],
       "imports": [
@@ -4062,10 +4569,11 @@
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
-        "crates/simbiguity-aeolian/src/werner_flat_x.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+        "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-math/src/stencil/ops.rs"
       ],

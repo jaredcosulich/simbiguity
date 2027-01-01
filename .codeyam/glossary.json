@@ -2840,6 +2840,12 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Accumulates 4-wide F32x4 SIMD periodic fBm octaves across a terrain-atlas texel row.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_noise.rs",
+    "name": "accumulate_fbm_row",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
     "description": "Accumulates a tileable 3D periodic gradient Perlin octave into an f32 voxel buffer using precomputed 1D axis tables.",
     "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
     "name": "accumulate_perlin_grid",
@@ -3425,6 +3431,12 @@
       "real-rooms-everywhere"
     ],
     "testFile": "crates/simbiguity-props/src/preset/tests.rs"
+  },
+  {
+    "description": "Accumulates Gaussian dune mounds onto the sand heightfield, skipping far cells beyond the exponential cutoff.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "add_gaussian_mounds",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/boot_tests.rs"
   },
   {
     "description": "Places a foreground pair of GPU-skinned typica and carbonaria peppered moths on the first woodland trunk.",
@@ -6861,6 +6873,12 @@
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
+    "description": "Applies periodic splash updates across the full grid without steepness or summary stat tracking when repose relaxation will run immediately after.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_flat_x_splash_periodic_fast",
+    "testFile": "crates/simbiguity-aeolian/src/werner_flat_x.rs"
+  },
+  {
     "description": "Applies a botanical broadleaf or conifer alpha cutout mask, luminance normalization, matte roughness, and RGB dilation to a scanned foliage asset.",
     "filePath": "xtask/src/assets_foliage.rs",
     "name": "apply_foliage_cutout",
@@ -7454,6 +7472,12 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Applies periodic +X saltation splash erosion and deposition across one row without modulo division.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_splash.rs",
+    "name": "apply_splash_row_periodic_fast",
+    "testFile": "crates/simbiguity-aeolian/src/werner_flat_x.rs"
   },
   {
     "description": "Helper apply splash row periodic simd supporting periodic and closed impact-splash (reptation) passes for flat-bedrock uniform-wind X-aligned transport.",
@@ -8275,6 +8299,12 @@
       "parallel"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
+    "description": "Attaches the deterministic `4 × 2` terrain material atlas and layered clipmap to `scene`, caching the immutable `(64, 128, 707)` atlas textures across preset constructions on native targets.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
+    "name": "attach_dunes_ground",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/scene.rs"
   },
   {
     "description": "Attaches instanced conifer trunks and canopies to the wind scene when the preset terrain contains forest cells.",
@@ -10234,6 +10264,12 @@
       "layered-terrain",
       "terrain-atlas"
     ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Bakes terrain-atlas tangent-space normals, perceptual roughness, and ambient occlusion in 4-wide F32x4 SIMD lanes.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_noise.rs",
+    "name": "bake_normal_rough_ao_simd",
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
@@ -13782,6 +13818,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Computes the periodic +X landing column for a saltating sand slab given its hop count and shadow mask.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+    "name": "bounce_target_pos_x_periodic",
+    "testFile": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs"
   },
   {
     "description": "Maps a simbiguity_fluids Boundary enum variant to its numeric WGSL code.",
@@ -27614,6 +27656,12 @@
     }
   },
   {
+    "description": "Collects steeper D8 neighbors of a cell and redistributes excess sand above the angle of repose proportionally across them.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+    "name": "collect_and_redistribute_d8",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
+  },
+  {
     "description": "Joins continuation lines of a multi-line TOML string array until its closing bracket.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "collect_array_value",
@@ -29802,7 +29850,7 @@
   },
   {
     "description": "Helper compute row hops cdf fast simd supporting l1-streaming periodic +X flat-bedrock transport pass using SIMD splash, exact shadow fast-skip, and fused D8 row-pair slope reduction.",
-    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
     "name": "compute_row_hops_cdf_fast_simd",
     "tags": [
       "simd-stencil"
@@ -29811,9 +29859,15 @@
   },
   {
     "description": "Computes periodic +X Werner stochastic slab hops for one row using a branchless geometric-CDF fast path when unshadowed with full sand cover.",
-    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
     "name": "compute_row_hops_pos_x_periodic",
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes per-cell saltation hop landing columns for a row with leeward shadow trapping along periodic +X.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+    "name": "compute_row_hops_shadowed",
+    "testFile": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs"
   },
   {
     "description": "Computes `simbiguity-sky` daylight, exponential atmosphere, camera exposure `ev100` and clear sky colour for `hour` (0..24) and `wind_speed` (m/s).",
@@ -31597,6 +31651,12 @@
       "perf"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Creates a fault-tolerant boot phase timer backed by `performance.mark` / `performance.measure`.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "createBootTimer",
+    "testFile": "site/demos/dunes/startup.test.js"
   },
   {
     "description": "Creates a safe Performance mark and measure wrapper that records rounded millisecond startup phase timings.",
@@ -41043,6 +41103,36 @@
     "testFile": "site/js/engines/worker-protocol.test.js"
   },
   {
+    "description": "Returns deferred WebGL2 program IDs to warm after frame 0.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "dunesDeferredGlPrograms",
+    "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Returns WebGPU pipeline keys to warm after frame 0 for snowfence switches and camera motion.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "dunesDeferredPrewarmKeys",
+    "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Builds scoped `pickExecutor` options for the dunes demo.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "dunesExecutorOptions",
+    "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Returns initial WebGL2 program IDs needed for frame 0 of `state`.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "dunesInitialGlPrograms",
+    "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Returns the exact WebGPU pipeline keys needed for frame 0 of `state`.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "dunesPrewarmKeys",
+    "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
     "description": "Formats simulated seconds the way a person says them: 45 s, 12 min 30 s, 3 h 05 min.",
     "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
     "name": "duration",
@@ -43827,6 +43917,18 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Dispatches a native terrain-atlas layer row to its compile-time-specialized evaluation kernel.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_layer.rs",
+    "name": "eval_layer_row_native",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Evaluates one terrain-atlas layer row with compile-time-specialized noise, blend, and roughness parameters.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_layer.rs",
+    "name": "eval_layer_row_spec",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
     "description": "Evaluates ThinLens image, principal rays, defocus blur, and magnifier RGBA view",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
     "name": "eval_magnifier",
@@ -44109,6 +44211,12 @@
       "kinematics"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates periodic Worley cell distances for four horizontally adjacent terrain-atlas texels in F32x4 SIMD.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_noise.rs",
+    "name": "eval_worley_quad",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Syncs DOM controls, evaluates the active weather WASM model, and draws the 2D panel charts and readouts.",
@@ -48839,6 +48947,12 @@
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "find_max_sample",
     "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
+    "description": "Scans a flat-bedrock sand row for the next interior cell whose D8 neighbor drop exceeds the repose threshold.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "find_next_steep_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
   },
   {
     "description": "Looks up the compact OpticalMaterial view of a catalog material without linking full mechanics/citation tables.",
@@ -57270,6 +57384,12 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Converts a flat grid index into (x, y) cell coordinates for avalanche neighbor traversal.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_cell.rs",
+    "name": "grid_coords",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
+  },
+  {
     "description": "Computes clamped bilinear cell indices and fractional weights for a horizontal world coordinate once across wind grid lookups.",
     "filePath": "crates/simbiguity-wind/src/lib.rs",
     "name": "grid_coords_2d",
@@ -59549,6 +59669,12 @@
       "terrain-material"
     ],
     "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
+    "description": "Maps world-space (x, z) coordinates to a quantized 512-entry height-cache slot index for snow-free dune ground queries.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/ground.rs",
+    "name": "height_cache_slot",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/ground.rs"
   },
   {
     "description": "Evaluates JABOWA parabolic height-diameter allometry H(D) with smooth seedling taper.",
@@ -80874,16 +81000,6 @@
     "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
-    "description": "Packs far-field terrain linear RGB albedo and roughness into sRGB RGBA8 using a precomputed SrgbThresholds lookup table on native targets.",
-    "filePath": "crates/simbiguity-render/src/clipmap_layered.rs",
-    "name": "pack_far_rgba_fast",
-    "tags": [
-      "layered-terrain",
-      "clipmap"
-    ],
-    "testFile": "crates/simbiguity-render/src/clipmap_layered.rs"
-  },
-  {
     "description": "Serialises firefly swarm state, torch phase/flash, positions, phases, flashes, frequencies, and history into OUT_BUF.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
     "name": "pack_fireflies",
@@ -90075,6 +90191,12 @@
     "testFile": "site/demos/tides/views.test.js"
   },
   {
+    "description": "Syncs dynamic meshes, resizes `canvas` to its DPR viewport size, and encodes the current frame command buffer and physical readouts.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "prepareFrame",
+    "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
     "description": "Synchronizes canvas size, encodes the current wind frame command buffer, uploads updated streamline meshes, and reads UI metrics.",
     "filePath": "site/demos/wind/controller.js",
     "name": "prepareFrame",
@@ -90143,6 +90265,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Submits encoded frame commands to `exec` and updates DOM readouts and flux chart.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "presentFrame",
+    "testFile": "site/demos/dunes/controller.test.js"
   },
   {
     "description": "Executes an encoded wind frame command buffer on the GPU executor and updates DOM readouts and the boundary-layer profile canvas.",
@@ -91213,6 +91341,12 @@
       "shared-room-mesh"
     ],
     "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
+    "description": "Processes one interior row in the streaming periodic +X Werner transport kernel and accumulates transport metrics.",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "name": "process_streaming_interior_row",
+    "testFile": "crates/simbiguity-aeolian/src/werner_flat_x.rs"
   },
   {
     "description": "Samples a cam profile from a function of angle at equal steps round a turn.",
@@ -94418,6 +94552,12 @@
       "layered-terrain",
       "terrain-atlas"
     ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Quantizes a clamped [0, 1] floating-point channel to u8 with round-half-away-from-zero matching scalar round.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_noise.rs",
+    "name": "quantize_u8_fast",
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
@@ -98233,6 +98373,12 @@
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
+    "description": "Relaxes a single over-steepened cell `idx` toward its D8 neighbours on flat zero bedrock, pushing any affected cells into `next_active`.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_cell_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
+  },
+  {
     "description": "Scans an entire dune heightfield by row and column for initial angle-of-repose slumping.",
     "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
     "name": "relax_full_grid_pass",
@@ -98240,6 +98386,12 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Runs one full-grid angle-of-repose relaxation sweep on flat bedrock and seeds the active queue.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_full_grid_pass_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
   },
   {
     "description": "Fast-path D8 angle-of-repose relaxation for interior cells using direct index offsets.",
@@ -98251,6 +98403,12 @@
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
+    "description": "Fast-rejects and relaxes a single interior cell `idx` (`0 < ix < nx - 1`, `0 < iz < nz - 1`) with direct index arithmetic and zero modulo divisions, specialised for flat zero bedrock (`bedrock == 0` everywhere).",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_interior_cell_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
+  },
+  {
     "description": "Scans interior columns 1..(nx - 1) of row row two lanes at a time in F64x2, fast-rejecting stable pairs and calling relax_interior_cell only when a cell exceeds the angle of repose.",
     "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
     "name": "relax_interior_row_simd",
@@ -98258,6 +98416,12 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/avalanche.rs"
+  },
+  {
+    "description": "Relaxes an interior row of a flat-bedrock dune grid by advancing across steep cells and queueing affected neighbors.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_interior_row_simd_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
   },
   {
     "description": "Runs deterministic spring-repulsion relaxation and normalization on ContactNetwork node coordinates.",
@@ -98301,6 +98465,24 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Flat-bedrock (`bedrock == 0`) fast path of [`crate::avalanche::relax_repose`], returning whether any cell transferred sand.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_repose_flat",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
+  },
+  {
+    "description": "Runs flat-bedrock D8 repose relaxation to convergence using active-set passes and optional SIMD scanning.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_repose_flat_impl",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
+  },
+  {
+    "description": "Scalar reference twin of [`relax_repose_flat`].",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+    "name": "relax_repose_flat_scalar",
+    "testFile": "crates/simbiguity-aeolian/src/avalanche_flat.rs"
   },
   {
     "description": "Helper relax repose impl supporting active-queue D8 angle-of-repose avalanching for aeolian heightfields.",
@@ -107719,6 +107901,12 @@
     "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
+    "description": "Computes the squared Z distance from a grid row to a Gaussian mound center for row-wise exponential culling.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "row_mound_dz2",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/boot_tests.rs"
+  },
+  {
     "description": "Helper row neighbors supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_sli",
     "filePath": "crates/simbiguity-math/src/stencil.rs",
     "name": "row_neighbors",
@@ -108802,6 +108990,12 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Builds the initial dunes scene and encodes frame 0 while async WebGPU pipeline prewarming finishes, then presents frame 0 once pipelines are ready.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "runInitialBoot",
+    "testFile": "site/demos/dunes/startup.test.js"
   },
   {
     "description": "Overlaps single-solve WASM scene construction and frame-zero encoding with GPU shader prewarm before presenting the first picture.",
@@ -110042,7 +110236,7 @@
   },
   {
     "description": "Helper sample bounces supporting l1-streaming periodic +X flat-bedrock transport pass using SIMD splash, exact shadow fast-skip, and fused D8 row-pair slope reduction.",
-    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_stream.rs",
+    "filePath": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
     "name": "sample_bounces",
     "tags": [
       "simd-stencil"
@@ -111603,6 +111797,12 @@
       "perf"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Quietly warms deferred pipelines/programs after frame 0 is on screen.",
+    "filePath": "site/demos/dunes/startup.js",
+    "name": "scheduleDeferredPrewarm",
+    "testFile": "site/demos/dunes/startup.test.js"
   },
   {
     "description": "Compiles non-critical WebGPU pipelines or WebGL2 shader programs asynchronously after the first wind frame is visible.",
@@ -129050,6 +129250,12 @@
     "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
     "name": "update_safe_load_nodes",
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Refreshes the layered ground clipmap from `field`, optionally invalidating cached rings first.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
+    "name": "update_scene_clipmap",
+    "testFile": "crates/simbiguity-aeolian-wasm/src/scene.rs"
   },
   {
     "description": "Refreshes seasonal ground and leaf materials, sun position, and foliage instances without rebuilding wood",

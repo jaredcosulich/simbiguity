@@ -5,6 +5,8 @@ import {
   createDunesController,
   LIVE_STEP_HOURS,
   LIVE_STEP_INTERVAL_MS,
+  prepareFrame,
+  presentFrame,
   syncSceneMeshes,
   uploadSceneTextures,
 } from "./controller.js";
@@ -184,5 +186,63 @@ describe("createDunesController", () => {
 
     ctrl.dispose();
     assert.equal(ctrl.getSim(), null);
+  });
+
+  // Exercises prepareFrame, presentFrame, and overlapped bootInitial with prewarm wait and onSceneReady callback.
+  it("supports prepareFrame presentFrame and overlapped bootInitial startup", async () => {
+    const sim = makeFakeSim(2);
+    const makeSpyExec = () => {
+      const executed = [];
+      const uploadedMeshes = [];
+      return {
+        executed: () => [...executed],
+        uploadedMeshes: () => [...uploadedMeshes],
+        exec: {
+          uploadTexture: () => {},
+          uploadMesh: (...args) => uploadedMeshes.push(args),
+          execute: (words) => executed.push(Array.from(words)),
+          waitForPrewarm: async () => { executed.push("waited"); },
+        },
+      };
+    };
+    const spy = makeSpyExec();
+    const { exec } = spy;
+    const canvas = { clientWidth: 320, clientHeight: 200, width: 0, height: 0 };
+    const fluxCanvas = { width: 300, height: 185, getContext: () => null };
+    const doc = { body: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] };
+    const win = {
+      devicePixelRatio: 2,
+      location: { hash: "#scene=barchans&still=1", pathname: "/demos/dunes/", search: "" },
+      history: { replaceState: () => {} },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    };
+
+    const prepared = prepareFrame(sim, exec, canvas, win, -1);
+    assert.equal(prepared.uploadedVersion, 2);
+    assert.equal(canvas.width, 640);
+    assert.equal(canvas.height, 400);
+    assert.equal(spy.uploadedMeshes().length, 1);
+    assert.deepEqual(Array.from(prepared.words), [1, 2]);
+
+    presentFrame(exec, doc, fluxCanvas, prepared.words, prepared.readouts);
+    assert.deepEqual(spy.executed(), [Array.from(prepared.words)]);
+
+    let readyCalls = 0;
+    const aeolian = { scene: () => makeFakeSim(1) };
+    const ctrl = createDunesController({
+      canvas,
+      fluxCanvas,
+      aeolian,
+      exec,
+      doc,
+      win,
+      onSceneReady: () => { readyCalls += 1; },
+    });
+    await ctrl.bootInitial();
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.equal(readyCalls, 1);
+    assert.ok(spy.executed().includes("waited"));
+    ctrl.dispose();
   });
 });

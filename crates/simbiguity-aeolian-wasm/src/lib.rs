@@ -5,8 +5,11 @@
 //! native-vs-WASM bit-exact determinism verification (`aeolian_fingerprint`).
 #![deny(missing_docs)]
 
+#[cfg(test)]
+mod boot_tests;
 mod determinism;
 mod geometry;
+mod ground;
 mod presets;
 mod readouts;
 mod scene;

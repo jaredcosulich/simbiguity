@@ -1535,6 +1535,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `find_next_steep_flat` detects both cardinal and diagonal exceedances and skips dry cells (`hi <= 1e-12`).",
+      "file": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "format": "cargo",
+      "key": "avalanche_flat::tests::find_next_steep_flat_detects_cardinal_and_diagonal_slopes",
+      "line": 624,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `relax_repose_flat` and `relax_repose_flat_scalar` match the general bedrock-aware `relax_repose` bit-for-bit on steep interior and border mounds across both periodic and closed boundaries.",
+      "file": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "format": "cargo",
+      "key": "avalanche_flat::tests::relax_repose_flat_matches_general_bit_for_bit",
+      "line": 465,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `relax_repose_flat` returns `false` on a stable flat bed, an invalid grid dimension, or a non-positive cell size, and supports active-queue seeding when `seed_all` is `false`.",
+      "file": "crates/simbiguity-aeolian/src/avalanche_flat.rs",
+      "format": "cargo",
+      "key": "avalanche_flat::tests::relax_repose_flat_reports_idle_and_handles_active_queue",
+      "line": 534,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Coulomb stick-stop friction arrests flow completely (`<= 1e-3 m/s`) once the slope satisfies `tan(theta) < mu`, with zero artificial creep.",
       "file": "crates/simbiguity-avalanche/tests/acceptance.rs",
       "format": "cargo",
@@ -2681,6 +2708,24 @@
       "line": 9,
       "registeredAt": "2026-12-16T04:24:59.573584807+00:00",
       "runner": "realtime-budget"
+    },
+    {
+      "description": "Plan acceptance (`dunes_boot_matches_legacy_boot`): verifies bit-identical fingerprint, encoded frame words, dune texture bytes, ribbon mesh buffers, and readout JSON across all four presets plus shared-link `setMaterial` and `setWind` overrides.",
+      "file": "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::dunes_boot_matches_legacy_boot",
+      "line": 346,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`dunes_warm_field_matches_legacy_warm_field`): verifies zero differing height words after each preset's warm-up AND after 48 live hours of stepping (`8 × 6 h`).",
+      "file": "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::dunes_warm_field_matches_legacy_warm_field",
+      "line": 456,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
     },
     {
       "description": "In crossed uniform electric (`E` along `+x`) and magnetic (`B` along `+z`) fields, the guiding-centre displacement over 50 numerical gyroperiods divided by elapsed time equals `E x B / B^2` to floating-point precision.",
@@ -7503,7 +7548,7 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_layered_streams_four_bands_incrementally_without_cracks",
-      "line": 554,
+      "line": 561,
       "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "cargo"
     },
@@ -7512,7 +7557,7 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_update_layered_region_matches_full_rebuild_and_skips_clean_slots",
-      "line": 613,
+      "line": 620,
       "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
       "runner": "cargo"
     },
@@ -7521,7 +7566,7 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_update_layered_weights_region_updates_bands_without_touching_heights",
-      "line": 670,
+      "line": 677,
       "registeredAt": "2026-12-31T19:56:17.279808826+00:00",
       "runner": "cargo"
     },
@@ -13593,8 +13638,17 @@
       "file": "crates/simbiguity-aeolian/src/field_step.rs",
       "format": "cargo",
       "key": "field_step::tests::advance_scalar_matches_advance_bit_for_bit",
-      "line": 330,
+      "line": 423,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `DuneField::advance_steps` and `advance_steps_scalar` produce bit-identical heights, shadow masks, RNG state, and summary readouts to calling `advance` in a loop, and treat zero/non-positive/NaN inputs as no-ops.",
+      "file": "crates/simbiguity-aeolian/src/field_step.rs",
+      "format": "cargo",
+      "key": "field_step::tests::advance_steps_matches_looped_advance_bit_for_bit",
+      "line": 452,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "cargo"
     },
     {
@@ -15872,7 +15926,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::abs_and_copysign_handle_sign_bit_exactly",
-      "line": 479,
+      "line": 511,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15881,7 +15935,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::acos_asin_match_platform_and_domain",
-      "line": 768,
+      "line": 800,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15890,7 +15944,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::atan2_quadrants_and_zeros",
-      "line": 745,
+      "line": 777,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15899,7 +15953,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::atan_matches_platform_within_four_ulp",
-      "line": 712,
+      "line": 744,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15908,7 +15962,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::atan_reduce_flips_and_shrinks",
-      "line": 732,
+      "line": 764,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15917,7 +15971,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::clamp_f64_and_clamp_f32_bound_without_panicking",
-      "line": 862,
+      "line": 894,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -15926,7 +15980,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::cosh_and_sinh_match_their_definitions",
-      "line": 846,
+      "line": 878,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -15935,7 +15989,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::exp_matches_platform_within_two_ulp",
-      "line": 626,
+      "line": 658,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15944,7 +15998,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::exp_taylor_is_accurate_on_reduced_interval",
-      "line": 653,
+      "line": 685,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15953,7 +16007,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::exp_thresholds_and_extremes",
-      "line": 639,
+      "line": 671,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15962,7 +16016,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::float_misc_coverage",
-      "line": 791,
+      "line": 823,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -15971,7 +16025,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::ln_matches_platform_and_special_cases",
-      "line": 691,
+      "line": 723,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -15980,7 +16034,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::log10_and_pow10_are_inverses",
-      "line": 896,
+      "line": 928,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -15989,7 +16043,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::log10_matches_std",
-      "line": 907,
+      "line": 939,
       "registeredAt": "2026-12-06T21:29:58.965748866+00:00",
       "runner": "cargo"
     },
@@ -15998,7 +16052,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::next_down_steps_toward_negative_infinity",
-      "line": 492,
+      "line": 524,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16007,7 +16061,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::odd_series_signs_and_values",
-      "line": 663,
+      "line": 695,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16016,7 +16070,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::pow10_and_log10_special_cases",
-      "line": 916,
+      "line": 948,
       "registeredAt": "2026-12-28T12:47:08.785514360+00:00",
       "runner": "cargo"
     },
@@ -16025,7 +16079,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::pow10_is_ten_to_the_power",
-      "line": 886,
+      "line": 918,
       "registeredAt": "2026-12-07T03:59:59.820001824+00:00",
       "runner": "cargo"
     },
@@ -16034,7 +16088,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::powf_matches_hand_computed_powers",
-      "line": 824,
+      "line": 856,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -16043,7 +16097,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::powf_of_zero_or_negative_base_is_zero",
-      "line": 836,
+      "line": 868,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -16052,7 +16106,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::reduce_quadrant_lands_in_the_central_interval",
-      "line": 604,
+      "line": 636,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16061,7 +16115,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::round_down_if_closer_picks_the_nearer_neighbour",
-      "line": 573,
+      "line": 605,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16070,7 +16124,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::scale_pow2_splits_large_shifts",
-      "line": 525,
+      "line": 557,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16079,7 +16133,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::sin_cos_match_platform",
-      "line": 584,
+      "line": 616,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16088,7 +16142,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::split_mantissa_reconstructs_input",
-      "line": 676,
+      "line": 708,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16097,7 +16151,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::sqrt_matches_platform_within_one_ulp",
-      "line": 535,
+      "line": 567,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16106,7 +16160,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::sqrt_newton_converges_to_within_one_ulp",
-      "line": 564,
+      "line": 596,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16115,7 +16169,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::sqrt_special_and_subnormal_inputs",
-      "line": 549,
+      "line": 581,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16124,7 +16178,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::tan_matches_platform_away_from_poles",
-      "line": 616,
+      "line": 648,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16133,7 +16187,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::trunc_floor_round_are_exact",
-      "line": 507,
+      "line": 539,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -16142,7 +16196,7 @@
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
       "key": "float::tests::unit_complement_values",
-      "line": 782,
+      "line": 814,
       "registeredAt": "2026-11-26T16:47:50.918852438+00:00",
       "runner": "cargo"
     },
@@ -17790,7 +17844,7 @@
       "file": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
       "format": "cargo",
       "key": "geometry::tests::build_dune_mesh_produces_valid_heightfield",
-      "line": 375,
+      "line": 381,
       "registeredAt": "2026-12-24T08:03:00.371619490+00:00",
       "runner": "cargo"
     },
@@ -18759,6 +18813,15 @@
       "key": "grid_well_matches_thiem",
       "line": 108,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `DunesGroundHeightfield` evaluates identical `height_at` and `ground_layers_at` values across thick sand (full-sand fast path), thin scoured sand, snow, outside-grid swells, and non-zero bedrock.",
+      "file": "crates/simbiguity-aeolian-wasm/src/ground.rs",
+      "format": "cargo",
+      "key": "ground::tests::dunes_ground_heightfield_handles_sand_thin_snow_and_bedrock",
+      "line": 253,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "cargo"
     },
     {
@@ -48883,7 +48946,7 @@
       "file": "crates/simbiguity-render/src/terrain_atlas.rs",
       "format": "cargo",
       "key": "terrain_atlas::tests::bake_terrain_material_atlas_is_deterministic_and_physical",
-      "line": 517,
+      "line": 525,
       "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "cargo"
     },
@@ -48892,7 +48955,7 @@
       "file": "crates/simbiguity-render/src/terrain_atlas.rs",
       "format": "cargo",
       "key": "terrain_atlas::tests::fast_srgb_lut_and_worley_match_reference_bit_for_bit",
-      "line": 567,
+      "line": 575,
       "registeredAt": "2027-01-01T10:20:38.076106118+00:00",
       "runner": "cargo"
     },
@@ -50607,6 +50670,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies runInitialBoot overlaps scene build and encode before awaiting prewarm, then presents and finishes ready.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › builds and prepares frame 0 before awaiting prewarm and presenting",
+      "line": 107,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Runs main-thread fallback session build, stepping, and teardown cleanly.",
       "file": "site/demos/fluids/presenter.test.js",
       "format": "junit-xml",
@@ -50883,6 +50955,15 @@
       "key": "test › builds scoped executor options and deferred prewarm keys",
       "line": 63,
       "registeredAt": "2027-01-01T00:45:17.436796239+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies dunesExecutorOptions scopes WGSL shaders, preserves WebGL2 early-start shader parity, disables shader verification, and wires prewarm hooks.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › builds scoped pickExecutor options with 19 WGSL shaders and disabled verifyShaders",
+      "line": 58,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "node"
     },
     {
@@ -52582,7 +52663,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › clouds_demo_load_seconds",
-      "line": 200,
+      "line": 202,
       "registeredAt": "2027-01-01T04:14:56.789317860+00:00",
       "runner": "node-browser"
     },
@@ -55795,7 +55876,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › demo_health_detects_blank_canvas",
-      "line": 97,
+      "line": 99,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -55804,7 +55885,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › demo_health_detects_object_object_readout",
-      "line": 128,
+      "line": 130,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -57409,6 +57490,15 @@
       "line": 351,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
+    },
+    {
+      "description": "Target acceptance test dunes_load_ms: exercises dunes startup options and simbiguity_aeolian_wasm.simd.wasm boot/encode/fingerprint and pins the dunes demo advisory load ceiling at <= 700 ms.",
+      "file": "site/integration/demo-health.test.js",
+      "format": "junit-xml",
+      "key": "test › dunes_load_ms",
+      "line": 486,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "node-browser"
     },
     {
       "description": "Falls back from missing .simd.wasm to scalar .wasm, and falls back from compileStreaming failure to arrayBuffer compilation.",
@@ -61861,7 +61951,7 @@
       "file": "site/demos/dunes/controller.test.js",
       "format": "junit-xml",
       "key": "test › forwards all scene textures to the executor",
-      "line": 65,
+      "line": 67,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69498,6 +69588,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies dunesInitialGlPrograms and dunesDeferredGlPrograms partition WebGL2 programs per preset.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › partitions WebGL2 eager and deferred programs by preset",
+      "line": 44,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Partitions 1, 3, and 4 spectral cascades into contiguous non-overlapping wavenumber bands.",
       "file": "site/js/gpu-ocean-pipelines.test.js",
       "format": "junit-xml",
@@ -72085,7 +72184,7 @@
       "file": "site/demos/dunes/controller.test.js",
       "format": "junit-xml",
       "key": "test › rebuilds scenes wires handlers steps live timer and disposes cleanly",
-      "line": 99,
+      "line": 101,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72240,6 +72339,15 @@
       "key": "test › records rounded phase measures and survives missing or throwing performance APIs",
       "line": 130,
       "registeredAt": "2027-01-01T00:45:17.436796239+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies createBootTimer records rounded measures and ignores missing or throwing performance APIs.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › records rounded timings and tolerates missing or failing performance APIs",
+      "line": 80,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "node"
     },
     {
@@ -80190,6 +80298,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies dunesPrewarmKeys and dunesDeferredPrewarmKeys split frame-0 and deferred pipelines per preset.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › splits WebGPU prewarm keys between initial and deferred sets",
+      "line": 18,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A quarter of a second is two full 0.1 s ticks and a short one of 0.05 s, so the held moment lands exactly on t, not past it.",
       "file": "site/demos/weather/hold.test.js",
       "format": "junit-xml",
@@ -80880,6 +80997,15 @@
       "key": "test › supports maxMip cap arrayBuffer fallback and HTTP error rejection",
       "line": 250,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exercises prepareFrame, presentFrame, and overlapped bootInitial with prewarm wait and onSceneReady callback.",
+      "file": "site/demos/dunes/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › supports prepareFrame presentFrame and overlapped bootInitial startup",
+      "line": 192,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "node"
     },
     {
@@ -83281,7 +83407,7 @@
       "file": "site/demos/dunes/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads meshes only when mesh version advances",
-      "line": 77,
+      "line": 79,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83952,6 +84078,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies scheduleDeferredPrewarm warms WebGPU pipelines, WebGL2 programs, and handles missing or throwing executors.",
+      "file": "site/demos/dunes/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › warms deferred WebGPU pipelines and WebGL2 programs and handles failures safely",
+      "line": 158,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies scheduleDeferredPrewarm handles WebGPU, WebGL2 with cached programs, error paths, and null executors.",
       "file": "site/demos/wind/startup.test.js",
       "format": "junit-xml",
@@ -84064,7 +84199,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › weather_demo_load_seconds",
-      "line": 286,
+      "line": 288,
       "registeredAt": "2027-01-01T04:14:56.789317860+00:00",
       "runner": "node-browser"
     },
@@ -96427,6 +96562,24 @@
       "format": "cargo",
       "key": "wells::tests::theis_drawdown_linearity_and_validation",
       "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `compute_row_hops_pos_x_periodic` conserves mass across fast CDF, power-of-two shadowed, bare-patch, and non-power-of-two rows.",
+      "file": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "format": "cargo",
+      "key": "werner_flat_x_hops::tests::compute_row_hops_conserves_mass_across_row_modes",
+      "line": 263,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `sample_bounces` spans `1..=8` monotonically across CDF bins.",
+      "file": "crates/simbiguity-aeolian/src/werner_flat_x_hops.rs",
+      "format": "cargo",
+      "key": "werner_flat_x_hops::tests::sample_bounces_covers_all_bins",
+      "line": 252,
+      "registeredAt": "2027-01-01T15:35:45.442562767+00:00",
       "runner": "cargo"
     },
     {

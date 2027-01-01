@@ -35,6 +35,7 @@ import {
 import { formatPaddockHud } from "../demos/gaits/scene-view.js";
 import { uploadCloudSceneAssets } from "../demos/clouds/scene-3d.js";
 import { cloudsExecutorOptions } from "../demos/clouds/startup.js";
+import { dunesExecutorOptions } from "../demos/dunes/startup.js";
 import { windExecutorOptions } from "../demos/wind/startup.js";
 import { syncSceneMeshes, syncSceneTextures } from "../demos/avalanche/controller.js";
 import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
@@ -564,6 +565,72 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 1555 ms > 800 ms advisory")));
+  });
+
+  // Target acceptance test dunes_load_ms: exercises dunes startup options and simbiguity_aeolian_wasm.simd.wasm boot/encode/fingerprint and pins the dunes demo advisory load ceiling at <= 700 ms.
+  it("dunes_load_ms", () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.dunes;
+    assert.ok(ceilingMs <= 700, `expected dunes load ceiling <= 700 ms, got ${ceilingMs} ms`);
+
+    const opts = dunesExecutorOptions({ scene: "barchans" });
+    assert.equal(opts.verifyShaders, false);
+    assert.equal(opts.wgslShaderNames.length, 19);
+    assert.equal("glShaderNames" in opts, false);
+    assert.equal(opts.eagerPrograms.length, 14);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_aeolian_wasm.simd.wasm"),
+    );
+    const exports = new WebAssembly.Instance(new WebAssembly.Module(wasmBytes)).exports;
+    const h = exports.aeolian_new(0);
+    try {
+      assert.notEqual(h, 0);
+      assert.ok(exports.aeolian_encode(h, 640, 360) > 10);
+      assert.equal(BigInt.asUintN(64, exports.aeolian_fingerprint(h)), 4265961387207785435n);
+    } finally {
+      exports.aeolian_free(h);
+    }
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "dunes",
+        ready: true,
+        loadMs: 620,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 700);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "dunes",
+        ready: true,
+        loadMs: 850,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 850 ms > 700 ms advisory")));
   });
 });
 

@@ -15,6 +15,7 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
     avalanche: 800,
     clouds: 1500,
     breakage: 900,
+    dunes: 700,
     house: 2000,
     weather: 1555,
     wind: 800,

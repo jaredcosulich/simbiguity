@@ -3,26 +3,29 @@
 //! textures matching the eight physical layers in [`crate::terrain_material`].
 
 #[cfg(not(target_arch = "wasm32"))]
+mod fast_layer;
+#[cfg(not(target_arch = "wasm32"))]
 mod fast_noise;
 pub(crate) mod layer_specs;
 
 use alloc::vec;
 
+#[cfg(target_arch = "wasm32")]
 use simbiguity_math::float;
 
 use crate::scene::Texture;
 #[cfg(target_arch = "wasm32")]
-use crate::terrain_material::linear_to_srgb_u8;
 use crate::terrain_material::{
-    smoothstep, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR,
-    TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_WET_SOIL,
+    linear_to_srgb_u8, smoothstep, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_GRASS,
+    TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SCREE,
+    TERRAIN_LAYER_WET_SOIL,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::terrain_material::{smoothstep, TERRAIN_LAYER_COUNT};
 #[cfg(not(target_arch = "wasm32"))]
 use layer_specs::SrgbThresholds;
 use layer_specs::LAYER_SPECS;
 
-#[cfg(not(target_arch = "wasm32"))]
-type WorleyCtx = (f32, f32, f32);
 #[cfg(target_arch = "wasm32")]
 type WorleyCtx = u32;
 
@@ -38,19 +41,6 @@ pub(super) fn hash_u32(x: u32, y: u32, seed: u32) -> f32 {
     h = h.wrapping_mul(0x297A_2D39);
     h ^= h >> 15;
     (h & 0x00FF_FFFF) as f32 * (1.0 / 16_777_215.0)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[inline]
-fn periodic_fbm(
-    ts: usize,
-    base_period: u32,
-    octaves: u32,
-    seed: u32,
-    hash_grid: &mut alloc::vec::Vec<f32>,
-    out: &mut [f32],
-) {
-    fast_noise::fill_periodic_fbm_plane(ts, base_period, octaves, seed, hash_grid, out);
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -94,20 +84,6 @@ fn periodic_fbm(u: f32, v: f32, base_period: u32, octaves: u32, seed: u32) -> f3
 
 /// Periodic Worley cellular distance `(f1, f2 - f1, cell_hash)` using squared
 /// distances (2 `sqrt`s instead of 9).
-#[cfg(not(target_arch = "wasm32"))]
-#[inline(always)]
-fn periodic_worley(
-    ts: usize,
-    v: f32,
-    cells: u32,
-    table: &[[f32; 3]; 256],
-    out: &mut [(f32, f32, f32)],
-) {
-    fast_noise::fill_worley_row(ts, v, cells, table, out);
-}
-
-/// Periodic Worley cellular distance `(f1, f2 - f1, cell_hash)` using squared
-/// distances (2 `sqrt`s instead of 9).
 #[cfg(target_arch = "wasm32")]
 #[inline(never)]
 fn periodic_worley(u: f32, v: f32, cells: u32, ctx: u32) -> (f32, f32, f32) {
@@ -145,8 +121,8 @@ fn periodic_worley(u: f32, v: f32, cells: u32, ctx: u32) -> (f32, f32, f32) {
 /// Evaluates one seamless texel `(albedo_linear, height, roughness, ao)` for
 /// terrain `layer` (`0..8`) at wrapped UV `(u, v) ∈ [0, 1)²` given fBm noise
 /// `(n_lo, n_hi)` and Worley context.
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg(target_arch = "wasm32")]
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn eval_terrain_layer_texel(
     layer: usize,
@@ -230,7 +206,7 @@ fn eval_terrain_layer_texel(
     (rgb, h, rough.max(sp.rough_min).min(sp.rough_max), ao)
 }
 
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg(target_arch = "wasm32")]
 fn quantize_u8(v: f32) -> u8 {
     ((f64::from(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255) as u8
 }
@@ -248,6 +224,13 @@ fn bake_normal_rough_ao(
     aos: &[f32],
     out_px: &mut [u8],
 ) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        fast_noise::bake_normal_rough_ao_simd(
+            ts, dst_w, x0, y0, strength, heights, roughs, aos, out_px,
+        );
+    }
+    #[cfg(target_arch = "wasm32")]
     for ly in 0..ts {
         let ym = if ly == 0 { ts - 1 } else { ly - 1 };
         let yp = if ly + 1 == ts { 0 } else { ly + 1 };
@@ -294,8 +277,8 @@ fn bake_layer_tile(
     let s = seed32.wrapping_add((idx as u32).wrapping_mul(997));
     #[cfg(not(target_arch = "wasm32"))]
     let worley_table = {
-        periodic_fbm(ts, 4, 3, s, hash_grid, n_lo_plane);
-        periodic_fbm(ts, 12, 3, s.wrapping_add(41), hash_grid, n_hi_plane);
+        fast_noise::fill_periodic_fbm_plane(ts, 4, 3, s, hash_grid, n_lo_plane);
+        fast_noise::fill_periodic_fbm_plane(ts, 12, 3, s.wrapping_add(41), hash_grid, n_hi_plane);
         if sp.worley_cells > 0 {
             fast_noise::build_worley_table(sp.worley_cells, s.wrapping_add(sp.worley_seed))
         } else {
@@ -315,16 +298,36 @@ fn bake_layer_tile(
         let row_li = ly * ts;
         let row_dst = (y0 + ly) * w + x0;
         #[cfg(not(target_arch = "wasm32"))]
-        if sp.worley_cells > 0 {
-            periodic_worley(ts, v, sp.worley_cells, &worley_table, &mut worley_row[..ts]);
+        {
+            if sp.worley_cells > 0 {
+                fast_noise::fill_worley_row(
+                    ts,
+                    v,
+                    sp.worley_cells,
+                    &worley_table,
+                    &mut worley_row[..ts],
+                );
+            }
+            fast_layer::eval_layer_row_native(
+                layer,
+                ts,
+                inv,
+                v,
+                &n_lo_plane[row_li..row_li + ts],
+                &n_hi_plane[row_li..row_li + ts],
+                &worley_row[..ts],
+                srgb_lut,
+                &mut heights[row_li..row_li + ts],
+                &mut roughs[row_li..row_li + ts],
+                &mut aos[row_li..row_li + ts],
+                &mut albedo_px[row_dst * 4..(row_dst + ts) * 4],
+            );
         }
+        #[cfg(target_arch = "wasm32")]
         #[allow(clippy::needless_range_loop)]
         for lx in 0..ts {
             let u = (lx as f32 + 0.5) * inv;
             let li = row_li + lx;
-            #[cfg(not(target_arch = "wasm32"))]
-            let (n_lo, n_hi, wctx) = (n_lo_plane[li], n_hi_plane[li], worley_row[lx]);
-            #[cfg(target_arch = "wasm32")]
             let (n_lo, n_hi, wctx) = (
                 periodic_fbm(u, v, 4, 3, s),
                 periodic_fbm(u, v, 12, 3, s.wrapping_add(41)),
@@ -335,18 +338,9 @@ fn bake_layer_tile(
             roughs[li] = rough;
             aos[li] = ao;
             let dst = (row_dst + lx) * 4;
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                albedo_px[dst] = srgb_lut.encode(rgb[0]);
-                albedo_px[dst + 1] = srgb_lut.encode(rgb[1]);
-                albedo_px[dst + 2] = srgb_lut.encode(rgb[2]);
-            }
-            #[cfg(target_arch = "wasm32")]
-            {
-                albedo_px[dst] = linear_to_srgb_u8(rgb[0]);
-                albedo_px[dst + 1] = linear_to_srgb_u8(rgb[1]);
-                albedo_px[dst + 2] = linear_to_srgb_u8(rgb[2]);
-            }
+            albedo_px[dst] = linear_to_srgb_u8(rgb[0]);
+            albedo_px[dst + 1] = linear_to_srgb_u8(rgb[1]);
+            albedo_px[dst + 2] = linear_to_srgb_u8(rgb[2]);
             albedo_px[dst + 3] = quantize_u8(elev);
         }
     }
@@ -372,7 +366,7 @@ fn bake_detail_tile(
     #[cfg(not(target_arch = "wasm32"))]
     let (n1_plane, worley_table) = {
         let mut n1_plane = vec![0.0f32; count];
-        periodic_fbm(
+        fast_noise::fill_periodic_fbm_plane(
             ds,
             8,
             3,
@@ -392,7 +386,7 @@ fn bake_detail_tile(
     for y in 0..ds {
         let v = (y as f32 + 0.5) * inv_d;
         #[cfg(not(target_arch = "wasm32"))]
-        periodic_worley(ds, v, 14, &worley_table, &mut worley_row[..ds]);
+        fast_noise::fill_worley_row(ds, v, 14, &worley_table, &mut worley_row[..ds]);
         #[allow(clippy::needless_range_loop)]
         for x in 0..ds {
             let li = y * ds + x;
@@ -460,22 +454,32 @@ pub fn bake_terrain_material_atlas(
     let mut aos = vec![1.0f32; ts * ts];
     let seed32 = (seed ^ (seed >> 32)) as u32;
     #[cfg(not(target_arch = "wasm32"))]
-    let srgb_lut = SrgbThresholds::build();
-
+    SrgbThresholds::with_cached(|srgb_lut| {
+        for layer in 0..TERRAIN_LAYER_COUNT {
+            bake_layer_tile(
+                layer,
+                ts,
+                w,
+                seed32,
+                srgb_lut,
+                &mut hash_grid,
+                &mut n_lo_plane,
+                &mut n_hi_plane,
+                &mut heights,
+                &mut roughs,
+                &mut aos,
+                &mut albedo_px,
+                &mut nra_px,
+            );
+        }
+    });
+    #[cfg(target_arch = "wasm32")]
     for layer in 0..TERRAIN_LAYER_COUNT {
         bake_layer_tile(
             layer,
             ts,
             w,
             seed32,
-            #[cfg(not(target_arch = "wasm32"))]
-            &srgb_lut,
-            #[cfg(not(target_arch = "wasm32"))]
-            &mut hash_grid,
-            #[cfg(not(target_arch = "wasm32"))]
-            &mut n_lo_plane,
-            #[cfg(not(target_arch = "wasm32"))]
-            &mut n_hi_plane,
             &mut heights,
             &mut roughs,
             &mut aos,
@@ -509,7 +513,11 @@ pub fn bake_terrain_material_atlas(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::terrain_material::{linear_to_srgb_u8, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_SNOW};
+    use crate::terrain_material::{
+        linear_to_srgb_u8, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_SNOW,
+        TERRAIN_LAYER_WET_SOIL,
+    };
+    use simbiguity_math::float;
 
     /// Baking the 4x2 terrain atlas is deterministic, sets sRGB only on albedo,
     /// clamps tiny/huge dimensions, and preserves distinct layer physical traits.
@@ -618,7 +626,7 @@ mod tests {
             let mut row = [(0.0f32, 0.0f32, 0.0f32); 16];
             for ly in 0..16 {
                 let v = (ly as f32 + 0.5) / 16.0;
-                periodic_worley(16, v, cells, &table, &mut row);
+                fast_noise::fill_worley_row(16, v, cells, &table, &mut row);
                 for (lx, &row_val) in row.iter().enumerate() {
                     let u = (lx as f32 + 0.5) / 16.0;
                     let slow = ref_worley(u, v, cells, 705);

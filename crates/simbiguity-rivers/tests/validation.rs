@@ -1,133 +1,20 @@
+mod martin_moyce_support;
 mod stoker_support;
+mod thacker_support;
 
+use martin_moyce_support::{
+    build_martin_moyce_field, interp_z, parse_curve_points, parse_martin_moyce_csv,
+    parse_pinned_measured, run_martin_moyce_channel,
+};
 use simbiguity_core::{Seconds, Simulation};
-use simbiguity_rivers::{Boundary, RiverField, GRAVITY};
+use simbiguity_rivers::{recover_velocity, Boundary, RiverField, GRAVITY};
 use stoker_support::{
     l1_depth_error, measure_bore_speed, plateau_means, step_to_time, StokerState,
 };
+use thacker_support::{ThackerRun, THACKER_AMPLITUDE};
 
 const MANIFEST: &str = include_str!("../validation/martin-moyce-1952-surge-front.toml");
 const DATASET: &str = include_str!("../validation/data/martin-moyce-1952-surge-front.csv");
-
-fn parse_pinned_measured(toml: &str) -> f64 {
-    toml.lines()
-        .find_map(|line| {
-            let (k, v) = line.split_once('=')?;
-            (k.trim() == "measured").then(|| v.trim().parse::<f64>().expect("valid measured f64"))
-        })
-        .expect("manifest must define `measured`")
-}
-
-fn parse_curve_points(toml: &str) -> Vec<(f64, f64, f64)> {
-    let mut pts = Vec::new();
-    for line in toml.lines() {
-        let trimmed = line.trim();
-        if !trimmed.starts_with("{ x =") {
-            continue;
-        }
-        let inner = trimmed
-            .trim_start_matches('{')
-            .trim_end_matches(',')
-            .trim_end_matches('}');
-        let mut x = None;
-        let mut pub_z = None;
-        let mut sim_z = None;
-        for part in inner.split(',') {
-            let Some((k, v)) = part.split_once('=') else {
-                continue;
-            };
-            let val: f64 = v.trim().parse().expect("curve number");
-            match k.trim() {
-                "x" => x = Some(val),
-                "published" => pub_z = Some(val),
-                "simulated" => sim_z = Some(val),
-                _ => {}
-            }
-        }
-        pts.push((x.unwrap(), pub_z.unwrap(), sim_z.unwrap()));
-    }
-    pts
-}
-
-fn parse_martin_moyce_csv(csv: &str) -> Vec<(f64, f64)> {
-    csv.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("T_dimless"))
-        .map(|l| {
-            let mut cols = l.split(',');
-            let t: f64 = cols.next().expect("T").trim().parse().expect("T f64");
-            let z: f64 = cols.next().expect("Z").trim().parse().expect("Z f64");
-            (t, z)
-        })
-        .collect()
-}
-
-fn build_martin_moyce_field(
-    cells_per_a: usize,
-    channel_multiples: usize,
-    manning_n: f64,
-) -> (RiverField, f64, f64, f64) {
-    // Martin & Moyce (1952) Table 2: rectangular column n^2 = 2, a = 2.25 in = 0.05715 m, h0 = 2a.
-    let a = 0.05715;
-    let h0 = 2.0 * a;
-    let dx = a / (cells_per_a as f64);
-    let nx = channel_multiples * cells_per_a;
-    let bed = vec![0.0; nx];
-    let mut field =
-        RiverField::new(nx, 1, &bed, dx, manning_n).expect("valid Martin & Moyce channel");
-    field.set_boundaries(
-        Boundary::Closed,
-        Boundary::Open,
-        Boundary::Closed,
-        Boundary::Closed,
-    );
-    for x in 0..cells_per_a {
-        field.set_depth(x, 0, h0).expect("set column depth");
-    }
-    (field, a, h0, dx)
-}
-
-fn run_martin_moyce_channel(manning_n: f64) -> (Vec<(f64, f64)>, f64, f64) {
-    let (mut field, a, h0, dx) = build_martin_moyce_field(50, 10, manning_n);
-
-    let t_scale = (2.0 * GRAVITY / a).sqrt();
-    let dt = 0.0002;
-    let steps = 950usize; // t = 0.19 s -> T ≈ 3.52 (past max published T = 3.33)
-    let wet_threshold = 0.001; // 1 mm wet front
-    let mut trajectory = Vec::with_capacity(steps + 1);
-    trajectory.push((0.0, 1.0));
-
-    for _ in 0..steps {
-        field.step(Seconds(dt));
-        let t_dimless = field.state().time() * t_scale;
-        let depths = field.state().depth();
-        let mut front_cell = 0usize;
-        for (idx, &h) in depths.iter().enumerate() {
-            if h > wet_threshold {
-                front_cell = idx;
-            }
-        }
-        let z_dimless = ((front_cell as f64) + 0.5) * dx / a;
-        trajectory.push((t_dimless, z_dimless));
-    }
-    (trajectory, a, h0)
-}
-
-fn interp_z(trajectory: &[(f64, f64)], t_target: f64) -> f64 {
-    for w in trajectory.windows(2) {
-        let (t0, z0) = w[0];
-        let (t1, z1) = w[1];
-        if t_target >= t0 && t_target <= t1 {
-            let frac = if (t1 - t0).abs() > 0.0 {
-                (t_target - t0) / (t1 - t0)
-            } else {
-                0.0
-            };
-            return z0 + frac * (z1 - z0);
-        }
-    }
-    trajectory.last().expect("non-empty trajectory").1
-}
 
 /// Validates the 1D shallow-water column collapse against Martin & Moyce (1952)
 /// Table 2 (`n^2 = 2`) surge-front measurements: mean relative front-position
@@ -474,5 +361,94 @@ fn wet_bed_dam_break_conserves_water() {
     assert!(
         (rel_drift - expected_drift).abs() <= 1e-12,
         "water volume drift {rel_drift:.3e} (expected {expected_drift})"
+    );
+}
+
+fn build_thacker_bowl() -> RiverField {
+    thacker_support::build_thacker_bowl()
+}
+
+fn thacker_oscillation_run() -> &'static ThackerRun {
+    thacker_support::shared_thacker_oscillation()
+}
+
+/// A still lake at surface elevation eta = 0 in Thacker's parabolic bowl stays
+/// motionless (max |u| <= 1e-10 m/s) for 10 s across the wet-dry shoreline.
+#[test]
+fn thacker_bowl_lake_at_rest_stays_still() {
+    let mut field = build_thacker_bowl();
+    field.fill_to_surface(0.0);
+    field.step_dt(10.0).expect("step lake at rest in bowl");
+
+    let state = field.state();
+    let mut max_u = 0.0_f64;
+    for i in 0..state.depth().len() {
+        let (u, v) = recover_velocity(state.depth()[i], state.hu()[i], state.hv()[i]);
+        let speed = (u * u + v * v).sqrt();
+        if speed > max_u {
+            max_u = speed;
+        }
+    }
+    assert!(
+        max_u <= 1e-10,
+        "Thacker bowl lake at rest drifted to max |u| = {max_u:.3e} m/s (limit 1e-10)"
+    );
+}
+
+/// Water sloshing in Thacker's parabolic bowl oscillates at the exact period
+/// T = 2*pi*a / sqrt(2*g*h0) = 2.006067 s within +/-0.010 s over three periods.
+#[test]
+fn thacker_planar_bowl_period() {
+    let expected_period = 2.006067;
+    let run = thacker_oscillation_run();
+    assert!((run.params.period - expected_period).abs() <= 1e-6);
+    let mean_period: f64 =
+        run.crossing_periods.iter().sum::<f64>() / (run.crossing_periods.len() as f64);
+    let err = (mean_period - expected_period).abs();
+    assert!(
+        err <= 0.010,
+        "Thacker mean crossing period {mean_period:.6} s vs exact {expected_period:.6} s (err={err:.6} s, periods={:?})",
+        run.crossing_periods
+    );
+}
+
+/// After one full Thacker period T, the sloshing water centroid returns to
+/// x_c(T) = -A = -0.5 m within +/-0.01 m.
+#[test]
+fn thacker_planar_bowl_centroid_after_one_period() {
+    let expected_centroid = -0.5;
+    assert!((expected_centroid + THACKER_AMPLITUDE).abs() <= 1e-12);
+    let run = thacker_oscillation_run();
+    let err = (run.centroid_at_t - expected_centroid).abs();
+    assert!(
+        err <= 0.01,
+        "Thacker centroid after one period x_c(T) = {:.6} m vs expected {expected_centroid:.6} m (err={err:.6} m)",
+        run.centroid_at_t
+    );
+}
+
+/// After one full Thacker period T, the depth profile over wet cells matches
+/// the exact rigid parabolic lens within mean |h - h_exact| <= 0.005 m.
+#[test]
+fn thacker_planar_bowl_depth_profile_after_one_period() {
+    let expected_err = 0.0;
+    let run = thacker_oscillation_run();
+    assert!(
+        (run.mean_depth_err_at_t - expected_err).abs() <= 0.005,
+        "Thacker mean depth error at t = T is {:.6} m (expected {expected_err}, limit 0.005 m)",
+        run.mean_depth_err_at_t
+    );
+}
+
+/// Closed-wall sloshing in Thacker's parabolic bowl with moving wet-dry
+/// shorelines conserves total water volume to <= 1e-12 relative error over 3T.
+#[test]
+fn thacker_planar_bowl_conserves_volume() {
+    let expected_drift = 0.0;
+    let run = thacker_oscillation_run();
+    let rel_drift = (run.volume_at_3t - run.initial_volume) / run.initial_volume;
+    assert!(
+        (rel_drift - expected_drift).abs() <= 1e-12,
+        "Thacker volume relative drift after 3T = {rel_drift:.3e} (expected {expected_drift}, limit 1e-12)"
     );
 }

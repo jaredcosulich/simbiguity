@@ -5,12 +5,16 @@ use alloc::vec::Vec;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::float::{abs, clamp_f64, floor};
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 use simbiguity_math::simd::F64x2;
 use simbiguity_math::{Vec2, Vec3};
 
 use crate::error::RiversError;
-use crate::hll::hll_flux;
-use crate::reconstruct::{bed_slope_correction, hydrostatic_reconstruct};
+use crate::muscl::{accumulate_x_faces_row, accumulate_z_faces_pair, scalar_audusse_corrected};
+use crate::reconstruct::{
+    add_centered_bed_source_range, compute_slopes_3slice, compute_x_slopes_row, ghost_state,
+    MusclScratch, Slope4,
+};
 use crate::wetdry::{froude_number, recover_velocity, wave_celerity, GRAVITY, H_DRY};
 
 /// Boundary condition applied along one edge of a [`RiverField`].
@@ -158,6 +162,7 @@ impl RiverState {
     }
 
     /// Bilinear world-space horizontal velocity query `(vx, vz)` in m/s at `(x, z)` metres.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn velocity_at(&self, x: f64, z: f64) -> Vec2 {
         let (x0, z0, x1, z1, tx, tz) = self.bilinear_coords(x, z);
         let c00 = self.cell_velocity(x0, z0);
@@ -304,17 +309,18 @@ pub struct RiverField {
     boundaries: [Boundary; 4],
     cfl: f64,
     rng: Rng,
-    /// Cached maximum CFL wave speed matching `uvc_buf`; `None` when dirty.
+    /// Cached maximum CFL wave speed matching `uv_buf`; `None` when dirty.
     cached_max_wave: Option<f64>,
     /// Uniform Manning roughness when all cells share one value, skipping per-cell loads.
     uniform_manning: Option<f64>,
     ring_dh: [Vec<f64>; 2],
     ring_dhu: [Vec<f64>; 2],
     ring_dhv: [Vec<f64>; 2],
-    /// Row-interleaved `(u, v, c)` scratch with 8-element cache-set stagger per stripe:
-    /// row `z` occupies `z * uvc_stride`, with `u` at `0..w`, `v` at `w+8..2w+8`, `c` at `2w+16..3w+16`.
-    uvc_buf: Vec<f64>,
-    uvc_stride: usize,
+    /// Row-interleaved `(u, v)` scratch with 8-element cache-set stagger per stripe:
+    /// row `z` occupies `z * uv_stride`, with `u` at `0..w`, `v` at `w+8..2w+8`.
+    uv_buf: Vec<f64>,
+    uv_stride: usize,
+    muscl: MusclScratch,
 }
 
 impl RiverField {
@@ -336,6 +342,7 @@ impl RiverField {
     }
 
     /// Creates a dry [`RiverField`] with a per-cell Manning roughness slice.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn with_manning_field(
         width: usize,
         height: usize,
@@ -377,7 +384,7 @@ impl RiverField {
                 all_same_n = false;
             }
         }
-        let uvc_stride = 3 * (width + 8);
+        let uv_stride = 2 * (width + 8);
         let state = RiverState {
             width,
             height,
@@ -402,8 +409,9 @@ impl RiverField {
             ring_dh: [vec![0.0; width], vec![0.0; width]],
             ring_dhu: [vec![0.0; width], vec![0.0; width]],
             ring_dhv: [vec![0.0; width], vec![0.0; width]],
-            uvc_buf: vec![0.0; uvc_stride * height],
-            uvc_stride,
+            uv_buf: vec![0.0; uv_stride * height],
+            uv_stride,
+            muscl: MusclScratch::new(width),
         })
     }
 
@@ -436,6 +444,7 @@ impl RiverField {
     }
 
     /// Sets depth and horizontal velocity `(vx, vz)` of a single cell.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn set_cell_state(
         &mut self,
         x: usize,
@@ -553,6 +562,7 @@ impl RiverField {
     }
 
     /// Advances the simulation by `dt` seconds using CFL-limited substeps.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn step_dt(&mut self, dt: f64) -> Result<(), RiversError> {
         if !dt.is_finite() || dt < 0.0 {
             return Err(RiversError::InvalidTimeStep { dt });
@@ -644,6 +654,7 @@ impl RiverField {
 
     /// Recovers `(u, v)` into scratch buffers once per substep and returns the
     /// maximum CFL wave speed across the domain and active boundaries.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn prepare_velocities_and_max_wave(&mut self) -> f64 {
         let mut max_s = 0.0_f64;
         let w = self.state.width;
@@ -652,12 +663,11 @@ impl RiverField {
         let depth = &self.state.depth;
         let hu = &self.state.hu;
         let hv = &self.state.hv;
-        let uvc_stride = self.uvc_stride;
+        let uv_stride = self.uv_stride;
         let v_off = w + 8;
-        let c_off = 2 * v_off;
         for z in 0..h_rows {
             let row = z * w;
-            let uvc_row = &mut self.uvc_buf[z * uvc_stride..z * uvc_stride + uvc_stride];
+            let uv_row = &mut self.uv_buf[z * uv_stride..z * uv_stride + uv_stride];
             for x in 0..w {
                 let i = row + x;
                 let h = depth[i];
@@ -666,9 +676,8 @@ impl RiverField {
                     let u = hu[i] * inv_h;
                     let v = hv[i] * inv_h;
                     let c = simbiguity_math::float::sqrt(GRAVITY * h);
-                    uvc_row[x] = u;
-                    uvc_row[v_off + x] = v;
-                    uvc_row[c_off + x] = c;
+                    uv_row[x] = u;
+                    uv_row[v_off + x] = v;
                     let s = if is_2d {
                         (abs(u) + c) + (abs(v) + c)
                     } else if w > 1 {
@@ -680,9 +689,8 @@ impl RiverField {
                         max_s = s;
                     }
                 } else {
-                    uvc_row[x] = 0.0;
-                    uvc_row[v_off + x] = 0.0;
-                    uvc_row[c_off + x] = 0.0;
+                    uv_row[x] = 0.0;
+                    uv_row[v_off + x] = 0.0;
                 }
             }
         }
@@ -714,27 +722,8 @@ impl RiverField {
         max_s
     }
 
-    #[inline]
-    fn ghost_state(
-        boundary: Boundary,
-        inward_sign: f64,
-        z_edge: f64,
-        z_inner: f64,
-        h_edge: f64,
-        u_edge: f64,
-        v_edge: f64,
-    ) -> (f64, f64, f64, f64) {
-        match boundary {
-            Boundary::Closed => (z_edge, h_edge, -u_edge, v_edge),
-            Boundary::Open => (2.0 * z_edge - z_inner, h_edge, u_edge, v_edge),
-            Boundary::FixedInflow { depth, velocity } => {
-                (z_edge, depth.max(0.0), inward_sign * velocity, 0.0)
-            }
-            Boundary::FixedDepth { depth } => (z_edge, depth.max(0.0), u_edge, v_edge),
-        }
-    }
-
     /// Deterministic 2-wide inverse cube root `x^(-1/3)` for strictly positive lanes.
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
     #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
     #[cfg_attr(target_arch = "wasm32", inline)]
     fn inv_cbrt_positive_x2(x: F64x2) -> F64x2 {
@@ -752,251 +741,10 @@ impl RiverField {
         y
     }
 
-    /// Scalar Audusse-HLL face flux for domain boundaries and odd-width tails.
-    #[inline(never)]
-    #[allow(clippy::too_many_arguments)]
-    fn boundary_face_flux(
-        z_l: f64,
-        h_l: f64,
-        u_l: f64,
-        v_l: f64,
-        z_r: f64,
-        h_r: f64,
-        u_r: f64,
-        v_r: f64,
-    ) -> (crate::hll::Flux, f64, f64) {
-        let rec = hydrostatic_reconstruct(z_l, h_l, z_r, h_r);
-        let fl = hll_flux(rec.h_l, u_l, v_l, rec.h_r, u_r, v_r);
-        (fl, rec.h_l, rec.h_r)
-    }
-
-    /// 2-wide SIMD Audusse hydrostatic-reconstructed HLL face flux reusing precomputed
-    /// cell celerities `c_l` / `c_r` on the higher-bed side so only one `sqrtpd` and one
-    /// `divpd` run per pair of faces.
+    /// 2-wide SIMD Euler update with single-division semi-implicit Manning friction.
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-    #[allow(clippy::too_many_arguments)]
-    fn face_audusse_hll_x2(
-        z_l: F64x2,
-        h_l: F64x2,
-        c_l: F64x2,
-        u_l: F64x2,
-        v_l: F64x2,
-        z_r: F64x2,
-        h_r: F64x2,
-        c_r: F64x2,
-        u_r: F64x2,
-        v_r: F64x2,
-    ) -> (F64x2, F64x2, F64x2, F64x2, F64x2) {
-        let v_zero = F64x2::splat(0.0);
-        let v_half = F64x2::splat(0.5);
-        let v_quarter = F64x2::splat(0.25);
-        let v_one = F64x2::splat(1.0);
-        let v_two = F64x2::splat(2.0);
-        let v_g = F64x2::splat(GRAVITY);
-        let v_half_g = F64x2::splat(0.5 * GRAVITY);
-        let v_hdry = F64x2::splat(H_DRY);
-
-        let z_star = z_l.max(z_r);
-        let hl_s = (h_l + (z_l - z_star)).max(v_zero);
-        let hr_s = (h_r + (z_r - z_star)).max(v_zero);
-        let l_ge_r = z_l.ge(z_r);
-        let h_need = F64x2::select(l_ge_r, hr_s, hl_s);
-        let c_need = (v_g * h_need).sqrt();
-        let cl_s = F64x2::select(l_ge_r, c_l, c_need);
-        let cr_s = F64x2::select(l_ge_r, c_need, c_r);
-
-        let wet_l = hl_s.gt(v_hdry);
-        let wet_r = hr_s.gt(v_hdry);
-        let u_star = v_half * (u_l + u_r) + cl_s - cr_s;
-        let c_star = v_half * (cl_s + cr_s) + v_quarter * (u_l - u_r);
-        let s_l_wet = (u_l - cl_s).min(u_star - c_star);
-        let s_r_wet = (u_r + cr_s).max(u_star + c_star);
-        let s_l = F64x2::select(
-            wet_l,
-            F64x2::select(wet_r, s_l_wet, u_l - cl_s),
-            F64x2::select(wet_r, u_r - v_two * cr_s, v_zero),
-        );
-        let s_r = F64x2::select(
-            wet_r,
-            F64x2::select(wet_l, s_r_wet, u_r + cr_s),
-            F64x2::select(wet_l, u_l + v_two * cl_s, v_zero),
-        );
-        let s_l_neg = s_l.min(v_zero);
-        let s_r_pos = s_r.max(v_zero);
-        let denom = s_r_pos - s_l_neg;
-        let inv = F64x2::select(denom.gt(v_zero), v_one / denom, v_zero);
-        let sl_sr = s_l_neg * s_r_pos;
-
-        let hu_l = hl_s * u_l;
-        let hu_r = hr_s * u_r;
-        let fl_mom_n = hu_l * u_l + v_half_g * hl_s * hl_s;
-        let fr_mom_n = hu_r * u_r + v_half_g * hr_s * hr_s;
-        let fl_mom_t = hu_l * v_l;
-        let fr_mom_t = hu_r * v_r;
-
-        let f_h = (s_r_pos * hu_l - s_l_neg * hu_r + sl_sr * (hr_s - hl_s)) * inv;
-        let f_mom_n = (s_r_pos * fl_mom_n - s_l_neg * fr_mom_n + sl_sr * (hu_r - hu_l)) * inv;
-        let f_mom_t =
-            (s_r_pos * fl_mom_t - s_l_neg * fr_mom_t + sl_sr * (hr_s * v_r - hl_s * v_l)) * inv;
-        (f_h, f_mom_n, f_mom_t, hl_s, hr_s)
-    }
-
-    /// 4-wide native SIMD Audusse-HLL face flux using Montgomery batch inversion
-    /// (one `divpd` and two `sqrtpd` per 4 faces).
-    #[cfg(not(target_arch = "wasm32"))]
-    #[inline(always)]
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn face_audusse_hll_x4(
-        z_l0: F64x2,
-        h_l0: F64x2,
-        c_l0: F64x2,
-        u_l0: F64x2,
-        v_l0: F64x2,
-        z_r0: F64x2,
-        h_r0: F64x2,
-        c_r0: F64x2,
-        u_r0: F64x2,
-        v_r0: F64x2,
-        z_l1: F64x2,
-        h_l1: F64x2,
-        c_l1: F64x2,
-        u_l1: F64x2,
-        v_l1: F64x2,
-        z_r1: F64x2,
-        h_r1: F64x2,
-        c_r1: F64x2,
-        u_r1: F64x2,
-        v_r1: F64x2,
-    ) -> (
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-        F64x2,
-    ) {
-        let v_zero = F64x2::splat(0.0);
-        let v_half = F64x2::splat(0.5);
-        let v_quarter = F64x2::splat(0.25);
-        let v_one = F64x2::splat(1.0);
-        let v_two = F64x2::splat(2.0);
-        let v_g = F64x2::splat(GRAVITY);
-        let v_half_g = F64x2::splat(0.5 * GRAVITY);
-        let v_hdry = F64x2::splat(H_DRY);
-
-        let zs0 = z_l0.max(z_r0);
-        let zs1 = z_l1.max(z_r1);
-        let hl0 = (h_l0 + (z_l0 - zs0)).max(v_zero);
-        let hr0 = (h_r0 + (z_r0 - zs0)).max(v_zero);
-        let hl1 = (h_l1 + (z_l1 - zs1)).max(v_zero);
-        let hr1 = (h_r1 + (z_r1 - zs1)).max(v_zero);
-
-        let lg0 = z_l0.ge(z_r0);
-        let lg1 = z_l1.ge(z_r1);
-        let cn0 = (v_g * F64x2::select(lg0, hr0, hl0)).sqrt();
-        let cn1 = (v_g * F64x2::select(lg1, hr1, hl1)).sqrt();
-        let cl0 = F64x2::select(lg0, c_l0, cn0);
-        let cr0 = F64x2::select(lg0, cn0, c_r0);
-        let cl1 = F64x2::select(lg1, c_l1, cn1);
-        let cr1 = F64x2::select(lg1, cn1, c_r1);
-
-        let wl0 = hl0.gt(v_hdry);
-        let wr0 = hr0.gt(v_hdry);
-        let wl1 = hl1.gt(v_hdry);
-        let wr1 = hr1.gt(v_hdry);
-
-        let us0 = v_half * (u_l0 + u_r0) + cl0 - cr0;
-        let cs0 = v_half * (cl0 + cr0) + v_quarter * (u_l0 - u_r0);
-        let slw0 = (u_l0 - cl0).min(us0 - cs0);
-        let srw0 = (u_r0 + cr0).max(us0 + cs0);
-
-        let us1 = v_half * (u_l1 + u_r1) + cl1 - cr1;
-        let cs1 = v_half * (cl1 + cr1) + v_quarter * (u_l1 - u_r1);
-        let slw1 = (u_l1 - cl1).min(us1 - cs1);
-        let srw1 = (u_r1 + cr1).max(us1 + cs1);
-
-        let (sln0, srp0, inv0, sln1, srp1, inv1) = if (wl0 & wr0 & wl1 & wr1).all() {
-            let sln0 = slw0.min(v_zero);
-            let srp0 = srw0.max(v_zero);
-            let sln1 = slw1.min(v_zero);
-            let srp1 = srw1.max(v_zero);
-            let d0 = srp0 - sln0;
-            let d1 = srp1 - sln1;
-            (sln0, srp0, v_one / d0, sln1, srp1, v_one / d1)
-        } else {
-            let sl0 = F64x2::select(
-                wl0,
-                F64x2::select(wr0, slw0, u_l0 - cl0),
-                F64x2::select(wr0, u_r0 - v_two * cr0, v_zero),
-            );
-            let sr0 = F64x2::select(
-                wr0,
-                F64x2::select(wl0, srw0, u_r0 + cr0),
-                F64x2::select(wl0, u_l0 + v_two * cl0, v_zero),
-            );
-            let sl1 = F64x2::select(
-                wl1,
-                F64x2::select(wr1, slw1, u_l1 - cl1),
-                F64x2::select(wr1, u_r1 - v_two * cr1, v_zero),
-            );
-            let sr1 = F64x2::select(
-                wr1,
-                F64x2::select(wl1, srw1, u_r1 + cr1),
-                F64x2::select(wl1, u_l1 + v_two * cl1, v_zero),
-            );
-            let sln0 = sl0.min(v_zero);
-            let srp0 = sr0.max(v_zero);
-            let sln1 = sl1.min(v_zero);
-            let srp1 = sr1.max(v_zero);
-            let d0 = srp0 - sln0;
-            let d1 = srp1 - sln1;
-            let p0 = d0.gt(v_zero);
-            let p1 = d1.gt(v_zero);
-            let s0 = F64x2::select(p0, d0, v_one);
-            let s1 = F64x2::select(p1, d1, v_one);
-            (
-                sln0,
-                srp0,
-                F64x2::select(p0, v_one / s0, v_zero),
-                sln1,
-                srp1,
-                F64x2::select(p1, v_one / s1, v_zero),
-            )
-        };
-
-        let slsr0 = sln0 * srp0;
-        let slsr1 = sln1 * srp1;
-        let hul0 = hl0 * u_l0;
-        let hur0 = hr0 * u_r0;
-        let hul1 = hl1 * u_l1;
-        let hur1 = hr1 * u_r1;
-        let flmn0 = hul0 * u_l0 + v_half_g * hl0 * hl0;
-        let frmn0 = hur0 * u_r0 + v_half_g * hr0 * hr0;
-        let flmn1 = hul1 * u_l1 + v_half_g * hl1 * hl1;
-        let frmn1 = hur1 * u_r1 + v_half_g * hr1 * hr1;
-
-        let fh0 = (srp0 * hul0 - sln0 * hur0 + slsr0 * (hr0 - hl0)) * inv0;
-        let fmn0 = (srp0 * flmn0 - sln0 * frmn0 + slsr0 * (hur0 - hul0)) * inv0;
-        let fmt0 = (srp0 * (hul0 * v_l0) - sln0 * (hur0 * v_r0)
-            + slsr0 * (hr0 * v_r0 - hl0 * v_l0))
-            * inv0;
-
-        let fh1 = (srp1 * hul1 - sln1 * hur1 + slsr1 * (hr1 - hl1)) * inv1;
-        let fmn1 = (srp1 * flmn1 - sln1 * frmn1 + slsr1 * (hur1 - hul1)) * inv1;
-        let fmt1 = (srp1 * (hul1 * v_l1) - sln1 * (hur1 * v_r1)
-            + slsr1 * (hr1 * v_r1 - hl1 * v_l1))
-            * inv1;
-
-        (fh0, fmn0, fmt0, hl0, hr0, fh1, fmn1, fmt1, hl1, hr1)
-    }
-
-    /// 2-wide SIMD cell update with single-division semi-implicit Manning friction.
-    #[inline(always)]
     #[allow(clippy::too_many_arguments)]
     fn flush_pair_x2(
         d_v: F64x2,
@@ -1019,8 +767,8 @@ impl RiverField {
         let safe_h = F64x2::select(wet, h_s, v_one);
         let hu_s = F64x2::select(wet, hu_v + v_scale * dhu_v, v_zero);
         let hv_s = F64x2::select(wet, hv_v + v_scale * dhv_v, v_zero);
+        let c = F64x2::select(wet, (v_g * safe_h).sqrt(), v_zero);
 
-        let c_raw = (v_g * safe_h).sqrt();
         let q = (hu_s * hu_s + hv_s * hv_s).sqrt();
         let inv_h13 = Self::inv_cbrt_positive_x2(safe_h);
         let h2 = safe_h * safe_h;
@@ -1033,10 +781,12 @@ impl RiverField {
             hv_s * factor,
             hu_s * h_inv_denom,
             hv_s * h_inv_denom,
-            F64x2::select(wet, c_raw, v_zero),
+            c,
         )
     }
 
+    /// Flushes one completed row in place with rain, semi-implicit Manning
+    /// friction, and next-step velocity / max-wave-speed tracking.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     #[allow(clippy::too_many_arguments)]
     fn flush_row(
@@ -1056,8 +806,8 @@ impl RiverField {
         hu: &mut [f64],
         hv: &mut [f64],
         manning: &[f64],
-        uvc_buf: &mut [f64],
-        uvc_stride: usize,
+        uv_buf: &mut [f64],
+        uv_stride: usize,
         max_wave: &mut f64,
     ) {
         let row = z * w;
@@ -1065,330 +815,289 @@ impl RiverField {
         let hu_r = &mut hu[row..row + w];
         let hv_r = &mut hv[row..row + w];
         let m_r = &manning[row..row + w];
-        let uvc_row = &mut uvc_buf[z * uvc_stride..z * uvc_stride + uvc_stride];
+        let uv_r = &mut uv_buf[z * uv_stride..z * uv_stride + uv_stride];
         let v_off = w + 8;
-        let c_off = 2 * v_off;
-        let dh_r = &dh_r[..w];
-        let dhu_r = &dhu_r[..w];
-        let dhv_r = &dhv_r[..w];
         let rf_r = rain_field.map(|rf| &rf[row..row + w]);
 
-        let v_scale = F64x2::splat(scale);
-        let v_dt = F64x2::splat(dt);
-        let v_rain = F64x2::splat(rain_uniform * dt);
-        let v_dt_g = F64x2::splat(dt * GRAVITY);
-        let mut local_max_v = F64x2::splat(*max_wave);
-        let uniform_dt_g_n2 = uniform_manning.map(|n_u| F64x2::splat(dt * GRAVITY * n_u * n_u));
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+        {
+            let w_u = if w > 1 { 1.0 } else { 0.0 };
+            let w_v = if h_rows > 1 { 1.0 } else { 0.0 };
+            let w_c = if is_2d { 2.0 } else { 1.0 };
+            let mut local_max = *max_wave;
+            for x in 0..w {
+                let rain_dt = match rf_r {
+                    Some(r) => r[x] * dt,
+                    None => rain_uniform * dt,
+                };
+                let dt_g_n2 = match uniform_manning {
+                    Some(n_u) => dt * GRAVITY * n_u * n_u,
+                    None => {
+                        let n = m_r[x];
+                        dt * GRAVITY * n * n
+                    }
+                };
+                let h_s = (d_r[x] + scale * dh_r[x] + rain_dt).max(0.0);
+                let wet = h_s > H_DRY;
+                let safe_h = if wet { h_s } else { 1.0 };
+                let hu_s = if wet { hu_r[x] + scale * dhu_r[x] } else { 0.0 };
+                let hv_s = if wet { hv_r[x] + scale * dhv_r[x] } else { 0.0 };
+                let c = if wet {
+                    simbiguity_math::float::sqrt(GRAVITY * safe_h)
+                } else {
+                    0.0
+                };
+                let q = simbiguity_math::float::sqrt(hu_s * hu_s + hv_s * hv_s);
+                let mut inv_h13 =
+                    f64::from_bits(0x553e_a000_0000_0000u64.saturating_sub(safe_h.to_bits() / 3));
+                let third_x = (1.0 / 3.0) * safe_h;
+                for _ in 0..4 {
+                    inv_h13 *= (4.0 / 3.0) - third_x * (inv_h13 * inv_h13 * inv_h13);
+                }
+                let h2 = safe_h * safe_h;
+                let inv_denom = 1.0 / (h2 + dt_g_n2 * q * inv_h13);
+                let h_inv_denom = safe_h * inv_denom;
+                let factor = h2 * inv_denom;
+                let u = hu_s * h_inv_denom;
+                let v = hv_s * h_inv_denom;
+                d_r[x] = h_s;
+                hu_r[x] = hu_s * factor;
+                hv_r[x] = hv_s * factor;
+                uv_r[x] = u;
+                uv_r[v_off + x] = v;
+                let s = w_u * abs(u) + w_v * abs(v) + w_c * c;
+                if s > local_max {
+                    local_max = s;
+                }
+            }
+            *max_wave = local_max;
+        }
 
-        let mut x = 0;
-        #[cfg(target_arch = "wasm32")]
-        while x < w {
-            let pair = x + 1 < w;
-            let x1 = if pair { x + 1 } else { x };
-            let rain_dt = match rf_r {
-                Some(r) => F64x2::new(r[x], r[x1]) * v_dt,
-                None => v_rain,
-            };
-            let dt_g_n2 = match uniform_dt_g_n2 {
-                Some(v) => v,
-                None => {
+        #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+        {
+            let v_scale = F64x2::splat(scale);
+            let v_dt = F64x2::splat(dt);
+            let v_rain = F64x2::splat(rain_uniform * dt);
+            let v_dt_g = F64x2::splat(dt * GRAVITY);
+            let mut local_max_v = F64x2::splat(*max_wave);
+            let uniform_dt_g_n2 = uniform_manning.map(|n_u| F64x2::splat(dt * GRAVITY * n_u * n_u));
+            let w_u = F64x2::splat(if w > 1 { 1.0 } else { 0.0 });
+            let w_v = F64x2::splat(if h_rows > 1 { 1.0 } else { 0.0 });
+            let w_c = F64x2::splat(if is_2d { 2.0 } else { 1.0 });
+
+            let mut x = 0;
+            while x < w {
+                let pair = x + 1 < w;
+                let x1 = if pair { x + 1 } else { x };
+                let rain_dt = match rf_r {
+                    Some(r) => F64x2::new(r[x], r[x1]) * v_dt,
+                    None => v_rain,
+                };
+                let dt_g_n2 = uniform_dt_g_n2.unwrap_or_else(|| {
                     let n = F64x2::new(m_r[x], m_r[x1]);
                     v_dt_g * n * n
-                }
-            };
-            let (h_s, hu_f, hv_f, u, v, c) = Self::flush_pair_x2(
-                F64x2::new(d_r[x], d_r[x1]),
-                F64x2::new(hu_r[x], hu_r[x1]),
-                F64x2::new(hv_r[x], hv_r[x1]),
-                F64x2::new(dh_r[x], dh_r[x1]),
-                F64x2::new(dhu_r[x], dhu_r[x1]),
-                F64x2::new(dhv_r[x], dhv_r[x1]),
-                rain_dt,
-                dt_g_n2,
-                v_scale,
-            );
-            let ha = h_s.to_array();
-            let hua = hu_f.to_array();
-            let hva = hv_f.to_array();
-            let ua = u.to_array();
-            let va = v.to_array();
-            let ca = c.to_array();
-            d_r[x] = ha[0];
-            hu_r[x] = hua[0];
-            hv_r[x] = hva[0];
-            uvc_row[x] = ua[0];
-            uvc_row[v_off + x] = va[0];
-            uvc_row[c_off + x] = ca[0];
-            if pair {
-                d_r[x1] = ha[1];
-                hu_r[x1] = hua[1];
-                hv_r[x1] = hva[1];
-                uvc_row[x1] = ua[1];
-                uvc_row[v_off + x1] = va[1];
-                uvc_row[c_off + x1] = ca[1];
-            }
-            let s = if is_2d {
-                (u.abs() + c) + (v.abs() + c)
-            } else if w > 1 {
-                u.abs() + c
-            } else if h_rows > 1 {
-                v.abs() + c
-            } else {
-                c
-            };
-            local_max_v = local_max_v.max(s);
-            x += 2;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let v_zero = F64x2::splat(0.0);
-            let v_one = F64x2::splat(1.0);
-            let v_hdry = F64x2::splat(H_DRY);
-            let v_g = F64x2::splat(GRAVITY);
-            let n4 = w & !3;
-            while x < n4 {
-                let rain0 = match rf_r {
-                    Some(r) => F64x2::new(r[x], r[x + 1]) * v_dt,
-                    None => v_rain,
-                };
-                let rain1 = match rf_r {
-                    Some(r) => F64x2::new(r[x + 2], r[x + 3]) * v_dt,
-                    None => v_rain,
-                };
-                let dtgn0 = match uniform_dt_g_n2 {
-                    Some(v) => v,
-                    None => {
-                        let n = F64x2::new(m_r[x], m_r[x + 1]);
-                        v_dt_g * n * n
-                    }
-                };
-                let dtgn1 = match uniform_dt_g_n2 {
-                    Some(v) => v,
-                    None => {
-                        let n = F64x2::new(m_r[x + 2], m_r[x + 3]);
-                        v_dt_g * n * n
-                    }
-                };
-
-                let h0 = (F64x2::new(d_r[x], d_r[x + 1])
-                    + v_scale * F64x2::new(dh_r[x], dh_r[x + 1])
-                    + rain0)
-                    .max(v_zero);
-                let h1 = (F64x2::new(d_r[x + 2], d_r[x + 3])
-                    + v_scale * F64x2::new(dh_r[x + 2], dh_r[x + 3])
-                    + rain1)
-                    .max(v_zero);
-                let wet0 = h0.gt(v_hdry);
-                let wet1 = h1.gt(v_hdry);
-                let sh0 = F64x2::select(wet0, h0, v_one);
-                let sh1 = F64x2::select(wet1, h1, v_one);
-                let hus0 = F64x2::select(
-                    wet0,
-                    F64x2::new(hu_r[x], hu_r[x + 1]) + v_scale * F64x2::new(dhu_r[x], dhu_r[x + 1]),
-                    v_zero,
-                );
-                let hvs0 = F64x2::select(
-                    wet0,
-                    F64x2::new(hv_r[x], hv_r[x + 1]) + v_scale * F64x2::new(dhv_r[x], dhv_r[x + 1]),
-                    v_zero,
-                );
-                let hus1 = F64x2::select(
-                    wet1,
-                    F64x2::new(hu_r[x + 2], hu_r[x + 3])
-                        + v_scale * F64x2::new(dhu_r[x + 2], dhu_r[x + 3]),
-                    v_zero,
-                );
-                let hvs1 = F64x2::select(
-                    wet1,
-                    F64x2::new(hv_r[x + 2], hv_r[x + 3])
-                        + v_scale * F64x2::new(dhv_r[x + 2], dhv_r[x + 3]),
-                    v_zero,
-                );
-
-                let c0 = F64x2::select(wet0, (v_g * sh0).sqrt(), v_zero);
-                let c1 = F64x2::select(wet1, (v_g * sh1).sqrt(), v_zero);
-                let q0 = (hus0 * hus0 + hvs0 * hvs0).sqrt();
-                let q1 = (hus1 * hus1 + hvs1 * hvs1).sqrt();
-                let ih0 = Self::inv_cbrt_positive_x2(sh0);
-                let ih1 = Self::inv_cbrt_positive_x2(sh1);
-                let h2_0 = sh0 * sh0;
-                let h2_1 = sh1 * sh1;
-                let den0 = h2_0 + dtgn0 * q0 * ih0;
-                let den1 = h2_1 + dtgn1 * q1 * ih1;
-                let id0 = v_one / den0;
-                let id1 = v_one / den1;
-                let hi0 = sh0 * id0;
-                let hi1 = sh1 * id1;
-                let f0 = h2_0 * id0;
-                let f1 = h2_1 * id1;
-                let u0 = hus0 * hi0;
-                let v0 = hvs0 * hi0;
-                let u1 = hus1 * hi1;
-                let v1 = hvs1 * hi1;
-                let huf0 = hus0 * f0;
-                let hvf0 = hvs0 * f0;
-                let huf1 = hus1 * f1;
-                let hvf1 = hvs1 * f1;
-
-                let ha0 = h0.to_array();
-                let ha1 = h1.to_array();
-                let hua0 = huf0.to_array();
-                let hua1 = huf1.to_array();
-                let hva0 = hvf0.to_array();
-                let hva1 = hvf1.to_array();
-                let ua0 = u0.to_array();
-                let ua1 = u1.to_array();
-                let va0 = v0.to_array();
-                let va1 = v1.to_array();
-                let ca0 = c0.to_array();
-                let ca1 = c1.to_array();
-                d_r[x] = ha0[0];
-                d_r[x + 1] = ha0[1];
-                d_r[x + 2] = ha1[0];
-                d_r[x + 3] = ha1[1];
-                hu_r[x] = hua0[0];
-                hu_r[x + 1] = hua0[1];
-                hu_r[x + 2] = hua1[0];
-                hu_r[x + 3] = hua1[1];
-                hv_r[x] = hva0[0];
-                hv_r[x + 1] = hva0[1];
-                hv_r[x + 2] = hva1[0];
-                hv_r[x + 3] = hva1[1];
-                uvc_row[x] = ua0[0];
-                uvc_row[x + 1] = ua0[1];
-                uvc_row[x + 2] = ua1[0];
-                uvc_row[x + 3] = ua1[1];
-                uvc_row[v_off + x] = va0[0];
-                uvc_row[v_off + x + 1] = va0[1];
-                uvc_row[v_off + x + 2] = va1[0];
-                uvc_row[v_off + x + 3] = va1[1];
-                uvc_row[c_off + x] = ca0[0];
-                uvc_row[c_off + x + 1] = ca0[1];
-                uvc_row[c_off + x + 2] = ca1[0];
-                uvc_row[c_off + x + 3] = ca1[1];
-
-                let s0 = if is_2d {
-                    (u0.abs() + c0) + (v0.abs() + c0)
-                } else if w > 1 {
-                    u0.abs() + c0
-                } else if h_rows > 1 {
-                    v0.abs() + c0
-                } else {
-                    c0
-                };
-                let s1 = if is_2d {
-                    (u1.abs() + c1) + (v1.abs() + c1)
-                } else if w > 1 {
-                    u1.abs() + c1
-                } else if h_rows > 1 {
-                    v1.abs() + c1
-                } else {
-                    c1
-                };
-                local_max_v = local_max_v.max(s0).max(s1);
-                x += 4;
-            }
-            let n_even = w & !1;
-            while x < n_even {
-                let rain_dt = match rf_r {
-                    Some(r) => F64x2::new(r[x], r[x + 1]) * v_dt,
-                    None => v_rain,
-                };
-                let dt_g_n2 = match uniform_dt_g_n2 {
-                    Some(v) => v,
-                    None => {
-                        let n = F64x2::new(m_r[x], m_r[x + 1]);
-                        v_dt_g * n * n
-                    }
-                };
+                });
                 let (h_s, hu_f, hv_f, u, v, c) = Self::flush_pair_x2(
-                    F64x2::new(d_r[x], d_r[x + 1]),
-                    F64x2::new(hu_r[x], hu_r[x + 1]),
-                    F64x2::new(hv_r[x], hv_r[x + 1]),
-                    F64x2::new(dh_r[x], dh_r[x + 1]),
-                    F64x2::new(dhu_r[x], dhu_r[x + 1]),
-                    F64x2::new(dhv_r[x], dhv_r[x + 1]),
+                    F64x2::new(d_r[x], d_r[x1]),
+                    F64x2::new(hu_r[x], hu_r[x1]),
+                    F64x2::new(hv_r[x], hv_r[x1]),
+                    F64x2::new(dh_r[x], dh_r[x1]),
+                    F64x2::new(dhu_r[x], dhu_r[x1]),
+                    F64x2::new(dhv_r[x], dhv_r[x1]),
                     rain_dt,
                     dt_g_n2,
                     v_scale,
                 );
-                let ha = h_s.to_array();
-                let hua = hu_f.to_array();
-                let hva = hv_f.to_array();
-                let ua = u.to_array();
-                let va = v.to_array();
-                let ca = c.to_array();
+                let (ha, hua, hva, ua, va) = (
+                    h_s.to_array(),
+                    hu_f.to_array(),
+                    hv_f.to_array(),
+                    u.to_array(),
+                    v.to_array(),
+                );
                 d_r[x] = ha[0];
-                d_r[x + 1] = ha[1];
                 hu_r[x] = hua[0];
-                hu_r[x + 1] = hua[1];
                 hv_r[x] = hva[0];
-                hv_r[x + 1] = hva[1];
-                uvc_row[x] = ua[0];
-                uvc_row[x + 1] = ua[1];
-                uvc_row[v_off + x] = va[0];
-                uvc_row[v_off + x + 1] = va[1];
-                uvc_row[c_off + x] = ca[0];
-                uvc_row[c_off + x + 1] = ca[1];
-
-                let s = if is_2d {
-                    (u.abs() + c) + (v.abs() + c)
-                } else if w > 1 {
-                    u.abs() + c
-                } else if h_rows > 1 {
-                    v.abs() + c
-                } else {
-                    c
-                };
+                uv_r[x] = ua[0];
+                uv_r[v_off + x] = va[0];
+                if pair {
+                    d_r[x1] = ha[1];
+                    hu_r[x1] = hua[1];
+                    hv_r[x1] = hva[1];
+                    uv_r[x1] = ua[1];
+                    uv_r[v_off + x1] = va[1];
+                }
+                let s = w_u * u.abs() + w_v * v.abs() + w_c * c;
                 local_max_v = local_max_v.max(s);
                 x += 2;
             }
-            if x < w {
-                let rain_dt = F64x2::splat(match rf_r {
-                    Some(r) => r[x] * dt,
-                    None => rain_uniform * dt,
-                });
-                let dt_g_n2 = uniform_dt_g_n2.unwrap_or_else(|| {
-                    let n = m_r[x];
-                    F64x2::splat(dt * GRAVITY * n * n)
-                });
-                let (h_s, hu_f, hv_f, u, v, c) = Self::flush_pair_x2(
-                    F64x2::splat(d_r[x]),
-                    F64x2::splat(hu_r[x]),
-                    F64x2::splat(hv_r[x]),
-                    F64x2::splat(dh_r[x]),
-                    F64x2::splat(dhu_r[x]),
-                    F64x2::splat(dhv_r[x]),
-                    rain_dt,
-                    dt_g_n2,
-                    v_scale,
-                );
-                d_r[x] = h_s.to_array()[0];
-                hu_r[x] = hu_f.to_array()[0];
-                hv_r[x] = hv_f.to_array()[0];
-                let u0 = u.to_array()[0];
-                let v0 = v.to_array()[0];
-                let c0 = c.to_array()[0];
-                uvc_row[x] = u0;
-                uvc_row[v_off + x] = v0;
-                uvc_row[c_off + x] = c0;
-                let s = if is_2d {
-                    (abs(u0) + c0) + (abs(v0) + c0)
-                } else if w > 1 {
-                    abs(u0) + c0
-                } else if h_rows > 1 {
-                    abs(v0) + c0
+            let ma = local_max_v.to_array();
+            *max_wave = ma[0].max(ma[1]);
+        }
+    }
+
+    /// Evaluates Z-direction boundary faces for row `0` (north) or `h_rows - 1` (south).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[allow(clippy::too_many_arguments)]
+    fn accumulate_z_boundary_row(
+        is_north: bool,
+        bc: Boundary,
+        h_rows: usize,
+        bed: &[f64],
+        row: usize,
+        d_r: &[f64],
+        u_r: &[f64],
+        v_r: &[f64],
+        dh_r: &mut [f64],
+        dhu_r: &mut [f64],
+        dhv_r: &mut [f64],
+    ) {
+        let w = d_r.len();
+        let bed_r = &bed[row..row + w];
+        for x in 0..w {
+            let (zi, hi, ui, vi) = (bed_r[x], d_r[x], u_r[x], v_r[x]);
+            let z_inner = if h_rows > 1 {
+                if is_north {
+                    bed[x + w]
                 } else {
-                    c0
-                };
-                local_max_v = local_max_v.max(F64x2::splat(s));
+                    bed[row - w + x]
+                }
+            } else {
+                zi
+            };
+            let inward = if is_north { 1.0 } else { -1.0 };
+            let (zg, hg, vg, ug) = ghost_state(bc, inward, zi, z_inner, hi, vi, ui);
+            let (z_l, h_l, vn_l, vt_l, z_r, h_r, vn_r, vt_r) = if is_north {
+                (zg, hg, vg, ug, zi, hi, vi, ui)
+            } else {
+                (zi, hi, vi, ui, zg, hg, vg, ug)
+            };
+            let (mut fh, ml, mr, ft) =
+                scalar_audusse_corrected(z_l, h_l, vn_l, vt_l, z_r, h_r, vn_r, vt_r);
+            if matches!(bc, Boundary::Closed) {
+                fh = 0.0;
+            }
+            let mom = if is_north { mr } else { ml };
+            dh_r[x] += inward * fh;
+            dhv_r[x] += inward * mom;
+            dhu_r[x] += inward * ft;
+        }
+    }
+
+    /// Evaluates Z-direction MUSCL slopes, interior faces, and boundary faces for row `z`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[allow(clippy::too_many_arguments)]
+    fn eval_muscl_z_row(
+        z: usize,
+        w: usize,
+        h_rows: usize,
+        north_bc: Boundary,
+        south_bc: Boundary,
+        bed: &[f64],
+        depth_src: &[f64],
+        uv_src: &[f64],
+        uv_stride: usize,
+        ring_dh: &mut [Vec<f64>; 2],
+        ring_dhu: &mut [Vec<f64>; 2],
+        ring_dhv: &mut [Vec<f64>; 2],
+        sz: &mut [Vec<Slope4>; 2],
+    ) {
+        let cur = z & 1;
+        let prev = cur ^ 1;
+        let row = z * w;
+        let v_off = w + 8;
+
+        if z == 0 {
+            sz[cur][..w].fill([0.0; 4]);
+            let uv_0 = &uv_src[..uv_stride];
+            Self::accumulate_z_boundary_row(
+                true,
+                north_bc,
+                h_rows,
+                bed,
+                0,
+                &depth_src[..w],
+                &uv_0[..w],
+                &uv_0[v_off..v_off + w],
+                &mut ring_dh[cur][..w],
+                &mut ring_dhu[cur][..w],
+                &mut ring_dhv[cur][..w],
+            );
+        } else {
+            let prev_row = row - w;
+            let (bed_p, bed_c) = (&bed[prev_row..prev_row + w], &bed[row..row + w]);
+            let (d_p, d_c) = (&depth_src[prev_row..prev_row + w], &depth_src[row..row + w]);
+            let uv_p = &uv_src[(z - 1) * uv_stride..(z - 1) * uv_stride + uv_stride];
+            let uv_c = &uv_src[z * uv_stride..z * uv_stride + uv_stride];
+
+            if z + 1 < h_rows {
+                let next_row = row + w;
+                let uv_n = &uv_src[(z + 1) * uv_stride..(z + 1) * uv_stride + uv_stride];
+                compute_slopes_3slice(
+                    bed_p,
+                    bed_c,
+                    &bed[next_row..next_row + w],
+                    d_p,
+                    d_c,
+                    &depth_src[next_row..next_row + w],
+                    &uv_p[..w],
+                    &uv_c[..w],
+                    &uv_n[..w],
+                    &uv_p[v_off..v_off + w],
+                    &uv_c[v_off..v_off + w],
+                    &uv_n[v_off..v_off + w],
+                    &mut sz[cur][..w],
+                );
+            } else {
+                sz[cur][..w].fill([0.0; 4]);
+            }
+
+            let (dh_prev, dh_cur) = Self::split_ring_pair(ring_dh, prev, w);
+            let (dhu_prev, dhu_cur) = Self::split_ring_pair(ring_dhu, prev, w);
+            let (dhv_prev, dhv_cur) = Self::split_ring_pair(ring_dhv, prev, w);
+
+            accumulate_z_faces_pair(
+                bed_p,
+                bed_c,
+                d_p,
+                d_c,
+                &uv_p[..w],
+                &uv_c[..w],
+                &uv_p[v_off..v_off + w],
+                &uv_c[v_off..v_off + w],
+                &sz[prev][..w],
+                &sz[cur][..w],
+                dh_prev,
+                dhu_prev,
+                dhv_prev,
+                dh_cur,
+                dhu_cur,
+                dhv_cur,
+            );
+            if z + 1 < h_rows {
+                add_centered_bed_source_range(0, w, bed_c, d_c, &sz[cur][..w], dhv_cur);
             }
         }
 
-        let ma = local_max_v.to_array();
-        *max_wave = ma[0].max(ma[1]);
+        if z + 1 == h_rows {
+            let uv_last = &uv_src[z * uv_stride..z * uv_stride + uv_stride];
+            Self::accumulate_z_boundary_row(
+                false,
+                south_bc,
+                h_rows,
+                bed,
+                row,
+                &depth_src[row..row + w],
+                &uv_last[..w],
+                &uv_last[v_off..v_off + w],
+                &mut ring_dh[cur][..w],
+                &mut ring_dhu[cur][..w],
+                &mut ring_dhv[cur][..w],
+            );
+        }
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn substep(&mut self, dt: f64) {
         let w = self.state.width;
         let h_rows = self.state.height;
@@ -1402,495 +1111,61 @@ impl RiverField {
         let do_z = h_rows > 1
             || !matches!(north_bc, Boundary::Closed)
             || !matches!(south_bc, Boundary::Closed);
-
+        let uv_stride = self.uv_stride;
+        let v_off = w + 8;
         let mut next_max_wave = 0.0_f64;
 
-        // Stream row-by-row through a 2-row L1-resident flux ring buffer:
-        // once row z finishes its Z-faces with row z - 1, row z - 1 is never read
-        // again and is immediately flushed into depth/hu/hv + next step's u/v/c.
+        // Stream row-by-row through a 2-row L1-resident ring buffer: once row z
+        // computes its Z-slopes and Z-faces with row z - 1, row z - 1 is never read
+        // again and is immediately flushed in place.
         for z in 0..h_rows {
             let cur = z & 1;
             let prev = cur ^ 1;
             let row = z * w;
 
-            // 1. X-direction faces for row z (2-wide SIMD, pure stores into ring[cur]).
-            let uvc_stride = self.uvc_stride;
-            let v_off = w + 8;
-            let c_off = 2 * v_off;
             if do_x {
                 let bed_r = &self.state.bed[row..row + w];
                 let d_r = &self.state.depth[row..row + w];
-                let uvc_r = &self.uvc_buf[z * uvc_stride..z * uvc_stride + uvc_stride];
-                let u_r = &uvc_r[..w];
-                let v_r = &uvc_r[v_off..v_off + w];
-                let c_r = &uvc_r[c_off..c_off + w];
-                let dh_r = &mut self.ring_dh[cur][..w];
-                let dhu_r = &mut self.ring_dhu[cur][..w];
-                let dhv_r = &mut self.ring_dhv[cur][..w];
-
-                // West boundary face (x = 0) seeds carry entering cell 0.
-                let (mut carry_h, mut carry_mr, mut carry_t) = {
-                    let hi0 = d_r[0];
-                    let ui0 = u_r[0];
-                    let vi0 = v_r[0];
-                    let z_inner = if w > 1 { bed_r[1] } else { bed_r[0] };
-                    let (zg, hg, ug, vg) =
-                        Self::ghost_state(west_bc, 1.0, bed_r[0], z_inner, hi0, ui0, vi0);
-                    let (mut fl, _, hr) =
-                        Self::boundary_face_flux(zg, hg, ug, vg, bed_r[0], hi0, ui0, vi0);
-                    if matches!(west_bc, Boundary::Closed) {
-                        fl.h = 0.0;
-                    }
-                    (fl.h, fl.mom_n + bed_slope_correction(hi0, hr), fl.mom_t)
-                };
-
-                // Interior X faces between x and x + 1 (2-wide SIMD, pure stores).
-                let n_faces = w - 1;
-                let v_half_g = F64x2::splat(0.5 * GRAVITY);
-                let mut x = 0;
-                #[cfg(target_arch = "wasm32")]
-                while x < n_faces {
-                    let pair = x + 1 < n_faces;
-                    let x1 = if pair { x + 1 } else { x };
-                    let hi_v = F64x2::new(d_r[x], d_r[x1]);
-                    let hj_v = F64x2::new(d_r[x + 1], d_r[x1 + 1]);
-                    let (f_h, f_mn, f_mt, hl_s, hr_s) = Self::face_audusse_hll_x2(
-                        F64x2::new(bed_r[x], bed_r[x1]),
-                        hi_v,
-                        F64x2::new(c_r[x], c_r[x1]),
-                        F64x2::new(u_r[x], u_r[x1]),
-                        F64x2::new(v_r[x], v_r[x1]),
-                        F64x2::new(bed_r[x + 1], bed_r[x1 + 1]),
-                        hj_v,
-                        F64x2::new(c_r[x + 1], c_r[x1 + 1]),
-                        F64x2::new(u_r[x + 1], u_r[x1 + 1]),
-                        F64x2::new(v_r[x + 1], v_r[x1 + 1]),
-                    );
-                    let ml = f_mn + v_half_g * (hi_v * hi_v - hl_s * hl_s);
-                    let mr = f_mn + v_half_g * (hj_v * hj_v - hr_s * hr_s);
-                    let fh = f_h.to_array();
-                    let mla = ml.to_array();
-                    let mra = mr.to_array();
-                    let ft = f_mt.to_array();
-                    dh_r[x] = carry_h - fh[0];
-                    dhu_r[x] = carry_mr - mla[0];
-                    dhv_r[x] = carry_t - ft[0];
-                    if pair {
-                        dh_r[x1] = fh[0] - fh[1];
-                        dhu_r[x1] = mra[0] - mla[1];
-                        dhv_r[x1] = ft[0] - ft[1];
-                        carry_h = fh[1];
-                        carry_mr = mra[1];
-                        carry_t = ft[1];
-                    } else {
-                        carry_h = fh[0];
-                        carry_mr = mra[0];
-                        carry_t = ft[0];
-                    }
-                    x += 2;
-                }
-                #[cfg(not(target_arch = "wasm32"))]
-                {
-                    let n4 = n_faces & !3;
-                    while x < n4 {
-                        let hi0 = F64x2::new(d_r[x], d_r[x + 1]);
-                        let hj0 = F64x2::new(d_r[x + 1], d_r[x + 2]);
-                        let hi1 = F64x2::new(d_r[x + 2], d_r[x + 3]);
-                        let hj1 = F64x2::new(d_r[x + 3], d_r[x + 4]);
-                        let (fh0, fmn0, fmt0, hls0, hrs0, fh1, fmn1, fmt1, hls1, hrs1) =
-                            Self::face_audusse_hll_x4(
-                                F64x2::new(bed_r[x], bed_r[x + 1]),
-                                hi0,
-                                F64x2::new(c_r[x], c_r[x + 1]),
-                                F64x2::new(u_r[x], u_r[x + 1]),
-                                F64x2::new(v_r[x], v_r[x + 1]),
-                                F64x2::new(bed_r[x + 1], bed_r[x + 2]),
-                                hj0,
-                                F64x2::new(c_r[x + 1], c_r[x + 2]),
-                                F64x2::new(u_r[x + 1], u_r[x + 2]),
-                                F64x2::new(v_r[x + 1], v_r[x + 2]),
-                                F64x2::new(bed_r[x + 2], bed_r[x + 3]),
-                                hi1,
-                                F64x2::new(c_r[x + 2], c_r[x + 3]),
-                                F64x2::new(u_r[x + 2], u_r[x + 3]),
-                                F64x2::new(v_r[x + 2], v_r[x + 3]),
-                                F64x2::new(bed_r[x + 3], bed_r[x + 4]),
-                                hj1,
-                                F64x2::new(c_r[x + 3], c_r[x + 4]),
-                                F64x2::new(u_r[x + 3], u_r[x + 4]),
-                                F64x2::new(v_r[x + 3], v_r[x + 4]),
-                            );
-                        let mla0 = (fmn0 + v_half_g * (hi0 * hi0 - hls0 * hls0)).to_array();
-                        let mra0 = (fmn0 + v_half_g * (hj0 * hj0 - hrs0 * hrs0)).to_array();
-                        let fh0a = fh0.to_array();
-                        let ft0a = fmt0.to_array();
-                        let mla1 = (fmn1 + v_half_g * (hi1 * hi1 - hls1 * hls1)).to_array();
-                        let mra1 = (fmn1 + v_half_g * (hj1 * hj1 - hrs1 * hrs1)).to_array();
-                        let fh1a = fh1.to_array();
-                        let ft1a = fmt1.to_array();
-
-                        dh_r[x] = carry_h - fh0a[0];
-                        dh_r[x + 1] = fh0a[0] - fh0a[1];
-                        dh_r[x + 2] = fh0a[1] - fh1a[0];
-                        dh_r[x + 3] = fh1a[0] - fh1a[1];
-                        dhu_r[x] = carry_mr - mla0[0];
-                        dhu_r[x + 1] = mra0[0] - mla0[1];
-                        dhu_r[x + 2] = mra0[1] - mla1[0];
-                        dhu_r[x + 3] = mra1[0] - mla1[1];
-                        dhv_r[x] = carry_t - ft0a[0];
-                        dhv_r[x + 1] = ft0a[0] - ft0a[1];
-                        dhv_r[x + 2] = ft0a[1] - ft1a[0];
-                        dhv_r[x + 3] = ft1a[0] - ft1a[1];
-                        carry_h = fh1a[1];
-                        carry_mr = mra1[1];
-                        carry_t = ft1a[1];
-                        x += 4;
-                    }
-                    let n_even = n_faces & !1;
-                    while x < n_even {
-                        let hi_v = F64x2::new(d_r[x], d_r[x + 1]);
-                        let hj_v = F64x2::new(d_r[x + 1], d_r[x + 2]);
-                        let (f_h, f_mn, f_mt, hl_s, hr_s) = Self::face_audusse_hll_x2(
-                            F64x2::new(bed_r[x], bed_r[x + 1]),
-                            hi_v,
-                            F64x2::new(c_r[x], c_r[x + 1]),
-                            F64x2::new(u_r[x], u_r[x + 1]),
-                            F64x2::new(v_r[x], v_r[x + 1]),
-                            F64x2::new(bed_r[x + 1], bed_r[x + 2]),
-                            hj_v,
-                            F64x2::new(c_r[x + 1], c_r[x + 2]),
-                            F64x2::new(u_r[x + 1], u_r[x + 2]),
-                            F64x2::new(v_r[x + 1], v_r[x + 2]),
-                        );
-                        let ml = f_mn + v_half_g * (hi_v * hi_v - hl_s * hl_s);
-                        let mr = f_mn + v_half_g * (hj_v * hj_v - hr_s * hr_s);
-                        let fh = f_h.to_array();
-                        let mla = ml.to_array();
-                        let mra = mr.to_array();
-                        let ft = f_mt.to_array();
-                        dh_r[x] = carry_h - fh[0];
-                        dh_r[x + 1] = fh[0] - fh[1];
-                        dhu_r[x] = carry_mr - mla[0];
-                        dhu_r[x + 1] = mra[0] - mla[1];
-                        dhv_r[x] = carry_t - ft[0];
-                        dhv_r[x + 1] = ft[0] - ft[1];
-                        carry_h = fh[1];
-                        carry_mr = mra[1];
-                        carry_t = ft[1];
-                        x += 2;
-                    }
-                    if x < n_faces {
-                        let hi = d_r[x];
-                        let hj = d_r[x + 1];
-                        let (fl, hl, hr) = Self::boundary_face_flux(
-                            bed_r[x],
-                            hi,
-                            u_r[x],
-                            v_r[x],
-                            bed_r[x + 1],
-                            hj,
-                            u_r[x + 1],
-                            v_r[x + 1],
-                        );
-                        dh_r[x] = carry_h - fl.h;
-                        dhu_r[x] = carry_mr - (fl.mom_n + bed_slope_correction(hi, hl));
-                        dhv_r[x] = carry_t - fl.mom_t;
-                        carry_h = fl.h;
-                        carry_mr = fl.mom_n + bed_slope_correction(hj, hr);
-                        carry_t = fl.mom_t;
-                    }
-                }
-
-                // East boundary face (x = w - 1).
-                {
-                    let last = w - 1;
-                    let hi = d_r[last];
-                    let ui = u_r[last];
-                    let vi = v_r[last];
-                    let zi = bed_r[last];
-                    let z_inner = if w > 1 { bed_r[last - 1] } else { zi };
-                    let (zg, hg, ug, vg) =
-                        Self::ghost_state(east_bc, -1.0, zi, z_inner, hi, ui, vi);
-                    let (mut fl, hl, _) = Self::boundary_face_flux(zi, hi, ui, vi, zg, hg, ug, vg);
-                    if matches!(east_bc, Boundary::Closed) {
-                        fl.h = 0.0;
-                    }
-                    dh_r[last] = carry_h - fl.h;
-                    dhu_r[last] = carry_mr - (fl.mom_n + bed_slope_correction(hi, hl));
-                    dhv_r[last] = carry_t - fl.mom_t;
-                }
+                let uv_r = &self.uv_buf[z * uv_stride..z * uv_stride + uv_stride];
+                let u_r = &uv_r[..w];
+                let v_r = &uv_r[v_off..v_off + w];
+                compute_x_slopes_row(bed_r, d_r, u_r, v_r, &mut self.muscl.sx);
+                accumulate_x_faces_row(
+                    west_bc,
+                    east_bc,
+                    bed_r,
+                    d_r,
+                    u_r,
+                    v_r,
+                    &self.muscl.sx,
+                    &mut self.ring_dh[cur][..w],
+                    &mut self.ring_dhu[cur][..w],
+                    &mut self.ring_dhv[cur][..w],
+                );
             } else {
-                self.ring_dh[cur].fill(0.0);
-                self.ring_dhu[cur].fill(0.0);
-                self.ring_dhv[cur].fill(0.0);
+                self.ring_dh[cur][..w].fill(0.0);
+                self.ring_dhu[cur][..w].fill(0.0);
+                self.ring_dhv[cur][..w].fill(0.0);
             }
 
-            // 2. Z-direction faces involving row z (branchless, vectorizable Audusse-HLL).
             if do_z {
-                if z == 0 {
-                    let bed_0 = &self.state.bed[..w];
-                    let d_0 = &self.state.depth[..w];
-                    let uvc_0 = &self.uvc_buf[..uvc_stride];
-                    let u_0 = &uvc_0[..w];
-                    let v_0 = &uvc_0[v_off..v_off + w];
-                    let dh_0 = &mut self.ring_dh[cur][..w];
-                    let dhu_0 = &mut self.ring_dhu[cur][..w];
-                    let dhv_0 = &mut self.ring_dhv[cur][..w];
-                    for x in 0..w {
-                        let hi = d_0[x];
-                        let ui = u_0[x];
-                        let vi = v_0[x];
-                        let z_inner = if h_rows > 1 {
-                            self.state.bed[x + w]
-                        } else {
-                            bed_0[x]
-                        };
-                        let (zg, hg, vg, ug) =
-                            Self::ghost_state(north_bc, 1.0, bed_0[x], z_inner, hi, vi, ui);
-                        let (mut fl, _, hr) =
-                            Self::boundary_face_flux(zg, hg, vg, ug, bed_0[x], hi, vi, ui);
-                        if matches!(north_bc, Boundary::Closed) {
-                            fl.h = 0.0;
-                        }
-                        dh_0[x] += fl.h;
-                        dhv_0[x] += fl.mom_n + bed_slope_correction(hi, hr);
-                        dhu_0[x] += fl.mom_t;
-                    }
-                } else {
-                    let prev_row = row - w;
-                    let bed_p = &self.state.bed[prev_row..prev_row + w];
-                    let bed_c = &self.state.bed[row..row + w];
-                    let d_p = &self.state.depth[prev_row..prev_row + w];
-                    let d_c = &self.state.depth[row..row + w];
-                    let uvc_p =
-                        &self.uvc_buf[(z - 1) * uvc_stride..(z - 1) * uvc_stride + uvc_stride];
-                    let uvc_c = &self.uvc_buf[z * uvc_stride..z * uvc_stride + uvc_stride];
-                    let u_p = &uvc_p[..w];
-                    let v_p = &uvc_p[v_off..v_off + w];
-                    let c_p = &uvc_p[c_off..c_off + w];
-                    let u_c = &uvc_c[..w];
-                    let v_c = &uvc_c[v_off..v_off + w];
-                    let c_c = &uvc_c[c_off..c_off + w];
-
-                    let (dh_0, dh_1) = self.ring_dh.split_at_mut(1);
-                    let (dh_prev, dh_cur) = if prev == 0 {
-                        (&mut dh_0[0][..w], &mut dh_1[0][..w])
-                    } else {
-                        (&mut dh_1[0][..w], &mut dh_0[0][..w])
-                    };
-
-                    let (dhu_0, dhu_1) = self.ring_dhu.split_at_mut(1);
-                    let (dhu_prev, dhu_cur) = if prev == 0 {
-                        (&mut dhu_0[0][..w], &mut dhu_1[0][..w])
-                    } else {
-                        (&mut dhu_1[0][..w], &mut dhu_0[0][..w])
-                    };
-
-                    let (dhv_0, dhv_1) = self.ring_dhv.split_at_mut(1);
-                    let (dhv_prev, dhv_cur) = if prev == 0 {
-                        (&mut dhv_0[0][..w], &mut dhv_1[0][..w])
-                    } else {
-                        (&mut dhv_1[0][..w], &mut dhv_0[0][..w])
-                    };
-
-                    let v_half_g = F64x2::splat(0.5 * GRAVITY);
-                    let mut x = 0;
-                    #[cfg(target_arch = "wasm32")]
-                    while x < w {
-                        let pair = x + 1 < w;
-                        let x1 = if pair { x + 1 } else { x };
-                        let hi_v = F64x2::new(d_p[x], d_p[x1]);
-                        let hj_v = F64x2::new(d_c[x], d_c[x1]);
-                        let (f_h, f_mn, f_mt, hl_s, hr_s) = Self::face_audusse_hll_x2(
-                            F64x2::new(bed_p[x], bed_p[x1]),
-                            hi_v,
-                            F64x2::new(c_p[x], c_p[x1]),
-                            F64x2::new(v_p[x], v_p[x1]),
-                            F64x2::new(u_p[x], u_p[x1]),
-                            F64x2::new(bed_c[x], bed_c[x1]),
-                            hj_v,
-                            F64x2::new(c_c[x], c_c[x1]),
-                            F64x2::new(v_c[x], v_c[x1]),
-                            F64x2::new(u_c[x], u_c[x1]),
-                        );
-                        let ml = f_mn + v_half_g * (hi_v * hi_v - hl_s * hl_s);
-                        let mr = f_mn + v_half_g * (hj_v * hj_v - hr_s * hr_s);
-                        let fh = f_h.to_array();
-                        let mla = ml.to_array();
-                        let mra = mr.to_array();
-                        let ft = f_mt.to_array();
-
-                        dh_prev[x] -= fh[0];
-                        dhv_prev[x] -= mla[0];
-                        dhu_prev[x] -= ft[0];
-                        dh_cur[x] += fh[0];
-                        dhv_cur[x] += mra[0];
-                        dhu_cur[x] += ft[0];
-                        if pair {
-                            dh_prev[x1] -= fh[1];
-                            dhv_prev[x1] -= mla[1];
-                            dhu_prev[x1] -= ft[1];
-                            dh_cur[x1] += fh[1];
-                            dhv_cur[x1] += mra[1];
-                            dhu_cur[x1] += ft[1];
-                        }
-                        x += 2;
-                    }
-                    #[cfg(not(target_arch = "wasm32"))]
-                    {
-                        let n4 = w & !3;
-                        while x < n4 {
-                            let hi0 = F64x2::new(d_p[x], d_p[x + 1]);
-                            let hj0 = F64x2::new(d_c[x], d_c[x + 1]);
-                            let hi1 = F64x2::new(d_p[x + 2], d_p[x + 3]);
-                            let hj1 = F64x2::new(d_c[x + 2], d_c[x + 3]);
-                            let (fh0, fmn0, fmt0, hls0, hrs0, fh1, fmn1, fmt1, hls1, hrs1) =
-                                Self::face_audusse_hll_x4(
-                                    F64x2::new(bed_p[x], bed_p[x + 1]),
-                                    hi0,
-                                    F64x2::new(c_p[x], c_p[x + 1]),
-                                    F64x2::new(v_p[x], v_p[x + 1]),
-                                    F64x2::new(u_p[x], u_p[x + 1]),
-                                    F64x2::new(bed_c[x], bed_c[x + 1]),
-                                    hj0,
-                                    F64x2::new(c_c[x], c_c[x + 1]),
-                                    F64x2::new(v_c[x], v_c[x + 1]),
-                                    F64x2::new(u_c[x], u_c[x + 1]),
-                                    F64x2::new(bed_p[x + 2], bed_p[x + 3]),
-                                    hi1,
-                                    F64x2::new(c_p[x + 2], c_p[x + 3]),
-                                    F64x2::new(v_p[x + 2], v_p[x + 3]),
-                                    F64x2::new(u_p[x + 2], u_p[x + 3]),
-                                    F64x2::new(bed_c[x + 2], bed_c[x + 3]),
-                                    hj1,
-                                    F64x2::new(c_c[x + 2], c_c[x + 3]),
-                                    F64x2::new(v_c[x + 2], v_c[x + 3]),
-                                    F64x2::new(u_c[x + 2], u_c[x + 3]),
-                                );
-                            let mla0 = (fmn0 + v_half_g * (hi0 * hi0 - hls0 * hls0)).to_array();
-                            let mra0 = (fmn0 + v_half_g * (hj0 * hj0 - hrs0 * hrs0)).to_array();
-                            let fh0a = fh0.to_array();
-                            let ft0a = fmt0.to_array();
-                            let mla1 = (fmn1 + v_half_g * (hi1 * hi1 - hls1 * hls1)).to_array();
-                            let mra1 = (fmn1 + v_half_g * (hj1 * hj1 - hrs1 * hrs1)).to_array();
-                            let fh1a = fh1.to_array();
-                            let ft1a = fmt1.to_array();
-
-                            dh_prev[x] -= fh0a[0];
-                            dh_prev[x + 1] -= fh0a[1];
-                            dh_prev[x + 2] -= fh1a[0];
-                            dh_prev[x + 3] -= fh1a[1];
-                            dhv_prev[x] -= mla0[0];
-                            dhv_prev[x + 1] -= mla0[1];
-                            dhv_prev[x + 2] -= mla1[0];
-                            dhv_prev[x + 3] -= mla1[1];
-                            dhu_prev[x] -= ft0a[0];
-                            dhu_prev[x + 1] -= ft0a[1];
-                            dhu_prev[x + 2] -= ft1a[0];
-                            dhu_prev[x + 3] -= ft1a[1];
-
-                            dh_cur[x] += fh0a[0];
-                            dh_cur[x + 1] += fh0a[1];
-                            dh_cur[x + 2] += fh1a[0];
-                            dh_cur[x + 3] += fh1a[1];
-                            dhv_cur[x] += mra0[0];
-                            dhv_cur[x + 1] += mra0[1];
-                            dhv_cur[x + 2] += mra1[0];
-                            dhv_cur[x + 3] += mra1[1];
-                            dhu_cur[x] += ft0a[0];
-                            dhu_cur[x + 1] += ft0a[1];
-                            dhu_cur[x + 2] += ft1a[0];
-                            dhu_cur[x + 3] += ft1a[1];
-                            x += 4;
-                        }
-                        let n_even = w & !1;
-                        while x < n_even {
-                            let hi_v = F64x2::new(d_p[x], d_p[x + 1]);
-                            let hj_v = F64x2::new(d_c[x], d_c[x + 1]);
-                            let (f_h, f_mn, f_mt, hl_s, hr_s) = Self::face_audusse_hll_x2(
-                                F64x2::new(bed_p[x], bed_p[x + 1]),
-                                hi_v,
-                                F64x2::new(c_p[x], c_p[x + 1]),
-                                F64x2::new(v_p[x], v_p[x + 1]),
-                                F64x2::new(u_p[x], u_p[x + 1]),
-                                F64x2::new(bed_c[x], bed_c[x + 1]),
-                                hj_v,
-                                F64x2::new(c_c[x], c_c[x + 1]),
-                                F64x2::new(v_c[x], v_c[x + 1]),
-                                F64x2::new(u_c[x], u_c[x + 1]),
-                            );
-                            let ml = f_mn + v_half_g * (hi_v * hi_v - hl_s * hl_s);
-                            let mr = f_mn + v_half_g * (hj_v * hj_v - hr_s * hr_s);
-                            let fh = f_h.to_array();
-                            let mla = ml.to_array();
-                            let mra = mr.to_array();
-                            let ft = f_mt.to_array();
-
-                            dh_prev[x] -= fh[0];
-                            dh_prev[x + 1] -= fh[1];
-                            dhv_prev[x] -= mla[0];
-                            dhv_prev[x + 1] -= mla[1];
-                            dhu_prev[x] -= ft[0];
-                            dhu_prev[x + 1] -= ft[1];
-
-                            dh_cur[x] += fh[0];
-                            dh_cur[x + 1] += fh[1];
-                            dhv_cur[x] += mra[0];
-                            dhv_cur[x + 1] += mra[1];
-                            dhu_cur[x] += ft[0];
-                            dhu_cur[x + 1] += ft[1];
-                            x += 2;
-                        }
-                        if x < w {
-                            let hi = d_p[x];
-                            let hj = d_c[x];
-                            let (fl, hl, hr) = Self::boundary_face_flux(
-                                bed_p[x], hi, v_p[x], u_p[x], bed_c[x], hj, v_c[x], u_c[x],
-                            );
-                            dh_prev[x] -= fl.h;
-                            dhv_prev[x] -= fl.mom_n + bed_slope_correction(hi, hl);
-                            dhu_prev[x] -= fl.mom_t;
-                            dh_cur[x] += fl.h;
-                            dhv_cur[x] += fl.mom_n + bed_slope_correction(hj, hr);
-                            dhu_cur[x] += fl.mom_t;
-                        }
-                    }
-                }
-
-                if z + 1 == h_rows {
-                    let bed_last = &self.state.bed[row..row + w];
-                    let d_last = &self.state.depth[row..row + w];
-                    let uvc_last = &self.uvc_buf[z * uvc_stride..z * uvc_stride + uvc_stride];
-                    let u_last = &uvc_last[..w];
-                    let v_last = &uvc_last[v_off..v_off + w];
-                    let dh_last = &mut self.ring_dh[cur][..w];
-                    let dhu_last = &mut self.ring_dhu[cur][..w];
-                    let dhv_last = &mut self.ring_dhv[cur][..w];
-                    for x in 0..w {
-                        let zi = bed_last[x];
-                        let hi = d_last[x];
-                        let ui = u_last[x];
-                        let vi = v_last[x];
-                        let z_inner = if h_rows > 1 {
-                            self.state.bed[row - w + x]
-                        } else {
-                            zi
-                        };
-                        let (zg, hg, vg, ug) =
-                            Self::ghost_state(south_bc, -1.0, zi, z_inner, hi, vi, ui);
-                        let (mut fl, hl, _) =
-                            Self::boundary_face_flux(zi, hi, vi, ui, zg, hg, vg, ug);
-                        if matches!(south_bc, Boundary::Closed) {
-                            fl.h = 0.0;
-                        }
-                        dh_last[x] -= fl.h;
-                        dhv_last[x] -= fl.mom_n + bed_slope_correction(hi, hl);
-                        dhu_last[x] -= fl.mom_t;
-                    }
-                }
+                Self::eval_muscl_z_row(
+                    z,
+                    w,
+                    h_rows,
+                    north_bc,
+                    south_bc,
+                    &self.state.bed,
+                    &self.state.depth,
+                    &self.uv_buf,
+                    uv_stride,
+                    &mut self.ring_dh,
+                    &mut self.ring_dhu,
+                    &mut self.ring_dhv,
+                    &mut self.muscl.sz,
+                );
             }
 
-            // 3. Flush row z - 1 immediately while its ring slot is hot in L1 cache.
             if z >= 1 {
                 Self::flush_row(
                     z - 1,
@@ -1909,17 +1184,15 @@ impl RiverField {
                     &mut self.state.hu,
                     &mut self.state.hv,
                     &self.state.manning,
-                    &mut self.uvc_buf,
-                    uvc_stride,
+                    &mut self.uv_buf,
+                    uv_stride,
                     &mut next_max_wave,
                 );
             }
         }
 
-        // Flush the final row.
         let last_z = h_rows - 1;
         let last_slot = last_z & 1;
-        let uvc_stride = self.uvc_stride;
         Self::flush_row(
             last_z,
             w,
@@ -1937,8 +1210,8 @@ impl RiverField {
             &mut self.state.hu,
             &mut self.state.hv,
             &self.state.manning,
-            &mut self.uvc_buf,
-            uvc_stride,
+            &mut self.uv_buf,
+            uv_stride,
             &mut next_max_wave,
         );
 
@@ -1947,22 +1220,38 @@ impl RiverField {
         if self.sources.is_empty() {
             self.cached_max_wave = Some(next_max_wave);
         } else {
-            for src in &self.sources {
-                let idx = src.z * w + src.x;
-                let dh_src = src.rate_m3_s * inv_area * dt;
-                let h_new = (self.state.depth[idx] + dh_src).max(0.0);
-                if h_new <= H_DRY {
-                    self.state.depth[idx] = h_new;
-                    self.state.hu[idx] = 0.0;
-                    self.state.hv[idx] = 0.0;
-                } else {
-                    self.state.depth[idx] = h_new;
-                }
-            }
+            self.apply_point_sources(dt, inv_area);
             self.cached_max_wave = None;
         }
 
         self.state.time += dt;
+    }
+
+    #[inline]
+    fn split_ring_pair(
+        ring: &mut [Vec<f64>; 2],
+        prev: usize,
+        w: usize,
+    ) -> (&mut [f64], &mut [f64]) {
+        let (r0, r1) = ring.split_at_mut(1);
+        if prev == 0 {
+            (&mut r0[0][..w], &mut r1[0][..w])
+        } else {
+            (&mut r1[0][..w], &mut r0[0][..w])
+        }
+    }
+
+    fn apply_point_sources(&mut self, dt: f64, inv_area: f64) {
+        let w = self.state.width;
+        for src in &self.sources {
+            let idx = src.z * w + src.x;
+            let h_new = (self.state.depth[idx] + src.rate_m3_s * inv_area * dt).max(0.0);
+            self.state.depth[idx] = h_new;
+            if h_new <= H_DRY {
+                self.state.hu[idx] = 0.0;
+                self.state.hv[idx] = 0.0;
+            }
+        }
     }
 }
 
@@ -2011,6 +1300,7 @@ impl Simulation for RiverField {
 impl Snapshot for RiverField {
     type Snapshot = RiverSnapshot;
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn snapshot(&self) -> Self::Snapshot {
         RiverSnapshot {
             state: self.state.clone(),
@@ -2023,6 +1313,7 @@ impl Snapshot for RiverField {
         }
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn restore(&mut self, snapshot: &Self::Snapshot) {
         self.state = snapshot.state.clone();
         self.rain = snapshot.rain;

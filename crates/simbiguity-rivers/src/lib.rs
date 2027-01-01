@@ -47,6 +47,7 @@ pub mod field;
 mod field_adapter;
 pub mod friction;
 pub mod hll;
+mod muscl;
 pub mod reconstruct;
 pub mod wetdry;
 

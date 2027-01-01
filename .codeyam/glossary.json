@@ -2905,6 +2905,26 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
+    "description": "Evaluates west boundary, second-order MUSCL interior, and east boundary X-direction Audusse-HLL fluxes plus centered bed-slope source term for one shallow-water row.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "accumulate_x_faces_row",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
+    "description": "Evaluates second-order MUSCL interior Z-direction Audusse-HLL fluxes between adjacent shallow-water rows into the two-row ring buffer.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "accumulate_z_faces_pair",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
     "description": "Computes classification accuracy as the fraction of predictions matching ground-truth labels.",
     "filePath": "crates/simbiguity-learn/src/evaluate.rs",
     "name": "accuracy",
@@ -3298,6 +3318,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Adds the Audusse et al. (2004) Eq. 3.6 centered second-order bed-slope source term across a cell range so MUSCL momentum balances lake-at-rest to machine precision.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "add_centered_bed_source_range",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
     "description": "Adds an oak armchair centred at `origin` (standing on `y = origin.y`).",
@@ -30109,6 +30139,16 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Computes packed minmod MUSCL slopes [dh, deta, du, dv] across a row from minus, center, and plus neighbor slices, zeroing depth and velocity slopes on dry cells.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "compute_slopes_3slice",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
     "description": "Computes a 128-bit dirty key from lake ice top height and snow depth driving the dynamic snow drift mesh.",
     "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
     "name": "compute_snow_mesh_key",
@@ -30407,6 +30447,16 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Computes X-direction packed minmod MUSCL slopes for a shallow-water row while holding west and east boundary cells at zero slope.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "compute_x_slopes_row",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
     "description": "Computes content digests for xtask benchmark and realism-floor checks including budget scripts and reference assets.",
@@ -44229,6 +44279,30 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Reconstructs left and right MUSCL interface states for a 2-lane SIMD face pair and evaluates Audusse-HLL fluxes with hydrostatic bed-slope corrections.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "eval_muscl_face_pair",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
+    "description": "Scalar single-lane MUSCL interface reconstruction and Audusse-HLL face flux used on non-SIMD wasm32 builds to avoid software-lane code duplication while staying bit-identical to F64x2.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "eval_muscl_face_x1",
+    "tags": [
+      "rivers",
+      "physics",
+      "wasm"
+    ],
+    "untestabilityReason": {
+      "justification": "Compiled only under cfg(all(target_arch = \"wasm32\", not(target_feature = \"simd128\"))); verified bit-identically by wasm_matches_native_golden_for_every_bridge.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Steps a NightSurface nocturnal cooling run and packs final dew, frost, fog, visibility, onset hours and time series into the flat f64 buffer.",
     "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
     "name": "eval_night",
@@ -46797,6 +46871,16 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes 2-wide SIMD Audusse hydrostatic-reconstructed HLL shallow-water fluxes and hydrostatic bed-slope momentum corrections.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "face_audusse_corrected_x2",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
     "description": "Evaluates signed normal volumetric flux and speed magnitude across a finite-volume grid face.",
@@ -56770,6 +56854,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Computes boundary ghost-cell bed elevation, depth, and velocity for closed, open, fixed-inflow, and fixed-depth RiverField boundary conditions.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "ghost_state",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/field.rs"
   },
   {
     "description": "Computes the collinear internal-reflection ghost source coordinate 0.5 + scale * (0.5 - uv) mirrored through the frame centre.",
@@ -111611,6 +111705,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Evaluates a single-face Audusse hydrostatic-reconstructed HLL flux and hydrostatic bed-slope momentum corrections for domain boundaries.",
+    "filePath": "crates/simbiguity-rivers/src/muscl.rs",
+    "name": "scalar_audusse_corrected",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
     "description": "Maps a Rust primitive FFI scalar type name (u8..f64) to its CType variant.",

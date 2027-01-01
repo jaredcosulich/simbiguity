@@ -13,10 +13,11 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::accumulate_z_boundary_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::add_source",
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::apply_point_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::breach",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
@@ -24,17 +25,16 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::clear_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::eval_muscl_z_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::fill_to_surface",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
         "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_depth",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_froude",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_speed",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::muscl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
@@ -53,12 +53,13 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_rain_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::snapshot",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::split_ring_pair",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_stride",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_3d_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::water_volume",
@@ -150,18 +151,17 @@
       ],
       "name": "__file_root__"
     },
-    "crates/simbiguity-rivers/tests/validation.rs::build_martin_moyce_field": {
+    "crates/simbiguity-rivers/tests/validation.rs::build_thacker_bowl": {
       "filePath": "crates/simbiguity-rivers/tests/validation.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_front_tracks_ritter_before_reflection",
-        "crates/simbiguity-rivers/tests/validation.rs::run_martin_moyce_channel"
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_bowl_lake_at_rest_stays_still"
       ],
       "imports": [
-        "crates/simbiguity-rivers/src/field.rs::Boundary",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::accumulate_z_boundary_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::add_source",
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::apply_point_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::breach",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
@@ -169,17 +169,16 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::clear_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::eval_muscl_z_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::fill_to_surface",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
         "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_depth",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_froude",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_speed",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::muscl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
@@ -198,24 +197,22 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_rain_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::snapshot",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::split_ring_pair",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_stride",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_3d_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::water_volume",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_seed"
       ],
-      "name": "build_martin_moyce_field",
+      "name": "build_thacker_bowl",
       "namedMethods": [
-        "expect",
-        "new",
-        "set_boundaries",
-        "set_depth"
+        "build_thacker_bowl"
       ]
     },
     "crates/simbiguity-rivers/tests/validation.rs::build_wet_bed_channel": {
@@ -229,10 +226,11 @@
       ],
       "imports": [
         "crates/simbiguity-rivers/src/field.rs::Boundary",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::accumulate_z_boundary_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::add_source",
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::apply_point_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::breach",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
@@ -240,17 +238,16 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::clear_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::eval_muscl_z_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::fill_to_surface",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
         "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_depth",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_froude",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_speed",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::muscl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
@@ -269,12 +266,13 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_rain_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::snapshot",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::split_ring_pair",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::uv_stride",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_3d_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::water_volume",
@@ -289,27 +287,12 @@
         "set_depth"
       ]
     },
-    "crates/simbiguity-rivers/tests/validation.rs::interp_z": {
-      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
-      "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_surge_front"
-      ],
-      "imports": [],
-      "name": "interp_z",
-      "namedMethods": [
-        "abs",
-        "expect",
-        "last",
-        "windows"
-      ]
-    },
     "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_front_tracks_ritter_before_reflection": {
       "filePath": "crates/simbiguity-rivers/tests/validation.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY",
-        "crates/simbiguity-rivers/tests/validation.rs::build_martin_moyce_field"
+        "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY"
       ],
       "name": "martin_moyce_front_tracks_ritter_before_reflection",
       "namedMethods": [
@@ -326,12 +309,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-rivers/tests/validation.rs::DATASET",
-        "crates/simbiguity-rivers/tests/validation.rs::MANIFEST",
-        "crates/simbiguity-rivers/tests/validation.rs::interp_z",
-        "crates/simbiguity-rivers/tests/validation.rs::parse_curve_points",
-        "crates/simbiguity-rivers/tests/validation.rs::parse_martin_moyce_csv",
-        "crates/simbiguity-rivers/tests/validation.rs::parse_pinned_measured",
-        "crates/simbiguity-rivers/tests/validation.rs::run_martin_moyce_channel"
+        "crates/simbiguity-rivers/tests/validation.rs::MANIFEST"
       ],
       "name": "martin_moyce_surge_front",
       "namedMethods": [
@@ -345,89 +323,6 @@
         "unwrap",
         "with_capacity",
         "zip"
-      ]
-    },
-    "crates/simbiguity-rivers/tests/validation.rs::parse_curve_points": {
-      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
-      "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_surge_front"
-      ],
-      "imports": [],
-      "name": "parse_curve_points",
-      "namedMethods": [
-        "expect",
-        "lines",
-        "new",
-        "parse",
-        "push",
-        "split",
-        "split_once",
-        "starts_with",
-        "trim",
-        "trim_end_matches",
-        "trim_start_matches",
-        "unwrap"
-      ]
-    },
-    "crates/simbiguity-rivers/tests/validation.rs::parse_martin_moyce_csv": {
-      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
-      "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_surge_front"
-      ],
-      "imports": [],
-      "name": "parse_martin_moyce_csv",
-      "namedMethods": [
-        "collect",
-        "expect",
-        "filter",
-        "is_empty",
-        "lines",
-        "map",
-        "next",
-        "parse",
-        "split",
-        "starts_with",
-        "trim"
-      ]
-    },
-    "crates/simbiguity-rivers/tests/validation.rs::parse_pinned_measured": {
-      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
-      "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_surge_front"
-      ],
-      "imports": [],
-      "name": "parse_pinned_measured",
-      "namedMethods": [
-        "expect",
-        "find_map",
-        "lines",
-        "parse",
-        "split_once",
-        "then",
-        "trim"
-      ]
-    },
-    "crates/simbiguity-rivers/tests/validation.rs::run_martin_moyce_channel": {
-      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
-      "importedBy": [
-        "crates/simbiguity-rivers/tests/validation.rs::martin_moyce_surge_front"
-      ],
-      "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY",
-        "crates/simbiguity-rivers/tests/validation.rs::build_martin_moyce_field"
-      ],
-      "name": "run_martin_moyce_channel",
-      "namedMethods": [
-        "depth",
-        "enumerate",
-        "iter",
-        "push",
-        "sqrt",
-        "state",
-        "step",
-        "time",
-        "with_capacity"
       ]
     },
     "crates/simbiguity-rivers/tests/validation.rs::run_plateau_case": {
@@ -489,6 +384,92 @@
         "abs",
         "h_m",
         "u_m"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_bowl_lake_at_rest_stays_still": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rivers/src/wetdry.rs::recover_velocity",
+        "crates/simbiguity-rivers/tests/validation.rs::build_thacker_bowl"
+      ],
+      "name": "thacker_bowl_lake_at_rest_stays_still",
+      "namedMethods": [
+        "depth",
+        "expect",
+        "fill_to_surface",
+        "hu",
+        "hv",
+        "len",
+        "sqrt",
+        "state",
+        "step_dt"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_oscillation_run": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_centroid_after_one_period",
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_conserves_volume",
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_depth_profile_after_one_period",
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_period"
+      ],
+      "imports": [],
+      "name": "thacker_oscillation_run",
+      "namedMethods": [
+        "shared_thacker_oscillation"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_centroid_after_one_period": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_oscillation_run"
+      ],
+      "name": "thacker_planar_bowl_centroid_after_one_period",
+      "namedMethods": [
+        "abs",
+        "centroid_at_t"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_conserves_volume": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_oscillation_run"
+      ],
+      "name": "thacker_planar_bowl_conserves_volume",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_depth_profile_after_one_period": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_oscillation_run"
+      ],
+      "name": "thacker_planar_bowl_depth_profile_after_one_period",
+      "namedMethods": [
+        "abs",
+        "mean_depth_err_at_t"
+      ]
+    },
+    "crates/simbiguity-rivers/tests/validation.rs::thacker_planar_bowl_period": {
+      "filePath": "crates/simbiguity-rivers/tests/validation.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-rivers/tests/validation.rs::thacker_oscillation_run"
+      ],
+      "name": "thacker_planar_bowl_period",
+      "namedMethods": [
+        "abs",
+        "crossing_periods",
+        "iter",
+        "len",
+        "params",
+        "period",
+        "sum"
       ]
     },
     "crates/simbiguity-rivers/tests/validation.rs::weak_bore_middle_depth_matches_stoker": {
@@ -611,6 +592,7 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
+        "crates/simbiguity-rivers/src/wetdry.rs",
         "crates/simbiguity-rivers/src/wetdry.rs"
       ]
     }

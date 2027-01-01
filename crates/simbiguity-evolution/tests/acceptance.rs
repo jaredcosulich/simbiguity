@@ -144,6 +144,142 @@ fn neutral_fixation_time_near_4n() {
     );
 }
 
+/// Ordinary least-squares exponential decay rate `-slope` from a time series of
+/// positive heterozygosity values `H_0, H_1, ..., H_{T-1}`.
+fn ols_log_decay_rate(values: &[f64]) -> f64 {
+    let n = values.len() as f64;
+    let t_mean = 0.5 * (n - 1.0);
+    let mut y_sum = 0.0;
+    for &h in values {
+        y_sum += h.ln();
+    }
+    let y_mean = y_sum / n;
+    let mut cov = 0.0;
+    let mut var = 0.0;
+    for (idx, &h) in values.iter().enumerate() {
+        let dt = idx as f64 - t_mean;
+        cov += dt * (h.ln() - y_mean);
+        var += dt * dt;
+    }
+    -(cov / var)
+}
+
+/// `Population::mean_heterozygosity` computes exact `2p(1 - p)` averaged over
+/// all replicate lines, including absorbed (fixed or lost) lines as `0.0` in
+/// the denominator, and returns `0.0` for empty or zero-size degenerate state.
+#[test]
+fn mean_heterozygosity_includes_absorbed_lines_and_edges() {
+    let fixed =
+        Population::new(10, 8, 20, Fitness::neutral(), Mutation::none(), 1).expect("all fixed pop");
+    assert_eq!(fixed.mean_heterozygosity(), 0.0);
+
+    let lost =
+        Population::new(10, 8, 0, Fitness::neutral(), Mutation::none(), 2).expect("all lost pop");
+    assert_eq!(lost.mean_heterozygosity(), 0.0);
+
+    let mut mixed =
+        Population::new(10, 4, 10, Fitness::neutral(), Mutation::none(), 3).expect("mixed pop");
+    assert!((mixed.mean_heterozygosity() - 0.5).abs() <= 1e-15);
+
+    // Two absorbed lines (0 and 2N) contribute 0.0 while remaining in the mean.
+    mixed.lines = vec![0, 20, 10, 10];
+    assert!(
+        (mixed.mean_heterozygosity() - 0.25).abs() <= 1e-15,
+        "expected 0.25 with absorbed lines included, got {}",
+        mixed.mean_heterozygosity()
+    );
+
+    // Single polymorphic line at p = 5 / 20 = 0.25 => 2p(1 - p) = 0.375.
+    mixed.lines = vec![5];
+    assert!((mixed.mean_heterozygosity() - 0.375).abs() <= 1e-15);
+
+    // Degenerate empty lines and zero population size guard against division by zero.
+    mixed.lines.clear();
+    assert_eq!(mixed.mean_heterozygosity(), 0.0);
+    mixed.lines = vec![10];
+    mixed.n = 0;
+    assert_eq!(mixed.mean_heterozygosity(), 0.0);
+}
+
+/// Neutral Wright-Fisher drift at `N = 50` (`2N = 100`) starting from `p0 = 0.5`
+/// (`H_0 = 0.5`) across 10,000 replicate lines decays to expected heterozygosity
+/// `H_50 = 0.5 * (1 - 1/100)^50 ≈ 0.30250 ± 0.006` after 50 generations.
+#[test]
+fn neutral_heterozygosity_after_50_generations() {
+    let mut pop = Population::new(
+        50,
+        10_000,
+        50,
+        Fitness::neutral(),
+        Mutation::none(),
+        1931_0050,
+    )
+    .expect("neutral drift ensemble");
+    assert!((pop.mean_heterozygosity() - 0.5).abs() <= 1e-15);
+
+    pop.step_generations(50);
+    let h50 = pop.mean_heterozygosity();
+    let expected = 0.5 * (1.0 - 1.0 / 100.0_f64).powi(50);
+    assert!(
+        (h50 - 0.30250).abs() <= 0.006 && (h50 - expected).abs() <= 0.006,
+        "expected H_50 = 0.30250 ({expected:.5}) ± 0.006, got {h50:.5}"
+    );
+}
+
+/// Neutral Wright-Fisher drift at `N = 50` (`2N = 100`) starting from `p0 = 0.5`
+/// across 10,000 replicate lines decays to expected heterozygosity
+/// `H_100 = 0.5 * (1 - 1/100)^100 ≈ 0.18301 ± 0.006` after 100 generations.
+#[test]
+fn neutral_heterozygosity_after_100_generations() {
+    let mut pop = Population::new(
+        50,
+        10_000,
+        50,
+        Fitness::neutral(),
+        Mutation::none(),
+        1931_0100,
+    )
+    .expect("neutral drift ensemble");
+    pop.step_generations(100);
+    let h100 = pop.mean_heterozygosity();
+    let expected = 0.5 * (1.0 - 1.0 / 100.0_f64).powi(100);
+    assert!(
+        (h100 - 0.18301).abs() <= 0.006 && (h100 - expected).abs() <= 0.006,
+        "expected H_100 = 0.18301 ({expected:.5}) ± 0.006, got {h100:.5}"
+    );
+}
+
+/// Least-squares fit of `ln(H_t)` over generations `t = 0..=100` for neutral
+/// Wright-Fisher drift (`N = 50`, `10,000` lines, absorbed lines included)
+/// recovers the exact geometric erosion rate `-ln(1 - 1/2N) = 0.010050 ± 3%`.
+#[test]
+fn heterozygosity_decay_rate_is_one_over_2n() {
+    let mut pop = Population::new(
+        50,
+        10_000,
+        50,
+        Fitness::neutral(),
+        Mutation::none(),
+        1931_0200,
+    )
+    .expect("neutral drift ensemble");
+    let mut series = Vec::with_capacity(101);
+    series.push(pop.mean_heterozygosity());
+    for _ in 0..100 {
+        pop.step_generation();
+        series.push(pop.mean_heterozygosity());
+    }
+
+    let rate = ols_log_decay_rate(&series);
+    let expected = -(1.0 - 1.0 / 100.0_f64).ln();
+    let rel_err = (rate - expected).abs() / expected;
+    let rel_err_table = (rate - 0.010050).abs() / 0.010050;
+    assert!(
+        rel_err <= 0.03 && rel_err_table <= 0.03,
+        "expected decay rate 0.010050 ({expected:.6}) ± 3%, got {rate:.6} (rel_err={rel_err:.4})"
+    );
+}
+
 /// Kimura's diffusion fixation probability `(1 − exp(−4Nsp)) / (1 − exp(−4Ns))`
 /// equals `0.0951626 ± 1e-6` for `N = 100`, `s = 0.05`, `p = 1/200`.
 #[test]

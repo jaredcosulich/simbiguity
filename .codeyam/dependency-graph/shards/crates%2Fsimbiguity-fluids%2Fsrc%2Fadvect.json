@@ -1,0 +1,501 @@
+{
+  "entities": {
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_semi_lagrangian",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_into",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect",
+      "namedMethods": [
+        "cell_count"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_cell": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_into"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_cell",
+      "namedMethods": [
+        "cell_centre",
+        "sample_cell"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_cell",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "advect_into",
+      "namedMethods": [
+        "dims",
+        "new",
+        "sample_cell_x2",
+        "solids",
+        "spacing",
+        "splat",
+        "store"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair",
+      "namedMethods": [
+        "cell_count",
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_cell": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_range"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_cell",
+      "namedMethods": [
+        "cell_centre",
+        "sample_cell"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_semi_lagrangian",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_into",
+      "namedMethods": [
+        "dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_on": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_semi_lagrangian",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_into_on",
+      "namedMethods": [
+        "cell_count",
+        "dims",
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_range": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_into_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_cell",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "advect_pair_into_range",
+      "namedMethods": [
+        "all",
+        "copied",
+        "dims",
+        "fill",
+        "filter",
+        "first",
+        "is_some",
+        "iter",
+        "load",
+        "new",
+        "periodic",
+        "sample_cell_pair_x2",
+        "sample_cell_x2",
+        "solids",
+        "spacing",
+        "splat",
+        "store"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_pair_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_scalar",
+      "namedMethods": [
+        "cell_centre",
+        "cell_count",
+        "cell_ijk",
+        "is_solid",
+        "push",
+        "sample_cell",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/cells.rs::advect_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "xtask/src/bench_fixtures.rs::bench_advect_32_cubed"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_scalar",
+      "namedMethods": [
+        "cell_centre",
+        "cell_count",
+        "cell_ijk",
+        "collect",
+        "is_solid",
+        "map",
+        "sample_cell"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_face_field_into",
+      "namedMethods": [
+        "face_dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into_range": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_range"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "advect_face_field_into_range",
+      "namedMethods": [
+        "dims",
+        "face_dims",
+        "load",
+        "new",
+        "periodic",
+        "sample_face",
+        "sample_face_x2",
+        "spacing",
+        "splat",
+        "store"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces",
+      "namedMethods": [
+        "face_dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_semi_lagrangian",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_into",
+      "namedMethods": [
+        "face_dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_on": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_semi_lagrangian",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_into_on",
+      "namedMethods": [
+        "face_dims",
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_range": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_into_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_into_range"
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs::advect_faces_scalar": {
+      "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_scalar",
+      "namedMethods": [
+        "collect",
+        "face_dims",
+        "face_ijk",
+        "map",
+        "sample_face"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack": {
+      "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_maccormack",
+      "namedMethods": [
+        "face_dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_maccormack"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/faces.rs::advect_face_field_into",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::limit_maccormack",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_maccormack_into",
+      "namedMethods": [
+        "face_dims",
+        "face_ijk",
+        "impose",
+        "sample_face_bounds"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack": {
+      "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_maccormack",
+      "namedMethods": [
+        "cell_count"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into": {
+      "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::__file_root__",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields_maccormack"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs::advect_into",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::limit_maccormack",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_maccormack_into",
+      "namedMethods": [
+        "cell_centre",
+        "cell_count",
+        "cell_ijk",
+        "sample_cell_bounds",
+        "solids"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs::limit_maccormack": {
+      "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_faces_maccormack_into",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs::advect_maccormack_into"
+      ],
+      "imports": [],
+      "name": "limit_maccormack"
+    }
+  },
+  "files": {
+    "crates/simbiguity-fluids/src/advect/cells.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/advect.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/faces.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/advect.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect/maccormack.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect/maccormack.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/advect.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect/cells.rs",
+        "crates/simbiguity-fluids/src/advect/cells.rs",
+        "crates/simbiguity-fluids/src/advect/faces.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs"
+      ]
+    }
+  }
+}

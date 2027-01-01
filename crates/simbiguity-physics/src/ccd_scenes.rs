@@ -327,7 +327,7 @@ pub fn pulled_sheet(accel: f64, seconds: f64) -> Result<f64, PhysicsError> {
     for _ in 0..round(seconds / DT) as usize {
         let at = w.bodies[0].position;
         w.apply(PhysicsInput::PushBody {
-            index: 0,
+            index: crate::id::BodyId(0),
             force: Vec3::new(pull, 0.0, 0.0),
             at,
         });

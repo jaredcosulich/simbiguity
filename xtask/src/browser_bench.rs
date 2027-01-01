@@ -3,14 +3,18 @@
 //! per-demo timing rows into `site/status/bench.json`, and enforces ratio
 //! budgets (`max_ratio <key> <limit>`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use crate::bench::TRIES;
 pub use crate::browser_bench_cli::{
-    build_remeasure_args, build_runner_args, parse_args, BrowserBenchConfig,
+    build_remeasure_args, build_runner_args, is_subset_run, parse_args, BrowserBenchConfig,
+};
+pub use crate::browser_bench_gate::{
+    filter_budgets_for_cfg, gate_browser_ratios, row_budget_key, validate_catalog_coverage,
+    DemoTimingRow,
 };
 use crate::browser_bench_load::merge_load_json_into_bench_file;
 pub use crate::browser_bench_parse::{
@@ -19,28 +23,6 @@ pub use crate::browser_bench_parse::{
 
 /// Default maximum allowed p50 spread percentage across 3 repeatability runs.
 pub const MAX_REPEATABILITY_SPREAD_PCT: f64 = 10.0;
-
-/// One parsed browser-demo timing row from `site/status/bench.json`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DemoTimingRow {
-    pub name: String,
-    pub slug: String,
-    pub variant: String,
-    pub step_p50: f64,
-    pub encode_p50: f64,
-    pub frame_p50: f64,
-    pub ratio: f64,
-}
-
-/// Returns every manifest demo slug that has no matching browser timing row.
-pub fn missing_demo_slugs(manifest_slugs: &[String], rows: &[DemoTimingRow]) -> Vec<String> {
-    let covered: BTreeSet<&str> = rows.iter().map(|r| r.slug.as_str()).collect();
-    manifest_slugs
-        .iter()
-        .filter(|slug| !covered.contains(slug.as_str()))
-        .cloned()
-        .collect()
-}
 
 /// Computes `(max - min) / median * 100.0` across repeated p50 runs.
 pub fn p50_spread_pct(runs: &[f64]) -> Result<f64, String> {
@@ -75,97 +57,6 @@ pub fn check_repeatability(runs: &[f64], max_spread_pct: f64) -> Result<f64, Str
         ));
     }
     Ok(spread)
-}
-
-/// Canonical budget lookup keys accepted for a demo timing row.
-pub fn row_budget_key(row: &DemoTimingRow) -> String {
-    if row.variant == "simd" {
-        format!("{}_simd", row.slug)
-    } else {
-        row.slug.clone()
-    }
-}
-
-/// Filters `budgets` to keys matching `cfg.demos` and `cfg.variants` for subset runs.
-pub fn filter_budgets_for_cfg(
-    budgets: &BTreeMap<String, f64>,
-    cfg: &BrowserBenchConfig,
-) -> BTreeMap<String, f64> {
-    if cfg.check_only.is_some() || (cfg.demos.is_empty() && cfg.variants.len() >= 2) {
-        return budgets.clone();
-    }
-    let want_scalar = cfg.variants.iter().any(|v| v == "scalar");
-    let want_simd = cfg.variants.iter().any(|v| v == "simd");
-    budgets
-        .iter()
-        .filter(|(key, _)| {
-            let (slug, is_simd) = if let Some(base) = key.strip_suffix("_simd") {
-                (base, true)
-            } else if let Some(base) = key.strip_suffix(" (SIMD)") {
-                (base, true)
-            } else {
-                (key.as_str(), false)
-            };
-            let variant_ok = if is_simd { want_simd } else { want_scalar };
-            let demo_ok = cfg.demos.is_empty() || cfg.demos.iter().any(|d| d == slug);
-            variant_ok && demo_ok
-        })
-        .map(|(k, &v)| (k.clone(), v))
-        .collect()
-}
-
-/// Compares each budgeted browser demo's measured ratio against its `max_ratio`
-/// ceiling, retrying noisy spikes up to `tries` times before failing.
-pub fn gate_browser_ratios(
-    budgets: &BTreeMap<String, f64>,
-    rows: &[DemoTimingRow],
-    tries: usize,
-    mut remeasure: impl FnMut(&str) -> Option<f64>,
-) -> Result<(), String> {
-    let attempts = tries.max(1);
-    let mut by_key: BTreeMap<String, f64> = BTreeMap::new();
-    for row in rows {
-        if !(row.ratio.is_finite() && row.ratio > 0.0) {
-            return Err(format!(
-                "Browser demo {} reported invalid ratio {}",
-                row.name, row.ratio
-            ));
-        }
-        by_key.insert(row_budget_key(row), row.ratio);
-        by_key.insert(row.name.clone(), row.ratio);
-    }
-
-    for (key, &limit) in budgets {
-        if !(limit.is_finite() && limit > 0.0) {
-            return Err(format!("Invalid max_ratio budget for {key}: {limit}"));
-        }
-        let actual = *by_key
-            .get(key)
-            .ok_or_else(|| format!("Missing browser bench result for {key}"))?;
-        let mut seen = vec![actual];
-        while seen.last().is_some_and(|r| *r > limit) && seen.len() < attempts {
-            match remeasure(key) {
-                Some(r) if r.is_finite() && r > 0.0 => seen.push(r),
-                _ => break,
-            }
-        }
-        if seen.last().is_some_and(|r| *r > limit) {
-            let formatted: Vec<String> = seen.iter().map(|r| format!("{r:.3}x")).collect();
-            return Err(if seen.len() == 1 {
-                format!(
-                    "Browser demo {key} ratio was {}, exceeds max_ratio budget {limit:.3}x",
-                    formatted[0]
-                )
-            } else {
-                format!(
-                    "Browser demo {key} ratio was {} over {} tries, exceeds max_ratio budget {limit:.3}x",
-                    formatted.join(", "),
-                    seen.len()
-                )
-            });
-        }
-    }
-    Ok(())
 }
 
 /// Re-measures a single over-budget browser demo key in headless Chromium and
@@ -297,14 +188,8 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
         let manifest_text = fs::read_to_string(&manifest_path)
             .map_err(|e| format!("reading {}: {e}", manifest_path.display()))?;
         let manifest_slugs = discover_manifest_demos(&manifest_text)?;
-        let missing = missing_demo_slugs(&manifest_slugs, &rows);
-        if !missing.is_empty() {
-            return Err(format!(
-                "{} demo(s) missing browser timing rows: {}",
-                missing.len(),
-                missing.join(", ")
-            ));
-        }
+        let require_full_catalog = cfg.check_only.is_some() || !is_subset_run(&cfg);
+        validate_catalog_coverage(&rows, &manifest_slugs, require_full_catalog)?;
     }
 
     let budget_path = resolve(&cfg.budget);

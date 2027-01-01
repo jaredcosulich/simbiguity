@@ -4,8 +4,6 @@
 
 Small, deterministic learning machines: least squares, ridge, logistic regression, linear and attentive probes, k-means++, residual vector quantisation, PCA, masked reconstruction, two-layer MLP, cross-validation and scaling laws.
 
-Small, deterministic learning machines you can read line by line:
-
 ## Install
 
 ```toml

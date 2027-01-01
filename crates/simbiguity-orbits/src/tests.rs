@@ -214,8 +214,17 @@ fn system_simulation_apply_queries_and_wisdom_holman() {
     assert_eq!(added, 16);
     assert_eq!(sys.particles().len(), 16);
 
-    let p0 = sys.particle_osculating_elements(0).expect("particle el");
+    let p0 = sys
+        .particle_osculating_elements(crate::TestParticleId(0))
+        .expect("particle el");
     assert!(p0.a >= 2.1 * AU && p0.a <= 3.3 * AU);
+    assert_eq!(BodyId(3).index(), 3);
+    assert_eq!(crate::TestParticleId(0).index(), 0);
+    assert!(sys.test_particle(crate::TestParticleId(0)).is_some());
+    assert!(sys.test_particle(crate::TestParticleId(99)).is_none());
+    assert!(sys
+        .particle_osculating_elements(crate::TestParticleId(99))
+        .is_err());
 
     let e0 = sys.energy();
     for _ in 0..30 {
@@ -275,4 +284,47 @@ fn system_pluto_preset_angular_momentum_and_mutators() {
     assert_eq!(sys.particles().len(), 1);
     sys.clear_test_particles();
     assert!(sys.particles().is_empty());
+}
+
+/// Verifies `WisdomHolman` uses exact universal-variable Kepler propagation for
+/// a single central body plus massless test particle (instead of falling back to
+/// leapfrog), while still safely falling back on empty or particle-free 1-body systems.
+#[test]
+fn wisdom_holman_handles_single_central_body_and_fallbacks() {
+    // 1 central body + 1 eccentric test particle -> exact Kepler drift.
+    let el = Elements {
+        a: AU,
+        e: 0.5,
+        i: 0.0,
+        omega_asc: 0.0,
+        omega_peri: 0.0,
+        mean_anomaly: 0.0,
+    };
+    let t_orb = period(el.a, GM_SUN).expect("period");
+    let (r0, v0) = elements_to_state(&el, GM_SUN).expect("state");
+    let (r_exact, _) = propagate_universal(r0, v0, GM_SUN, t_orb).expect("exact");
+
+    let mut sys = System::new(Integrator::WisdomHolman);
+    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
+    sys.add_test_particle(r0, v0).expect("particle");
+    let dt = t_orb / 32.0;
+    for _ in 0..32 {
+        sys.try_step(Seconds(dt)).expect("wh step");
+    }
+    let rel_err = (sys.particles()[0].pos - sys.bodies()[0].pos - r_exact).length() / el.a;
+    assert!(
+        rel_err <= 1e-12,
+        "WisdomHolman single-body + particle drifted {rel_err:.3e} (> 1e-12)"
+    );
+
+    // 1 central body, 0 particles -> linear drift fallback without error.
+    let mut solo = System::new(Integrator::WisdomHolman);
+    solo.add_body(GM_SUN, Vec3::ZERO, Vec3::new(10.0, 0.0, 0.0))
+        .expect("solo sun");
+    solo.try_step(Seconds(100.0)).expect("solo step");
+    assert!(abs(solo.bodies()[0].pos.x - 1000.0) < 1e-12);
+
+    // 0 bodies, 0 particles -> no-op fallback without panic.
+    let mut empty = System::new(Integrator::WisdomHolman);
+    empty.try_step(Seconds(100.0)).expect("empty step");
 }

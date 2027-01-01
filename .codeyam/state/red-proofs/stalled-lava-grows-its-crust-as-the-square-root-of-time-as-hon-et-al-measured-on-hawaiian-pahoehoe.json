@@ -1,0 +1,44 @@
+{
+  "provenAt": "2026-12-30T15:12:55Z",
+  "slug": "stalled-lava-grows-its-crust-as-the-square-root-of-time-as-hon-et-al-measured-on-hawaiian-pahoehoe",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-lava/src/cooling.rs",
+    "crates/simbiguity-lava/src/tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-lava/src/cooling.rs",
+      "find": "let q_crust = (q_rad + q_conv).min(q_crust_cond);",
+      "replace": "let _ = q_crust_cond; let q_crust = q_rad + q_conv;"
+    }
+  ],
+  "tests": {
+    "stalled_basalt_crust_grows_as_root_time": {
+      "withoutFix": "missing",
+      "withFix": "missing",
+      "established": {
+        "kind": "attestedByHand",
+        "method": "Neutered the crust conduction cap in crates/simbiguity-lava/src/cooling.rs (min with q_crust_cond removed so q_crust = q_rad + q_conv) and ran refresh-tests --partition simbiguity-lava, because editor.json routes crates/simbiguity-lava/**/*.rs in prove-red to the realtime-budget runner which only executes ignored tests.",
+        "evidence": "Without the conduction cap (runId f869f3e1-03f7-4b5a-9d73-f31c1d5bdfc1), 14/15 passed and tests::stalled_basalt_crust_grows_as_root_time panicked at crates/simbiguity-lava/src/tests.rs:273:5 with: 1 h crust 0.225 m vs Hon 0.078 m. With the conduction cap restored (runId 00f1ff85-cddc-45bc-b27e-b73f847196da), 15/15 passed (1 h = 0.082 m, 4 h = 0.165 m, 16 h = 0.332 m, ratio = 4.05)."
+      }
+    },
+    "tests::stalled_basalt_crust_grows_as_root_time": {
+      "withoutFix": "missing",
+      "withFix": "missing",
+      "established": {
+        "kind": "attestedByHand",
+        "method": "Neutered the crust conduction cap in crates/simbiguity-lava/src/cooling.rs (min with q_crust_cond removed so q_crust = q_rad + q_conv) and ran refresh-tests --partition simbiguity-lava, because editor.json routes crates/simbiguity-lava/**/*.rs in prove-red to the realtime-budget runner which only executes ignored tests.",
+        "evidence": "Without the conduction cap (runId f869f3e1-03f7-4b5a-9d73-f31c1d5bdfc1), 14/15 passed and tests::stalled_basalt_crust_grows_as_root_time panicked at crates/simbiguity-lava/src/tests.rs:273:5 with: 1 h crust 0.225 m vs Hon 0.078 m. With the conduction cap restored (runId 00f1ff85-cddc-45bc-b27e-b73f847196da), 15/15 passed (1 h = 0.082 m, 4 h = 0.165 m, 16 h = 0.332 m, ratio = 4.05)."
+      }
+    }
+  },
+  "proof": {
+    "verdict": "provenByHand",
+    "attested": [
+      "stalled_basalt_crust_grows_as_root_time"
+    ],
+    "method": "Neutered the crust conduction cap in crates/simbiguity-lava/src/cooling.rs (min with q_crust_cond removed so q_crust = q_rad + q_conv) and ran refresh-tests --partition simbiguity-lava, because editor.json routes crates/simbiguity-lava/**/*.rs in prove-red to the realtime-budget runner which only executes ignored tests.",
+    "evidence": "Without the conduction cap (runId f869f3e1-03f7-4b5a-9d73-f31c1d5bdfc1), 14/15 passed and tests::stalled_basalt_crust_grows_as_root_time panicked at crates/simbiguity-lava/src/tests.rs:273:5 with: 1 h crust 0.225 m vs Hon 0.078 m. With the conduction cap restored (runId 00f1ff85-cddc-45bc-b27e-b73f847196da), 15/15 passed (1 h = 0.082 m, 4 h = 0.165 m, 16 h = 0.332 m, ratio = 4.05)."
+  }
+}

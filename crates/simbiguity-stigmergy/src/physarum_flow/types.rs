@@ -5,6 +5,30 @@ use simbiguity_math::{SparseLu, SparseLuScratch, SparseMatrix};
 
 use super::TubeNetwork;
 
+/// Newtype identifier for a junction node in a [`TubeNetwork`], returned by
+/// [`TubeNetwork::add_node`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TubeNodeId(pub usize);
+
+impl TubeNodeId {
+    /// The zero-based index into [`TubeNetwork::nodes`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// Newtype identifier for a protoplasmic tube edge in a [`TubeNetwork`],
+/// returned by [`TubeNetwork::add_edge`] and [`TubeNetwork::add_euclidean_edge`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TubeEdgeId(pub usize);
+
+impl TubeEdgeId {
+    /// The zero-based index into [`TubeNetwork::edges`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 /// One junction node in a [`TubeNetwork`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TubeNode {
@@ -19,10 +43,10 @@ pub struct TubeNode {
 /// One adaptive protoplasmic tube connecting two nodes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TubeEdge {
-    /// First endpoint node index.
-    pub u: usize,
-    /// Second endpoint node index.
-    pub v: usize,
+    /// First endpoint node identifier.
+    pub u: TubeNodeId,
+    /// Second endpoint node identifier.
+    pub v: TubeNodeId,
     /// Physical length `L_ij` of the tube in metres.
     pub length: f64,
     /// Current adaptive conductivity `D_ij`.
@@ -39,10 +63,10 @@ pub struct TubeNetworkState {
     pub steps: u64,
     /// Elapsed simulated time in seconds.
     pub time: f64,
-    /// Source node index.
-    pub source: usize,
-    /// Sink node index.
-    pub sink: usize,
+    /// Source node identifier.
+    pub source: TubeNodeId,
+    /// Sink node identifier.
+    pub sink: TubeNodeId,
     /// Total length of tubes whose conductivity exceeds 5% of peak conductivity.
     pub active_length: f64,
     /// Number of tubes currently carrying > 5% of peak conductivity.
@@ -57,12 +81,12 @@ pub struct TubeNetworkState {
 /// Inputs applied to a [`TubeNetwork`] via [`simbiguity_core::Simulation::apply`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum TubeNetworkInput {
-    /// Changes the source and sink node indices.
+    /// Changes the source and sink nodes.
     SetSourceSink {
-        /// New source node index.
-        source: usize,
-        /// New sink node index.
-        sink: usize,
+        /// New source node identifier.
+        source: TubeNodeId,
+        /// New sink node identifier.
+        sink: TubeNodeId,
     },
     /// Sets the feedback exponent `mu` (`1.0` for exact shortest paths; `> 1.0`
     /// for steeper winner-take-all pruning; `< 1.0` for fault-tolerant loops).
@@ -123,5 +147,21 @@ impl FlowScratch {
 impl PartialEq for FlowScratch {
     fn eq(&self, _other: &Self) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `TubeNodeId` and `TubeEdgeId` preserve their zero-based indices and
+    /// ordering semantics.
+    #[test]
+    fn tube_node_and_edge_ids_preserve_indices() {
+        assert_eq!(TubeNodeId(0).index(), 0);
+        assert_eq!(TubeNodeId(4).index(), 4);
+        assert_eq!(TubeEdgeId(2).index(), 2);
+        assert!(TubeNodeId(0) < TubeNodeId(1));
+        assert!(TubeEdgeId(1) < TubeEdgeId(2));
     }
 }

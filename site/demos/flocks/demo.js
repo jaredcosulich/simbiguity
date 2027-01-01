@@ -27,7 +27,7 @@ async function main() {
 
   let state = stateFromHash(location.hash);
   let sim = null;
-  let stepTimer = null;
+  let rafId = null;
   let lastSizeKey = "";
   const ui = { paused: state.still, predatorActive: true, steerMode: false };
 
@@ -44,26 +44,24 @@ async function main() {
   };
 
   const stopLoop = () => {
-    if (stepTimer !== null) {
-      clearTimeout(stepTimer);
-      stepTimer = null;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
     }
   };
 
-  const scheduleTick = (delay = 32) => {
+  const scheduleTick = () => {
     stopLoop();
-    if (!ui.paused && sim) stepTimer = setTimeout(tick, delay);
+    if (!ui.paused && sim) rafId = requestAnimationFrame(tick);
   };
 
   const tick = () => {
-    stepTimer = null;
+    rafId = null;
     if (ui.paused || !sim) return;
-    const t0 = performance.now();
     const stepsPerFrame = state.scene === "vicsek" ? 3 : 1;
     for (let i = 0; i < stepsPerFrame; i++) sim.step(1 / 30);
     draw();
-    const delay = Math.max(32, Math.min(260, (performance.now() - t0) * 2.5));
-    if (!ui.paused) stepTimer = setTimeout(tick, delay);
+    if (!ui.paused) rafId = requestAnimationFrame(tick);
   };
 
   const rebuild = () => {
@@ -82,7 +80,7 @@ async function main() {
     draw();
     lastSizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
     document.body.dataset.ready = "true";
-    if (!ui.paused) scheduleTick(40);
+    if (!ui.paused) scheduleTick();
   };
 
   bindControls(document, {
@@ -116,7 +114,7 @@ async function main() {
     onTogglePause: () => {
       ui.paused = !ui.paused;
       syncControls(document, state, ui);
-      if (!ui.paused) scheduleTick(16);
+      if (!ui.paused) scheduleTick();
       else stopLoop();
     },
     onRestart: () => { ui.paused = false; rebuild(); },

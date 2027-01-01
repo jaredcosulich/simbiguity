@@ -288,6 +288,24 @@ opt-level = 3
 [profile.dev.package.simbiguity-quakes-wasm]
 opt-level = 3
 
+# The 3D house bridge runs 10-room portal culling, texture residency, and frame
+# encoding in real-time pacing and timing-ratio guards; optimise in dev/test builds
+# (release WASM keeps workspace "z").
+[profile.dev.package.simbiguity-house-wasm]
+opt-level = 3
+
+# The 3D wind bridge bakes the 48x48 gust texture, steps 400 grass tiles, and
+# rebuilds 20 streamline ribbons each frame; optimise in dev/test builds so
+# native frame-cost ratio tests reflect optimised code (release WASM keeps "z").
+[profile.dev.package.simbiguity-wind-wasm]
+opt-level = 3
+
+# The 3D hurricanes bridge bakes the 128x128 cloud coverage map and 96x64 ocean
+# wave atlas each step; optimise in dev/test builds so native stage-timing tests
+# reflect optimised code (release WASM keeps "z").
+[profile.dev.package.simbiguity-hurricanes-wasm]
+opt-level = 3
+
 # Procedural texture baking evaluates 512x512 multi-octave noise tiles within a
 # 30 ms budget; optimise simbiguity-texture in dev/test builds (release WASM
 # keeps workspace "z").

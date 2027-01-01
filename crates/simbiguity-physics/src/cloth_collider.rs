@@ -8,6 +8,7 @@
 //! the returned direction, so the same few lines of collision code work for
 //! every shape.
 
+use crate::xpbd::{cloth_normalize, cloth_sqrt};
 use simbiguity_math::float::abs;
 use simbiguity_math::vec::Vec3;
 
@@ -56,8 +57,13 @@ impl Collider {
             Collider::Plane { normal, offset } => (normal.dot(p) - offset, normal),
             Collider::Sphere { center, radius } => {
                 let d = p - center;
-                let len = d.length();
-                (len - radius, d.normalize().unwrap_or(Vec3::Y))
+                let len = cloth_sqrt(d.length_squared());
+                let dir = if len > 0.0 && len.is_finite() {
+                    d / len
+                } else {
+                    Vec3::Y
+                };
+                (len - radius, dir)
             }
             Collider::Capsule { a, b, radius } => {
                 let ab = b - a;
@@ -68,7 +74,13 @@ impl Collider {
                     0.0
                 };
                 let d = p - (a + ab * t);
-                (d.length() - radius, d.normalize().unwrap_or(Vec3::Y))
+                let len = cloth_sqrt(d.length_squared());
+                let dir = if len > 0.0 && len.is_finite() {
+                    d / len
+                } else {
+                    Vec3::Y
+                };
+                (len - radius, dir)
             }
             Collider::Box { center, half } => {
                 let q = p - center;
@@ -78,7 +90,10 @@ impl Collider {
                     let out = Vec3::new(over.x.max(0.0), over.y.max(0.0), over.z.max(0.0));
                     let sign = Vec3::new(sign(q.x), sign(q.y), sign(q.z));
                     let dir = Vec3::new(out.x * sign.x, out.y * sign.y, out.z * sign.z);
-                    (out.length(), dir.normalize().unwrap_or(Vec3::Y))
+                    (
+                        cloth_sqrt(out.length_squared()),
+                        cloth_normalize(dir).unwrap_or(Vec3::Y),
+                    )
                 } else if over.x >= over.y && over.x >= over.z {
                     // Inside: leave through the nearest face.
                     (over.x, Vec3::new(sign(q.x), 0.0, 0.0))

@@ -115,6 +115,41 @@ impl ClipmapLevel {
         self.layered_rgba[plane + slot] = pack_splat_rgba([w[4], w[5], w[6], w[7]]);
         self.layered_rgba[2 * plane + slot] = far_rgba;
     }
+
+    pub(crate) fn update_layered_region_slots(
+        &mut self,
+        min_x: f64,
+        min_z: f64,
+        max_x: f64,
+        max_z: f64,
+        cfg: &ClipmapConfig,
+        hf: &dyn Heightfield,
+    ) -> usize {
+        self.ensure_layered_buffers();
+        let s = self.spacing;
+        let t = self.tile_size as i64;
+        let gx_lo = (float::floor(min_x / s) as i64 - 1).max(self.cache_min_gx);
+        let gx_hi = (float::floor(max_x / s) as i64 + 2).min(self.cache_min_gx + t - 1);
+        let gz_lo = (float::floor(min_z / s) as i64 - 1).max(self.cache_min_gz);
+        let gz_hi = (float::floor(max_z / s) as i64 + 2).min(self.cache_min_gz + t - 1);
+        if gx_lo > gx_hi || gz_lo > gz_hi {
+            self.last_updated_texels = 0;
+            return 0;
+        }
+        let mut count = 0usize;
+        for gz in gz_lo..=gz_hi {
+            let tz = gz.rem_euclid(t) as usize;
+            let wz = gz as f64 * s;
+            let row = tz * self.tile_size;
+            for gx in gx_lo..=gx_hi {
+                let tx = gx.rem_euclid(t) as usize;
+                self.fill_slot_layered(row + tx, gx as f64 * s, wz, cfg, hf);
+                count += 1;
+            }
+        }
+        self.last_updated_texels = count;
+        count
+    }
 }
 
 impl Clipmap {
@@ -185,6 +220,43 @@ impl Clipmap {
         end_level: usize,
     ) -> bool {
         self.update_layered_range_dyn(cam_x, cam_z, hf, start_level, end_level)
+    }
+
+    /// Re-evaluates only the cached layered texels whose finite-difference
+    /// sample footprint overlaps the world rectangle `[min_x, max_x] × [min_z, max_z]`,
+    /// repacking the GPU atlas and bumping [`Self::version`] only if at least
+    /// one slot was updated.
+    ///
+    /// Falls back to a full [`Self::update_layered`] around `(0.0, 0.0)` if
+    /// layered splatting is not yet active or any active level is uninitialised.
+    pub fn update_layered_region(
+        &mut self,
+        min_x: f64,
+        min_z: f64,
+        max_x: f64,
+        max_z: f64,
+        hf: &impl Heightfield,
+    ) -> bool {
+        if !(min_x <= max_x && min_z <= max_z) {
+            return false;
+        }
+        let active = self.active_levels.min(self.levels.len());
+        if !self.layered_splat || self.levels[..active].iter().any(|lv| !lv.initialized) {
+            return self.update_layered(0.0, 0.0, hf);
+        }
+        let cfg = self.config;
+        let mut dirty = false;
+        for lv in &mut self.levels[..active] {
+            if lv.update_layered_region_slots(min_x, min_z, max_x, max_z, &cfg, hf) > 0 {
+                dirty = true;
+            }
+        }
+        if self.finish_update(dirty, 4) {
+            self.repack_layered_bands();
+            true
+        } else {
+            false
+        }
     }
 
     fn repack_layered_bands(&mut self) {
@@ -323,5 +395,62 @@ mod tests {
         assert_ne!(fallback.levels[0].cached_far_word(0, 0), 0);
         fallback.set_layered_splat(false);
         assert!(!fallback.layered_splat);
+    }
+
+    /// `Clipmap::update_layered_region` matches a full `invalidate` +
+    /// `update_layered` rebuild bit-for-bit after a localized height change
+    /// while updating strictly fewer texels, ignoring inverted boxes, and
+    /// falling back to a full update on an uninitialized clipmap.
+    #[test]
+    fn clipmap_update_layered_region_matches_full_rebuild_and_skips_clean_slots() {
+        struct BumpField {
+            bump_h: f64,
+        }
+        impl Heightfield for BumpField {
+            fn height_at(&self, x: f64, z: f64) -> f64 {
+                let in_box = (-3.0..=3.0).contains(&x) && (-2.0..=2.0).contains(&z);
+                if in_box {
+                    40.0 + self.bump_h
+                } else {
+                    40.0
+                }
+            }
+        }
+
+        let cfg = ClipmapConfig {
+            grid_size: 16,
+            levels: 4,
+            base_spacing: 2.0,
+            min_height: -10.0,
+            max_height: 300.0,
+        };
+
+        // Uninitialized clipmap falls back to full layered populate.
+        let mut uninit = Clipmap::new(cfg);
+        assert!(uninit.update_layered_region(-3.0, -2.0, 3.0, 2.0, &BumpField { bump_h: 0.0 }));
+        assert!(uninit.layered_splat);
+
+        // Inverted box is a no-op and does not bump version.
+        let v_before = uninit.version;
+        assert!(!uninit.update_layered_region(3.0, -2.0, -3.0, 2.0, &BumpField { bump_h: 5.0 }));
+        assert_eq!(uninit.version, v_before);
+
+        // Apply a localized bump incrementally vs full rebuild and assert bit-exact atlas.
+        let updated_hf = BumpField { bump_h: 18.0 };
+        let mut inc = Clipmap::new(cfg);
+        assert!(inc.update_layered(0.0, 0.0, &BumpField { bump_h: 0.0 }));
+        let full_texels = inc.levels[0].last_updated_texels;
+        assert!(inc.update_layered_region(-3.0, -2.0, 3.0, 2.0, &updated_hf));
+        assert!(
+            inc.levels[0].last_updated_texels > 0
+                && inc.levels[0].last_updated_texels < full_texels,
+            "expected partial update on level 0, got {} of {}",
+            inc.levels[0].last_updated_texels,
+            full_texels
+        );
+
+        let mut full = Clipmap::new(cfg);
+        assert!(full.update_layered(0.0, 0.0, &updated_hf));
+        assert_eq!(inc.atlas_words(), full.atlas_words());
     }
 }

@@ -85,25 +85,10 @@ impl Predator {
     }
 }
 
-/// Computes the predator evasion steering vector and direct alarm level (`0..=1`)
-/// for a single agent at `agent_pos`.
-///
-/// Combines radial flight away from the predator with a perpendicular
-/// "fountain / split" component away from the predator's line of travel,
-/// producing the flash-expansion and split-and-rejoin patterns seen in real
-/// starling flocks and sardine schools.
-pub fn evasion_response(predator: &Predator, agent_pos: Vec3) -> (Vec3, f64) {
-    if !predator.active || predator.fear_radius <= 0.0 {
-        return (Vec3::ZERO, 0.0);
-    }
-    let away = agent_pos - predator.position;
-    let dist_sq = away.length_squared();
-    let r = predator.fear_radius;
-    if dist_sq >= r * r {
-        return (Vec3::ZERO, 0.0);
-    }
+#[inline(never)]
+fn evasion_response_inner(predator: &Predator, away: Vec3, dist_sq: f64, r: f64) -> (Vec3, f64) {
     let dist = sqrt(dist_sq).max(1e-4);
-    let radial = away / dist;
+    let radial = Vec3::new(away.x / dist, away.y / dist, away.z / dist);
     let urgency = 1.0 - dist / r;
     let gain = urgency * urgency * (1.5 + 2.5 * urgency);
 
@@ -120,6 +105,29 @@ pub fn evasion_response(predator: &Predator, agent_pos: Vec3) -> (Vec3, f64) {
         .normalize()
         .unwrap_or(radial);
     (dir * gain, urgency.clamp(0.0, 1.0))
+}
+
+/// Computes the predator evasion steering vector and direct alarm level (`0..=1`)
+/// for a single agent at `agent_pos`.
+///
+/// Combines radial flight away from the predator with a perpendicular
+/// "fountain / split" component away from the predator's line of travel,
+/// producing the flash-expansion and split-and-rejoin patterns seen in real
+/// starling flocks and sardine schools.
+#[inline]
+pub fn evasion_response(predator: &Predator, agent_pos: Vec3) -> (Vec3, f64) {
+    if !predator.active || predator.fear_radius <= 0.0 {
+        return (Vec3::ZERO, 0.0);
+    }
+    let ax = agent_pos.x - predator.position.x;
+    let ay = agent_pos.y - predator.position.y;
+    let az = agent_pos.z - predator.position.z;
+    let dist_sq = ax * ax + ay * ay + az * az;
+    let r = predator.fear_radius;
+    if dist_sq >= r * r {
+        return (Vec3::ZERO, 0.0);
+    }
+    evasion_response_inner(predator, Vec3::new(ax, ay, az), dist_sq, r)
 }
 
 /// Advances the predator by `dt` seconds, either swooping through `flock_center`

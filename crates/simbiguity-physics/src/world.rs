@@ -2,10 +2,14 @@
 //! fixed-timestep loop that moves it forward.
 
 use crate::constraints::{Ground, Rod};
-use crate::error::PhysicsError;
 use crate::forces::{Attractor, Gravity, Spring};
+#[cfg(feature = "cloth")]
+use crate::id::ClothId;
+use crate::id::{BodyId, HandId, ParticleId};
 use crate::integrate::Integrator;
 use simbiguity_math::vec::Vec3;
+
+pub use crate::world_step::Substeps;
 
 /// A point mass: the simplest physical object, with mass and position but no
 /// size or rotation (unless given a radius so it can collide as a ball).
@@ -35,8 +39,8 @@ pub struct Particle {
 pub enum PhysicsInput {
     /// Pushes one particle with an extra force for the next step.
     Push {
-        /// Index of the particle in [`World::particles`].
-        index: usize,
+        /// Identifier of the particle in [`World::particles`].
+        index: ParticleId,
         /// The push, in newtons.
         force: Vec3,
     },
@@ -44,8 +48,8 @@ pub enum PhysicsInput {
     /// at world point `at`, for one step. Off-centre, it also turns the
     /// body by the torque `(at − centre) × force`: a hand on a door handle.
     PushBody {
-        /// Index of the body in [`World::bodies`].
-        index: usize,
+        /// Identifier of the body in [`World::bodies`].
+        index: BodyId,
         /// The push, in newtons.
         force: Vec3,
         /// Where the push lands, a point in world coordinates (metres).
@@ -53,8 +57,8 @@ pub enum PhysicsInput {
     },
     /// Pins a particle in place or releases it.
     SetPinned {
-        /// Index of the particle in [`World::particles`].
-        index: usize,
+        /// Identifier of the particle in [`World::particles`].
+        index: ParticleId,
         /// `true` to pin, `false` to let it move.
         pinned: bool,
     },
@@ -66,26 +70,26 @@ pub enum PhysicsInput {
     /// Sets the wind blowing on cloth `cloth` ([`World::cloths`]), m/s.
     #[cfg(feature = "cloth")]
     SetWind {
-        /// Index of the cloth in [`World::cloths`].
-        cloth: usize,
+        /// Identifier of the cloth in [`World::cloths`].
+        cloth: ClothId,
         /// Wind velocity, in m/s.
         velocity: Vec3,
     },
     /// Hand `hand` ([`World::hands`]) takes hold of body `body` at world
     /// point `at` (usually where a [`World::pick`] ray hit it).
     Grab {
-        /// Index of the hand.
-        hand: usize,
-        /// Index of the body in [`World::bodies`].
-        body: usize,
+        /// Identifier of the hand.
+        hand: HandId,
+        /// Identifier of the body in [`World::bodies`].
+        body: BodyId,
         /// The point taken hold of, world metres.
         at: Vec3,
     },
     /// Moves hand `hand` toward `wanted`, as seen from `eye`, and turns it
     /// to `turn` (see [`crate::hands::Hand::move_to`]).
     MoveHand {
-        /// Index of the hand.
-        hand: usize,
+        /// Identifier of the hand.
+        hand: HandId,
         /// The player's eye, world metres: the hand stays within reach.
         eye: Vec3,
         /// Where the player wants the hand, world metres.
@@ -96,8 +100,8 @@ pub enum PhysicsInput {
     /// Switches precision mode for fine work on or off, with the player
     /// pointing at `wanted`.
     SetPrecision {
-        /// Index of the hand.
-        hand: usize,
+        /// Identifier of the hand.
+        hand: HandId,
         /// On or off.
         on: bool,
         /// Where the player is pointing now, world metres.
@@ -105,8 +109,8 @@ pub enum PhysicsInput {
     },
     /// Hand `hand` lets go of whatever it holds.
     Release {
-        /// Index of the hand.
-        hand: usize,
+        /// Identifier of the hand.
+        hand: HandId,
     },
 }
 
@@ -133,6 +137,9 @@ pub struct World {
     pub ground_material: Option<&'static str>,
     /// The method used to advance particles each step.
     pub integrator: Integrator,
+    /// Fixed, declared number of substeps executed per [`World::step`] call
+    /// (`1`, `2`, `4`, or `8`; default [`Substeps::One`]).
+    pub substeps: Substeps,
     /// Inputs waiting to be applied at the start of the next step.
     pub input_queue: alloc::vec::Vec<PhysicsInput>,
     /// Fixed inverse-square attractors (suns) pulling on particles.
@@ -142,11 +149,11 @@ pub struct World {
     pub mutual_gravity: Option<f64>,
     /// Simulated time elapsed, in seconds.
     pub time: f64,
-    /// Linear drag on particles as `(particle index, c)`: force −c·v, with c
+    /// Linear drag on particles as `(particle id, c)`: force −c·v, with c
     /// in kg/s.
-    pub drags: alloc::vec::Vec<(usize, f64)>,
-    /// Time-varying driving forces as `(particle index, drive)`.
-    pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>,
+    pub drags: alloc::vec::Vec<(ParticleId, f64)>,
+    /// Time-varying driving forces as `(particle id, drive)`.
+    pub drives: alloc::vec::Vec<(ParticleId, crate::forces::Drive)>,
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
     /// particles and rigid bodies ([`crate::cloth`]).
     #[cfg(feature = "cloth")]
@@ -215,6 +222,7 @@ impl World {
             ground: None,
             ground_material: None,
             integrator: Integrator::VelocityVerlet,
+            substeps: Substeps::One,
             input_queue: alloc::vec::Vec::new(),
             attractors: alloc::vec::Vec::new(),
             mutual_gravity: None,
@@ -240,69 +248,6 @@ impl World {
             fracture_events: alloc::vec::Vec::new(),
             impacts: alloc::vec::Vec::with_capacity(crate::collide::MAX_IMPACTS),
         }
-    }
-
-    /// Validates `dt` and executes one integration step.
-    pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError> {
-        if dt.is_nan() || dt <= 0.0 {
-            return Err(PhysicsError::InvalidTimeStep);
-        }
-        #[cfg(feature = "fracture")]
-        self.fracture_events.clear();
-        self.impacts.clear();
-
-        let body_pushes = self.queued_body_pushes();
-        let active_pushes = self.process_inputs();
-
-        let t = self.time;
-        self.apply_forces(&active_pushes, t);
-
-        let mut old_diffs = alloc::vec::Vec::with_capacity(self.rods.len());
-        for r in &self.rods {
-            old_diffs.push(self.particles[r.p2].position - self.particles[r.p1].position);
-        }
-
-        self.integrate_particles(dt, &old_diffs, &active_pushes);
-
-        crate::collide::resolve_collisions_with_impacts(
-            &mut self.particles,
-            &self.ground,
-            dt,
-            self.gravity.acceleration.length(),
-            Some(&mut self.impacts),
-        );
-
-        #[cfg(feature = "cloth")]
-        for c in &mut self.cloths {
-            c.step(dt, self.gravity.acceleration)?;
-        }
-
-        // Pushes on rigid bodies land after every force pass (Verlet runs
-        // `apply_forces` twice, and each pass resets the bodies' loads).
-        self.apply_body_pushes(&body_pushes);
-
-        crate::solver::step_with_ropes(
-            &mut self.bodies,
-            &self.statics,
-            self.ground.as_ref(),
-            dt,
-            &self.rigid,
-            &mut self.contacts,
-            &mut self.joints,
-            &mut self.hands,
-            &mut self.couplings,
-            &mut self.ropes,
-        );
-
-        #[cfg(feature = "fracture")]
-        self.process_fractures();
-
-        #[cfg(any(feature = "softbody", feature = "granular"))]
-        self.step_continuum_subsystems(dt)?;
-
-        self.time += dt;
-
-        Ok(())
     }
 
     /// Queues an input to take effect at the start of the next step.

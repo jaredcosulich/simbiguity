@@ -39,6 +39,7 @@ export const EXPORTS = Object.freeze([
   "ice_texture_pixels_len",
   "ice_texture_pixels_ptr",
   "ice_texture_srgb",
+  "ice_texture_version",
   "ice_texture_width",
   "ice_zoom",
 ]);

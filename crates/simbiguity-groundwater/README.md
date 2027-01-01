@@ -4,8 +4,6 @@
 
 Subsurface hydrology and karst speleogenesis: 2D Darcy aquifer flow with wells and springs, Plummer & Busenberg carbonate equilibrium, Dreybrodt-Palmer dissolution kinetics, cubic-law karst conduit breakthrough, and stalactite/stalagmite speleothem growth.
 
-Subsurface hydrology and karst speleogenesis for `simbiguity`.
-
 ## Install
 
 ```toml

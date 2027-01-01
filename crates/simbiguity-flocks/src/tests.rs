@@ -7,12 +7,14 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
-use simbiguity_core::{Seconds, Simulation, Snapshot};
+use simbiguity_core::{Fingerprint, Seconds, Simulation, Snapshot};
 use simbiguity_math::Vec3;
 
+use crate::environment::rotate_toward_cos;
 use crate::{
-    orientation_from_velocity, Bounds, Flock, FlockError, FlockInput, Obstacle, PeriodicGrid2D,
-    Predator, SpatialHash, Species, VicsekInput, VicsekSim, TRANSFORM_STRIDE, VICSEK_MAX_NOISE,
+    evasion_response, orientation_from_velocity, Bounds, Flock, FlockError, FlockInput, Obstacle,
+    PeriodicGrid2D, Predator, SpatialHash, Species, VicsekInput, VicsekSim, TRANSFORM_STRIDE,
+    VICSEK_MAX_NOISE,
 };
 
 // ── Plan acceptance tests ──────────────────────────────────────────────────
@@ -149,11 +151,104 @@ fn flock_deterministic() {
     );
 }
 
+/// Pre-change 5,000-bird 60-step golden fingerprint (`Fingerprint` over
+/// `pos.{x,y,z}`, `vel.{x,y,z}`, `bank_rad`, `agitation` for 5,000 starlings
+/// with `Predator::falcon((-28, 32, -18))`, `Bounds::murmuration()`, seed 42,
+/// `dt = 1/30`).
+const MURMURATION_5000_GOLDEN_HASH: u64 = 0x9d7a_18e9_c9cf_02a2;
+
+/// Hashes every boid's position, velocity, banking roll and agitation bit-for-bit.
+fn fingerprint_flock(flock: &Flock) -> u64 {
+    let mut fp = Fingerprint::new();
+    for b in flock.boids() {
+        fp.f64(b.position.x)
+            .f64(b.position.y)
+            .f64(b.position.z)
+            .f64(b.velocity.x)
+            .f64(b.velocity.y)
+            .f64(b.velocity.z)
+            .f64(b.bank_rad)
+            .f64(b.agitation);
+    }
+    fp.finish()
+}
+
+/// Required acceptance test (`murmuration_flight_hash_unchanged_from_golden`):
+/// 5,000 starlings with an active falcon over 60 fixed steps match the
+/// pre-optimisation 64-bit state golden hash with 0 differing bits.
+#[test]
+fn murmuration_flight_hash_unchanged_from_golden() {
+    let mut flock = Flock::new(Species::starling(), 5_000, Bounds::murmuration(), 42)
+        .expect("valid 5000-bird flock")
+        .with_predator(Predator::falcon(Vec3::new(-28.0, 32.0, -18.0)));
+    for _ in 0..60 {
+        flock.try_step(Seconds(1.0 / 30.0)).expect("step ok");
+    }
+    let got = fingerprint_flock(&flock);
+    let diff_bits = (got ^ MURMURATION_5000_GOLDEN_HASH).count_ones();
+    assert_eq!(
+        diff_bits, 0,
+        "5000-bird murmuration golden mismatch: got {got:#018x}, expected {MURMURATION_5000_GOLDEN_HASH:#018x} ({diff_bits} differing bits)"
+    );
+}
+
+/// Diagnostic breakdown printing per-phase milliseconds for one 5,000-bird
+/// murmuration step (`rebuild`, `query_boid_neighbourhood`, `full_step`).
+#[test]
+#[ignore = "print_only"]
+fn murmuration_step_phase_breakdown() {
+    let mut flock = Flock::new(Species::starling(), 5_000, Bounds::murmuration(), 42)
+        .expect("valid 5000-bird flock")
+        .with_predator(Predator::falcon(Vec3::new(-28.0, 32.0, -18.0)));
+    for _ in 0..59 {
+        flock.try_step(Seconds(1.0 / 30.0)).expect("warmup step");
+    }
+    let species = flock.state().species;
+    let positions: Vec<Vec3> = flock.boids().iter().map(|b| b.position).collect();
+    let cell_size = (species.separation_radius * 3.8)
+        .max(species.perception_radius * 0.24)
+        .max(0.6);
+
+    let mut hash = SpatialHash::new();
+    let t0 = std::time::Instant::now();
+    hash.rebuild(&positions, cell_size);
+    let rebuild_ms = t0.elapsed().as_secs_f64() * 1e3;
+
+    let sep_r = species.separation_radius;
+    let sep_reach = sep_r * 1.65;
+    let mut out = [(0usize, 0.0f64); 16];
+    let t1 = std::time::Instant::now();
+    let mut found_sum = 0usize;
+    for (i, b) in flock.boids().iter().enumerate() {
+        let fwd = b.velocity.normalize().unwrap_or(Vec3::Z);
+        let (cnt, _, _) = hash.query_boid_neighbourhood(
+            i,
+            b.position,
+            fwd,
+            species.fov_cos,
+            species.topological_k,
+            species.perception_radius,
+            sep_r,
+            sep_reach,
+            &mut out,
+        );
+        found_sum += cnt;
+    }
+    let query_ms = t1.elapsed().as_secs_f64() * 1e3;
+
+    let t2 = std::time::Instant::now();
+    flock.try_step(Seconds(1.0 / 30.0)).expect("timed step");
+    let step_ms = t2.elapsed().as_secs_f64() * 1e3;
+
+    std::eprintln!(
+        "murmuration_step_phase_breakdown: rebuild={rebuild_ms:.3} ms, query={query_ms:.3} ms (found={found_sum}), full_step={step_ms:.3} ms"
+    );
+}
+
 /// Advisory performance regression check: 5 000 starlings step with zero speed
 /// violations and stay within a machine-independent same-run ratio against the
-/// reference work loop (replacing the previous fixed 3.0 ms release budget;
-/// 1 step measures ~1.6× of `reference_work_loop(10_000_000)`, capped at 4.0×
-/// for headroom under parallel load).
+/// reference work loop (1 step measures ~0.24× of `reference_work_loop(10_000_000)`,
+/// i.e. ~6.8 ms / 28 ms on x86_64, capped at 0.60× for headroom under parallel load).
 #[test]
 #[ignore = "same_run_ratio"]
 fn murmuration_5000_birds_step_cost() {
@@ -163,7 +258,7 @@ fn murmuration_5000_birds_step_cost() {
     // Warm up scratch buffers.
     flock.try_step(Seconds(1.0 / 30.0)).expect("warmup step");
     const REF_ITERS: u32 = 10_000_000;
-    const MAX_RATIO: f64 = 4.0;
+    const MAX_RATIO: f64 = 0.60;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         5,
         || {
@@ -424,4 +519,50 @@ fn instance_transforms_and_inputs_work() {
         Species::from_kind(crate::SpeciesKind::Midge),
         Species::midge()
     );
+}
+
+/// Verifies `rotate_toward_cos` takes the fast Taylor exit within `max_angle`, clamps larger turns accurately on the slow `acos` path, and rotates antiparallel vectors deterministically.
+#[test]
+fn rotate_toward_cos_matches_fast_slow_and_antiparallel_cases() {
+    let max_angle: f64 = 0.25;
+    let t2 = max_angle * max_angle;
+    let cos_safe = (1.0 - 0.5 * t2 + (1.0 / 24.0) * t2 * t2 + 1e-9).min(1.0);
+
+    // Small turn (0.05 rad < 0.25 rad): fast path returns `to` directly.
+    let small_to = Vec3::new(0.05_f64.sin(), 0.0, 0.05_f64.cos());
+    assert_eq!(
+        rotate_toward_cos(Vec3::Z, small_to, max_angle, cos_safe),
+        small_to
+    );
+
+    // Large turn (90 deg > 0.25 rad): slow path rotates by exactly `max_angle`.
+    let clamped = rotate_toward_cos(Vec3::Z, Vec3::X, max_angle, cos_safe);
+    assert!((clamped.dot(Vec3::Z).acos() - max_angle).abs() < 1e-12);
+    assert!((clamped.length() - 1.0).abs() < 1e-12);
+
+    // Antiparallel vector: deterministic orthogonal turn by `max_angle`.
+    let flipped = rotate_toward_cos(Vec3::Z, -Vec3::Z, max_angle, cos_safe);
+    assert!((flipped.dot(Vec3::Z).acos() - max_angle).abs() < 1e-12);
+    assert!((flipped.length() - 1.0).abs() < 1e-12);
+}
+
+/// Verifies `evasion_response` early-outs when inactive or outside `fear_radius`, and returns radial+lateral evasion inside the sphere.
+#[test]
+fn evasion_response_handles_inactive_outside_and_inside_fear_radius() {
+    let inactive = Predator::inactive();
+    assert_eq!(
+        evasion_response(&inactive, inactive.position),
+        (Vec3::ZERO, 0.0)
+    );
+
+    let falcon = Predator::falcon(Vec3::ZERO);
+    // Outside fear_radius (15 m): zero steering and zero alarm.
+    assert_eq!(
+        evasion_response(&falcon, Vec3::new(20.0, 0.0, 0.0)),
+        (Vec3::ZERO, 0.0)
+    );
+    // Inside fear_radius: steers away with positive urgency in (0, 1].
+    let (steer, alarm) = evasion_response(&falcon, Vec3::new(3.0, 0.0, 0.0));
+    assert!(steer.x > 0.0 && steer.length() > 0.0);
+    assert!(alarm > 0.7 && alarm <= 1.0);
 }

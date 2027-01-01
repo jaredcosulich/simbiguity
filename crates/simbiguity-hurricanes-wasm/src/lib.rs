@@ -6,12 +6,14 @@
 #![deny(missing_docs)]
 
 mod coast_scene;
+mod coverage_texture;
 mod determinism;
 mod earth_coast;
 mod ocean_textures;
 mod presets;
 mod readouts;
 mod scene;
+mod scene_sync;
 
 use std::boxed::Box;
 use std::cell::RefCell;

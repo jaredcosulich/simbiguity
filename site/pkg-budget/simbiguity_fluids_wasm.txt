@@ -17,9 +17,11 @@
 # reason: shared frame encoder TAA jitter/depth-proj uniform (Uniform::CameraDof) and post-TAA RCAS sharpen uniform (Uniform::CameraGrade.w) in simbiguity-render under real Fat LTO; #[inline(never)] cold Material/Scene builders (measured 478173 bytes, tightened from 485500 to preserve total_scalar <= 11400000)
 # reason: GPU 3D smoke parameter packing exports (fluids_room_gpu_params, fluids_room_gpu_params_ptr) and adaptive volume ray-march steps in RoomView::encode (measured 480144 bytes, +1.9 KB; tightened to 481000 to stay within total_scalar cap)
 # reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
-simbiguity_fluids_wasm.wasm 453000
+# reason: opt-in MacCormack advection (advect_maccormack_into, advect_faces_maccormack_into, sample_cell_bounds/sample_face_bounds, and Advection dispatch in Fluid::advance) with wasm32 inline(never) guards (measured 459699 bytes, +6.7 KB; 14 KB below v0.2.0 baseline)
+simbiguity_fluids_wasm.wasm 464000
 # reason: WebAssembly SIMD (simd128) build of fluids bridge after frame::encode de-monomorphization and draw_order heapsort (measured 454314 bytes), -9.1 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 423836 bytes)
 # reason: opt-level = 3 + strip = true on simbiguity-fluids-wasm SIMD build under real Fat LTO (measured 474649 bytes, prevents 34% -Oz Fat LTO SIMD regression: 28.60 vs 38.1 ms)
 # reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
-simbiguity_fluids_wasm.simd.wasm 450000
+# reason: opt-in MacCormack advection (advect_maccormack_into, advect_faces_maccormack_into, sample_cell_bounds/sample_face_bounds, and Advection dispatch in Fluid::advance) with wasm32 inline(never) guards (measured 454202 bytes, +4.2 KB; 24 KB below v0.2.0 baseline)
+simbiguity_fluids_wasm.simd.wasm 458500

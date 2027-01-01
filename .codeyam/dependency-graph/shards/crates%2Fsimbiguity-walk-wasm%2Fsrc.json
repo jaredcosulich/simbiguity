@@ -692,7 +692,10 @@
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_input",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_pose",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_ramp_wetness",
-        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure"
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_render_scale",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_resolution_bounds",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure_rgb"
       ],
       "imports": [],
       "name": "ERR_PARAM"
@@ -716,15 +719,21 @@
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_commands_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_free",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_look",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_lum_buf_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_mesh_indices_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_mesh_surface_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_mesh_vertices_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_readouts_ptr",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_render_scale",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_reset_props",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_input",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_pose",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_render_scale",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_resolution",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_target_label_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_texture_pixels_ptr"
       ],
@@ -741,7 +750,10 @@
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_input",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_pose",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_render_scale",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure_rgb",
         "crates/simbiguity-walk-wasm/src/walk.rs::with",
         "crates/simbiguity-walk-wasm/src/walk.rs::with_mesh",
         "crates/simbiguity-walk-wasm/src/walk.rs::with_texture"
@@ -1217,28 +1229,7 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -1267,6 +1258,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::lum_buf",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::materials",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::nodes",
@@ -1284,12 +1276,17 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_friction",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_wetness",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::reset_props",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_pose",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::target",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::target_label",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::world",
@@ -1560,7 +1557,8 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb"
       ],
       "imports": [
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
@@ -1604,8 +1602,12 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_pose",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution",
         "crates/simbiguity-walk-wasm/src/view.rs::look"
       ],
       "imports": [
@@ -1625,28 +1627,7 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-walk-wasm/src/props.rs::piece_material",
         "crates/simbiguity-walk-wasm/src/props.rs::props",
         "crates/simbiguity-walk-wasm/src/view.rs::PUSH_MAX_IMPULSE",
@@ -1668,6 +1649,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ev100",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::lum_buf",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::materials",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::nodes",
@@ -1684,11 +1666,16 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_friction",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::reset_props",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::target",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::world",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::yaw",
@@ -1703,6 +1690,17 @@
       ],
       "inherentMethod": true,
       "name": "WalkView::look"
+    },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::lum_buf": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [],
+      "name": "WalkView::lum_buf"
     },
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::materials": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
@@ -1735,6 +1733,7 @@
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/pipeline_luminance.rs::LUM_REDUCE_SIZE",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_STEP",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout",
@@ -1748,6 +1747,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::lum_buf",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::materials",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::nodes",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::out",
@@ -1779,6 +1779,7 @@
         "eye",
         "new",
         "place_bodies",
+        "vec",
         "with_shadow_cache"
       ]
     },
@@ -2087,6 +2088,20 @@
         "to_degrees"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-walk-wasm/src/view.rs::scene"
+      ],
+      "inherentMethod": true,
+      "name": "WalkView::render_scale"
+    },
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::reset_props": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
       "importedBy": [
@@ -2125,9 +2140,14 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::place_bodies",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution",
         "crates/simbiguity-walk-wasm/src/view.rs::scene"
       ],
       "imports": [
@@ -2148,28 +2168,7 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -2195,6 +2194,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::lum_buf",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::materials",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::nodes",
@@ -2211,11 +2211,16 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_friction",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::reset_props",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_pose",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::target",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::world",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::yaw",
@@ -2299,6 +2304,44 @@
         "wake"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-walk-wasm/src/view.rs::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::scene"
+      ],
+      "inherentMethod": true,
+      "name": "WalkView::set_render_scale",
+      "namedMethods": [
+        "set_render_scale"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-walk-wasm/src/view.rs::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::scene"
+      ],
+      "inherentMethod": true,
+      "name": "WalkView::set_resolution_bounds",
+      "namedMethods": [
+        "set_resolution_bounds"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
       "importedBy": [
@@ -2358,6 +2401,47 @@
         "eye",
         "is_finite",
         "step_exposure"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ev100",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-walk-wasm/src/view.rs::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::scene"
+      ],
+      "inherentMethod": true,
+      "name": "WalkView::step_exposure_rgb",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "step_exposure_from_rgb"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "crates/simbiguity-walk-wasm/src/view.rs::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::scene"
+      ],
+      "inherentMethod": true,
+      "name": "WalkView::step_resolution",
+      "namedMethods": [
+        "step_resolution"
       ]
     },
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::target": {
@@ -2446,8 +2530,12 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_pose",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
@@ -2484,10 +2572,15 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::place_bodies",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::readouts",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::render_scale",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_render_scale",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::step_resolution"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -2513,28 +2606,7 @@
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
         "crates/simbiguity-physics/src/world.rs::World",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -2599,28 +2671,7 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene"
       ],
       "imports": [
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale"
+        "crates/simbiguity-render/src/look.rs::Look"
       ],
       "name": "WalkSceneParts::look"
     },
@@ -2783,29 +2834,23 @@
         "crates/simbiguity-physics/src/surface.rs::StaticBody",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/catalog_material.rs::PREVIEW_TEXTURE_SIZE",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adaptation_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adapted_to",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::default",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::exposure",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::eye",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::from_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::high_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::low_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::max_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::min_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_exposed_rgb",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_histogram",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_scene",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::target_grey",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
@@ -3141,6 +3186,19 @@
         "to_radians"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_lum_buf_ptr": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_lum_buf_ptr",
+      "namedMethods": [
+        "as_mut_ptr",
+        "null_mut"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk.rs::walk_mesh_count": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [],
@@ -3282,6 +3340,18 @@
         "null"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_render_scale": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_render_scale",
+      "namedMethods": [
+        "render_scale"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk.rs::walk_reset_props": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [],
@@ -3353,6 +3423,38 @@
         "set_ramp_wetness"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_render_scale": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/status.rs::fail",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_set_render_scale",
+      "namedMethods": [
+        "into",
+        "is_finite",
+        "set_render_scale"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_resolution_bounds": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/status.rs::fail",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_set_resolution_bounds",
+      "namedMethods": [
+        "into",
+        "is_finite",
+        "set_resolution_bounds"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [],
@@ -3367,6 +3469,39 @@
         "into",
         "is_finite",
         "step_exposure"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure_rgb": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/status.rs::fail",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_step_exposure_rgb",
+      "namedMethods": [
+        "into",
+        "is_finite",
+        "len",
+        "min",
+        "step_exposure_rgb",
+        "to_vec"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_resolution": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_step_resolution",
+      "namedMethods": [
+        "is_finite",
+        "step_resolution",
+        "then_some"
       ]
     },
     "crates/simbiguity-walk-wasm/src/walk.rs::walk_target_label_len": {
@@ -3468,16 +3603,22 @@
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_encode",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_free",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_look",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_lum_buf_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_mesh_count",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_new",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_push",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_readouts",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_readouts_ptr",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_render_scale",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_reset_props",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_input",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_pose",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_ramp_wetness",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_render_scale",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_set_resolution_bounds",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_exposure_rgb",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_step_resolution",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_target_label_len",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_target_label_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_texture_count",
@@ -4076,6 +4217,8 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/material_cache.rs",
+        "crates/simbiguity-render/src/pipeline_luminance.rs",
+        "crates/simbiguity-render/src/pipeline_luminance.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",

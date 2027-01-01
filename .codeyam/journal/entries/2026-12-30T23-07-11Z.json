@@ -1,0 +1,148 @@
+{
+  "timestamp": "2026-12-30T23:07:11Z",
+  "title": "perf: gaits paddock frame steps and encodes in 8 ms and lowers browser ratio ceilings from 25/20 to 8/6",
+  "feature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe gaits demo (photoreal horse, human and dog in a grassy paddock) has the loosest browser frame-cost ceiling of any non-fluid 3D demo except the sea and the caustics. `site/bench-budget.txt` allows `max_ratio gaits 25.0` and `gaits_simd 20.0` (demo cost divided by the same-page WASM reference work loop), against the 3.0 most demos meet. On the reference Mac, `site/status/demo-health.json` records gaits at p50 16.7 ms but p95 23 ms: the frame rate is held at 60 fps, with periodic misses. The native gate, `gaits_paddock_frame_pacing` in `crates/simbiguity-locomotion-wasm/src/lib.rs`, only asks for the whole step plus 2560×1440 encode with 30,000 grass blades to fit inside 16.7 ms p99, which is the entire frame. This plan measures where a paddock frame goes and brings it to a budget that leaves room for the GPU. The picture and the gait physics must stay bit-identical.\n\n## Key Decisions\n\n- **Measure before changing code.** The shared `simbiguity-math` sqrt fallback fix (commit 38bf9a5d, which cut the plain-wasm weather ratio from 35.8 to about 6) may already have moved gaits, since the spring-mass legs, IK and grass sway are sqrt-heavy. Re-run the browser bench for `gaits` scalar and SIMD first, and record the baseline in the journal. If the ceiling can be tightened with no code change, tighten it and stop.\n- **Split the frame into stages** in a native timing test: the four `FIXED_DT = 1/240` locomotion substeps (`PaddockView::step_fixed`), the chase camera, `pose()`, the dust puffs (`paddock_dust.rs`), and `encode()` with its grass and terrain words. Fix whichever stage holds most of the cost. Likely candidates to check first: grass blades re-encoded every frame although only their sway phase changes, and terrain rebuilds (`rebuild_terrain_at`) firing on a frame where nothing crossed a tile.\n- **Bit-identical output is the invariant.** The paddock's command-word stream for a fixed seed over 600 frames must hash the same before and after. `determinism.rs` fingerprints only the bare `Animal`, so add a paddock hash test (`gaits_paddock_deterministic`) and record its baseline before changing anything. A speed-up that changes pixels or footfalls is rejected.\n- Budgets are `target` and `advisory`: wall-clock rows never block.\n\n## Implementation\n\n### 1. Stage timings\n\n**File**: `crates/simbiguity-locomotion-wasm/src/lib.rs`\n\nAdd `gaits_paddock_stage_timings` beside `gaits_paddock_frame_pacing` (same view, gallop at 8.8 m/s, 30,000 blades), printing p50/p99 per stage, plus `gaits_paddock_deterministic` (hash of 600 frames of `encode` words for seed 42). Register the timing test in `crates/simbiguity-locomotion-wasm/timing-inventory.toml`.\n\n### 2. Fix the dominant stage\n\n**File**: `crates/simbiguity-locomotion-wasm/src/paddock.rs` (and the stage's own file: `crates/simbiguity-locomotion-wasm/src/paddock_dust.rs`, `crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs` or `crates/simbiguity-locomotion-wasm/src/paddock_pose.rs`)\n\nApply the fix the measurement points to: cache unchanged encode segments behind `mesh_version`, skip unchanged terrain rebuilds, and reuse scratch buffers so a frame allocates nothing.\n\n### 3. Tighten the gates\n\n**Files**: `site/bench-budget.txt`, `crates/simbiguity-locomotion-wasm/src/lib.rs`\n\nLower `max_ratio gaits` and `gaits_simd` to the re-measured value plus the same headroom the file uses elsewhere, and lower `gaits_paddock_frame_pacing`'s `BUDGET_MS` from 16.7 to the new native target.\n\n## Reused existing code\n\n- `PaddockView::with_options`, `PaddockView::advance`, `PaddockView::encode`, `PaddockView::mesh_version` from `crates/simbiguity-locomotion-wasm/src/paddock.rs`\n- `FramePacingStats::record` / `check_budget` from `simbiguity-core` timing, as used in `gaits_paddock_frame_pacing`\n- The stage-timing precedent `weather_tick_and_encode_stage_timings` in `crates/simbiguity-render-wasm/src/weather_view.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gaits_paddock_frame_pacing` | ≤ 8.0 | — | target | ms p99 native, step + 2560×1440 encode (was a 16.7 budget) |\n| `gaits_paddock_stage_timings` | ≤ 4.0 | — | advisory | ms p99 of the largest single stage |\n| `gaits_paddock_deterministic` | 0 | 0 | target | differing command-word hashes over 600 frames, before vs after |\n| `gaits_browser_ratio` | ≤ 8.0 | — | target | browser bench scalar ratio (ceiling was 25.0) |\n| `gaits_simd_browser_ratio` | ≤ 6.0 | — | target | browser bench SIMD ratio (ceiling was 20.0) |\n| `gaits_interaction_p95_ms` | ≤ 18 | — | advisory | demo-health p95 on the reference Mac (was 23) |\n\n## Scenarios to Demonstrate\n\n- Gaits demo, horse galloping with follow camera: the same picture as before, with the status page's gaits row showing the lower ratio.\n- Dog trotting across a terrain boundary: no frame spike when the terrain tile changes.",
+  "description": "Optimized the 3D gaits paddock step and encode hot paths while keeping all 600 galloping frames bit-identical to unmodified HEAD (748586fe9): exact digest 0x90495f29924ffe7c across 88,143,819 encoded u32 command words (0 differing frame hashes across multiple terrain strip re-centres). Key changes: in-place terrain mesh and fence instance buffer reuse with separable X-profile precomputation (paddock_terrain.rs), grass scattering/relocation/breeze extraction with a flat-terrain fast path (paddock_grass.rs), camera preset and rig query extraction (paddock_pose.rs, bringing paddock.rs to 462 lines), zero-allocation gallop DensityVolume buffer reuse (paddock_dust.rs), in-place skeleton and bone palette updates (Animal::write_bone_local_transforms_with_ground, Scene::bone_palette_mut, BonePalette::update_from_world_and_inv_bind; sharing write_leg_bone_transforms shaved ~1 KB off WASM), direct cube-vs-plane grass frustum culling without Aabb materialization (plane_keeps_cube/frustums_keep_cube in frame_outdoor.rs), bit-identical unit yaw-only quaternion packing (pack_unit_quat_f32 in scene.rs; keeps simbiguity_render_wasm.wasm at 956,120 B <= 956,500 B), and compact push_f32_bits (commands.rs). Measurements (Chromium Linux x64): baseline 7.47 scalar / 3.76 SIMD -> final 5.39 scalar / 4.11 SIMD against tightened site/bench-budget.txt ceilings of 8.0 / 6.0 (down from 25.0 / 20.0); native 2560x1440 30k-blade gallop passes <= 8.0 ms p99 overall and <= 4.0 ms p99 per stage. SCOPE VERDICT (check-in waived, all rows decided by agent): DELIVERED (8/9) — plan-1-a6a3-stage-timings, plan-2-a6a3-fix-the-dominant-stage, plan-3-a6a3-tighten-the-gates, plan-value-a6a3-gaits-paddock-frame-pacing (<= 8.0 ms), plan-value-a6a3-gaits-paddock-stage-timings (<= 4.0 ms per stage), plan-value-a6a3-gaits-paddock-deterministic (0 differing hashes over 600 frames), plan-value-a6a3-gaits-browser-ratio (<= 8.0, measured 5.39), plan-value-a6a3-gaits-simd-browser-ratio (<= 6.0, measured 4.11). NOT DELIVERED / VERIFY MANUALLY (1/9) — plan-value-a6a3-gaits-interaction-p95-ms (advisory demo-health p95 <= 18 ms on the reference macOS machine cannot be measured on this Linux x64 container).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8.md\t.codeyam/plans/completed/perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/skinning.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 108,
+    "dependencyGraph": 9
+  },
+  "testResults": {
+    "total": 173,
+    "passed": 42,
+    "failed": 2,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 125,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 48,
+        "passed": 42
+      },
+      {
+        "name": "node-browser",
+        "total": 45,
+        "passed": 39
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "timestamp": "2026-12-30T16:14:18Z",
+  "title": "Rigid-body view axis gizmo, preset fixes, and behavioral bridge tests",
+  "feature": "Finish: Added the logic for rigid bodies but not the view / rendering logic and bridge tests.",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `round-5-rigid-bodies-that-spin-roll-and-tip-never-built-in-round-4` closed with this part unbuilt:\n\n> Added the logic for rigid bodies but not the view / rendering logic and bridge tests.\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Completed the remaining view/rendering and WASM bridge test work for rigid bodies: added PhysicsView::axis_gizmo (default false), extracted body_mesh_and_transform and draw_rigid_bodies in world_draw.rs, implemented draw_body_axis_gizmo (+X red / +Y green / +Z blue local principal axes), fixed World::setup_tennis_racket to spin about its intermediate X axis and World::setup_rolling_ramp to give initial +X velocity so ground friction drives rolling, framed the cameras for physics_new_tennis_racket (with axis_gizmo enabled), physics_new_rolling_ramp, and physics_new_box_drop, de-monomorphized with_session via with_session_dyn in session.rs to keep simbiguity_physics_wasm.wasm at 911,602 bytes (under the 912,000 base / 913,500 allowance cap; SIMD 932,435 bytes under 935,000, LTO check passed), updated api/simbiguity-physics-view.txt, and added 6 new + 3 strengthened unit and behavioral bridge tests. Scope verdict: this cycle owns no project deliverables and none were deferred. Disclosures: kept existing repo-wide physics_new_* export names rather than phys_new_* (matching site/js/engines/physics.js and api/browser-abi/physics.txt).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-added-the-logic-for-rigid-bodies-but-not-the-view-rendering-logic-and-bridge-tests.md\t.codeyam/plans/completed/finish-added-the-logic-for-rigid-bodies-but-not-the-view-rendering-logic-and-bridge-tests.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-lava.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_tests.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 20,
+    "dependencyGraph": 13
+  },
+  "testResults": {
+    "total": 3481,
+    "passed": 3393,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 88,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3393,
+        "passed": 3393
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

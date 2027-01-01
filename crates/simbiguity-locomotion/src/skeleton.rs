@@ -93,6 +93,39 @@ fn human_arm_angles(phase: f64, speed_factor: f64) -> (f64, f64) {
     (swing, flex)
 }
 
+/// Appends `(upper_leg, lower_leg, foot)` COM-local bone transforms for `leg_count`
+/// legs, optionally snapping stance foot bones onto `ground_at(x, z)`.
+#[allow(clippy::too_many_arguments)]
+fn write_leg_bone_transforms(
+    angles: &[crate::LegAngles],
+    contacts: &[crate::FootContact],
+    leg_count: usize,
+    com: Vec3,
+    fwd_world: Vec3,
+    foot_yaw: Quat,
+    ground_at: Option<&dyn Fn(f64, f64) -> f64>,
+    bones: &mut Vec<Mat4>,
+) {
+    for i in 0..leg_count {
+        let a = angles[i];
+        let hip = a.hip_position - com;
+        let knee = a.knee_position - com;
+        let ankle = a.foot_position - com;
+        let foot_world = match (contacts[i].in_contact, ground_at) {
+            (true, Some(g)) => Vec3::new(
+                a.foot_position.x,
+                g(a.foot_position.x, a.foot_position.z),
+                a.foot_position.z,
+            ),
+            _ => a.foot_position,
+        };
+        let foot = foot_world - com;
+        bones.push(bone_segment_frame(hip, knee, fwd_world));
+        bones.push(bone_segment_frame(knee, ankle, fwd_world));
+        bones.push(Mat4::translation(foot) * Mat4::rotation(foot_yaw));
+    }
+}
+
 impl Animal {
     /// Number of bones exposed in this animal's skeleton palette
     /// (`14` for bipeds, `19` for quadrupeds).
@@ -225,7 +258,19 @@ impl Animal {
         &self,
         ground_at: impl Fn(f64, f64) -> f64,
     ) -> Vec<Mat4> {
-        self.bone_local_transforms_inner(Some(&ground_at))
+        let mut bones = Vec::with_capacity(self.bone_count());
+        self.bone_local_transforms_into(Some(&ground_at), &mut bones);
+        bones
+    }
+
+    /// Like [`Self::bone_local_transforms_with_ground`], writing into `out` so
+    /// callers can reuse the bone buffer across frames with zero allocations.
+    pub fn write_bone_local_transforms_with_ground(
+        &self,
+        ground_at: impl Fn(f64, f64) -> f64,
+        out: &mut Vec<Mat4>,
+    ) {
+        self.bone_local_transforms_into(Some(&ground_at), out);
     }
 
     #[inline(never)]
@@ -233,10 +278,19 @@ impl Animal {
         &self,
         ground_at: Option<&dyn Fn(f64, f64) -> f64>,
     ) -> Vec<Mat4> {
+        let mut bones = Vec::with_capacity(self.bone_count());
+        self.bone_local_transforms_into(ground_at, &mut bones);
+        bones
+    }
+
+    #[inline(never)]
+    fn bone_local_transforms_into(
+        &self,
+        ground_at: Option<&dyn Fn(f64, f64) -> f64>,
+        bones: &mut Vec<Mat4>,
+    ) {
+        bones.clear();
         let st = &self.state;
-        let plan = &self.plan;
-        let com = st.position;
-        let l0 = plan.leg_length_m;
         let phase0 = self.cpg.phase_cycle(0);
         let pace_roll = if st.gait == Gait::Pace {
             0.095 * sin(core::f64::consts::TAU * phase0)
@@ -246,131 +300,139 @@ impl Animal {
         let body_rot = (st.orientation * Quat::from_axis_angle(Vec3::X, pace_roll)).normalize();
         let foot_yaw = Quat::from_axis_angle(Vec3::Y, -st.heading_rad);
         let fwd_world = Vec3::new(cos(st.heading_rad), 0.0, sin(st.heading_rad));
+
+        match self.plan.arrangement {
+            LimbArrangement::Biped => {
+                self.write_biped_bone_transforms(body_rot, foot_yaw, fwd_world, ground_at, bones);
+            }
+            LimbArrangement::Quadruped => {
+                self.write_quadruped_bone_transforms(
+                    body_rot, foot_yaw, fwd_world, phase0, ground_at, bones,
+                );
+            }
+        }
+    }
+
+    fn write_biped_bone_transforms(
+        &self,
+        body_rot: Quat,
+        foot_yaw: Quat,
+        fwd_world: Vec3,
+        ground_at: Option<&dyn Fn(f64, f64) -> f64>,
+        bones: &mut Vec<Mat4>,
+    ) {
+        let st = &self.state;
         let body_fwd = body_rot.rotate(Vec3::X);
         let rot_mat = Mat4::rotation(body_rot);
         let to_local = |v: Vec3| body_rot.rotate(v);
 
-        let angles = st.leg_angles();
-        let contacts = st.foot_contacts();
+        bones.reserve(BIPED_BONE_COUNT);
+        bones.push(rot_mat); // 0: pelvis
+        bones.push(Mat4::translation(to_local(Vec3::new(0.0, 0.28, 0.0))) * rot_mat); // 1: torso
+        let neck_bot = to_local(Vec3::new(0.01, 0.50, 0.0));
+        let neck_top = to_local(Vec3::new(0.02, 0.64, 0.0));
+        bones.push(bone_segment_frame(neck_top, neck_bot, body_fwd)); // 2: neck
+        bones.push(Mat4::translation(to_local(Vec3::new(0.025, 0.72, 0.0))) * rot_mat); // 3: head
 
-        match plan.arrangement {
-            LimbArrangement::Biped => {
-                let mut bones = Vec::with_capacity(BIPED_BONE_COUNT);
-                bones.push(rot_mat); // 0: pelvis
-                bones.push(Mat4::translation(to_local(Vec3::new(0.0, 0.28, 0.0))) * rot_mat); // 1: torso
-                let neck_bot = to_local(Vec3::new(0.01, 0.50, 0.0));
-                let neck_top = to_local(Vec3::new(0.02, 0.64, 0.0));
-                bones.push(bone_segment_frame(neck_top, neck_bot, body_fwd)); // 2: neck
-                bones.push(Mat4::translation(to_local(Vec3::new(0.025, 0.72, 0.0))) * rot_mat); // 3: head
+        write_leg_bone_transforms(
+            st.leg_angles(),
+            st.foot_contacts(),
+            2,
+            st.position,
+            fwd_world,
+            foot_yaw,
+            ground_at,
+            bones,
+        );
 
-                for i in 0..2 {
-                    let a = angles[i];
-                    let hip = a.hip_position - com;
-                    let knee = a.knee_position - com;
-                    let ankle = a.foot_position - com;
-                    let foot_world = match (contacts[i].in_contact, ground_at) {
-                        (true, Some(g)) => Vec3::new(
-                            a.foot_position.x,
-                            g(a.foot_position.x, a.foot_position.z),
-                            a.foot_position.z,
-                        ),
-                        _ => a.foot_position,
-                    };
-                    let foot = foot_world - com;
-                    bones.push(bone_segment_frame(hip, knee, fwd_world));
-                    bones.push(bone_segment_frame(knee, ankle, fwd_world));
-                    bones.push(Mat4::translation(foot) * Mat4::rotation(foot_yaw));
-                }
-
-                let speed_factor = clamp_f64(st.speed / 2.2, 0.0, 1.0);
-                let arm_sides = [
-                    ((self.cpg.phase_cycle(0) + 0.5) % 1.0, -0.20),
-                    ((self.cpg.phase_cycle(1) + 0.5) % 1.0, 0.20),
-                ];
-                for (phase, z_side) in arm_sides {
-                    let (swing, flex) = human_arm_angles(phase, speed_factor);
-                    let sh = to_local(Vec3::new(0.01, 0.48, z_side));
-                    let el = to_local(Vec3::new(
-                        0.01 + 0.30 * sin(swing),
-                        0.48 - 0.30 * cos(swing),
-                        z_side,
-                    ));
-                    let hand = to_local(Vec3::new(
-                        0.01 + 0.30 * sin(swing) + 0.27 * sin(swing + flex),
-                        0.48 - 0.30 * cos(swing) - 0.27 * cos(swing + flex),
-                        z_side,
-                    ));
-                    bones.push(bone_segment_frame(sh, el, body_fwd));
-                    bones.push(bone_segment_frame(el, hand, body_fwd));
-                }
-                bones
-            }
-            LimbArrangement::Quadruped => {
-                let mut bones = Vec::with_capacity(QUADRUPED_BONE_COUNT);
-                let half_t = 0.5 * plan.torso_length_m;
-                let is_horse = plan.species == Species::Horse;
-
-                bones.push(Mat4::translation(to_local(Vec3::new(0.0, 0.10 * l0, 0.0))) * rot_mat); // 0: torso
-                bones.push(
-                    Mat4::translation(to_local(Vec3::new(half_t * 0.85, 0.08 * l0, 0.0))) * rot_mat,
-                ); // 1: chest
-                bones.push(
-                    Mat4::translation(to_local(Vec3::new(-half_t * 0.85, 0.09 * l0, 0.0)))
-                        * rot_mat,
-                ); // 2: croup
-
-                let nod = 0.03 * l0 * sin(core::f64::consts::TAU * phase0);
-                let neck_base = to_local(Vec3::new(half_t + 0.02 * l0, 0.16 * l0, 0.0));
-                let neck_top = if is_horse {
-                    to_local(Vec3::new(half_t + 0.42 * l0, 0.62 * l0 + nod, 0.0))
-                } else {
-                    to_local(Vec3::new(half_t + 0.30 * l0, 0.42 * l0 + nod * 0.6, 0.0))
-                };
-                bones.push(bone_segment_frame(neck_top, neck_base, body_fwd)); // 3: neck
-                let head_nod_q =
-                    Quat::from_axis_angle(Vec3::Z, -0.06 * sin(core::f64::consts::TAU * phase0));
-                bones.push(
-                    Mat4::translation(neck_top)
-                        * Mat4::rotation((body_rot * head_nod_q).normalize()),
-                ); // 4: head
-
-                let sway = 0.05 * l0 * sin(st.time * 5.2);
-                let t0 = to_local(Vec3::new(-half_t - 0.08 * l0, 0.20 * l0, 0.0));
-                let (t1, t2) = if is_horse {
-                    (
-                        to_local(Vec3::new(-half_t - 0.34 * l0, -0.02 * l0, sway * 0.5)),
-                        to_local(Vec3::new(-half_t - 0.52 * l0, -0.40 * l0, sway)),
-                    )
-                } else {
-                    (
-                        to_local(Vec3::new(-half_t - 0.28 * l0, 0.36 * l0, sway * 0.6)),
-                        to_local(Vec3::new(-half_t - 0.46 * l0, 0.54 * l0, sway * 1.2)),
-                    )
-                };
-                bones.push(bone_segment_frame(t0, t1, body_fwd)); // 5: tail_upper
-                bones.push(bone_segment_frame(t1, t2, body_fwd)); // 6: tail_lower
-
-                for i in 0..4 {
-                    let a = angles[i];
-                    let hip = a.hip_position - com;
-                    let knee = a.knee_position - com;
-                    let ankle = a.foot_position - com;
-                    let foot_world = match (contacts[i].in_contact, ground_at) {
-                        (true, Some(g)) => Vec3::new(
-                            a.foot_position.x,
-                            g(a.foot_position.x, a.foot_position.z),
-                            a.foot_position.z,
-                        ),
-                        _ => a.foot_position,
-                    };
-                    let foot = foot_world - com;
-                    bones.push(bone_segment_frame(hip, knee, fwd_world));
-                    bones.push(bone_segment_frame(knee, ankle, fwd_world));
-                    bones.push(Mat4::translation(foot) * Mat4::rotation(foot_yaw));
-                }
-                bones
-            }
+        let speed_factor = clamp_f64(st.speed / 2.2, 0.0, 1.0);
+        let arm_sides = [
+            ((self.cpg.phase_cycle(0) + 0.5) % 1.0, -0.20),
+            ((self.cpg.phase_cycle(1) + 0.5) % 1.0, 0.20),
+        ];
+        for (phase, z_side) in arm_sides {
+            let (swing, flex) = human_arm_angles(phase, speed_factor);
+            let sh = to_local(Vec3::new(0.01, 0.48, z_side));
+            let el = to_local(Vec3::new(
+                0.01 + 0.30 * sin(swing),
+                0.48 - 0.30 * cos(swing),
+                z_side,
+            ));
+            let hand = to_local(Vec3::new(
+                0.01 + 0.30 * sin(swing) + 0.27 * sin(swing + flex),
+                0.48 - 0.30 * cos(swing) - 0.27 * cos(swing + flex),
+                z_side,
+            ));
+            bones.push(bone_segment_frame(sh, el, body_fwd));
+            bones.push(bone_segment_frame(el, hand, body_fwd));
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn write_quadruped_bone_transforms(
+        &self,
+        body_rot: Quat,
+        foot_yaw: Quat,
+        fwd_world: Vec3,
+        phase0: f64,
+        ground_at: Option<&dyn Fn(f64, f64) -> f64>,
+        bones: &mut Vec<Mat4>,
+    ) {
+        let st = &self.state;
+        let plan = &self.plan;
+        let l0 = plan.leg_length_m;
+        let half_t = 0.5 * plan.torso_length_m;
+        let is_horse = plan.species == Species::Horse;
+        let body_fwd = body_rot.rotate(Vec3::X);
+        let rot_mat = Mat4::rotation(body_rot);
+        let to_local = |v: Vec3| body_rot.rotate(v);
+
+        bones.reserve(QUADRUPED_BONE_COUNT);
+        bones.push(Mat4::translation(to_local(Vec3::new(0.0, 0.10 * l0, 0.0))) * rot_mat); // 0: torso
+        bones.push(Mat4::translation(to_local(Vec3::new(half_t * 0.85, 0.08 * l0, 0.0))) * rot_mat); // 1: chest
+        bones
+            .push(Mat4::translation(to_local(Vec3::new(-half_t * 0.85, 0.09 * l0, 0.0))) * rot_mat); // 2: croup
+
+        let nod = 0.03 * l0 * sin(core::f64::consts::TAU * phase0);
+        let neck_base = to_local(Vec3::new(half_t + 0.02 * l0, 0.16 * l0, 0.0));
+        let neck_top = if is_horse {
+            to_local(Vec3::new(half_t + 0.42 * l0, 0.62 * l0 + nod, 0.0))
+        } else {
+            to_local(Vec3::new(half_t + 0.30 * l0, 0.42 * l0 + nod * 0.6, 0.0))
+        };
+        bones.push(bone_segment_frame(neck_top, neck_base, body_fwd)); // 3: neck
+        let head_nod_q =
+            Quat::from_axis_angle(Vec3::Z, -0.06 * sin(core::f64::consts::TAU * phase0));
+        bones.push(
+            Mat4::translation(neck_top) * Mat4::rotation((body_rot * head_nod_q).normalize()),
+        ); // 4: head
+
+        let sway = 0.05 * l0 * sin(st.time * 5.2);
+        let t0 = to_local(Vec3::new(-half_t - 0.08 * l0, 0.20 * l0, 0.0));
+        let (t1, t2) = if is_horse {
+            (
+                to_local(Vec3::new(-half_t - 0.34 * l0, -0.02 * l0, sway * 0.5)),
+                to_local(Vec3::new(-half_t - 0.52 * l0, -0.40 * l0, sway)),
+            )
+        } else {
+            (
+                to_local(Vec3::new(-half_t - 0.28 * l0, 0.36 * l0, sway * 0.6)),
+                to_local(Vec3::new(-half_t - 0.46 * l0, 0.54 * l0, sway * 1.2)),
+            )
+        };
+        bones.push(bone_segment_frame(t0, t1, body_fwd)); // 5: tail_upper
+        bones.push(bone_segment_frame(t1, t2, body_fwd)); // 6: tail_lower
+
+        write_leg_bone_transforms(
+            st.leg_angles(),
+            st.foot_contacts(),
+            4,
+            st.position,
+            fwd_world,
+            foot_yaw,
+            ground_at,
+            bones,
+        );
     }
 }
 
@@ -414,5 +476,30 @@ mod tests {
 
         let frame = bone_segment_frame(Vec3::new(0.0, 1.0, 0.0), Vec3::ZERO, Vec3::X);
         assert!((frame.m[13] - 0.5).abs() < 1e-12);
+    }
+
+    /// Verifies `write_bone_local_transforms_with_ground` matches allocating
+    /// `bone_local_transforms_with_ground` bit-for-bit across biped and quadruped
+    /// species, clears stale entries, and reuses the caller's vector allocation.
+    #[test]
+    fn write_bone_local_transforms_with_ground_reuses_buffer_and_matches_allocating() {
+        let ground = |x: f64, z: f64| 0.1 * sin(x) + 0.02 * sin(z);
+        for mut animal in [Animal::horse(42), Animal::human(7)] {
+            animal.set_target_speed(2.4);
+            for _ in 0..60 {
+                animal.step(Seconds(1.0 / 60.0), ground);
+            }
+            let expected = animal.bone_local_transforms_with_ground(ground);
+            let mut buf = alloc::vec![Mat4::IDENTITY; 32];
+            let ptr = buf.as_ptr();
+            animal.write_bone_local_transforms_with_ground(ground, &mut buf);
+            assert_eq!(buf.as_ptr(), ptr);
+            assert_eq!(buf.len(), expected.len());
+            for (got, want) in buf.iter().zip(expected.iter()) {
+                for (a, b) in got.m.iter().zip(want.m.iter()) {
+                    assert_eq!(a.to_bits(), b.to_bits());
+                }
+            }
+        }
     }
 }

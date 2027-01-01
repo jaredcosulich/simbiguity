@@ -26,7 +26,10 @@ use simbiguity_math::{float, SymbolicLu};
 use crate::error::StigmergyError;
 
 use types::FlowScratch;
-pub use types::{TubeEdge, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode};
+pub use types::{
+    TubeEdge, TubeEdgeId, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode,
+    TubeNodeId,
+};
 
 /// Smallest conductivity floor keeping the Kirchhoff matrix strictly
 /// non-singular as pruned tubes collapse to zero.
@@ -37,8 +40,8 @@ const CONDUCTIVITY_FLOOR: f64 = 1e-11;
 pub struct TubeNetwork {
     pub(super) nodes: Vec<TubeNode>,
     pub(super) edges: Vec<TubeEdge>,
-    pub(super) source: usize,
-    pub(super) sink: usize,
+    pub(super) source: TubeNodeId,
+    pub(super) sink: TubeNodeId,
     flux_in: f64,
     mu: f64,
     gamma: f64,
@@ -48,15 +51,15 @@ pub struct TubeNetwork {
 }
 
 impl TubeNetwork {
-    /// Creates an empty tube network with `source = 0`, `sink = 0`, unit input
-    /// flux `I_0 = 1.0`, linear shortest-path feedback `mu = 1.0`, and decay
-    /// `gamma = 1.0`.
+    /// Creates an empty tube network with `source = TubeNodeId(0)`,
+    /// `sink = TubeNodeId(0)`, unit input flux `I_0 = 1.0`, linear
+    /// shortest-path feedback `mu = 1.0`, and decay `gamma = 1.0`.
     pub fn new() -> Self {
         Self {
             nodes: Vec::new(),
             edges: Vec::new(),
-            source: 0,
-            sink: 0,
+            source: TubeNodeId(0),
+            sink: TubeNodeId(0),
             flux_in: 1.0,
             mu: 1.0,
             gamma: 1.0,
@@ -65,8 +68,8 @@ impl TubeNetwork {
             state: TubeNetworkState {
                 steps: 0,
                 time: 0.0,
-                source: 0,
-                sink: 0,
+                source: TubeNodeId(0),
+                sink: TubeNodeId(0),
                 active_length: 0.0,
                 active_edges: 0,
                 max_conductivity: 0.0,
@@ -75,15 +78,15 @@ impl TubeNetwork {
         }
     }
 
-    /// Adds a node at `(x, z)` and returns its index.
-    pub fn add_node(&mut self, x: f64, z: f64) -> Result<usize, StigmergyError> {
+    /// Adds a node at `(x, z)` and returns its [`TubeNodeId`].
+    pub fn add_node(&mut self, x: f64, z: f64) -> Result<TubeNodeId, StigmergyError> {
         if !x.is_finite() || !z.is_finite() {
             return Err(StigmergyError::InvalidParameter {
                 name: "node_pos",
                 value: if x.is_finite() { z } else { x },
             });
         }
-        let id = self.nodes.len();
+        let id = TubeNodeId(self.nodes.len());
         self.nodes.push(TubeNode {
             x,
             z,
@@ -97,17 +100,21 @@ impl TubeNetwork {
     }
 
     /// Adds an undirected tube between nodes `u` and `v` with explicit length
-    /// `length > 0` and initial conductivity `initial_conductivity > 0`.
+    /// `length > 0` and initial conductivity `initial_conductivity > 0`,
+    /// returning its [`TubeEdgeId`].
     pub fn add_edge(
         &mut self,
-        u: usize,
-        v: usize,
+        u: TubeNodeId,
+        v: TubeNodeId,
         length: f64,
         initial_conductivity: f64,
-    ) -> Result<usize, StigmergyError> {
+    ) -> Result<TubeEdgeId, StigmergyError> {
         let count = self.nodes.len();
-        if u >= count || v >= count || u == v {
-            return Err(StigmergyError::InvalidEdge { u, v });
+        if u.index() >= count || v.index() >= count || u == v {
+            return Err(StigmergyError::InvalidEdge {
+                u: u.index(),
+                v: v.index(),
+            });
         }
         if !(length.is_finite() && length > 0.0) {
             return Err(StigmergyError::InvalidParameter {
@@ -121,7 +128,7 @@ impl TubeNetwork {
                 value: initial_conductivity,
             });
         }
-        let idx = self.edges.len();
+        let id = TubeEdgeId(self.edges.len());
         self.edges.push(TubeEdge {
             u,
             v,
@@ -132,33 +139,47 @@ impl TubeNetwork {
         self.symbolic = None;
         self.state.shortest_path_length = None;
         self.refresh_summary();
-        Ok(idx)
+        Ok(id)
     }
 
     /// Adds an undirected tube whose length is the Euclidean distance between
-    /// nodes `u` and `v`.
-    pub fn add_euclidean_edge(&mut self, u: usize, v: usize) -> Result<usize, StigmergyError> {
+    /// nodes `u` and `v`, returning its [`TubeEdgeId`].
+    pub fn add_euclidean_edge(
+        &mut self,
+        u: TubeNodeId,
+        v: TubeNodeId,
+    ) -> Result<TubeEdgeId, StigmergyError> {
         let count = self.nodes.len();
-        if u >= count || v >= count || u == v {
-            return Err(StigmergyError::InvalidEdge { u, v });
+        if u.index() >= count || v.index() >= count || u == v {
+            return Err(StigmergyError::InvalidEdge {
+                u: u.index(),
+                v: v.index(),
+            });
         }
-        let dx = self.nodes[v].x - self.nodes[u].x;
-        let dz = self.nodes[v].z - self.nodes[u].z;
+        let dx = self.nodes[v.index()].x - self.nodes[u.index()].x;
+        let dz = self.nodes[v.index()].z - self.nodes[u.index()].z;
         let len = float::sqrt(dx * dx + dz * dz);
         self.add_edge(u, v, len, 1.0)
     }
 
-    /// Sets the food source and sink node indices.
-    pub fn set_source_sink(&mut self, source: usize, sink: usize) -> Result<(), StigmergyError> {
+    /// Sets the food source and sink nodes.
+    pub fn set_source_sink(
+        &mut self,
+        source: TubeNodeId,
+        sink: TubeNodeId,
+    ) -> Result<(), StigmergyError> {
         let count = self.nodes.len();
-        if source >= count {
+        if source.index() >= count {
             return Err(StigmergyError::InvalidNode {
-                index: source,
+                index: source.index(),
                 count,
             });
         }
-        if sink >= count {
-            return Err(StigmergyError::InvalidNode { index: sink, count });
+        if sink.index() >= count {
+            return Err(StigmergyError::InvalidNode {
+                index: sink.index(),
+                count,
+            });
         }
         if source == sink {
             return Err(StigmergyError::InvalidSourceSink);
@@ -206,13 +227,13 @@ impl TubeNetwork {
         &self.edges
     }
 
-    /// Source node index.
-    pub fn source(&self) -> usize {
+    /// Source node identifier.
+    pub fn source(&self) -> TubeNodeId {
         self.source
     }
 
-    /// Sink node index.
-    pub fn sink(&self) -> usize {
+    /// Sink node identifier.
+    pub fn sink(&self) -> TubeNodeId {
         self.sink
     }
 
@@ -251,29 +272,31 @@ impl TubeNetwork {
         self.scratch.rhs.fill(0.0);
         self.scratch.mat.reset(n, n);
 
+        let sink = self.sink.index();
         for e in &self.edges {
+            let (eu, ev) = (e.u.index(), e.v.index());
             let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
-            if e.u != self.sink {
-                self.scratch.diag[e.u] += g;
-                if e.v != self.sink {
-                    self.scratch.mat.add(e.u, e.v, -g);
+            if eu != sink {
+                self.scratch.diag[eu] += g;
+                if ev != sink {
+                    self.scratch.mat.add(eu, ev, -g);
                 }
             }
-            if e.v != self.sink {
-                self.scratch.diag[e.v] += g;
-                if e.u != self.sink {
-                    self.scratch.mat.add(e.v, e.u, -g);
+            if ev != sink {
+                self.scratch.diag[ev] += g;
+                if eu != sink {
+                    self.scratch.mat.add(ev, eu, -g);
                 }
             }
         }
         for (i, &d) in self.scratch.diag.iter().enumerate() {
-            if i == self.sink {
+            if i == sink {
                 self.scratch.mat.add(i, i, 1.0);
             } else {
                 self.scratch.mat.add(i, i, d.max(CONDUCTIVITY_FLOOR));
             }
         }
-        self.scratch.rhs[self.source] = self.flux_in;
+        self.scratch.rhs[self.source.index()] = self.flux_in;
     }
 
     /// Updates edge fluxes and adapts tube conductivities semi-implicitly from
@@ -285,7 +308,7 @@ impl TubeNetwork {
         let denom = 1.0 + dt * self.gamma;
         for e in &mut self.edges {
             let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
-            let q = g * (self.scratch.pressures[e.u] - self.scratch.pressures[e.v]);
+            let q = g * (self.scratch.pressures[e.u.index()] - self.scratch.pressures[e.v.index()]);
             e.flux = q;
             let aq = float::abs(q);
             let feedback = if (self.mu - 1.0).abs() <= 1e-12 {
@@ -301,7 +324,7 @@ impl TubeNetwork {
     /// Solves one Kirchhoff flow + Tero conductance-adaptation step of size `dt`.
     pub fn step_flow(&mut self, dt: f64) -> Result<(), StigmergyError> {
         let n = self.nodes.len();
-        if n < 2 || self.source >= n || self.sink >= n || self.source == self.sink {
+        if n < 2 || self.source.index() >= n || self.sink.index() >= n || self.source == self.sink {
             return Err(StigmergyError::InvalidSourceSink);
         }
         if !(dt.is_finite() && dt > 0.0) {

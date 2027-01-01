@@ -95,8 +95,9 @@
         "site/demos/hemodynamics/demo.js::bindEvents",
         "site/demos/hemodynamics/demo.js::renderAll",
         "site/demos/hemodynamics/demo.js::setStatus",
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache",
         "site/js/engines/hemodynamics.js::loadHemodynamics",
-        "site/js/frame-pacer.js::markReadyAfterFirstFrame"
+        "site/js/frame-pacer.js::__file_root__"
       ],
       "name": "main"
     },
@@ -115,11 +116,8 @@
         "site/demos/hemodynamics/readouts.js::formatBalloonReadouts",
         "site/demos/hemodynamics/readouts.js::formatPulseReadouts",
         "site/demos/hemodynamics/readouts.js::formatTimelineReadouts",
-        "site/demos/hemodynamics/readouts.js::summarizeBalloon",
         "site/demos/hemodynamics/readouts.js::writeReadouts",
         "site/demos/hemodynamics/state.js::__file_root__",
-        "site/demos/hemodynamics/state.js::buildNeuralDrive",
-        "site/demos/hemodynamics/state.js::findPeakAndUndershoot",
         "site/demos/hemodynamics/state.js::formatHash"
       ],
       "name": "renderAll"
@@ -165,6 +163,95 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/hemodynamics/memo.js::computeBalloonStage": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/readouts.js::summarizeBalloon",
+        "site/demos/hemodynamics/state.js::__file_root__",
+        "site/demos/hemodynamics/state.js::buildNeuralDrive"
+      ],
+      "name": "computeBalloonStage"
+    },
+    "site/demos/hemodynamics/memo.js::computeDeconvStage": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/state.js::__file_root__"
+      ],
+      "name": "computeDeconvStage"
+    },
+    "site/demos/hemodynamics/memo.js::computeHrfStage": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/state.js::__file_root__",
+        "site/demos/hemodynamics/state.js::findPeakAndUndershoot"
+      ],
+      "name": "computeHrfStage"
+    },
+    "site/demos/hemodynamics/memo.js::computeWindkesselStage": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/state.js::__file_root__"
+      ],
+      "name": "computeWindkesselStage"
+    },
+    "site/demos/hemodynamics/memo.js::createHemodynamicsCache": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/demo.js::main",
+        "site/demos/hemodynamics/memo.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/memo.js::computeBalloonStage",
+        "site/demos/hemodynamics/memo.js::computeDeconvStage",
+        "site/demos/hemodynamics/memo.js::computeHrfStage",
+        "site/demos/hemodynamics/memo.js::computeWindkesselStage",
+        "site/demos/hemodynamics/memo.js::memoLast",
+        "site/demos/hemodynamics/state.js::__file_root__"
+      ],
+      "name": "createHemodynamicsCache"
+    },
+    "site/demos/hemodynamics/memo.js::keysEqual": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::memoLast"
+      ],
+      "imports": [],
+      "name": "keysEqual"
+    },
+    "site/demos/hemodynamics/memo.js::memoLast": {
+      "filePath": "site/demos/hemodynamics/memo.js",
+      "importedBy": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache",
+        "site/demos/hemodynamics/memo.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/memo.js::keysEqual"
+      ],
+      "name": "memoLast"
+    },
+    "site/demos/hemodynamics/memo.test.js::__file_root__": {
+      "filePath": "site/demos/hemodynamics/memo.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache",
+        "site/demos/hemodynamics/memo.js::memoLast",
+        "site/demos/hemodynamics/state.js::__file_root__",
+        "site/demos/hemodynamics/state.js::defaultState"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/hemodynamics/readouts.js::__file_root__": {
       "filePath": "site/demos/hemodynamics/readouts.js",
       "importedBy": [
@@ -203,7 +290,7 @@
     "site/demos/hemodynamics/readouts.js::summarizeBalloon": {
       "filePath": "site/demos/hemodynamics/readouts.js",
       "importedBy": [
-        "site/demos/hemodynamics/demo.js::renderAll",
+        "site/demos/hemodynamics/memo.js::computeBalloonStage",
         "site/demos/hemodynamics/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -247,6 +334,12 @@
       "filePath": "site/demos/hemodynamics/state.js",
       "importedBy": [
         "site/demos/hemodynamics/demo.js::renderAll",
+        "site/demos/hemodynamics/memo.js::computeBalloonStage",
+        "site/demos/hemodynamics/memo.js::computeDeconvStage",
+        "site/demos/hemodynamics/memo.js::computeHrfStage",
+        "site/demos/hemodynamics/memo.js::computeWindkesselStage",
+        "site/demos/hemodynamics/memo.js::createHemodynamicsCache",
+        "site/demos/hemodynamics/memo.test.js::__file_root__",
         "site/demos/hemodynamics/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -255,7 +348,7 @@
     "site/demos/hemodynamics/state.js::buildNeuralDrive": {
       "filePath": "site/demos/hemodynamics/state.js",
       "importedBy": [
-        "site/demos/hemodynamics/demo.js::renderAll",
+        "site/demos/hemodynamics/memo.js::computeBalloonStage",
         "site/demos/hemodynamics/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -275,6 +368,7 @@
       "importedBy": [
         "site/demos/hemodynamics/charts.test.js::__file_root__",
         "site/demos/hemodynamics/demo.js::bindEvents",
+        "site/demos/hemodynamics/memo.test.js::__file_root__",
         "site/demos/hemodynamics/state.js::parseHash",
         "site/demos/hemodynamics/state.test.js::__file_root__"
       ],
@@ -286,7 +380,7 @@
     "site/demos/hemodynamics/state.js::findPeakAndUndershoot": {
       "filePath": "site/demos/hemodynamics/state.js",
       "importedBy": [
-        "site/demos/hemodynamics/demo.js::renderAll",
+        "site/demos/hemodynamics/memo.js::computeHrfStage",
         "site/demos/hemodynamics/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -419,6 +513,7 @@
       ],
       "imports": [
         "site/demos/hemodynamics/charts.js",
+        "site/demos/hemodynamics/memo.js",
         "site/demos/hemodynamics/readouts.js",
         "site/demos/hemodynamics/state.js",
         "site/js/engines/hemodynamics.js",
@@ -433,9 +528,27 @@
         "site/js/sw-register.js"
       ]
     },
+    "site/demos/hemodynamics/memo.js": {
+      "importedBy": [
+        "site/demos/hemodynamics/demo.js",
+        "site/demos/hemodynamics/memo.test.js"
+      ],
+      "imports": [
+        "site/demos/hemodynamics/readouts.js",
+        "site/demos/hemodynamics/state.js"
+      ]
+    },
+    "site/demos/hemodynamics/memo.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/hemodynamics/memo.js",
+        "site/demos/hemodynamics/state.js"
+      ]
+    },
     "site/demos/hemodynamics/readouts.js": {
       "importedBy": [
         "site/demos/hemodynamics/demo.js",
+        "site/demos/hemodynamics/memo.js",
         "site/demos/hemodynamics/readouts.test.js"
       ],
       "imports": []
@@ -450,6 +563,8 @@
       "importedBy": [
         "site/demos/hemodynamics/charts.test.js",
         "site/demos/hemodynamics/demo.js",
+        "site/demos/hemodynamics/memo.js",
+        "site/demos/hemodynamics/memo.test.js",
         "site/demos/hemodynamics/state.test.js"
       ],
       "imports": []

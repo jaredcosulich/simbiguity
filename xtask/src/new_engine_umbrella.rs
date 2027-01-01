@@ -158,8 +158,9 @@ fn insert_umbrella_dependency(
     Ok(join_lines(&out, src.ends_with('\n')))
 }
 
-/// Inserts the `pub use simbiguity_<name> as <name>;` re-export and a sorted
-/// `pub mod prelude` block into `crates/simbiguity/src/lib.rs`.
+/// Inserts the `pub use simbiguity_<name> as <name>;` re-export into
+/// `crates/simbiguity/src/lib.rs`, and also inserts the sorted prelude entry
+/// when `pub mod prelude {` is declared inline in `lib.rs`.
 pub fn insert_umbrella_lib(
     src: &str,
     name: &str,
@@ -174,7 +175,32 @@ pub fn insert_umbrella_lib(
     }
 
     let step1 = insert_umbrella_reexport(src, name, title, blurb)?;
-    insert_umbrella_prelude(&step1, name)
+    if step1.lines().any(|l| l.trim() == "pub mod prelude;") {
+        Ok(step1)
+    } else {
+        insert_umbrella_prelude(&step1, name)
+    }
+}
+
+/// Inserts the sorted `#[cfg(feature = "<name>")] pub use ...;` block into a
+/// standalone `crates/simbiguity/src/prelude.rs` module file.
+pub fn insert_umbrella_prelude_file(src: &str, name: &str) -> Result<String, String> {
+    let cfg_attr = format!("#[cfg(feature = \"{name}\")]");
+    if src.contains(&cfg_attr) {
+        return Err(format!(
+            "feature `{name}` already exists in crates/simbiguity/src/prelude.rs"
+        ));
+    }
+    let lines: Vec<&str> = src.lines().collect();
+    let (section_start, section_end) = find_engine_prelude_bounds(&lines, 0, lines.len());
+    insert_prelude_entry(
+        &lines,
+        section_start,
+        section_end,
+        name,
+        "",
+        src.ends_with('\n'),
+    )
 }
 
 fn insert_umbrella_reexport(
@@ -215,6 +241,33 @@ fn insert_umbrella_reexport(
     Ok(join_lines(&out, src.ends_with('\n')))
 }
 
+fn find_engine_prelude_bounds(
+    lines: &[&str],
+    range_start: usize,
+    range_end: usize,
+) -> (usize, usize) {
+    let mut start = range_start;
+    for (idx, line) in lines.iter().enumerate().take(range_end).skip(range_start) {
+        if line.trim() == "#[cfg(feature = \"aeolian\")]" {
+            start = idx;
+            break;
+        }
+    }
+
+    let mut end = range_end;
+    for (idx, line) in lines.iter().enumerate().take(range_end).skip(start) {
+        if line.trim() == "#[cfg(feature = \"anim\")]" {
+            end = idx;
+            while end > start && lines[end - 1].trim().is_empty() {
+                end -= 1;
+            }
+            break;
+        }
+    }
+
+    (start, end)
+}
+
 fn locate_prelude_engine_bounds(lines: &[&str]) -> Result<(usize, usize), String> {
     let prelude_start = lines
         .iter()
@@ -228,55 +281,39 @@ fn locate_prelude_engine_bounds(lines: &[&str]) -> Result<(usize, usize), String
             "unterminated `pub mod prelude` in crates/simbiguity/src/lib.rs".to_string()
         })?;
 
-    let mut start = prelude_start + 1;
-    for (idx, line) in lines
-        .iter()
-        .enumerate()
-        .take(prelude_end)
-        .skip(prelude_start + 1)
-    {
-        if line.trim() == "#[cfg(feature = \"aeolian\")]" {
-            start = idx;
-            break;
-        }
-    }
-
-    let mut end = prelude_end;
-    for (idx, line) in lines.iter().enumerate().take(prelude_end).skip(start) {
-        if line.trim() == "#[cfg(feature = \"anim\")]" {
-            end = idx;
-            while end > start && lines[end - 1].trim().is_empty() {
-                end -= 1;
-            }
-            break;
-        }
-    }
-
-    Ok((start, end))
+    Ok(find_engine_prelude_bounds(
+        lines,
+        prelude_start + 1,
+        prelude_end,
+    ))
 }
 
-fn format_prelude_use_block(name: &str) -> Vec<String> {
+fn format_prelude_use_block(name: &str, indent: &str) -> Vec<String> {
     let pascal = pascal_case(name);
     let single_line = format!(
-        "    pub use simbiguity_{name}::{{{pascal}Error, {pascal}Params, {pascal}Sim, {pascal}Snapshot, {pascal}State}};"
+        "{indent}pub use simbiguity_{name}::{{{pascal}Error, {pascal}Params, {pascal}Sim, {pascal}Snapshot, {pascal}State}};"
     );
-    let mut block = vec![format!("    #[cfg(feature = \"{name}\")]")];
+    let mut block = vec![format!("{indent}#[cfg(feature = \"{name}\")]")];
     if single_line.len() <= 100 {
         block.push(single_line);
     } else {
-        block.push(format!("    pub use simbiguity_{name}::{{"));
+        block.push(format!("{indent}pub use simbiguity_{name}::{{"));
         block.push(format!(
-            "        {pascal}Error, {pascal}Params, {pascal}Sim, {pascal}Snapshot, {pascal}State,"
+            "{indent}    {pascal}Error, {pascal}Params, {pascal}Sim, {pascal}Snapshot, {pascal}State,"
         ));
-        block.push("    };".to_string());
+        block.push(format!("{indent}}};"));
     }
     block
 }
 
-fn insert_umbrella_prelude(src: &str, name: &str) -> Result<String, String> {
-    let lines: Vec<&str> = src.lines().collect();
-    let (section_start, section_end) = locate_prelude_engine_bounds(&lines)?;
-
+fn insert_prelude_entry(
+    lines: &[&str],
+    section_start: usize,
+    section_end: usize,
+    name: &str,
+    indent: &str,
+    trailing_newline: bool,
+) -> Result<String, String> {
     let mut insert_at = section_end;
     for (idx, line) in lines
         .iter()
@@ -296,7 +333,7 @@ fn insert_umbrella_prelude(src: &str, name: &str) -> Result<String, String> {
         }
     }
 
-    let block = format_prelude_use_block(name);
+    let block = format_prelude_use_block(name, indent);
     let mut out: Vec<String> = Vec::with_capacity(lines.len() + block.len());
     for l in &lines[..insert_at] {
         out.push((*l).to_string());
@@ -305,5 +342,18 @@ fn insert_umbrella_prelude(src: &str, name: &str) -> Result<String, String> {
     for l in &lines[insert_at..] {
         out.push((*l).to_string());
     }
-    Ok(join_lines(&out, src.ends_with('\n')))
+    Ok(join_lines(&out, trailing_newline))
+}
+
+fn insert_umbrella_prelude(src: &str, name: &str) -> Result<String, String> {
+    let lines: Vec<&str> = src.lines().collect();
+    let (section_start, section_end) = locate_prelude_engine_bounds(&lines)?;
+    insert_prelude_entry(
+        &lines,
+        section_start,
+        section_end,
+        name,
+        "    ",
+        src.ends_with('\n'),
+    )
 }

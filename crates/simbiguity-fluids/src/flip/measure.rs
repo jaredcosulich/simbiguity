@@ -54,6 +54,26 @@ impl Liquid {
         inside * sample
     }
 
+    /// Extracts the 3D free-surface triangle mesh (positions, outward unit
+    /// normals, and triangle indices) where the smoothed particle density
+    /// equals `iso` (typically `0.5`). Returns an empty mesh for 2D grids.
+    pub fn surface_mesh(
+        &self,
+        samples_per_cell: usize,
+        radius: f64,
+        iso: f64,
+    ) -> crate::surface::SurfaceMesh {
+        crate::surface::extract_surface(
+            &self.grid,
+            &self.state.particles,
+            &self.state.interior,
+            self.particles_per_cell(),
+            samples_per_cell,
+            radius,
+            iso,
+        )
+    }
+
     /// The depth of water above the floor in column `(i, k)`, metres: the
     /// water's volume in that column spread evenly over its footprint.
     /// Measured this way, the height varies smoothly as particles come and
@@ -289,5 +309,20 @@ mod tests {
         let mut counts = alloc::vec![7usize; cells];
         l.level_into(&mut out, &mut counts);
         assert_eq!(out, expected);
+    }
+
+    /// `Liquid::surface_mesh` extracts a non-empty 3D iso-surface mesh for a
+    /// filled 3D liquid and returns an empty mesh for a 2D liquid.
+    #[test]
+    fn surface_mesh_extracts_3d_free_surface_and_is_empty_in_2d() {
+        let mut l3 = Liquid::new(LiquidParams::water(6, 6, 6, 0.05, 0.01)).expect("valid 3d");
+        l3.fill_box([0.0; 3], [0.3, 0.15, 0.3]);
+        let mesh3 = l3.surface_mesh(1, l3.grid().spacing() * 1.6, 0.5);
+        assert!(mesh3.triangle_count() > 0, "expected 3D surface triangles");
+        assert_eq!(mesh3.positions.len(), mesh3.normals.len());
+
+        let l2 = pool();
+        let mesh2 = l2.surface_mesh(1, l2.grid().spacing() * 1.6, 0.5);
+        assert_eq!(mesh2.triangle_count(), 0);
     }
 }

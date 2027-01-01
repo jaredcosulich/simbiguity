@@ -1,0 +1,114 @@
+{
+  "provenAt": "2026-12-31T00:31:15Z",
+  "slug": "partial-local-browser-bench-output-breaks-full-catalog-coverage-tests",
+  "paths": [],
+  "runScope": [
+    "xtask/src/browser_bench_cli.rs",
+    "xtask/src/browser_bench_gate.rs",
+    "xtask/src/browser_bench_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "xtask/src/browser_bench_cli.rs",
+      "find": "cfg.out = PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT);",
+      "replace": "let _ = DEFAULT_PARTIAL_BENCH_OUT;"
+    },
+    {
+      "file": "xtask/src/browser_bench_gate.rs",
+      "find": "rows.iter().any(|row| !row.partial)",
+      "replace": "!rows.is_empty()"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 59,
+      "buildSecs": 39,
+      "testsSecs": 0
+    },
+    "withFix": {
+      "wallSecs": 42,
+      "buildSecs": 5,
+      "testsSecs": 0
+    }
+  },
+  "tests": {
+    "browser_bench::tests::build_runner_args_and_check_only_verify_end_to_end": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T00:31:15Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "xtask/src/browser_bench_cli.rs",
+            "find": "cfg.out = PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT);",
+            "replace": "let _ = DEFAULT_PARTIAL_BENCH_OUT;"
+          },
+          {
+            "file": "xtask/src/browser_bench_gate.rs",
+            "find": "rows.iter().any(|row| !row.partial)",
+            "replace": "!rows.is_empty()"
+          }
+        ]
+      }
+    },
+    "browser_bench::tests::parse_args_routes_subset_runs_to_partial_output_path": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T00:31:15Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "xtask/src/browser_bench_cli.rs",
+            "find": "cfg.out = PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT);",
+            "replace": "let _ = DEFAULT_PARTIAL_BENCH_OUT;"
+          },
+          {
+            "file": "xtask/src/browser_bench_gate.rs",
+            "find": "rows.iter().any(|row| !row.partial)",
+            "replace": "!rows.is_empty()"
+          }
+        ]
+      }
+    },
+    "browser_bench::tests::partial_rows_parse_and_gate_catalog_coverage": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T00:31:15Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "xtask/src/browser_bench_cli.rs",
+            "find": "cfg.out = PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT);",
+            "replace": "let _ = DEFAULT_PARTIAL_BENCH_OUT;"
+          },
+          {
+            "file": "xtask/src/browser_bench_gate.rs",
+            "find": "rows.iter().any(|row| !row.partial)",
+            "replace": "!rows.is_empty()"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "browser_bench::tests::parse_args_routes_subset_runs_to_partial_output_path",
+      "browser_bench::tests::partial_rows_parse_and_gate_catalog_coverage",
+      "browser_bench::tests::build_runner_args_and_check_only_verify_end_to_end"
+    ]
+  }
+}

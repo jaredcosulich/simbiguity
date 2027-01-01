@@ -2,6 +2,7 @@
 // `simbiguity_waves_wasm.wasm`.
 
 import { wavesFromExports } from "./waves.js";
+import { formatFingerprintHex } from "./worker-adapter-shared.js";
 
 /** Reads and packs all static ocean surface/buoy meshes from WASM memory. */
 function readOceanMeshes(exports, handle, pool, transfer) {
@@ -28,6 +29,42 @@ function readOceanMeshes(exports, handle, pool, transfer) {
   return out;
 }
 
+/** Packs half-float cascade atlas, detail maps, and one-time cellular foam texture. */
+function packOceanTextures(ctx, buffers, transfer) {
+  const { exports: w, ocean, pool } = ctx;
+  const h = ocean.handle;
+  const aw = w.waves_ocean_atlas_width(h);
+  const ah = w.waves_ocean_atlas_height(h);
+  const isFloatAtlas = typeof w.waves_ocean_is_float_atlas === "function"
+    && w.waves_ocean_is_float_atlas(h) === 1
+    && typeof w.waves_ocean_atlas_f16_ptr === "function";
+  if (isFloatAtlas) {
+    buffers.atlas = pool.pack("atlas", new Uint16Array(w.memory.buffer, w.waves_ocean_atlas_f16_ptr(h), aw * ah * 4), transfer);
+  } else {
+    buffers.atlas = pool.pack("atlas", new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(h), aw * ah * 4), transfer);
+  }
+  const dn = w.waves_ocean_detail_size(h);
+  buffers.normal = pool.pack("normal", new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(h), dn * dn * 4), transfer);
+  buffers.roughness = pool.pack("roughness", new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(h), dn * dn * 4), transfer);
+  const foamTexId = typeof w.waves_ocean_foam_tex_id === "function" ? w.waves_ocean_foam_tex_id(h) : 3;
+  const foamSize = typeof w.waves_ocean_foam_tex_size === "function" ? w.waves_ocean_foam_tex_size(h) : 0;
+  if (!ctx.foamSent && foamSize > 0 && typeof w.waves_ocean_foam_tex_ptr === "function") {
+    buffers.foam = pool.pack("foam", new Uint8Array(w.memory.buffer, w.waves_ocean_foam_tex_ptr(h), foamSize * foamSize * 4), transfer);
+    ctx.foamSent = true;
+  }
+  return {
+    atlasTexId: w.waves_ocean_atlas_tex_id(h),
+    atlasWidth: aw,
+    atlasHeight: ah,
+    isFloatAtlas,
+    normalTexId: w.waves_ocean_normal_tex_id(h),
+    roughnessTexId: w.waves_ocean_roughness_tex_id(h),
+    detailSize: dn,
+    foamTexId,
+    foamSize,
+  };
+}
+
 /** Packs ocean draw commands, cascade atlas/detail textures, and readouts. */
 function packOceanSnapshot(ctx, { includeFrame = true, includeTextures = true, stepMs = 0 }, transfer) {
   const { exports: w, ocean, pool, nowMs, viewport } = ctx;
@@ -46,39 +83,7 @@ function packOceanSnapshot(ctx, { includeFrame = true, includeTextures = true, s
     encodeMs = nowMs() - t0;
     buffers.commands = pool.pack("commands", cmds, transfer);
   }
-  let textureMeta = null;
-  if (includeTextures) {
-    const aw = w.waves_ocean_atlas_width(h);
-    const ah = w.waves_ocean_atlas_height(h);
-    const isFloatAtlas = typeof w.waves_ocean_is_float_atlas === "function"
-      && w.waves_ocean_is_float_atlas(h) === 1
-      && typeof w.waves_ocean_atlas_f16_ptr === "function";
-    if (isFloatAtlas) {
-      buffers.atlas = pool.pack("atlas", new Uint16Array(w.memory.buffer, w.waves_ocean_atlas_f16_ptr(h), aw * ah * 4), transfer);
-    } else {
-      buffers.atlas = pool.pack("atlas", new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(h), aw * ah * 4), transfer);
-    }
-    const dn = w.waves_ocean_detail_size(h);
-    buffers.normal = pool.pack("normal", new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(h), dn * dn * 4), transfer);
-    buffers.roughness = pool.pack("roughness", new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(h), dn * dn * 4), transfer);
-    const foamTexId = typeof w.waves_ocean_foam_tex_id === "function" ? w.waves_ocean_foam_tex_id(h) : 3;
-    const foamSize = typeof w.waves_ocean_foam_tex_size === "function" ? w.waves_ocean_foam_tex_size(h) : 0;
-    if (!ctx.foamSent && foamSize > 0 && typeof w.waves_ocean_foam_tex_ptr === "function") {
-      buffers.foam = pool.pack("foam", new Uint8Array(w.memory.buffer, w.waves_ocean_foam_tex_ptr(h), foamSize * foamSize * 4), transfer);
-      ctx.foamSent = true;
-    }
-    textureMeta = {
-      atlasTexId: w.waves_ocean_atlas_tex_id(h),
-      atlasWidth: aw,
-      atlasHeight: ah,
-      isFloatAtlas,
-      normalTexId: w.waves_ocean_normal_tex_id(h),
-      roughnessTexId: w.waves_ocean_roughness_tex_id(h),
-      detailSize: dn,
-      foamTexId,
-      foamSize,
-    };
-  }
+  const textureMeta = includeTextures ? packOceanTextures(ctx, buffers, transfer) : null;
   const readouts = {
     windSpeed: ocean.windSpeed(),
     significantHeight: ocean.significantHeight(),
@@ -89,7 +94,20 @@ function packOceanSnapshot(ctx, { includeFrame = true, includeTextures = true, s
     buoyTiltDeg: ocean.buoyTiltDeg(),
     simTime: ctx.simTime,
   };
-  return { buffers, readouts, textureMeta, meshes, stepMs, encodeMs, simTime: ctx.simTime };
+  const fp = ocean.fingerprint();
+  const threads = ctx.waves.threads();
+  return {
+    buffers,
+    readouts,
+    textureMeta,
+    meshes,
+    threads,
+    fingerprint: fp,
+    fingerprintHex: formatFingerprintHex(fp),
+    stepMs,
+    encodeMs,
+    simTime: ctx.simTime,
+  };
 }
 
 /** Dispatches one sea worker command against `ctx`. */
@@ -152,6 +170,16 @@ function dispatchSeaCmd(ctx, op, args, transfer) {
       return { value: ctx.ocean ? ctx.ocean.heightAt(args.x, args.z) : 0 };
     case "velocityYAt":
       return { value: ctx.ocean ? ctx.ocean.velocityYAt(args.x, args.z) : 0 };
+    case "setThreads":
+      return { threads: ctx.waves.setThreads(args.threads ?? 1) };
+    case "fingerprint": {
+      const fp = ctx.ocean ? ctx.ocean.fingerprint() : 0n;
+      return {
+        fingerprint: fp,
+        fingerprintHex: formatFingerprintHex(fp),
+        threads: ctx.waves.threads(),
+      };
+    }
     case "free":
       if (ctx.ocean) { ctx.ocean.free(); ctx.ocean = null; }
       ctx.meshesSent = false;

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHARTS, ChemistryScene, FLAME_CHARTS, FlameScene, loadChemistry } from "./chemistry-bridge.js";
+import { CHARTS, ChemistryScene, FLAME_CHARTS, FlameScene } from "./chemistry-bridge.js";
 
 const encoder = new TextEncoder();
 
@@ -54,28 +54,6 @@ function fakeExports() {
   };
   return { w, calls, put, setErrorLen: (n) => (errorLen = n) };
 }
-
-describe("loadChemistry", () => {
-  // Loading streams the wasm from the given URL and hands back its exports.
-  it("fetches and instantiates the chemistry bridge", async () => {
-    const { w } = fakeExports();
-    const realFetch = globalThis.fetch;
-    const realStreaming = WebAssembly.instantiateStreaming;
-    const fetched = [];
-    globalThis.fetch = (url) => {
-      fetched.push(String(url));
-      return Promise.resolve({});
-    };
-    WebAssembly.instantiateStreaming = async () => ({ instance: { exports: w } });
-    try {
-      assert.equal(await loadChemistry("pkg/simbiguity_chemistry_wasm.wasm"), w);
-      assert.deepEqual(fetched, ["pkg/simbiguity_chemistry_wasm.wasm"]);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiateStreaming = realStreaming;
-    }
-  });
-});
 
 describe("ChemistryScene", () => {
   // The chart numbers match the bridge's: 0 progress, 1 condition.

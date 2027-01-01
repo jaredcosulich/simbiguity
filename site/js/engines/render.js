@@ -10,24 +10,38 @@
 // live in ../<scene>-bridge.js; this module loads and checks the bridge and
 // hands them out together.
 
-import { airClass } from "../air-bridge.js";
+import { AIR_ROOMS, airClass } from "../air-bridge.js";
 import { cameraClass } from "../camera-bridge.js";
 import { flagshipClass } from "../flagship-bridge.js";
 import { galleryClass } from "../gallery-bridge.js";
-import { indirectClass } from "../indirect-bridge.js";
+import { SHOTS, indirectClass } from "../indirect-bridge.js";
 import { landscapeClass } from "../landscape-bridge.js";
 import { materialsClass } from "../materials-bridge.js";
 import { modelClass } from "../model-bridge.js";
-import { nightClass } from "../night-bridge.js";
-import { obscuraClass } from "../obscura-bridge.js";
-import { shadowsClass } from "../shadows-bridge.js";
-import { sunClass } from "../sun-bridge.js";
-import { weatherClass } from "../weather-bridge.js";
+import { NIGHT_MODES, nightClass } from "../night-bridge.js";
+import { OBSCURA_SKIES, obscuraClass } from "../obscura-bridge.js";
+import { ROOMS, shadowsClass } from "../shadows-bridge.js";
+import { DATES, FACINGS, HAZES, PLACES, sunClass } from "../sun-bridge.js";
+import { DEFAULT_SEED, SKIES, WEATHER_VIEWS, weatherClass } from "../weather-bridge.js";
 import { worldClass } from "../world-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./render.exports.js";
 
-export { EXPORTS };
+export {
+  AIR_ROOMS,
+  DATES,
+  DEFAULT_SEED,
+  EXPORTS,
+  FACINGS,
+  HAZES,
+  NIGHT_MODES,
+  OBSCURA_SKIES,
+  PLACES,
+  ROOMS,
+  SHOTS,
+  SKIES,
+  WEATHER_VIEWS,
+};
 
 /** The export prefix of this bridge. */
 export const ENGINE = "render";

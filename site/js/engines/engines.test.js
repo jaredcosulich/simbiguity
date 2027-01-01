@@ -13,6 +13,8 @@ import * as audio from "./audio.js";
 import * as chemistry from "./chemistry.js";
 import * as circuits from "./circuits.js";
 import * as circuitsView from "./circuits-view.js";
+import * as locomotion from "./locomotion.js";
+import * as render from "./render.js";
 import * as waves from "./waves.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
@@ -205,22 +207,68 @@ test("upgraded_engine_wrappers_reexport_companion_symbols", () => {
   assert.equal(typeof chemistry.FLAME_CHARTS, "object");
   assert.equal(typeof waves.play, "function");
   assert.equal(typeof waves.WavesError, "function");
+  assert.equal(typeof locomotion.PaddockScene, "function");
+  assert.equal(typeof render.AIR_ROOMS, "object");
+  assert.equal(typeof render.DATES, "object");
+  assert.equal(typeof render.DEFAULT_SEED, "number");
+  assert.equal(typeof render.FACINGS, "object");
+  assert.equal(typeof render.HAZES, "object");
+  assert.equal(typeof render.NIGHT_MODES, "object");
+  assert.equal(typeof render.OBSCURA_SKIES, "object");
+  assert.equal(typeof render.PLACES, "object");
+  assert.equal(typeof render.ROOMS, "object");
+  assert.equal(typeof render.SHOTS, "object");
+  assert.equal(typeof render.SKIES, "object");
+  assert.equal(typeof render.WEATHER_VIEWS, "object");
 });
 
-// retired_legacy_loaders_are_removed: loadCircuits on simbiguity.js,
-// loadCircuit3D on simbiguity-render.js, and loadPhysics on demos/physics/physics.js
-// are retired so demos cannot accidentally bypass version checks.
+// retired_legacy_loaders_are_removed: all eleven ad-hoc unversioned loaders
+// across bridge files and demos/physics/physics.js are retired so callers
+// cannot bypass ABI checks.
 test("retired_legacy_loaders_are_removed", async () => {
-  const simbiguity = await import("../simbiguity.js");
-  const simbiguityRender = await import("../simbiguity-render.js");
-  const physicsDemo = await import("../../demos/physics/physics.js");
-  assert.equal(simbiguity.loadCircuits, undefined);
-  assert.equal(simbiguityRender.loadCircuit3D, undefined);
-  assert.equal(physicsDemo.loadPhysics, undefined);
+  const retired = [
+    ["../simbiguity.js", "loadCircuits"],
+    ["../simbiguity-render.js", "loadCircuit3D"],
+    ["../../demos/physics/physics.js", "loadPhysics"],
+    ["../chemistry-bridge.js", "loadChemistry"],
+    ["../colour-bridge.js", "loadColour"],
+    ["../house-bridge.js", "loadHouse"],
+    ["../simbiguity-audio.js", "loadAudio"],
+    ["../simbiguity-fluids.js", "loadFluids"],
+    ["../simbiguity-waves.js", "loadWaves"],
+    ["../thermal-bridge.js", "loadThermal"],
+    ["../walk-bridge.js", "loadWalk"],
+  ];
+  for (const [specifier, symbol] of retired) {
+    const mod = await import(specifier);
+    assert.equal(mod[symbol], undefined, `${specifier} must not export ${symbol}`);
+  }
 });
 
-function findLegacyDemoLoaders(demosDir) {
+function findLegacyBridgeInstantiates(jsDir) {
   const offenders = [];
+  for (const entry of fs.readdirSync(jsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".js") || entry.name.endsWith(".test.js")) continue;
+    if (!entry.name.endsWith("-bridge.js") && !entry.name.startsWith("simbiguity")) continue;
+    const src = fs.readFileSync(path.join(jsDir, entry.name), "utf8");
+    if (/\bWebAssembly\.instantiate/.test(src)) {
+      offenders.push(entry.name);
+    }
+  }
+  return offenders;
+}
+
+// zero_legacy_bridges_call_webassembly_instantiate: no bridge or simbiguity
+// utility module outside site/js/engines/ calls WebAssembly.instantiate directly.
+test("zero_legacy_bridges_call_webassembly_instantiate", () => {
+  const jsDir = path.resolve(ENGINES_DIR, "..");
+  assert.deepEqual(findLegacyBridgeInstantiates(jsDir), []);
+});
+
+function findLegacyDemoImports(demosDir) {
+  const offenders = [];
+  const legacyBridgeImport =
+    /from\s*["'][^"']*\/(?:simbiguity|simbiguity-render|simbiguity-audio|simbiguity-fluids|simbiguity-waves|[\w-]+-bridge)\.js["']/;
   const walkDir = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -231,10 +279,8 @@ function findLegacyDemoLoaders(demosDir) {
         if (/\bWebAssembly\.instantiate/.test(src)) {
           offenders.push(`${path.relative(demosDir, full)}: raw WebAssembly.instantiate`);
         }
-        const legacyLoaderImport =
-          /import\s*\{[^}]*\bload[A-Z]\w*[^}]*\}\s*from\s*["'][^"']*(?:simbiguity(?:-[\w-]+)?|-bridge)\.js["']/;
-        if (legacyLoaderImport.test(src)) {
-          offenders.push(`${path.relative(demosDir, full)}: legacy bridge loader import`);
+        if (legacyBridgeImport.test(src)) {
+          offenders.push(`${path.relative(demosDir, full)}: legacy bridge import`);
         }
       }
     }
@@ -244,9 +290,16 @@ function findLegacyDemoLoaders(demosDir) {
 }
 
 // zero_demos_use_legacy_loaders_or_raw_wasm_instantiate: every demo source file
-// under site/demos/ loads bridges via site/js/engines/*.js instead of legacy
-// unversioned loaders or raw WebAssembly.instantiate calls.
+// under site/demos/ imports engines and companion symbols via site/js/engines/*.js
+// instead of legacy bridge files or raw WebAssembly.instantiate calls.
 test("zero_demos_use_legacy_loaders_or_raw_wasm_instantiate", () => {
   const demosDir = path.resolve(ENGINES_DIR, "../../demos");
-  assert.deepEqual(findLegacyDemoLoaders(demosDir), []);
+  assert.deepEqual(findLegacyDemoImports(demosDir), []);
+});
+
+// every_engine_module_has_a_sibling_test_file: every generated *.exports.js
+// engine stem under site/js/engines/ has a dedicated sibling <stem>.test.js.
+test("every_engine_module_has_a_sibling_test_file", () => {
+  const missing = ENGINE_STEMS.filter((stem) => !fs.existsSync(path.join(ENGINES_DIR, `${stem}.test.js`)));
+  assert.deepEqual(missing, []);
 });

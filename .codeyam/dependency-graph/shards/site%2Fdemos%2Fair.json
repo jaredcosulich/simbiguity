@@ -56,11 +56,15 @@
         "site/demos/air/controls.js::syncControls",
         "site/demos/air/readouts.js::readoutText",
         "site/demos/air/readouts.js::writeReadouts",
+        "site/demos/air/startup.js::airExecutorOptions",
+        "site/demos/air/startup.js::createBootTimer",
+        "site/demos/air/startup.js::scheduleDeferredPrewarm",
         "site/demos/air/state.js::hashFromState",
         "site/demos/air/state.js::stateFromHash",
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/js/air-bridge.js::AIR_ROOMS",
+        "site/js/boot.js::boot",
+        "site/js/engines/render.js::__file_root__",
         "site/js/engines/render.js::loadRender",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/frame-pacer.js::startFrameLoop",
@@ -116,6 +120,103 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/air/startup.js::AIR_WGSL_SHADERS": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/startup.js::airExecutorOptions",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "AIR_WGSL_SHADERS"
+    },
+    "site/demos/air/startup.js::airDeferredGlPrograms": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/startup.js::scheduleDeferredPrewarm",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "airDeferredGlPrograms"
+    },
+    "site/demos/air/startup.js::airDeferredPrewarmKeys": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/startup.js::scheduleDeferredPrewarm",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "airDeferredPrewarmKeys"
+    },
+    "site/demos/air/startup.js::airExecutorOptions": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/demo.js::main",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/air/startup.js::AIR_WGSL_SHADERS",
+        "site/demos/air/startup.js::airInitialGlPrograms",
+        "site/demos/air/startup.js::airPrewarmKeys"
+      ],
+      "name": "airExecutorOptions"
+    },
+    "site/demos/air/startup.js::airInitialGlPrograms": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/startup.js::airExecutorOptions",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "airInitialGlPrograms"
+    },
+    "site/demos/air/startup.js::airPrewarmKeys": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/startup.js::airExecutorOptions",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "airPrewarmKeys"
+    },
+    "site/demos/air/startup.js::createBootTimer": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/demo.js::main",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createBootTimer"
+    },
+    "site/demos/air/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [
+        "site/demos/air/demo.js::main",
+        "site/demos/air/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/air/startup.js::airDeferredGlPrograms",
+        "site/demos/air/startup.js::airDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/air/startup.test.js::__file_root__": {
+      "filePath": "site/demos/air/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/air/startup.js::AIR_WGSL_SHADERS",
+        "site/demos/air/startup.js::airDeferredGlPrograms",
+        "site/demos/air/startup.js::airDeferredPrewarmKeys",
+        "site/demos/air/startup.js::airExecutorOptions",
+        "site/demos/air/startup.js::airInitialGlPrograms",
+        "site/demos/air/startup.js::airPrewarmKeys",
+        "site/demos/air/startup.js::createBootTimer",
+        "site/demos/air/startup.js::scheduleDeferredPrewarm",
+        "site/js/engines/render.js::loadRender",
+        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/wgpu-pipeline-prewarm.js::parsePipelineKey"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/air/state.js::DEFAULTS": {
       "filePath": "site/demos/air/state.js",
       "importedBy": [
@@ -144,7 +245,7 @@
       ],
       "imports": [
         "site/demos/air/state.js::DEFAULTS",
-        "site/js/air-bridge.js::AIR_ROOMS"
+        "site/js/engines/render.js::__file_root__"
       ],
       "name": "stateFromHash"
     },
@@ -179,10 +280,10 @@
       "imports": [
         "site/demos/air/controls.js",
         "site/demos/air/readouts.js",
+        "site/demos/air/startup.js",
         "site/demos/air/state.js",
         "site/demos/camera/unsupported.js",
         "site/demos/circuit-3d/pointer.js",
-        "site/js/air-bridge.js",
         "site/js/boot.js",
         "site/js/engines/render.js",
         "site/js/frame-pacer.js",
@@ -211,13 +312,29 @@
         "site/demos/air/readouts.js"
       ]
     },
+    "site/demos/air/startup.js": {
+      "importedBy": [
+        "site/demos/air/demo.js",
+        "site/demos/air/startup.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/air/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/air/startup.js",
+        "site/js/engines/render.js",
+        "site/js/webgpu-executor.js",
+        "site/js/wgpu-pipeline-prewarm.js"
+      ]
+    },
     "site/demos/air/state.js": {
       "importedBy": [
         "site/demos/air/demo.js",
         "site/demos/air/state.test.js"
       ],
       "imports": [
-        "site/js/air-bridge.js"
+        "site/js/engines/render.js"
       ]
     },
     "site/demos/air/state.test.js": {

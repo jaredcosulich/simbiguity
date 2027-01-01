@@ -6,7 +6,7 @@ use crate::PhysicsView;
 use simbiguity_math::mat::Mat4;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
-use simbiguity_render::{catalog_material, Finish, Material, MaterialCache, Mesh, Scene};
+use simbiguity_render::{catalog_material, Finish, Material, MaterialCache, Mesh, MeshId, Scene};
 
 pub(crate) struct ViewPalette {
     pub(crate) particles: [Material; 6],
@@ -181,14 +181,14 @@ impl PhysicsView {
         }
 
         for s in &world.springs {
-            let p1 = world.particles[s.p1].position;
-            let p2 = world.particles[s.p2].position;
+            let p1 = world.particles[s.p1.index()].position;
+            let p2 = world.particles[s.p2.index()].position;
             self.add_line(p1, p2, self.spring_mesh, palette.spring);
         }
 
         for (i, r) in world.rods.iter().enumerate() {
-            let p1 = world.particles[r.p1].position;
-            let p2 = world.particles[r.p2].position;
+            let p1 = world.particles[r.p1.index()].position;
+            let p2 = world.particles[r.p2.index()].position;
             let mat = self
                 .rod_materials
                 .get(i)
@@ -198,6 +198,29 @@ impl PhysicsView {
             self.add_line(p1, p2, self.rod_mesh, mat);
         }
 
+        self.draw_rigid_bodies(world);
+    }
+
+    pub(crate) fn body_mesh_and_transform(
+        &self,
+        b: &simbiguity_physics::rigid::RigidBody,
+    ) -> (MeshId, Mat4) {
+        let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
+        match b.shape {
+            simbiguity_physics::rigid::Shape::Sphere { r } => (
+                self.particle_mesh,
+                transform * Mat4::scale(Vec3::new(r, r, r)),
+            ),
+            _ => {
+                // The unit rounded cuboid has size 1 (extents -0.5 to 0.5);
+                // other shapes are drawn as their bevelled bounding box.
+                let size = b.shape.half_extents() * 2.0;
+                (self.box_mesh, transform * Mat4::scale(size))
+            }
+        }
+    }
+
+    pub(crate) fn draw_rigid_bodies(&mut self, world: &World) {
         for (idx, b) in world.bodies.iter().enumerate() {
             let id = b.material.unwrap_or("oak");
             let mat = cached_material(
@@ -208,20 +231,31 @@ impl PhysicsView {
                 100 + idx as u64,
                 true,
             );
-            let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
-            match b.shape {
-                simbiguity_physics::rigid::Shape::Sphere { r } => {
-                    let t = transform * Mat4::scale(Vec3::new(r, r, r));
-                    self.scene.add_node(self.particle_mesh, t, mat);
-                }
-                _ => {
-                    // The unit rounded cuboid has size 1 (extents -0.5 to 0.5);
-                    // other shapes are drawn as their bevelled bounding box.
-                    let size = b.shape.half_extents() * 2.0;
-                    let t = transform * Mat4::scale(size);
-                    self.scene.add_node(self.box_mesh, t, mat);
-                }
+            let (mesh, t) = self.body_mesh_and_transform(b);
+            self.scene.add_node(mesh, t, mat);
+            if self.axis_gizmo {
+                self.draw_body_axis_gizmo(b);
             }
+        }
+    }
+
+    pub(crate) fn draw_body_axis_gizmo(&mut self, b: &simbiguity_physics::rigid::RigidBody) {
+        const AXES: [(Vec3, [f32; 3]); 3] = [
+            (Vec3::X, [0.92, 0.18, 0.18]),
+            (Vec3::Y, [0.18, 0.85, 0.25]),
+            (Vec3::Z, [0.20, 0.45, 0.95]),
+        ];
+        let he = b.shape.half_extents();
+        let extents = [he.x, he.y, he.z];
+        for (i, &(dir, color)) in AXES.iter().enumerate() {
+            let len = (extents[i] * 1.5).max(0.25);
+            let tip = b.position + b.orientation.rotate(dir * len);
+            self.add_line(
+                b.position,
+                tip,
+                self.rope_mesh,
+                Material::debug_pbr(color, 0.4, 0.0),
+            );
         }
     }
 

@@ -9,9 +9,10 @@ use simbiguity_core::{FixedClock, Lockstep, Seconds, Simulation, Snapshot};
 
 use crate::{
     abrasion_rate, basal_sliding_speed, deformational_diffusivity, deformational_mean_velocity,
-    driving_stress, rate_factor_a, sin_slope, slab_surface_velocity, sliding_diffusivity,
-    vialov_dome_height, vialov_thickness, Boundary, Glacier, GlacierError, GlacierInput,
-    GlacierParams, MassBalanceParams, SlidingParams, MELTING_TEMP_K, SECONDS_PER_YEAR, TEMPERATE_A,
+    driving_stress, halfar_t0, halfar_thickness, rate_factor_a, sin_slope, slab_surface_velocity,
+    sliding_diffusivity, vialov_dome_height, vialov_thickness, Boundary, Glacier, GlacierError,
+    GlacierInput, GlacierParams, MassBalanceParams, SlidingParams, MELTING_TEMP_K,
+    SECONDS_PER_YEAR, TEMPERATE_A,
 };
 
 /// Cuffey & Paterson (2010) Arrhenius rate factor `A(T)` returns `2.4e-24` at
@@ -69,6 +70,88 @@ fn sia_helpers_edge_cases_and_ratios() {
         vialov_thickness(25_000.0, 20_000.0, 0.5 / SECONDS_PER_YEAR, TEMPERATE_A),
         0.0
     );
+}
+
+/// Halfar (1983) characteristic time `halfar_t0` and profile `halfar_thickness`
+/// reproduce the exact seed dome at `t = t0`, thin as `(t0 / t)^(1/9)` at the
+/// centre while spreading as `(t / t0)^(1/18)` at constant axisymmetric volume,
+/// vanish at/beyond the margin, and return zero on non-positive or non-finite inputs.
+#[test]
+fn halfar_t0_and_thickness_properties() {
+    let r0 = 20_000.0;
+    let h0 = 500.0;
+    let t0 = halfar_t0(r0, h0, TEMPERATE_A);
+    let t0_yr = t0 / SECONDS_PER_YEAR;
+    assert!(
+        t0.is_finite() && (270.0..=290.0).contains(&t0_yr),
+        "expected Halfar t0 near 276.5 yr for R0=20 km, H0=500 m, got {t0_yr:.3} yr"
+    );
+
+    // Invalid inputs return 0 cleanly.
+    assert_eq!(halfar_t0(0.0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_t0(-1.0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_t0(r0, 0.0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_t0(r0, h0, 0.0), 0.0);
+    assert_eq!(halfar_t0(f64::NAN, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_t0(r0, f64::INFINITY, TEMPERATE_A), 0.0);
+
+    assert_eq!(halfar_thickness(0.0, 0.0, r0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_thickness(0.0, -t0, r0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_thickness(f64::NAN, t0, r0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(
+        halfar_thickness(0.0, f64::INFINITY, r0, h0, TEMPERATE_A),
+        0.0
+    );
+    assert_eq!(halfar_thickness(0.0, t0, 0.0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_thickness(0.0, t0, r0, 0.0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_thickness(0.0, t0, r0, h0, 0.0), 0.0);
+
+    // At t = t0: exact seed profile H(0, t0) = H0, symmetric in r, monotone, 0 at/beyond R0.
+    assert!((halfar_thickness(0.0, t0, r0, h0, TEMPERATE_A) - h0).abs() < 1e-12);
+    let h_mid = halfar_thickness(10_000.0, t0, r0, h0, TEMPERATE_A);
+    let h_mid_neg = halfar_thickness(-10_000.0, t0, r0, h0, TEMPERATE_A);
+    assert_eq!(h_mid, h_mid_neg);
+    let expected_mid = h0 * (1.0 - 0.5_f64.powf(4.0 / 3.0)).powf(3.0 / 7.0);
+    assert!((h_mid - expected_mid).abs() < 1e-11);
+    assert!(h_mid > 0.0 && h_mid < h0);
+    assert_eq!(halfar_thickness(r0, t0, r0, h0, TEMPERATE_A), 0.0);
+    assert_eq!(halfar_thickness(r0 + 1.0, t0, r0, h0, TEMPERATE_A), 0.0);
+
+    // Central thickness scales as (t0 / t)^(1/9) and margin radius as R0 * (t / t0)^(1/18).
+    for factor in [4.0_f64, 16.0_f64] {
+        let t = factor * t0;
+        let expected_h_center = h0 * (1.0 / factor).powf(1.0 / 9.0);
+        let h_center = halfar_thickness(0.0, t, r0, h0, TEMPERATE_A);
+        assert!(
+            (h_center - expected_h_center).abs() / expected_h_center < 1e-12,
+            "centre height mismatch at {factor}*t0: got {h_center}, expected {expected_h_center}"
+        );
+        let r_margin = r0 * factor.powf(1.0 / 18.0);
+        assert!(halfar_thickness(r_margin * 0.9999, t, r0, h0, TEMPERATE_A) > 0.0);
+        assert_eq!(
+            halfar_thickness(r_margin * 1.0001, t, r0, h0, TEMPERATE_A),
+            0.0
+        );
+    }
+
+    // Axisymmetric dome volume ∫ 2π r H(r, t) dr is invariant across t0, 4*t0, and 16*t0.
+    let integrate_volume = |t: f64| -> f64 {
+        let r_max = r0 * (t / t0).powf(1.0 / 18.0);
+        let steps = 4096usize;
+        let dr = r_max / steps as f64;
+        let mut sum = 0.0;
+        for i in 0..steps {
+            let r = (i as f64 + 0.5) * dr;
+            sum +=
+                2.0 * core::f64::consts::PI * r * halfar_thickness(r, t, r0, h0, TEMPERATE_A) * dr;
+        }
+        sum
+    };
+    let v1 = integrate_volume(t0);
+    let v4 = integrate_volume(4.0 * t0);
+    let v16 = integrate_volume(16.0 * t0);
+    assert!((v4 - v1).abs() / v1 < 1e-6);
+    assert!((v16 - v1).abs() / v1 < 1e-6);
 }
 
 /// Linear elevation mass balance vanishes at the effective ELA, scales positive

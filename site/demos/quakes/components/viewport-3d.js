@@ -16,6 +16,8 @@ export class Viewport3d {
     this.onOrbitRedraw = onOrbitRedraw;
     this.uploadedMeshVer = -1;
     this.uploadedTexVer = -1;
+    this.uploadedMeshVersions = new Map();
+    this.uploadedTexVersions = new Map();
     this.drawInFlight = false;
 
     this._bindInteractions();
@@ -24,6 +26,8 @@ export class Viewport3d {
   resetVersions() {
     this.uploadedMeshVer = -1;
     this.uploadedTexVer = -1;
+    this.uploadedMeshVersions.clear();
+    this.uploadedTexVersions.clear();
     if (this.engine?.isWorker) this.engine.resetGpuAssets();
   }
 
@@ -46,7 +50,11 @@ export class Viewport3d {
     }
     const mv = this.engine.meshVersion();
     if (mv !== this.uploadedMeshVer) {
-      for (const m of this.engine.meshes()) {
+      const list =
+        typeof this.engine.changedMeshes === "function"
+          ? this.engine.changedMeshes(this.uploadedMeshVersions)
+          : this.engine.meshes();
+      for (const m of list) {
         if (m.vertices.length > 0 && m.indices.length > 0) {
           this.exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
         }
@@ -55,7 +63,11 @@ export class Viewport3d {
     }
     const tv = this.engine.textureVersion();
     if (tv !== this.uploadedTexVer) {
-      for (const t of this.engine.textures()) {
+      const list =
+        typeof this.engine.changedTextures === "function"
+          ? this.engine.changedTextures(this.uploadedTexVersions)
+          : this.engine.textures();
+      for (const t of list) {
         this.exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
       }
       this.uploadedTexVer = tv;

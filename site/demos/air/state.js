@@ -7,7 +7,7 @@
 //   #t=4           hold the dust motes still at 4 s (for a repeatable picture)
 //   #nofloat       behave like a browser without float render targets
 
-import { AIR_ROOMS } from "../../js/air-bridge.js";
+import { AIR_ROOMS } from "../../js/engines/render.js";
 
 const DEFAULTS = Object.freeze({ room: "sunbeam", air: true, t: null, noFloat: false });
 

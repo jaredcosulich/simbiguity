@@ -117,11 +117,8 @@ export async function runDefaultGpuProbe(
   } = {},
 ) {
   if (!exec || typeof exec.execute !== "function") return Number.NaN;
-  const mesh = buildProbeCubeMesh();
-  if (typeof exec.uploadMesh === "function") {
-    exec.uploadMesh(PROBE_MESH_ID, mesh.vertices, mesh.indices);
-  }
-  const cmds = buildProbeCommands(size);
+  const hasPause = typeof exec.setRecordingPaused === "function";
+  if (hasPause) exec.setRecordingPaused(true);
   const gl = exec.gl ?? null;
   const readPixelBuf = gl ? new Uint8Array(4) : null;
   const gpuSamples = [];
@@ -130,6 +127,11 @@ export async function runDefaultGpuProbe(
   let completed = 0;
 
   try {
+    const mesh = buildProbeCubeMesh();
+    if (typeof exec.uploadMesh === "function") {
+      exec.uploadMesh(PROBE_MESH_ID, mesh.vertices, mesh.indices);
+    }
+    const cmds = buildProbeCommands(size);
     for (let i = 0; i < frames; i++) {
       const t0 = now();
       exec.execute(cmds);
@@ -160,6 +162,8 @@ export async function runDefaultGpuProbe(
   } catch (err) {
     console.warn("Device tier GPU probe failed; falling back to capability heuristics:", err);
     return Number.NaN;
+  } finally {
+    if (hasPause) exec.setRecordingPaused(false);
   }
 
   if (gpuSamples.length > 0) return median(gpuSamples);

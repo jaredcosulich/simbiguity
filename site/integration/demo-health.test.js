@@ -385,6 +385,57 @@ describe("demo-health metrics and CLI parsing", () => {
     assert.equal(normalizedAdvisory.status, "advisory");
     assert.equal(normalizedAdvisory.hitchRatio, 3);
     assert.equal(normalizedAdvisory.longFrameCount, 2);
+
+    // Per-slug advisory load ceiling (`air <= 1500 ms`) passes at or below budget and flags advisory above budget.
+    assert.equal(DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.air, 1500);
+    const airFast = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "air",
+          ready: true,
+          loadMs: 1450,
+          interactionP50Ms: 16,
+          interactionP95Ms: 18,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(airFast.verdict, "pass");
+    assert.equal(airFast.demos[0].status, "pass");
+
+    const airSlow = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "air",
+          ready: true,
+          loadMs: 1850,
+          interactionP50Ms: 16,
+          interactionP95Ms: 18,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(airSlow.verdict, "advisory");
+    assert.equal(airSlow.demos[0].status, "advisory");
+    assert.ok(airSlow.demos[0].issues.some((m) => m.includes("load 1850 ms > 1500 ms advisory")));
+
+    const otherSlow = classifyDemoEntry(
+      {
+        slug: "shadows",
+        skipped: false,
+        ready: true,
+        loadMs: 2500,
+        interactionP95Ms: 18,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(otherSlow.status, "pass");
   });
 
   // Parses standalone demo-health CLI flags and runner --demo-health flags while rejecting unknown arguments.

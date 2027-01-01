@@ -83,4 +83,36 @@ describe("smoothApi", () => {
     legacyView.setRenderScale(0.5);
     assert.deepEqual(legacy.calls, []);
   });
+
+  // Forwards stepResolution, setResolutionBounds, and renderScale to physics wasm and falls back cleanly when absent.
+  it("forwards dynamic resolution governor calls to the physics wasm bridge", () => {
+    const w = fakeExports();
+    w.physics_smooth_step_resolution = (h, cost, iv, gpu) => {
+      w.calls.push(["stepRes", h, cost, iv, gpu]);
+      return 0.72;
+    };
+    w.physics_smooth_set_resolution_bounds = (h, lo, hi) => {
+      w.calls.push(["bounds", h, lo, hi]);
+      return 0;
+    };
+    w.physics_smooth_render_scale = (h) => {
+      w.calls.push(["getScale", h]);
+      return 0.72;
+    };
+    const view = new (smoothApi(w))();
+    assert.equal(view.stepResolution(26, 28, null), 0.72);
+    view.setResolutionBounds(0.5, 0.9);
+    assert.equal(view.renderScale(), 0.72);
+    assert.deepEqual(w.calls, [
+      ["stepRes", 7, 26, 28, -1],
+      ["bounds", 7, 0.5, 0.9],
+      ["getScale", 7],
+    ]);
+
+    const legacy = fakeExports();
+    const legacyView = new (smoothApi(legacy))();
+    assert.equal(legacyView.stepResolution(26, 28, 20), 1);
+    legacyView.setResolutionBounds(0.5, 0.9);
+    assert.equal(legacyView.renderScale(), 1);
+  });
 });

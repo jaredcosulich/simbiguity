@@ -230,9 +230,11 @@ export class WebGL2Executor {
    */
   static async create(gl, options = {}) {
     if (!gl) throw new Error("WebGL2 is not available in this browser");
-    const names = [...new Set(PROGRAMS.flat())];
+    const names = Array.isArray(options.glShaderNames)
+      ? [...new Set(options.glShaderNames)]
+      : [...new Set(PROGRAMS.flat())];
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
-    const { programs, shaders } = await compileEagerPrograms(gl, PROGRAMS, sources);
+    const { programs, shaders } = await compileEagerPrograms(gl, PROGRAMS, sources, options.eagerPrograms);
     return new WebGL2Executor(gl, sources, { ...options, programs, shaders, samplersBound: true });
   }
 

@@ -76,8 +76,10 @@ fn compare_metrics(kind: SceneKind, secondary: Option<&LavaFlow>) -> (f64, f64, 
     }
 }
 
-/// Appends the 29-point basalt and andesite log10(viscosity) vs T curves to JSON `out`.
-fn write_rheology_curves(out: &mut String) {
+/// Precomputes the static 29-point basalt and andesite log10(viscosity) vs T
+/// JSON suffix once so live ticks do not re-evaluate 58 viscosity curves.
+pub(crate) fn build_rheology_curves_json() -> String {
+    let mut out = String::with_capacity(512);
     let basalt_ref = LavaParams::basalt();
     let andesite_ref = LavaParams::andesite();
     const N_PTS: usize = 29;
@@ -109,6 +111,7 @@ fn write_rheology_curves(out: &mut String) {
         let _ = write!(out, "{lm:.3}");
     }
     out.push_str("]}");
+    out
 }
 
 /// Formats live lava telemetry and basalt/andesite log-viscosity curves as JSON
@@ -123,6 +126,7 @@ pub(crate) fn format_readouts(
     vent_open: bool,
     primary: &LavaFlow,
     secondary: Option<&LavaFlow>,
+    rheology_curves_json: &str,
 ) {
     out.clear();
     let st = primary.state();
@@ -216,5 +220,5 @@ pub(crate) fn format_readouts(
         "\"compare_runout_m\":{:.1},\"compare_max_thickness_m\":{:.2},\"compare_front_temp_k\":{:.0},",
         compare_runout_m, compare_max_h, compare_temp,
     );
-    write_rheology_curves(out);
+    out.push_str(rheology_curves_json);
 }

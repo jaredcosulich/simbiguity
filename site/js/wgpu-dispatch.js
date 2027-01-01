@@ -29,7 +29,7 @@ import {
 import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
 import { syncExecutorCausticSceneBuffers } from "./wgpu-caustic-map.js";
 import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-dispatch.js";
-import { updateWgpuMesh } from "./wgpu-resources.js";
+import { replaceWgpuMesh, updateWgpuMesh } from "./wgpu-resources.js";
 import {
   isDrawUniformSlot,
   writeUniformBones,
@@ -171,6 +171,17 @@ function updateWgpuMeshOp(exec, frame, id, verts) {
   flushBeforeMidFrameUpload(exec, frame);
   if (!updateWgpuMesh(exec.device, m, verts)) {
     throw new CommandBufferError(`mesh ${id} has ${m.floats} vertex floats, update has ${verts.length}`);
+  }
+}
+
+function replaceWgpuMeshOp(exec, frame, id, verts, indices) {
+  const m = exec.meshes.get(id);
+  if (!m) throw new CommandBufferError(`mesh ${id} was never uploaded`);
+  flushBeforeMidFrameUpload(exec, frame);
+  if (!replaceWgpuMesh(exec.device, m, verts, indices)) {
+    throw new CommandBufferError(
+      `mesh ${id} replace has invalid counts (${verts.length} floats, ${indices.length} indices)`,
+    );
   }
 }
 
@@ -330,6 +341,17 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
     case 21: // updateMesh
       updateWgpuMeshOp(exec, frame, words[p], f32.subarray(p + 1, p + len));
       break;
+    case 50: { // replaceMesh
+      const vlen = words[p + 1];
+      replaceWgpuMeshOp(
+        exec,
+        frame,
+        words[p],
+        f32.subarray(p + 2, p + 2 + vlen),
+        words.subarray(p + 2 + vlen, p + len),
+      );
+      break;
+    }
     case 14: // textures
       setWgpuTextures(exec, words[p], words[p + 1], words[p + 2]);
       break;
@@ -435,6 +457,9 @@ export function dispatchWgpuCommand(exec, frame, c) {
     }
     case "updateMesh":
       updateWgpuMeshOp(exec, frame, c.id, c.vertices);
+      break;
+    case "replaceMesh":
+      replaceWgpuMeshOp(exec, frame, c.id, c.vertices, c.indices);
       break;
     case "textures":
       setWgpuTextures(exec, c.ids[0], c.ids[1], c.ids[2]);

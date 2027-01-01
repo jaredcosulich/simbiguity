@@ -1,0 +1,159 @@
+{
+  "timestamp": "2026-12-30T21:52:06Z",
+  "title": "Finish: 5. Release and example — box-drop procedural textures, pacing, and catalog readouts",
+  "feature": "Finish: 5. Release and example",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases` closed with this part unbuilt:\n\n> ### 5. Release and example — the box-drop example loads physics and the renderer but does not show material-catalog values — no material values are exposed through a browser bridge yet\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.\n\n## Current State & Remaining Gap\n\nAn earlier backend-mode pass (`a11d5cf34`, `finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j`) shipped `crates/simbiguity-materials-wasm`, `site/js/engines/materials.js`, `api/browser-abi/materials.txt`, and wired `site/examples/box-drop/index.html`, `main.js`, and `readouts.js` to load physics, render, and materials together; tag-triggered GitHub release packaging already lives in the existing release workflow and `scripts/package-release.sh`.\n\nHowever, running `site/examples/box-drop/` in a browser immediately crashes on frame 1 with `CommandBufferError: texture 18 was never uploaded` (visible in the current `box-drop-running-from-release-files` screenshot). Because `drawFrame` in `site/examples/box-drop/draw-frame.js` only uploads mesh vertices and indices without mesh surface attributes (`meshSurface`) or procedural textures (`textureCount` / `texture`), `main()` catches the error, hides the canvas and all readouts (including the material-catalog cards), and renders the error panel instead. The worked example in `site/docs/browser-api.md` has the same omission.\n\n## Choices Made for You\n\n- **Add `hasTexture(id)` to `WebGL2Executor` (mirroring `hasMesh(id)`)**: gives outside callers and the worked example the same clean one-time upload idiom for procedural textures as for meshes.\n- **Keep release workflow unchanged**: tag-triggered GitHub release packaging of every built `.wasm` (including `simbiguity_materials_wasm.wasm`) and ES module already works in the existing release workflow and `scripts/package-release.sh`.\n\n## Reproduction Test\n\nIn `site/examples/box-drop/draw-frame.test.js`, add `draw_frame_uploads_textures_referenced_by_box_drop_wasm`: load the real `site/pkg/simbiguity_physics_wasm.wasm`, create a `box_drop` world, run `drawFrame(world, gpu, { width: 960, height: 540 })` with a recording GPU that decodes `words` via `decodeCommands` and asserts every `bindTextures` texture id was uploaded via `uploadTexture` prior to `execute`. Fails before the fix (`texture 18 was never uploaded`) and passes after.\n\n## Implementation\n\n### 1. Add `hasTexture(id)` to `WebGL2Executor`\n\n**File**: `site/js/webgl2-executor-methods.js`\n\nAdd `hasTexture(id) { return this.textures.has(id); }` alongside `uploadTexture`, matching `hasMesh(id)`.\n\n### 2. Upload mesh surfaces and procedural textures in box-drop `drawFrame`\n\n**File**: `site/examples/box-drop/draw-frame.js`\n\nPass `world.meshSurface(i)` (when present) to `gpu.uploadMesh` and upload every procedural texture `0..world.textureCount` once via `gpu.uploadTexture` (guarded by `gpu.hasTexture(i)` or `gpu.textures?.has(i)`) before calling `gpu.execute(words)`.\n\n### 3. Fix worked example in browser API docs\n\n**File**: `site/docs/browser-api.md`\n\nUpdate the worked `box_drop` example so it passes `world.meshSurface(i)` and uploads `world.texture(i)` once via `gpu.hasTexture(i)` / `gpu.uploadTexture(...)`, matching the live standalone example.\n\n### 4. Tests & Scenarios\n\n**File**: `site/examples/box-drop/draw-frame.test.js`\n**File**: `site/js/webgl2-executor.test.js`\n\n- Test that `drawFrame` forwards `meshSurface(i)` to `uploadMesh`, uploads each procedural texture once before `execute`, and handles worlds with no textures.\n- Test that `WebGL2Executor.hasTexture(id)` reports `false` before `uploadTexture` and `true` afterward.\n- Verify `/examples/box-drop/` live in the preview (3D box drop + `physics v1, render v1, materials v1` + `Oak` material card + `Oak on Concrete` contact-friction card) and update/recapture `box-drop-running-from-release-files`.",
+  "description": "Added WebGL2Executor.hasTexture and updated the standalone box-drop example (draw-frame.js, main.js, index.html) and browser-api.md worked snippet so mesh surfaces and procedural textures are uploaded once before frame execution, software WebGL2 frames are paced cleanly, and all six readout cards (physics v1, render v1, materials v1, Oak material properties, and Oak-on-Concrete friction from the shared catalog) render cleanly above the fold alongside the 3D oak box and concrete floor. Added the fault-pinning real-WASM reproduction test draw_frame_uploads_textures_referenced_by_box_drop_wasm, unit tests for drawFrame, drawFramePaced, and hasTexture, recaptured both box-drop scenarios, and added #[inline(never)] on pack_projector_texel_word for the prior-plan coverage finding. Scope verdict: delivered all 5 cycle deliverables — plan-1-ce1a-add-hastexture-id-to-webgl2executor, plan-2-ce1a-upload-mesh-surfaces-and-procedural, plan-3-ce1a-fix-worked-example-in-browser-api, plan-4-ce1a-tests-scenarios, and plan-test-ce1a-draw-frame-uploads-textures (each resolved as delivered, decided by agent under the waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 77s, 33975 tokens\n  - `plan-1-ce1a-add-hastexture-id-to-webgl2executor`: delivered (site/js/webgl2-executor-methods.js:38)\n  - `plan-2-ce1a-upload-mesh-surfaces-and-procedural`: delivered (site/examples/box-drop/draw-frame.js:3)\n  - `plan-3-ce1a-fix-worked-example-in-browser-api`: delivered (site/docs/browser-api.md:37)\n  - `plan-4-ce1a-tests-scenarios`: delivered (site/examples/box-drop/draw-frame.test.js:91)\n  - `plan-test-ce1a-draw-frame-uploads-textures`: delivered (site/examples/box-drop/draw-frame.test.js:164)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/finish-5-release-and-example.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/finish-5-release-and-example.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/box-drop-running-from-release-files.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/draw-frame.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/draw-frame.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/main.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor-methods.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-examples-box-drop-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/finish-5-release-and-example.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 4,
+    "testCache": 106,
+    "dependencyGraph": 12
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1150,
+    "passed": 1061,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 80,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1052,
+        "passed": 1046
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

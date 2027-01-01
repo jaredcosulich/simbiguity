@@ -51,4 +51,37 @@ describe("softBodiesApi", () => {
     a.free();
     b.free();
   });
+
+  // Plain scalar and SIMD WASM builds deform bit-identically across 300 frames of rubber ball bounce and plastic wire bend.
+  it("matches 300-frame state hashes bit-identically across scalar and SIMD builds", async () => {
+    const GOLDEN_BALL_300_HASH = 0xcb8250a2d8f96ed0n;
+    const GOLDEN_WIRE_300_HASH = 0xe10916741b1ace0an;
+    const DT = 1 / 60;
+
+    async function runVariant(filename) {
+      const wasmBytes = fs.readFileSync(new URL(`../pkg/${filename}`, import.meta.url));
+      const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+      const SoftBodies = softBodiesApi(instance.exports);
+      const demo = new SoftBodies();
+      demo.preset("ball-bounce");
+      for (let i = 0; i < 300; i++) demo.frame(DT);
+      const ballHash = demo.stateHash();
+      const ballReadouts = demo.readouts();
+
+      demo.preset("wire");
+      demo.pause(false);
+      for (let i = 0; i < 300; i++) demo.frame(DT);
+      const wireHash = demo.stateHash();
+      demo.free();
+      return { ballHash, wireHash, ballReadouts };
+    }
+
+    const scalar = await runVariant("simbiguity_physics_wasm.wasm");
+    const simd = await runVariant("simbiguity_physics_wasm.simd.wasm");
+    assert.equal(scalar.ballHash ^ simd.ballHash, 0n, "300-frame ball hash diverged between scalar and SIMD");
+    assert.equal(scalar.ballHash ^ GOLDEN_BALL_300_HASH, 0n, "300-frame ball hash diverged from golden baseline");
+    assert.equal(scalar.wireHash ^ simd.wireHash, 0n, "300-frame wire hash diverged between scalar and SIMD");
+    assert.equal(scalar.wireHash ^ GOLDEN_WIRE_300_HASH, 0n, "300-frame wire hash diverged from golden baseline");
+    assert.equal(scalar.ballReadouts.volumeError, simd.ballReadouts.volumeError);
+  });
 });

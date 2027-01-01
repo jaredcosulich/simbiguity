@@ -275,6 +275,138 @@ fn gillespie_outbreaks_fizzle_near_threshold() {
     );
 }
 
+fn run_gillespie_to_extinction(
+    params: GillespieSirParams,
+    initial_infected: u32,
+    seed: u64,
+) -> u32 {
+    let mut sim = GillespieSir::new(params, initial_infected, seed).expect("valid GillespieSir");
+    for _ in 0..200 {
+        sim.step(Seconds(50.0));
+        if sim.is_extinct() {
+            break;
+        }
+    }
+    assert!(
+        sim.is_extinct(),
+        "GillespieSir did not reach extinction for R0={} i0={} seed={seed}",
+        params.r0(),
+        initial_infected
+    );
+    sim.state().recovered
+}
+
+fn minor_outbreak_stats(r0: f64, i0: u32, runs: u64) -> (f64, u64) {
+    const POPULATION: u32 = 1_000;
+    const MINOR_CUT: u32 = POPULATION / 10; // 0.1 * N = 100
+    const GAP_HALF_WIDTH: u32 = POPULATION / 20; // ±5% of N = ±50
+
+    let params =
+        GillespieSirParams::from_r0(r0, 0.2, POPULATION).expect("valid GillespieSirParams");
+    let mut minor = 0u64;
+    let mut in_gap = 0u64;
+    for run_idx in 0..runs {
+        let seed = run_idx + 1;
+        let recovered = run_gillespie_to_extinction(params, i0, seed);
+        if recovered <= MINOR_CUT {
+            minor += 1;
+        }
+        if (MINOR_CUT - GAP_HALF_WIDTH..=MINOR_CUT + GAP_HALF_WIDTH).contains(&recovered) {
+            in_gap += 1;
+        }
+    }
+    (minor as f64 / runs as f64, in_gap)
+}
+
+fn minor_outbreak_fraction(r0: f64, i0: u32, runs: u64) -> f64 {
+    minor_outbreak_stats(r0, i0, runs).0
+}
+
+/// Whittle (1955) branching-process limit: at `R0 = 2.0`, `N = 1000`, `i0 = 1`,
+/// the fraction of outbreaks that fizzle (`recovered <= 0.1 N`) across 4,000
+/// seeded runs matches `1 / R0 = 0.5 ± 0.03` with an empty bimodal gap within
+/// `±5%` of `N` around the cut.
+#[test]
+fn gillespie_minor_outbreak_probability_is_one_over_r0() {
+    let params = GillespieSirParams::from_r0(2.0, 0.2, 1_000).expect("valid params");
+    let expected = params.minor_outbreak_probability(1);
+    assert!(
+        (expected - 0.5).abs() <= 1e-12,
+        "analytic minor_outbreak_probability = {expected:.6}, expected 0.5"
+    );
+
+    let t0 = Instant::now();
+    let (observed, in_gap) = minor_outbreak_stats(2.0, 1, 4_000);
+    let elapsed_secs = t0.elapsed().as_secs_f64();
+    assert!(
+        elapsed_secs <= 10.0,
+        "4,000-run R0=2.0 minor-outbreak test took {elapsed_secs:.3}s (budget <= 10.0s)"
+    );
+    assert_eq!(
+        in_gap, 0,
+        "expected empty bimodal gap [50, 150] around 0.1 N cut at R0=2.0, found {in_gap} runs"
+    );
+    assert!(
+        (observed - 0.5).abs() <= 0.03,
+        "minor outbreak fraction at R0=2.0, i0=1 was {observed:.4}, expected 0.5 ± 0.03"
+    );
+}
+
+/// Whittle (1955) at `R0 = 1.5`, `N = 1000`, `i0 = 1`: the minor-outbreak
+/// fraction across 4,000 seeded runs matches `1 / R0 = 0.6667 ± 0.03`.
+#[test]
+fn gillespie_minor_outbreak_probability_at_r0_1_5() {
+    let params = GillespieSirParams::from_r0(1.5, 0.2, 1_000).expect("valid params");
+    let expected = params.minor_outbreak_probability(1);
+    assert!(
+        (expected - (2.0 / 3.0)).abs() <= 1e-12,
+        "analytic minor_outbreak_probability = {expected:.6}, expected 2/3"
+    );
+
+    let observed = minor_outbreak_fraction(1.5, 1, 4_000);
+    assert!(
+        (observed - 0.6667).abs() <= 0.03,
+        "minor outbreak fraction at R0=1.5, i0=1 was {observed:.4}, expected 0.6667 ± 0.03 (analytic {expected:.4})"
+    );
+}
+
+/// Independent index cases square the fade-out probability: at `R0 = 2.0`,
+/// `N = 1000`, `i0 = 2`, the minor-outbreak fraction across 4,000 seeded runs
+/// matches `(1 / R0)^2 = 0.25 ± 0.03`.
+#[test]
+fn gillespie_two_index_cases_square_the_fizzle_probability() {
+    let params = GillespieSirParams::from_r0(2.0, 0.2, 1_000).expect("valid params");
+    let expected = params.minor_outbreak_probability(2);
+    assert!(
+        (expected - 0.25).abs() <= 1e-12,
+        "analytic minor_outbreak_probability = {expected:.6}, expected 0.25"
+    );
+
+    let observed = minor_outbreak_fraction(2.0, 2, 4_000);
+    assert!(
+        (observed - 0.25).abs() <= 0.03,
+        "minor outbreak fraction at R0=2.0, i0=2 was {observed:.4}, expected 0.25 ± 0.03"
+    );
+}
+
+/// Below the epidemic threshold (`R0 = 0.8`, `N = 1000`, `i0 = 1`), every
+/// stochastic outbreak is minor (`1.0` with zero tolerance).
+///
+/// Uses 200 seeded runs (the unimodal subcritical branching-process tail has
+/// `P(T > 100) ≈ 0.0027` at `R0 = 0.8`, so a 4,000-run sample would expect
+/// ~11 benign tail draws past 100 even with no macroscopic mode).
+#[test]
+fn gillespie_subcritical_outbreaks_are_all_minor() {
+    let params = GillespieSirParams::from_r0(0.8, 0.2, 1_000).expect("valid params");
+    assert_eq!(params.minor_outbreak_probability(1), 1.0);
+
+    let observed = minor_outbreak_fraction(0.8, 1, 200);
+    assert_eq!(
+        observed, 1.0,
+        "expected every subcritical R0=0.8 outbreak to be minor, got {observed:.4}"
+    );
+}
+
 /// Advisory real-time budget: stepping a 2,000-villager scale-free contact
 /// network plus 64 spatial/point queries completes within 2.0 ms at p99 when
 /// run serially.

@@ -72,6 +72,8 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::set_motor",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork/meshes.rs::ClockworkMeshes",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork/meshes.rs::add_bench_statics",
+        "crates/simbiguity-physics/src/id.rs::CouplingId",
+        "crates/simbiguity-physics/src/id.rs::JointId",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/locks.rs::LeverLock",
         "crates/simbiguity-physics/src/locks.rs::LeverLockDesign",
@@ -185,7 +187,10 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::set_motor"
       ],
       "inherentMethod": true,
-      "name": "ClockworkBench::crank_gears"
+      "name": "ClockworkBench::crank_gears",
+      "namedMethods": [
+        "index"
+      ]
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::gear_brake_steps": {
       "filePath": "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs",
@@ -205,7 +210,9 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::new",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::readouts"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::CouplingId"
+      ],
       "name": "ClockworkBench::gear_coupling"
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::gear_drive_steps": {
@@ -228,7 +235,9 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::readouts",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::step"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::JointId"
+      ],
       "name": "ClockworkBench::gear_driver"
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::gear_follower": {
@@ -238,7 +247,9 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::new",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::readouts"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::JointId"
+      ],
       "name": "ClockworkBench::gear_follower"
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::gear_world": {
@@ -414,7 +425,9 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::step",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::wind_ratchet"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::CouplingId"
+      ],
       "name": "ClockworkBench::ratchet_coupling"
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::ratchet_held_angle": {
@@ -479,7 +492,9 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::step",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::wind_ratchet"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::JointId"
+      ],
       "name": "ClockworkBench::ratchet_wheel"
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::ratchet_wind_steps": {
@@ -556,6 +571,7 @@
         "bolt_travel",
         "clicks",
         "coordinate",
+        "index",
         "mean_tick_interval",
         "ticks",
         "unwrap_or"
@@ -582,6 +598,7 @@
       "name": "ClockworkBench::release_pawl",
       "namedMethods": [
         "coordinate",
+        "index",
         "set_engaged",
         "unwrap_or"
       ]
@@ -640,6 +657,7 @@
       "namedMethods": [
         "clone",
         "coordinate",
+        "index",
         "len",
         "max",
         "push",
@@ -928,18 +946,18 @@
       "imports": [
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::new",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::LockKey::None",
+        "crates/simbiguity-physics/src/id.rs::JointId",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/world.rs::World"
       ],
       "name": "add_hinge_wheel",
       "namedMethods": [
+        "add_body",
         "add_joint",
         "hinge",
-        "len",
         "new",
-        "new_box",
-        "push"
+        "new_box"
       ]
     },
     "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::build_clock_world": {
@@ -973,6 +991,8 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::new",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::add_hinge_wheel",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::empty_world",
+        "crates/simbiguity-physics/src/id.rs::CouplingId",
+        "crates/simbiguity-physics/src/id.rs::JointId",
         "crates/simbiguity-physics/src/mechanisms.rs::Coupling",
         "crates/simbiguity-physics/src/world.rs::World"
       ],
@@ -1014,6 +1034,8 @@
       "imports": [
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::add_hinge_wheel",
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::empty_world",
+        "crates/simbiguity-physics/src/id.rs::CouplingId",
+        "crates/simbiguity-physics/src/id.rs::JointId",
         "crates/simbiguity-physics/src/mechanisms.rs::Coupling",
         "crates/simbiguity-physics/src/world.rs::World"
       ],
@@ -1052,12 +1074,14 @@
         "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench::wind_ratchet"
       ],
       "imports": [
+        "crates/simbiguity-physics/src/id.rs::JointId",
         "crates/simbiguity-physics/src/world.rs::World"
       ],
       "name": "set_motor",
       "namedMethods": [
         "clone",
         "get",
+        "index",
         "ok_or",
         "with_motor"
       ]
@@ -2281,6 +2305,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/id.rs::BodyId",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rope.rs::Pulley",
@@ -2289,15 +2314,14 @@
       ],
       "name": "add_rope_mechanisms",
       "namedMethods": [
+        "add_body",
         "add_joint",
         "add_rope",
         "between",
         "fixed",
-        "len",
         "new",
         "new_box",
         "on_body",
-        "push",
         "slider",
         "with_breaking_tension",
         "with_limit",
@@ -2355,28 +2379,7 @@
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Meshes::ball",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Meshes::cuboid",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_room",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -2412,6 +2415,7 @@
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Meshes::ball",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::add_rope_mechanisms",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/id.rs::BodyId",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/joints.rs::JointLimit",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
@@ -2461,6 +2465,8 @@
         "crates/simbiguity-physics/src/escapement.rs",
         "crates/simbiguity-physics/src/escapement.rs",
         "crates/simbiguity-physics/src/escapement.rs",
+        "crates/simbiguity-physics/src/id.rs",
+        "crates/simbiguity-physics/src/id.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/locks.rs",
         "crates/simbiguity-physics/src/locks.rs",
@@ -2521,6 +2527,7 @@
         "crates/simbiguity-physics-view/src/room_kit.rs",
         "crates/simbiguity-physics-view/src/room_kit.rs",
         "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/id.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/joints.rs",

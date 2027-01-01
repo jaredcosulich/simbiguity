@@ -10,6 +10,9 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
   interactionP95AdvisoryMs: 33,
   interactionSeconds: 3,
   longFrameMedianFactor: 2,
+  loadAdvisoryMsBySlug: Object.freeze({
+    air: 1500,
+  }),
 });
 
 /** Rounds a finite numeric metric to `decimals` places, or returns `null`. */
@@ -78,6 +81,34 @@ export function resolveLongFrameCount(raw, medianMs) {
   return 0;
 }
 
+function collectAdvisoryIssues(entry, thresholds) {
+  const advisoryIssues = [];
+  const p95Target =
+    thresholds.interactionP95AdvisoryMs ?? DEMO_HEALTH_THRESHOLDS.interactionP95AdvisoryMs;
+  if (
+    typeof entry.interactionP95Ms === "number" &&
+    Number.isFinite(entry.interactionP95Ms) &&
+    entry.interactionP95Ms > p95Target
+  ) {
+    advisoryIssues.push(
+      `interaction p95 ${entry.interactionP95Ms.toFixed(1)} ms > ${p95Target} ms advisory`,
+    );
+  }
+  const loadAdvisoryBySlug =
+    thresholds.loadAdvisoryMsBySlug ?? DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug;
+  const loadTarget = loadAdvisoryBySlug?.[entry.slug];
+  if (
+    typeof loadTarget === "number" &&
+    Number.isFinite(loadTarget) &&
+    typeof entry.loadMs === "number" &&
+    Number.isFinite(entry.loadMs) &&
+    entry.loadMs > loadTarget
+  ) {
+    advisoryIssues.push(`load ${entry.loadMs.toFixed(0)} ms > ${loadTarget} ms advisory`);
+  }
+  return advisoryIssues;
+}
+
 /** Classifies a normalized demo entry as `skipped`, `fail`, `advisory`, or `pass`. */
 export function classifyDemoEntry(entry, thresholds) {
   if (entry.skipped) {
@@ -87,8 +118,6 @@ export function classifyDemoEntry(entry, thresholds) {
     };
   }
   const issues = [];
-  const p95Target =
-    thresholds.interactionP95AdvisoryMs ?? DEMO_HEALTH_THRESHOLDS.interactionP95AdvisoryMs;
 
   if (!entry.ready) {
     issues.push("never signaled document.body.dataset.ready");
@@ -118,15 +147,9 @@ export function classifyDemoEntry(entry, thresholds) {
   if (issues.length > 0) {
     return { status: "fail", issues };
   }
-  if (
-    typeof entry.interactionP95Ms === "number" &&
-    Number.isFinite(entry.interactionP95Ms) &&
-    entry.interactionP95Ms > p95Target
-  ) {
-    return {
-      status: "advisory",
-      issues: [`interaction p95 ${entry.interactionP95Ms.toFixed(1)} ms > ${p95Target} ms advisory`],
-    };
+  const advisoryIssues = collectAdvisoryIssues(entry, thresholds);
+  if (advisoryIssues.length > 0) {
+    return { status: "advisory", issues: advisoryIssues };
   }
   return { status: "pass", issues: [] };
 }

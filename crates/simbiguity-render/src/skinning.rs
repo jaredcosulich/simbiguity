@@ -201,13 +201,25 @@ impl BonePalette {
     /// transforms `world` and pre-inverted bind-pose matrices `inv_bind`.
     #[inline(never)]
     pub fn from_world_and_inv_bind(world: &[Mat4], inv_bind: &[Mat4]) -> Self {
+        let mut palette = Self {
+            matrices: Vec::with_capacity(world.len().min(inv_bind.len()).min(MAX_BONES)),
+        };
+        palette.update_from_world_and_inv_bind(world, inv_bind);
+        palette
+    }
+
+    /// Recomputes skinning matrices $M_i = W_i \, B_i^{-1}$ in place from live
+    /// pose transforms `world` and pre-inverted bind-pose matrices `inv_bind`,
+    /// reusing the existing matrix allocation.
+    #[inline(never)]
+    pub fn update_from_world_and_inv_bind(&mut self, world: &[Mat4], inv_bind: &[Mat4]) {
         let count = world.len().min(inv_bind.len()).min(MAX_BONES);
-        let mut matrices = Vec::with_capacity(count);
+        self.matrices.clear();
+        self.matrices.reserve(count);
         for i in 0..count {
             let skin = world[i] * inv_bind[i];
-            matrices.push(mat4_to_f32(&skin));
+            self.matrices.push(mat4_to_f32(&skin));
         }
-        Self { matrices }
     }
 
     /// Composes skinning matrices $M_i = W_i \, B_i^{-1}$ directly from live
@@ -652,5 +664,38 @@ mod tests {
             .iter()
             .any(|c| matches!(c, Command::SetProgram(Program::DepthSkinned))));
         assert!(cmds.iter().any(|c| matches!(c, Command::SetBonePalette(_))));
+    }
+
+    /// Verifies `BonePalette::update_from_world_and_inv_bind` matches `from_world_and_inv_bind`
+    /// bit-for-bit, reuses its `matrices` buffer, and handles empty or mismatched slices.
+    #[test]
+    fn bone_palette_update_in_place_reuses_capacity_and_matches_constructor() {
+        let bind = [
+            Mat4::translation(Vec3::new(0.0, 1.0, 0.0)),
+            Mat4::translation(Vec3::new(1.0, 2.0, -0.5)),
+        ];
+        let inv_bind: Vec<Mat4> = bind.iter().map(invert_affine_mat4).collect();
+        let world_a = [
+            Mat4::translation(Vec3::new(2.0, 1.5, 0.0)),
+            Mat4::translation(Vec3::new(3.0, 2.5, 0.5)),
+        ];
+        let mut pal = BonePalette::from_world_and_inv_bind(&world_a, &inv_bind);
+        let ptr = pal.matrices.as_ptr();
+
+        let world_b = [
+            Mat4::translation(Vec3::new(-1.0, 0.25, 0.5)),
+            Mat4::IDENTITY,
+        ];
+        pal.update_from_world_and_inv_bind(&world_b, &inv_bind);
+        assert_eq!(pal.matrices.as_ptr(), ptr);
+        let fresh = BonePalette::from_world_and_inv_bind(&world_b, &inv_bind);
+        assert_eq!(pal.matrices, fresh.matrices);
+
+        // Mismatched lengths take min; empty clears without reallocating.
+        pal.update_from_world_and_inv_bind(&world_b[..1], &inv_bind);
+        assert_eq!(pal.matrices.len(), 1);
+        pal.update_from_world_and_inv_bind(&[], &inv_bind);
+        assert!(pal.matrices.is_empty());
+        assert_eq!(pal.matrices.as_ptr(), ptr);
     }
 }

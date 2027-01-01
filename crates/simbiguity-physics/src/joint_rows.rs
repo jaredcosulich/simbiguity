@@ -103,7 +103,7 @@ struct Frame {
 
 fn frame(j: &Joint, bodies: &[RigidBody]) -> Frame {
     let (pos_a, qa) = pose(bodies, j.a);
-    let body = &bodies[j.b];
+    let body = &bodies[j.b.index()];
     let pa = pos_a + qa.rotate(j.anchor_a);
     let pb = body.to_world(j.anchor_b);
     Frame {
@@ -180,7 +180,7 @@ impl Handle {
 
 /// The handle on joint `j`'s free coordinate (hinge angle or slider travel).
 pub(crate) fn handle(j: &Joint, bodies: &[RigidBody], solver: &[SolverBody]) -> Option<Handle> {
-    if !matches!(j.kind, JointKind::Hinge | JointKind::Slider) || j.b >= bodies.len() {
+    if !matches!(j.kind, JointKind::Hinge | JointKind::Slider) || j.b.index() >= bodies.len() {
         return None;
     }
     let (a, b) = solver_indices(j, bodies.len());
@@ -203,7 +203,41 @@ pub(crate) fn handle(j: &Joint, bodies: &[RigidBody], solver: &[SolverBody]) -> 
 
 /// Indices of the joint's bodies in the solver array (`fixed` for the world).
 pub(crate) fn solver_indices(j: &Joint, fixed: usize) -> (usize, usize) {
-    (j.a.unwrap_or(fixed), j.b)
+    (j.a.map_or(fixed, crate::id::BodyId::index), j.b.index())
+}
+
+#[inline(never)]
+pub(crate) fn body_axes(q: simbiguity_math::Quat) -> [Vec3; 3] {
+    let (x2, y2, z2) = (q.x + q.x, q.y + q.y, q.z + q.z);
+    let (xx, yy, zz) = (q.x * x2, q.y * y2, q.z * z2);
+    let (xy, xz, yz) = (q.x * y2, q.x * z2, q.y * z2);
+    let (wx, wy, wz) = (q.w * x2, q.w * y2, q.w * z2);
+    [
+        Vec3::new(1.0 - (yy + zz), xy + wz, xz - wy),
+        Vec3::new(xy - wz, 1.0 - (xx + zz), yz + wx),
+        Vec3::new(xz + wy, yz - wx, 1.0 - (xx + yy)),
+    ]
+}
+
+/// Runs `op` with `solver[a]` and `solver[b]` carrying the current-substep
+/// body axes from `f`, then restores their step-start axes so contact
+/// effective masses precomputed in `impulse::prepare` stay consistent.
+fn with_frame_axes(
+    f: &Frame,
+    solver: &mut [SolverBody],
+    (a, b): (usize, usize),
+    n: usize,
+    op: impl FnOnce(&mut [SolverBody]),
+) {
+    let saved_a = solver[a].axes;
+    let saved_b = solver[b].axes;
+    if a < n {
+        solver[a].axes = body_axes(f.qa);
+    }
+    solver[b].axes = body_axes(f.qb);
+    op(solver);
+    solver[a].axes = saved_a;
+    solver[b].axes = saved_b;
 }
 
 /// Applies last sub-step's impulses again (warm starting).
@@ -215,15 +249,17 @@ pub(crate) fn warm_start_joint(j: &mut Joint, bodies: &[RigidBody], solver: &mut
     }
     let f = frame(j, bodies);
     let imp = j.impulses;
-    apply(solver, a, b, f.ra, f.rb, imp.point);
-    apply_angular(solver, a, b, imp.angular);
-    if imp.perp != Vec3::ZERO {
-        Row::along(imp.perp, f.ra, f.rb, f.d).apply(solver, a, b, 1.0);
-    }
-    let axial = imp.lower - imp.upper + imp.motor;
-    if axial != 0.0 {
-        axial_row(j.kind, &f).apply(solver, a, b, axial);
-    }
+    with_frame_axes(&f, solver, (a, b), bodies.len(), |solver| {
+        apply(solver, a, b, f.ra, f.rb, imp.point);
+        apply_angular(solver, a, b, imp.angular);
+        if imp.perp != Vec3::ZERO {
+            Row::along(imp.perp, f.ra, f.rb, f.d).apply(solver, a, b, 1.0);
+        }
+        let axial = imp.lower - imp.upper + imp.motor;
+        if axial != 0.0 {
+            axial_row(j.kind, &f).apply(solver, a, b, axial);
+        }
+    });
 }
 
 /// How soft this sweep's rules are: `(bias_rate, mass_scale, impulse_scale)`.
@@ -244,11 +280,13 @@ pub(crate) fn solve_joint(
 ) {
     let ab = solver_indices(j, bodies.len());
     let f = frame(j, bodies);
-    if matches!(j.kind, JointKind::Hinge | JointKind::Slider) {
-        solve_axial(j, &f, solver, ab, h, soft);
-    }
-    solve_orientation(j, &f, solver, ab, scales(soft));
-    solve_position(j, &f, solver, ab, scales(soft));
+    with_frame_axes(&f, solver, ab, bodies.len(), |solver| {
+        if matches!(j.kind, JointKind::Hinge | JointKind::Slider) {
+            solve_axial(j, &f, solver, ab, h, soft);
+        }
+        solve_orientation(j, &f, solver, ab, scales(soft));
+        solve_position(j, &f, solver, ab, scales(soft));
+    });
 }
 
 /// The rules along a hinge's or slider's free coordinate: spring, motor and limits.
@@ -471,7 +509,14 @@ mod tests {
         let door = RigidBody::new_box(20.0, Vec3::new(0.45, 1.0, 0.02), Vec3::new(0.45, 1.0, 0.0))
             .unwrap();
         let bodies = [door];
-        let j = Joint::hinge(&bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Y).unwrap();
+        let j = Joint::hinge(
+            &bodies,
+            None,
+            crate::id::BodyId(0),
+            Vec3::new(0.0, 1.0, 0.0),
+            Vec3::Y,
+        )
+        .unwrap();
         let f = frame(&j, &bodies);
         let sb = SolverBody {
             v: Vec3::ZERO,
@@ -491,7 +536,37 @@ mod tests {
     #[test]
     fn solver_indices_put_the_world_in_the_fixed_slot() {
         let bodies = [RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap()];
-        let j = Joint::ball(&bodies, None, 0, Vec3::Y).unwrap();
+        let j = Joint::ball(&bodies, None, crate::id::BodyId(0), Vec3::Y).unwrap();
         assert_eq!(solver_indices(&j, 7), (7, 0));
+    }
+
+    /// `with_frame_axes` supplies the current-substep rotated axes while `op`
+    /// runs and restores the step-start axes afterwards so precomputed contact
+    /// effective masses stay valid.
+    #[test]
+    fn with_frame_axes_updates_during_solve_and_restores_after() {
+        let mut body = RigidBody::new_box(1.0, Vec3::new(0.01, 0.1, 0.1), Vec3::ZERO).unwrap();
+        body.orientation =
+            simbiguity_math::Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2);
+        let bodies = [body];
+        let j = Joint::ball(&bodies, None, crate::id::BodyId(0), Vec3::ZERO).unwrap();
+        let f = frame(&j, &bodies);
+        let mut solver = [
+            SolverBody {
+                v: Vec3::ZERO,
+                w: Vec3::ZERO,
+                inv_mass: bodies[0].inv_mass,
+                axes: [Vec3::X, Vec3::Y, Vec3::Z],
+                inv_i: bodies[0].inv_inertia_body,
+            },
+            SolverBody::FIXED,
+        ];
+        let mut seen_x = Vec3::ZERO;
+        with_frame_axes(&f, &mut solver, (1, 0), 1, |s| {
+            seen_x = s[0].axes[0];
+        });
+        assert!((seen_x - Vec3::new(0.0, 0.0, -1.0)).length() < 1e-12);
+        assert_eq!(solver[0].axes[0], Vec3::X);
+        assert_eq!(solver[1].axes[0], Vec3::X);
     }
 }

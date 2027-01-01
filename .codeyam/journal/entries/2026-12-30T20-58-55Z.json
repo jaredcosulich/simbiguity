@@ -1,0 +1,579 @@
+{
+  "timestamp": "2026-12-30T20:58:55Z",
+  "title": "Finish \"Surface extraction\" from Liquid water with a free surface: pouring, filling and ripples",
+  "feature": "Finish \"Surface extraction\" from Liquid water with a free surface: pouring, filling and ripples",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `liquid-water-with-a-free-surface-pouring-filling-and-ripples` (\"Liquid water with a free surface: pouring, filling and ripples\"): \"3. Surface extraction\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**New file**: `crates/simbiguity-fluids/src/surface.rs`\n\nMarching cubes over a smoothed particle density, producing positions and normals for rendering.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-fluids/src/surface.rs:308\n\n## Implementation\n\n### 1. Finish \"Surface extraction\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict: delivered plan-1-4406-finish-surface-extraction (1. Finish \"Surface extraction\", decided by agent via independent plan review at crates/simbiguity-fluids/src/surface/mesh.rs:61); none deferred. Minor [superseded] deviation: split marching-tetrahedra iso-surface extraction into crates/simbiguity-fluids/src/surface/mesh.rs during Deconstruct so surface.rs and surface/mesh.rs stay within the 500-line file size budget.\n\nImplemented variable-topology mesh replacement end-to-end (opcode 50 Command::ReplaceMesh, CommandBuffer::push_replace_mesh, decode_replace_mesh, Scene::variable_meshes, Scene::is_dynamic_mesh, and upload_dynamic_meshes in simbiguity-render; opcode 50 decoding and WebGL2/WebGPU replacement across site/js/command-decode.js, gl-ops.js, gl-draw-bindings.js, webgl2-dispatch.js, webgl2-word-dispatch.js, wgpu-mesh-resources.js, and wgpu-dispatch.js). Split gl-draw-bindings.js out of gl-bindings.js and wgpu-mesh-resources.js out of wgpu-resources.js to stay under the 500-line budget. Added SurfaceMesh::write_into, extract_surface, Liquid::surface_mesh, and LiquidSurfaceView (with Look::realistic and catalog_material presets) in simbiguity-fluids / simbiguity-fluids-wasm so 3D liquid free surfaces emit ReplaceMesh every frame as topology changes. Regenerated public API listings and demo modulepreload blocks, and cleared the previous avalanche plan's audit carryover (registered with_session_dyn, refreshed simbiguity-avalanche-wasm coverage, and added simbiguity-avalanche-wasm to realtime-budget patterns in .codeyam/editor.json).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 251s, 382516 tokens\n  - `plan-1-4406-finish-surface-extraction`: delivered (crates/simbiguity-fluids/src/surface/mesh.rs:61)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples.md\t.codeyam/plans/completed/finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/measure.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/surface.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/baker.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/static_segments.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/refit.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wear/sampling.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/chemistry/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flames/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/world/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-resources.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/surface/mesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/gl-draw-bindings.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-mesh-resources.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 125,
+    "dependencyGraph": 16
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Dark Room",
+      "screenshotPath": "camera-aperture-priority-dark-room--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Daylight",
+      "screenshotPath": "camera-aperture-priority-daylight--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 631,
+  "testResults": {
+    "total": 359,
+    "passed": 268,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 91,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 268,
+        "passed": 268
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

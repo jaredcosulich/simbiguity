@@ -24,8 +24,12 @@ pub(crate) fn resolve_softbody_contacts(
     bodies: &mut [RigidBody],
     h: f64,
 ) {
+    if colliders.is_empty() && ground.is_none() && statics.is_empty() && bodies.is_empty() {
+        return;
+    }
     let mu_f = friction.clamp(0.0, 1.0);
     let inv_h = 1.0 / h;
+    let ground_plane = ground.map(|g| (g.y, (mu_f * g.friction.clamp(0.0, 1.0)).clamp(0.0, 1.0)));
 
     for &i in surface_vertices {
         let w_v = inv_mass[i];
@@ -43,16 +47,11 @@ pub(crate) fn resolve_softbody_contacts(
         }
 
         // World ground plane.
-        if let Some(g) = ground {
-            let col = Collider::Plane {
-                normal: Vec3::Y,
-                offset: g.y,
-            };
-            let (d, n) = col.distance(positions[i]);
+        if let Some((gy, f)) = ground_plane {
+            let d = positions[i].y - gy;
             if d < thickness {
-                let f = (mu_f * g.friction.clamp(0.0, 1.0)).clamp(0.0, 1.0);
-                positions[i] += n * (thickness - d);
-                apply_static_friction(&mut positions[i], prev[i], n, f);
+                positions[i] += Vec3::Y * (thickness - d);
+                apply_static_friction(&mut positions[i], prev[i], Vec3::Y, f);
             }
         }
 
@@ -72,54 +71,80 @@ pub(crate) fn resolve_softbody_contacts(
 
         // Rigid bodies (kinematic or dynamic).
         for body in bodies.iter_mut() {
-            let Some((d, n)) = rigid_body_distance(body, positions[i]) else {
-                continue;
-            };
-            if d >= thickness {
-                continue;
-            }
-            let pen = thickness - d;
-            let f = (mu_f * body.friction.clamp(0.0, 1.0)).clamp(0.0, 1.0);
-            if body.kinematic || body.inv_mass <= 0.0 {
-                positions[i] += n * pen;
-                let r = positions[i] - body.position;
-                let v_body = body.linear_velocity + body.angular_velocity.cross(r);
-                let moved = (positions[i] - prev[i]) - v_body * h;
-                let slide = moved - n * moved.dot(n);
-                positions[i] -= slide * f;
-            } else {
-                let w_b = body.inv_mass;
-                let w_sum = w_v + w_b;
-                let corr_v = pen * (w_v / w_sum);
-                let corr_b = pen * (w_b / w_sum);
-                positions[i] += n * corr_v;
-                body.position -= n * corr_b;
-                let r = positions[i] - body.position;
-                let v_v = (positions[i] - prev[i]) * inv_h;
-                let v_b = body.linear_velocity + body.angular_velocity.cross(r);
-                let vn = (v_v - v_b).dot(n);
-                if vn < 0.0 {
-                    let impulse_mag = -vn / w_sum;
-                    let impulse = -n * impulse_mag;
-                    body.linear_velocity += impulse * w_b;
-                    let tau = r.cross(impulse);
-                    let inv_i_local = body.inv_inertia_body;
-                    let tau_local = body.orientation.conjugate().rotate(tau);
-                    let dw_local = Vec3::new(
-                        tau_local.x * inv_i_local.x,
-                        tau_local.y * inv_i_local.y,
-                        tau_local.z * inv_i_local.z,
-                    );
-                    body.angular_velocity += body.orientation.rotate(dw_local);
-                }
-                body.sleeping = false;
-                body.still_time = 0.0;
-                let v_body = body.linear_velocity + body.angular_velocity.cross(r);
-                let moved = (positions[i] - prev[i]) - v_body * h;
-                let slide = moved - n * moved.dot(n);
-                positions[i] -= slide * f;
-            }
+            resolve_rigid_body_contact(
+                &mut positions[i],
+                prev[i],
+                w_v,
+                mu_f,
+                thickness,
+                body,
+                h,
+                inv_h,
+            );
         }
+    }
+}
+
+/// Resolves one surface vertex against a kinematic or dynamic [`RigidBody`],
+/// transferring position correction, velocity impulse, and tangential friction.
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn resolve_rigid_body_contact(
+    pos: &mut Vec3,
+    prev: Vec3,
+    w_v: f64,
+    mu_f: f64,
+    thickness: f64,
+    body: &mut RigidBody,
+    h: f64,
+    inv_h: f64,
+) {
+    let Some((d, n)) = rigid_body_distance(body, *pos) else {
+        return;
+    };
+    if d >= thickness {
+        return;
+    }
+    let pen = thickness - d;
+    let f = (mu_f * body.friction.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    if body.kinematic || body.inv_mass <= 0.0 {
+        *pos += n * pen;
+        let r = *pos - body.position;
+        let v_body = body.linear_velocity + body.angular_velocity.cross(r);
+        let moved = (*pos - prev) - v_body * h;
+        let slide = moved - n * moved.dot(n);
+        *pos -= slide * f;
+    } else {
+        let w_b = body.inv_mass;
+        let w_sum = w_v + w_b;
+        let corr_v = pen * (w_v / w_sum);
+        let corr_b = pen * (w_b / w_sum);
+        *pos += n * corr_v;
+        body.position -= n * corr_b;
+        let r = *pos - body.position;
+        let v_v = (*pos - prev) * inv_h;
+        let v_b = body.linear_velocity + body.angular_velocity.cross(r);
+        let vn = (v_v - v_b).dot(n);
+        if vn < 0.0 {
+            let impulse_mag = -vn / w_sum;
+            let impulse = -n * impulse_mag;
+            body.linear_velocity += impulse * w_b;
+            let tau = r.cross(impulse);
+            let inv_i_local = body.inv_inertia_body;
+            let tau_local = body.orientation.conjugate().rotate(tau);
+            let dw_local = Vec3::new(
+                tau_local.x * inv_i_local.x,
+                tau_local.y * inv_i_local.y,
+                tau_local.z * inv_i_local.z,
+            );
+            body.angular_velocity += body.orientation.rotate(dw_local);
+        }
+        body.sleeping = false;
+        body.still_time = 0.0;
+        let v_body = body.linear_velocity + body.angular_velocity.cross(r);
+        let moved = (*pos - prev) - v_body * h;
+        let slide = moved - n * moved.dot(n);
+        *pos -= slide * f;
     }
 }
 

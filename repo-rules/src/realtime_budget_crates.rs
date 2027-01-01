@@ -121,3 +121,7 @@ pub fn format_crate_output(crates: &[String], names_only: bool) -> String {
         format_cargo_package_flags(crates)
     }
 }
+
+#[cfg(test)]
+#[path = "realtime_budget_crates_tests.rs"]
+mod tests;

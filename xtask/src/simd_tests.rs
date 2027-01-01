@@ -657,6 +657,7 @@ async function load(stem) {
                     name,
                     median_us,
                     p95_us: median_us,
+                    ..Default::default()
                 })
                 .collect();
             let ratio = crate::bench_fixtures::simd_speedup_summary(&results)

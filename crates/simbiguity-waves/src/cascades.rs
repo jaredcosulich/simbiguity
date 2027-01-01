@@ -130,6 +130,30 @@ impl OceanCascades {
     }
 }
 
+#[inline]
+pub(crate) fn step_one_f32_cascade(
+    c: &mut OceanF32,
+    plan: &FftPlanF32,
+    scratch: &mut [f32],
+    t: f64,
+) {
+    if !c.prepare_spectrum(t) {
+        return;
+    }
+    let half = scratch.len() / 2;
+    let (scratch_re, scratch_im) = scratch.split_at_mut(half);
+    let no_chop = c.params().choppiness == 0.0;
+    let (a_re, a_im, b_re, b_im) = c.fft_buffers_mut();
+    if no_chop {
+        let mut batch = [(a_re, b_im)];
+        let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
+    } else {
+        let mut batch = [(a_re, a_im), (b_re, b_im)];
+        let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
+    }
+    c.finalize_surface();
+}
+
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn step_f32_cascades(
     cascades: &mut [OceanF32],
@@ -137,22 +161,8 @@ pub(crate) fn step_f32_cascades(
     scratch: &mut [f32],
     t: f64,
 ) {
-    let half = scratch.len() / 2;
-    let (scratch_re, scratch_im) = scratch.split_at_mut(half);
     for c in cascades.iter_mut() {
-        if !c.prepare_spectrum(t) {
-            continue;
-        }
-        let no_chop = c.params().choppiness == 0.0;
-        let (a_re, a_im, b_re, b_im) = c.fft_buffers_mut();
-        if no_chop {
-            let mut batch = [(a_re, b_im)];
-            let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
-        } else {
-            let mut batch = [(a_re, a_im), (b_re, b_im)];
-            let _ = plan.ifft2d_batch_soa_unnormalized(&mut batch, scratch_re, scratch_im);
-        }
-        c.finalize_surface();
+        step_one_f32_cascade(c, plan, scratch, t);
     }
 }
 

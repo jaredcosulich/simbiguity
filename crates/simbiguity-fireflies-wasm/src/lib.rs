@@ -8,6 +8,7 @@
 
 mod camera;
 mod determinism;
+mod firelight;
 pub mod foliage;
 pub mod geometry;
 pub mod glow;
@@ -15,6 +16,7 @@ pub mod presets;
 mod readouts;
 pub mod scene;
 mod scene_build;
+mod scene_sync;
 pub mod sky;
 mod status;
 pub mod terrain;

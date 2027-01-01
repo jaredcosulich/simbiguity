@@ -4,8 +4,6 @@
 
 A deterministic perception and psychophysics engine: Weber-Fechner and Stevens laws, signal detection theory, psychometric functions and Levitt staircases, ex-Gaussian reaction times with Donders/Hick laws, and V1 cortical retinotopy.
 
-A deterministic, zero-dependency, `#![no_std]` perception and psychophysics engine simulating a perceiving observer across five classic experimental paradigms:
-
 ## Install
 
 ```toml

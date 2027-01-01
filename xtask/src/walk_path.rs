@@ -22,8 +22,21 @@ pub use crate::walk_path_scenes::WalkScene;
 /// Frames in one walk: ten seconds at 60 Hz.
 pub const FRAMES: usize = 600;
 
+/// The walk-path p95 budget: the p95 frame may cost at most this many medians.
+pub const P95_RATIO_BUDGET: f64 = 1.4;
+
 /// The walk-path budget: the p99 frame may cost at most this many medians.
 pub const P99_RATIO_BUDGET: f64 = 1.5;
+
+/// Iteration count for the deterministic calibration workload used to
+/// normalise walk-path frame costs across machines.
+pub const CALIBRATION_ITERS: u32 = 100_000;
+
+/// Maximum allowed `p95 / calibration_work_loop` ratio for the Smoothness walk path.
+pub const P95_CALIBRATION_RATIO_BUDGET: f64 = 4.0;
+
+/// Maximum allowed `p99 / calibration_work_loop` ratio for the Smoothness walk path.
+pub const P99_CALIBRATION_RATIO_BUDGET: f64 = 5.0;
 
 /// Width and height the frames are encoded at (1440p).
 pub const SIZE: (u32, u32) = (2560, 1440);
@@ -58,7 +71,7 @@ fn merge_walks_until_settled<E>(
         for _ in 0..per_round {
             run_walk(&mut best)?;
         }
-        if p99_ratio(&best) <= P99_RATIO_BUDGET {
+        if p95_ratio(&best) <= P95_RATIO_BUDGET && p99_ratio(&best) <= P99_RATIO_BUDGET {
             break;
         }
     }
@@ -116,13 +129,52 @@ pub fn quantile(values: &[f64], p: f64) -> f64 {
     v[rank - 1]
 }
 
-/// `p99 / median` of a walk's frame costs.
-pub fn p99_ratio(costs: &[f64]) -> f64 {
+fn tail_ratio(costs: &[f64], p: f64) -> f64 {
     let median = quantile(costs, 0.5);
     if median <= 0.0 {
         return f64::INFINITY;
     }
-    quantile(costs, 0.99) / median
+    quantile(costs, p) / median
+}
+
+/// `p95 / median` of a walk's frame costs.
+pub fn p95_ratio(costs: &[f64]) -> f64 {
+    tail_ratio(costs, 0.95)
+}
+
+/// `p99 / median` of a walk's frame costs.
+pub fn p99_ratio(costs: &[f64]) -> f64 {
+    tail_ratio(costs, 0.99)
+}
+
+/// Median CPU cost in microseconds of the deterministic calibration workload
+/// (`simbiguity_core::timing::reference_work_loop(CALIBRATION_ITERS)`) on the
+/// current thread.
+pub fn calibration_cost_us() -> f64 {
+    crate::cpu_clock::prefer_performance_cores();
+    for _ in 0..3 {
+        std::hint::black_box(simbiguity_core::timing::reference_work_loop(
+            CALIBRATION_ITERS,
+        ));
+    }
+    let mut samples = Vec::with_capacity(15);
+    for _ in 0..15 {
+        let clock = CpuStopwatch::start();
+        std::hint::black_box(simbiguity_core::timing::reference_work_loop(
+            CALIBRATION_ITERS,
+        ));
+        samples.push(clock.elapsed_us());
+    }
+    quantile(&samples, 0.5)
+}
+
+/// `cost_us / calibration_us`, or `f64::INFINITY` when `calibration_us` is
+/// non-positive or non-finite.
+pub fn calibration_ratio(cost_us: f64, calibration_us: f64) -> f64 {
+    if !(calibration_us.is_finite() && calibration_us > 0.0) {
+        return f64::INFINITY;
+    }
+    cost_us / calibration_us
 }
 
 #[cfg(test)]
@@ -176,19 +228,112 @@ mod tests {
         assert_eq!(p99_ratio(&[]), f64::INFINITY);
     }
 
-    fn print_walk_ratio_summary(name: &str, costs: &[f64], ratio: f64, budget: f64) {
+    /// `calibration_cost_us` measures a finite positive median duration for the
+    /// deterministic reference calibration loop.
+    #[test]
+    fn calibration_cost_us_returns_finite_positive_duration() {
+        let us = calibration_cost_us();
+        assert!(
+            us.is_finite() && us > 0.0,
+            "expected finite positive calibration duration, got {us}"
+        );
+    }
+
+    /// `p95_ratio` catches a 5% slow-frame tail above `P95_RATIO_BUDGET`,
+    /// stays at 1.0 when fewer than 5% of frames spike, and returns infinity
+    /// for empty or zero-median walks.
+    #[test]
+    fn p95_ratio_catches_five_percent_tail_and_handles_edge_cases() {
+        let mut five_pct_slow = vec![10.0; 94];
+        five_pct_slow.extend([20.0; 6]);
+        assert_eq!(p95_ratio(&five_pct_slow), 2.0);
+        assert!(p95_ratio(&five_pct_slow) > P95_RATIO_BUDGET);
+
+        let mut rare_only = vec![10.0; 96];
+        rare_only.extend([30.0; 4]);
+        assert_eq!(p95_ratio(&rare_only), 1.0);
+        assert_eq!(p95_ratio(&[10.0; 100]), 1.0);
+        assert_eq!(p95_ratio(&[0.0; 10]), f64::INFINITY);
+        assert_eq!(p95_ratio(&[]), f64::INFINITY);
+    }
+
+    /// `calibration_ratio` scales a measured cost by a positive calibration
+    /// workload duration and returns infinity for zero, negative, or non-finite
+    /// calibration denominators.
+    #[test]
+    fn calibration_ratio_divides_positive_calibration_and_guards_invalid() {
+        assert_eq!(calibration_ratio(150.0, 100.0), 1.5);
+        assert_eq!(calibration_ratio(0.0, 100.0), 0.0);
+        assert_eq!(calibration_ratio(150.0, 0.0), f64::INFINITY);
+        assert_eq!(calibration_ratio(150.0, -5.0), f64::INFINITY);
+        assert_eq!(calibration_ratio(150.0, f64::NAN), f64::INFINITY);
+        assert_eq!(calibration_ratio(150.0, f64::INFINITY), f64::INFINITY);
+    }
+
+    /// `merge_walks_until_settled` keeps retrying when a 6% slow tail pushes
+    /// `p95_ratio` above `P95_RATIO_BUDGET` even when `p99` is not the only
+    /// signal, settling as soon as a clean round lowers `p95_ratio` in budget.
+    #[test]
+    fn merge_walks_retries_when_p95_exceeds_budget() {
+        let mut walk_idx = 0usize;
+        let mut pauses = 0usize;
+        let settled = merge_walks_until_settled::<()>(
+            2,
+            MAX_SETTLE_ROUNDS,
+            |best| {
+                for (i, slot) in best.iter_mut().enumerate() {
+                    let cost = if walk_idx < 2 && i < 40 { 14.5 } else { 10.0 };
+                    *slot = slot.min(cost);
+                }
+                walk_idx += 1;
+                Ok(())
+            },
+            || pauses += 1,
+        )
+        .unwrap();
+        assert_eq!(pauses, 1);
+        assert!(p95_ratio(&settled) <= P95_RATIO_BUDGET);
+
+        let mut persistent_pauses = 0usize;
+        let persistent = merge_walks_until_settled::<()>(
+            1,
+            MAX_SETTLE_ROUNDS,
+            |best| {
+                for (i, slot) in best.iter_mut().enumerate() {
+                    let cost = if i < 40 { 14.5 } else { 10.0 };
+                    *slot = slot.min(cost);
+                }
+                Ok(())
+            },
+            || persistent_pauses += 1,
+        )
+        .unwrap();
+        assert_eq!(persistent_pauses, MAX_SETTLE_ROUNDS);
+        assert!(p95_ratio(&persistent) > P95_RATIO_BUDGET);
+    }
+
+    fn print_walk_ratio_summary(
+        name: &str,
+        costs: &[f64],
+        r95: f64,
+        r99: f64,
+        budget_p95: f64,
+        budget_p99: f64,
+    ) {
         println!(
-            "{name}: p99 / median = {ratio:.3} (median = {:.1} us, p99 = {:.1} us, budget <= {budget:.2})",
+            "{name}: p95 / median = {r95:.3} (<= {budget_p95:.2}), p99 / median = {r99:.3} (<= {budget_p99:.2}) (median = {:.1} us, p95 = {:.1} us, p99 = {:.1} us)",
             quantile(costs, 0.5),
+            quantile(costs, 0.95),
             quantile(costs, 0.99),
         );
     }
 
     /// The walk-path budget: walking the Smoothness scene at 1440p with
-    /// TAA on and the camera drifting, the slowest frame in a hundred
-    /// costs at most 1.5 typical frames (target ≤ 1.5). Every frame does
-    /// the same work (one fixed step, one encode), so a frame much slower
-    /// than the median would be a stutter the viewer sees.
+    /// TAA on and the camera drifting, both p95 (target <= 1.4) and p99
+    /// (target <= 1.5) stay within their median-relative stutter budgets and
+    /// within their calibration-workload ceilings. Every frame does the same
+    /// work (one fixed step, one encode), so a frame much slower than the
+    /// median would be a stutter the viewer sees.
     #[test]
     #[ignore = "xtask_perf"]
     fn walk_path_p99_frame_ratio() {
@@ -197,13 +342,39 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<Smooth>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(Smooth::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        let cal_us = calibration_cost_us();
+        let cal_p95 = calibration_ratio(quantile(&costs, 0.95), cal_us);
+        let cal_p99 = calibration_ratio(quantile(&costs, 0.99), cal_us);
+        print_walk_ratio_summary(
+            Smooth::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        println!(
+            "{}: calibration = {cal_us:.1} us, p95 / cal = {cal_p95:.3} (<= {:.2}), p99 / cal = {cal_p99:.3} (<= {:.2})",
+            Smooth::NAME,
+            P95_CALIBRATION_RATIO_BUDGET,
+            P99_CALIBRATION_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
+        assert!(
+            cal_p95 <= P95_CALIBRATION_RATIO_BUDGET,
+            "p95 / calibration = {cal_p95:.3}"
+        );
+        assert!(
+            cal_p99 <= P99_CALIBRATION_RATIO_BUDGET,
+            "p99 / calibration = {cal_p99:.3}"
+        );
     }
 
     /// The walk-path budget for the Mechanisms scene (door, lamp and
-    /// clockwork bench active): p99 / median <= 1.5.
+    /// clockwork bench active): p95 / median <= 1.4 and p99 / median <= 1.5.
     #[test]
     #[ignore = "xtask_perf"]
     fn mechanisms_walk_p99_frame_ratio() {
@@ -211,13 +382,22 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<Mechanisms>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(Mechanisms::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        print_walk_ratio_summary(
+            Mechanisms::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
     }
 
     /// The walk-path budget for the Breakage scene (live fracture and
-    /// shard motion): p99 / median <= 1.5.
+    /// shard motion): p95 / median <= 1.4 and p99 / median <= 1.5.
     #[test]
     #[ignore = "xtask_perf"]
     fn breakage_walk_p99_frame_ratio() {
@@ -225,13 +405,22 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<Breakage>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(Breakage::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        print_walk_ratio_summary(
+            Breakage::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
     }
 
     /// The walk-path budget for the Granular Materials scene (live hourglass
-    /// sand flow): p99 / median <= 1.5.
+    /// sand flow): p95 / median <= 1.4 and p99 / median <= 1.5.
     #[test]
     #[ignore = "xtask_perf"]
     fn granular_walk_p99_frame_ratio() {
@@ -239,13 +428,22 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<GranularDemo>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(GranularDemo::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        print_walk_ratio_summary(
+            GranularDemo::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
     }
 
     /// The walk-path budget for the Soft Bodies scene (rubber ball bounce):
-    /// p99 / median <= 1.5.
+    /// p95 / median <= 1.4 and p99 / median <= 1.5.
     #[test]
     #[ignore = "xtask_perf"]
     fn softbody_walk_p99_frame_ratio() {
@@ -253,13 +451,22 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<SoftBodies>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(SoftBodies::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        print_walk_ratio_summary(
+            SoftBodies::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
     }
 
     /// The walk-path budget for the Hands scene (tilted puzzle box and
-    /// rolling marble): p99 / median <= 1.5.
+    /// rolling marble): p95 / median <= 1.4 and p99 / median <= 1.5.
     #[test]
     #[ignore = "xtask_perf"]
     fn hands_walk_p99_frame_ratio() {
@@ -267,9 +474,18 @@ mod tests {
         assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs::<Hands>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
-        let ratio = p99_ratio(&costs);
-        print_walk_ratio_summary(Hands::NAME, &costs, ratio, P99_RATIO_BUDGET);
-        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+        let r95 = p95_ratio(&costs);
+        let r99 = p99_ratio(&costs);
+        print_walk_ratio_summary(
+            Hands::NAME,
+            &costs,
+            r95,
+            r99,
+            P95_RATIO_BUDGET,
+            P99_RATIO_BUDGET,
+        );
+        assert!(r95 <= P95_RATIO_BUDGET, "p95 / median = {r95:.3}");
+        assert!(r99 <= P99_RATIO_BUDGET, "p99 / median = {r99:.3}");
     }
 
     /// `warm_up_scene` and `measure_single_walk` drive any `WalkScene`

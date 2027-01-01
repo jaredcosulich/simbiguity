@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   formatDuration,
+  frameStepSeconds,
   hashFromState,
   LIQUID_SLUGS,
+  MAX_FRAME_DT_S,
   SCENE_INFO,
   SCENE_SLUGS,
   stateFromHash,
@@ -125,6 +127,30 @@ describe("warmUpSimulation", () => {
     warmUpSimulation(sim, -30);
     warmUpSimulation(sim, Number.NaN);
     assert.deepEqual(chunks, []);
+  });
+});
+
+describe("frameStepSeconds", () => {
+  // Scales wall-clock frame delta by speed so simulated seconds per wall second stay constant.
+  it("scales normal frame deltas by scene speed", () => {
+    assert.ok(Math.abs(frameStepSeconds(1 / 60, 30) - 0.5) < 1e-12);
+    assert.ok(Math.abs(frameStepSeconds(0.05, 10) - 0.5) < 1e-12);
+  });
+
+  // Clamps large frame gaps at MAX_FRAME_DT_S so backgrounded tabs do not jump ahead.
+  it("clamps large frame deltas at MAX_FRAME_DT_S", () => {
+    assert.equal(frameStepSeconds(5.0, 60), MAX_FRAME_DT_S * 60);
+    assert.equal(frameStepSeconds(0.5, 10), MAX_FRAME_DT_S * 10);
+  });
+
+  // Non-positive or non-finite deltas or speeds return zero simulated time.
+  it("returns zero for non positive or non finite inputs", () => {
+    assert.equal(frameStepSeconds(0, 30), 0);
+    assert.equal(frameStepSeconds(-0.02, 30), 0);
+    assert.equal(frameStepSeconds(Number.NaN, 30), 0);
+    assert.equal(frameStepSeconds(0.016, 0), 0);
+    assert.equal(frameStepSeconds(0.016, -10), 0);
+    assert.equal(frameStepSeconds(0.016, Number.POSITIVE_INFINITY), 0);
   });
 });
 

@@ -1,7 +1,7 @@
 [[capability]]
 name = "continuous collision"
 description = "Keys, coins and pins dropped onto paper, felt and oak never end up on the wrong side, however fast they fall or spin; a key rides a sheet pulled slowly and slips when it is yanked."
-model = "Two layers for bodies flagged small-and-fast (RigidBody::ccd) or that would move further than their own thinnest dimension in a step. (1) Speculative contacts: such a body looks for contacts as far ahead as any of its points can travel this step (|v|·dt plus its fastest corner's spin speed), so the solver slows it to exactly touch a thin sheet. A body-pair contact keeps last step's normal if the new one flips, so a key pressed into paper comes back out of the top. Thin solids count only their near face as touching (feature tolerance at most half the thickness). (2) A post-step safety net: each such body's motion is swept from its start pose to its end pose, turning as well as moving, by conservative advancement (Mirtich 1996: advance by gap ÷ (approach + angle × distance from the turn axis)). If it ended more than 0.5 mm past the first surface it hit, or a body it was already touching spun right through, it is rewound to its pose at impact and loses its velocity into the surface."
+model = "Two layers for bodies flagged small-and-fast (RigidBody::ccd / RigidBody::with_ccd) or that would move further than their own thinnest dimension in a step, paired with a declared fixed world substep count (World::substeps: Substeps::One, Two, Four, or Eight — never adaptive, bit-identical across runs for a given choice). (1) Speculative contacts: such a body looks for contacts as far ahead as any of its points can travel this step (|v|·dt plus its fastest corner's spin speed), so the solver slows it to exactly touch a thin sheet. A body-pair contact keeps last step's normal if the new one flips, so a key pressed into paper comes back out of the top. Thin solids count only their near face as touching (feature tolerance at most half the thickness). (2) A post-step safety net: each such body's motion is swept from its start pose to its end pose, turning as well as moving, by conservative advancement (Mirtich 1996: advance by gap ÷ (approach + angle × distance from the turn axis)). If it ended more than 0.5 mm past the first surface it hit, or a body it was already touching spun right through, it is rewound to its pose at impact and loses its velocity into the surface."
 assumptions = [
     "The safety net's response is perfectly inelastic and does not push back on what was hit; the speculative contacts, which do conserve momentum, do almost all the work.",
     "A body already touching a surface at the start of a step is left to the contacts unless its centre ends past the other body's middle over its footprint; a key rocking fast on paper can dip a corner a few millimetres into it for a step before the contact pushes it back out.",
@@ -9,7 +9,7 @@ assumptions = [
     "Bodies the sweep hits are taken as translating over the step; only the swept body's own turning is followed.",
     "Static triangles are one-sided and have no thickness, so the touching pass-through check applies to bodies only.",
 ]
-valid_range = "Fixed steps around 1/60 s with the default 12 sub-steps; sheets down to 0.4 mm; keys (45 g), coins and pins dropped from up to 2 m with spins of tens of rad/s. Pins (0.1 g capsules) can still spin up to very high rates about their length through contact friction; they stay on the right side of the paper, but their spin is not physical."
+valid_range = "Fixed steps around 1/60 s with declared world substeps of 1, 2, 4, or 8 (Substeps::One default) and 12 internal rigid-solver sub-steps; sheets down to 0.4 mm; keys (45 g), coins and pins dropped from up to 2 m with spins of tens of rad/s. Pins (0.1 g capsules) can still spin up to very high rates about their length through contact friction; they stay on the right side of the paper, but their spin is not physical."
 references = [
     { title = "Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems (PhD thesis, 1996), ch. 2 conservative advancement", url = "https://people.eecs.berkeley.edu/~jfc/mirtich/thesis/mirtichThesis.pdf" },
     { title = "Catto, Continuous Collision (GDC 2013)", url = "https://box2d.org/files/ErinCatto_ContinuousCollision_GDC2013.pdf" },
@@ -26,6 +26,9 @@ proves = [
     "ccd_scene_tests::resting_coin_has_no_jitter",
     "ccd_scene_tests::ccd_room_step_cost",
     "ccd_scene_tests::seeded_drops_are_bit_identical",
+    "ccd_scene_tests::fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps",
+    "world_step::tests::substeps_from_count_accepts_declared_values_and_rejects_others",
+    "world_step::tests::world_step_all_declared_substeps_are_bit_identical_and_snapshot_repeatable",
     "ccd_tests::sweep_impact_catches_a_tip_swung_down_by_turning",
     "ccd_tests::earliest_body_hit_catches_a_touching_key_that_went_through",
     "ccd_tests::catch_tunnelling_puts_a_key_back_on_the_paper",

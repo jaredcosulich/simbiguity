@@ -150,17 +150,31 @@ async function main() {
   }
 
   const apply = (state) => applyWalkState(walk, state, setWet);
+  walk.setResolutionBounds?.(tierInfo.settings.minScale, tierInfo.settings.maxScale);
   const pacer = new FramePacer({
     minScale: tierInfo.settings.minScale,
     maxScale: tierInfo.settings.maxScale,
+    governor: ({ costMs, intervalMs, gpuMs }) => walk.stepResolution(costMs, intervalMs, gpuMs),
   });
   const latencyTracker = createInputLatencyTracker();
   publishLatencyProbe(latencyTracker);
   const scaleEl = document.getElementById("r-scale");
+  let latestLum = null;
+  const rawStepExposure = walk.stepExposure.bind(walk);
+  walk.stepExposure = (dt) => {
+    if (latestLum && latestLum.rgb && typeof walk.stepExposureRgb === "function") {
+      walk.stepExposureRgb(latestLum.rgb, dt);
+    } else {
+      rawStepExposure(dt);
+    }
+  };
 
   function draw(intervalMs = null) {
     const t0 = performance.now();
-    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
+    // Output canvas ALWAYS stays at native display resolution; Rust's
+    // `Look::step_resolution` drives internal `scene.render_scale` and TAA
+    // upsamples back to native display pixels.
+    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings);
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -169,10 +183,15 @@ async function main() {
     const token = latencyTracker.consume();
     exec.execute(walk.frame(w, h));
     reportWalkGpuDone(exec, latencyTracker, token);
+    const lum = exec.readLuminanceReduction?.() ?? null;
+    if (lum && lum.rgb && lum.rgb.length >= 3) {
+      latestLum = lum;
+    }
     const costMs = performance.now() - t0;
     pacer.frame(costMs, intervalMs, exec.lastGpuMs());
     writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
-    if (scaleEl) scaleEl.textContent = `${Math.round(pacer.scale * 100)} %`;
+    const activeScale = walk.renderScale?.() ?? pacer.scale;
+    if (scaleEl) scaleEl.textContent = `${Math.round(activeScale * 100)} %`;
     return costMs;
   }
 
@@ -207,7 +226,7 @@ async function main() {
   requestAnimationFrame(loop.tick);
 
   new ResizeObserver(() => {
-    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
+    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings);
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) loop.markDirty();
   }).observe(canvas);

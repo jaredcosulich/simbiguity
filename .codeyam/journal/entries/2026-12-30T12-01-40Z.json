@@ -1,0 +1,178 @@
+{
+  "timestamp": "2026-12-30T12:01:40Z",
+  "title": "Finish Release and example: materials WASM bridge and box-drop catalog integration",
+  "feature": "Finish \"Release and example\" from Browser API ready for outside programs: stable names, versions, J…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases` (\"Browser API ready for outside programs: stable names, versions, JS modules and releases\"): \"5. Release and example\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `.github/workflows/pages.yml`\n\nOn a version tag, attach every `.wasm` and ES module to a GitHub release. Add a standalone example page that loads physics, the renderer and the material catalog's values together, as an outside game would.\n\n## Why it was left open\n\nThe reviewer found this only partly done: site/examples/box-drop/main.js:21\n\n## Implementation\n\n### 1. Finish \"Release and example\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Exposed the shared simbiguity-materials catalog to browser programs via a new simbiguity-materials-wasm bridge crate (12 extern C exports, ABI v1, zero-core::fmt JSON serializer, stateless determinism probe/replay, ABI listing, C header, and 63.5 KB scalar / 62.5 KB SIMD size budget) and a version-checked ES module (site/js/engines/materials.js). Updated the standalone box-drop example (site/examples/box-drop/index.html, main.js, readouts.js) to load physics, render, and materials together, read oak and concrete catalog properties and contact friction, apply contact.kinetic via world.setFriction, and display material and contact-friction cards. Scope verdict: delivered plan-1-256d-finish-release-and-example (1. Finish \"Release and example\", marked delivered — decided by agent; not yet confirmed by the user because review check-ins were waived); none deferred. Note: tag-triggered GitHub release packaging of every built .wasm and ES module already lives in .github/workflows/release.yml and scripts/package-release.sh (not .github/workflows/pages.yml as the source plan named), so pages.yml was left unchanged.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 125s, 68677 tokens\n  - `plan-1-256d-finish-release-and-example`: delivered (site/examples/box-drop/main.js:32)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j.md\t.codeyam/plans/completed/finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/main.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/examples/box-drop/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/materials.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/determinism.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/include/simbiguity_materials.h",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/src/determinism.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/src/json.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-materials-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/materials.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/materials.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/materials.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_materials_wasm.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 60,
+    "dependencyGraph": 10
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 170,
+    "passed": 34,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 9754,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 18,
+        "passed": 18
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -73,6 +73,7 @@ async function main() {
   const initialTime = timeFromHash(location.hash);
   const pacer = new FramePacer({
     scaleLock: lockedScale === "auto" ? null : lockedScale,
+    governor: ({ costMs, intervalMs, gpuMs }) => view.stepResolution(costMs, intervalMs, gpuMs),
   });
 
   function updateHash() {
@@ -137,9 +138,12 @@ async function main() {
     }
     frozenSnapshot = false;
     view.frame(dt);
-    // Output canvas ALWAYS stays at native display resolution; `scale` drives
-    // only internal shading resolution inside the temporal upscaler.
-    view.setRenderScale(scale);
+    // Output canvas ALWAYS stays at native display resolution; in auto mode
+    // Rust's `Look::step_resolution` already updated `scene.render_scale` via
+    // `pacer`'s governor hook, and manual scale locks sync via `setRenderScale`.
+    if (pacer.scaleLock !== null) {
+      view.setRenderScale(scale);
+    }
     if (textDue(performance.now(), shown)) {
       shown = performance.now();
       writeReadouts(out, {

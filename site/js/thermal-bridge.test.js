@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { ThermalScene, loadThermal } from "./thermal-bridge.js";
+import { ThermalScene } from "./thermal-bridge.js";
 
 const encoder = new TextEncoder();
 
@@ -51,28 +51,6 @@ function fakeExports() {
   };
   return { w, calls, put, setErrorLen: (n) => (errorLen = n) };
 }
-
-describe("loadThermal", () => {
-  // Loading streams the wasm from the given URL and hands back its exports.
-  it("fetches and instantiates the thermal bridge", async () => {
-    const { w } = fakeExports();
-    const realFetch = globalThis.fetch;
-    const realStreaming = WebAssembly.instantiateStreaming;
-    const fetched = [];
-    globalThis.fetch = (url) => {
-      fetched.push(String(url));
-      return Promise.resolve({});
-    };
-    WebAssembly.instantiateStreaming = async () => ({ instance: { exports: w } });
-    try {
-      assert.equal(await loadThermal("pkg/simbiguity_thermal_wasm.wasm"), w);
-      assert.deepEqual(fetched, ["pkg/simbiguity_thermal_wasm.wasm"]);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiateStreaming = realStreaming;
-    }
-  });
-});
 
 describe("ThermalScene", () => {
   // A scene keeps the handle the bridge hands out and passes it to every call;

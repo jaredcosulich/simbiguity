@@ -4,8 +4,6 @@
 
 Bioelectric fields: EEG scalp potentials, MEG magnetic fields (Sarvas), ECG limb leads (Einthoven), and the non-unique inverse problem.
 
-Forward and inverse bioelectromagnetism: what scalp electrodes (EEG), magnetometers (MEG), and limb leads (ECG) measure when electric currents flow inside a body — and why Helmholtz (1853) proved the inverse problem has no unique solution.
-
 ## Install
 
 ```toml

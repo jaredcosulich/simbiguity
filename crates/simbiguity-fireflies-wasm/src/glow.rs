@@ -8,6 +8,8 @@ use simbiguity_math::{float, Vec3};
 use simbiguity_render::LightSource;
 use simbiguity_rhythms::Swarm;
 
+pub(crate) use crate::firelight::firelight_into;
+
 /// Peak wavelength of *Photinus* firefly bioluminescence, nanometres.
 pub const FIREFLY_PEAK_NM: f64 = 562.0;
 
@@ -89,18 +91,49 @@ pub fn emissive_ratio_for_flash(flash: f64) -> f32 {
     BIN_CENTERS[idx] / BIN_CENTERS[NUM_BRIGHTNESS_BINS - 1]
 }
 
-/// Buckets every firefly in `swarm` into 8 brightness bins from `Swarm::flashes()`.
+/// Buckets every firefly in `swarm` into caller-owned `bins` from `Swarm::flashes()`.
 ///
-/// Every fly is placed into exactly one bin, so the sum of lengths across all
-/// 8 bins always equals `swarm.len()`.
-pub fn bin_flashes(swarm: &Swarm) -> [Vec<Vec3>; NUM_BRIGHTNESS_BINS] {
-    let mut bins: [Vec<Vec3>; NUM_BRIGHTNESS_BINS] = core::array::from_fn(|_| Vec::new());
+/// Clears each bin in place so warm frames reuse capacity without heap allocation.
+pub(crate) fn bin_flashes_into(swarm: &Swarm, bins: &mut [Vec<Vec3>; NUM_BRIGHTNESS_BINS]) {
+    for bin in bins.iter_mut() {
+        bin.clear();
+    }
     let positions = swarm.positions();
     let flashes = swarm.flashes();
     for (&pos, &flash) in positions.iter().zip(flashes.iter()) {
         let idx = flash_bin_index(flash);
         bins[idx].push(pos);
     }
+}
+
+/// Buckets every firefly in `swarm` into caller-owned `bins`, adding precomputed
+/// terrain heights `ground_y[i]` to each firefly's `y` coordinate.
+///
+/// Clears each bin in place so warm frames reuse capacity without heap allocation.
+#[cfg(test)]
+pub(crate) fn bin_flashes_with_ground_into(
+    swarm: &Swarm,
+    ground_y: &[f64],
+    bins: &mut [Vec<Vec3>; NUM_BRIGHTNESS_BINS],
+) {
+    for bin in bins.iter_mut() {
+        bin.clear();
+    }
+    let positions = swarm.positions();
+    let flashes = swarm.flashes();
+    for ((&pos, &flash), &gy) in positions.iter().zip(flashes.iter()).zip(ground_y.iter()) {
+        let idx = flash_bin_index(flash);
+        bins[idx].push(Vec3::new(pos.x, pos.y + gy, pos.z));
+    }
+}
+
+/// Buckets every firefly in `swarm` into 8 brightness bins from `Swarm::flashes()`.
+///
+/// Every fly is placed into exactly one bin, so the sum of lengths across all
+/// 8 bins always equals `swarm.len()`.
+pub fn bin_flashes(swarm: &Swarm) -> [Vec<Vec3>; NUM_BRIGHTNESS_BINS] {
+    let mut bins: [Vec<Vec3>; NUM_BRIGHTNESS_BINS] = core::array::from_fn(|_| Vec::new());
+    bin_flashes_into(swarm, &mut bins);
     bins
 }
 
@@ -112,135 +145,7 @@ pub fn bin_flashes(swarm: &Swarm) -> [Vec<Vec3>; NUM_BRIGHTNESS_BINS] {
 /// places a `LightSource::sphere` (radius 5 mm) at each winning cluster's
 /// flash-weighted centroid with luminous flux proportional to summed flash.
 pub fn firelight(swarm: &Swarm, field_size: f64, color: [f32; 3]) -> Vec<LightSource> {
-    const GRID: usize = 8;
-    const QUERY_Y: f64 = 1.1;
-    const MIN_INTENSITY: f64 = 0.08;
-
-    if swarm.is_empty() || !field_size.is_finite() || field_size <= 0.0 {
-        return Vec::new();
-    }
-
-    let half = 0.5 * field_size;
-    let cell = field_size / GRID as f64;
-    let query_r = cell * 0.85;
-
-    let mut grid_intensity = [0.0f64; GRID * GRID];
-    let mut grid_score = [0.0f64; GRID * GRID];
-
-    for gz in 0..GRID {
-        let z = -half + (gz as f64 + 0.5) * cell;
-        for gx in 0..GRID {
-            let x = -half + (gx as f64 + 0.5) * cell;
-            let pt = Vec3::new(x, QUERY_Y, z);
-            let intensity = swarm.flash_intensity_at(pt, query_r);
-            if intensity >= MIN_INTENSITY {
-                let order = swarm.local_order_at(pt, query_r).r;
-                let idx = gz * GRID + gx;
-                grid_intensity[idx] = intensity;
-                // Prefer coherent bright clusters while keeping strong flashes lit.
-                grid_score[idx] = intensity * (0.65 + 0.35 * order);
-            }
-        }
-    }
-
-    // Keep top MAX_FIRELIGHTS peaks by deterministic descending score (no quicksort codegen).
-    let mut top: [(f64, usize, usize); MAX_FIRELIGHTS] = [(0.0, 0, 0); MAX_FIRELIGHTS];
-    let mut top_len: usize = 0;
-    for gz in 0..GRID {
-        for gx in 0..GRID {
-            let idx = gz * GRID + gx;
-            let val = grid_score[idx];
-            if val <= 0.0 {
-                continue;
-            }
-            let mut is_max = true;
-            for dz in -1isize..=1 {
-                let nz = gz as isize + dz;
-                if !(0..GRID as isize).contains(&nz) {
-                    continue;
-                }
-                for dx in -1isize..=1 {
-                    if dx == 0 && dz == 0 {
-                        continue;
-                    }
-                    let nx = gx as isize + dx;
-                    if !(0..GRID as isize).contains(&nx) {
-                        continue;
-                    }
-                    let n_idx = (nz as usize) * GRID + (nx as usize);
-                    let n_val = grid_score[n_idx];
-                    if n_val > val || (n_val == val && n_idx < idx) {
-                        is_max = false;
-                        break;
-                    }
-                }
-                if !is_max {
-                    break;
-                }
-            }
-            if is_max {
-                let mut pos = top_len;
-                while pos > 0
-                    && (val > top[pos - 1].0
-                        || (val == top[pos - 1].0 && (gz, gx) < (top[pos - 1].2, top[pos - 1].1)))
-                {
-                    if pos < MAX_FIRELIGHTS {
-                        top[pos] = top[pos - 1];
-                    }
-                    pos -= 1;
-                }
-                if pos < MAX_FIRELIGHTS {
-                    top[pos] = (val, gx, gz);
-                    if top_len < MAX_FIRELIGHTS {
-                        top_len += 1;
-                    }
-                }
-            }
-        }
-    }
-
-    let positions = swarm.positions();
-    let flashes = swarm.flashes();
-    let r2 = query_r * query_r;
-
-    let mut lights = Vec::with_capacity(top_len);
-    for &(_, gx, gz) in &top[..top_len] {
-        let cx = -half + (gx as f64 + 0.5) * cell;
-        let cz = -half + (gz as f64 + 0.5) * cell;
-        let center = Vec3::new(cx, QUERY_Y, cz);
-
-        let mut weight_sum = 0.0;
-        let mut weighted_pos = Vec3::ZERO;
-        for (&p, &f) in positions.iter().zip(flashes.iter()) {
-            if f <= 0.05 {
-                continue;
-            }
-            let d = p - center;
-            if d.x * d.x + d.z * d.z <= r2 {
-                weight_sum += f;
-                weighted_pos += p * f;
-            }
-        }
-
-        let centroid = if weight_sum > 1e-6 {
-            weighted_pos * (1.0 / weight_sum)
-        } else {
-            center
-        };
-
-        // Luminous flux scales from summed flash so synchronous clusters cast
-        // warm yellow-green light across nearby moonlit grass tips (~0.1–1.0 lx).
-        let flux_driver = weight_sum.max(grid_intensity[gz * GRID + gx]);
-        let raw_lumens = flux_driver * 2.4;
-        let lumens = crate::terrain::clamp_f64(raw_lumens, 0.8, 45.0);
-        lights.push(LightSource::sphere(
-            centroid,
-            FIRELIGHT_RADIUS_M,
-            lumens,
-            FIRELIGHT_RANGE_M,
-            color,
-        ));
-    }
-
+    let mut lights = Vec::with_capacity(MAX_FIRELIGHTS);
+    firelight_into(swarm, field_size, color, &mut lights);
     lights
 }

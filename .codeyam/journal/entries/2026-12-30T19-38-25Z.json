@@ -1,0 +1,156 @@
+{
+  "timestamp": "2026-12-30T19:38:25Z",
+  "title": "Finish projected-image light across spectral, path-trace, WebGPU, and reference paths",
+  "feature": "Finish \"Projected-image light\" from Optics: lenses, pinholes and mirrors that form real images",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `optics-lenses-pinholes-and-mirrors-that-form-real-images` (\"Optics: lenses, pinholes and mirrors that form real images\"): \"2. Projected-image light\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `crates/simbiguity-render/src/scene.rs`\n\nA `LightSource` variant (or a light attachment) that projects a texture into a frustum with a given illuminance and blur radius, drawn through the PBR and spectral paths and shadowed by the shadow plan's maps when present.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-render/capabilities.toml:67\n\n## Implementation\n\n### 1. Finish \"Projected-image light\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Completed projected-image light support across all remaining rendering paths: added CPU bilinear and 13-tap aspect-corrected disc-blur texture sampling (projector.rs), weighted 8-band spectral shading by projected texel luminance (spectral.rs), stored deduplicated projector textures on TraceScene with RGB and Hero-wavelength spectral evaluation plus BVH shadow occlusion (trace/{scene,build,refit,integrator}.rs), packed LightSource::Projector as kind=6 with IEEE-754 finite-normal RGB8 texels after the WGPT v2 spectral LUT (trace/{gpu_pack_shading,gpu_pack,gpu_pack_refit}.rs, pathtrace.wgsl, restir_gi.wgsl), modulated direct and backlit SSS radiance in the CPU reference renderer (simbiguity-reference/src/render/shade.rs), and updated the capability card and api/simbiguity-render.txt. Scope verdict: delivered plan-1-ac19-finish-projected-image-light (1. Finish \"Projected-image light\", decided by agent under waived review); none deferred. Disclosure: in site/js/shaders/wgsl/restir_gi.wgsl, projector GI evaluates frustum bounds and illuminance without per-texel image lookup because ReSTIR GI's uniform layout only carries ess/fresnel/ies LUT offsets; pathtrace.wgsl, CPU TraceScene (RGB and Hero spectral), 8-band spectral.rs, PBR shaders, and CPU simbiguity-reference evaluate the full blurred projected texture.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 103s, 66849 tokens\n  - `plan-1-ac19-finish-projected-image-light`: delivered (crates/simbiguity-render/src/trace/integrator.rs:831)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images.md\t.codeyam/plans/completed/finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/shade.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities/a-projected-image-light-a-picture-thrown-onto-the-scene.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/projector.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/spectral.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/integrator.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/refit.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pathtrace.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/restir_gi.wgsl",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 86,
+    "dependencyGraph": 73
+  },
+  "testResults": {
+    "total": 153,
+    "passed": 31,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 122,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 21,
+        "passed": 21
+      },
+      {
+        "name": "node-browser",
+        "total": 11,
+        "passed": 11
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -13,7 +13,7 @@ use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::float::{atan2, floor, sin_cos, sqrt};
 
 use crate::error::{in_range, positive, FlockError};
-use crate::neighbours::PeriodicGrid2D;
+use crate::neighbours::{resize_buf, PeriodicGrid2D};
 
 /// One self-propelled particle in the 2D periodic Vicsek box `[0, L) × [0, L)`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,7 +56,7 @@ pub enum VicsekInput {
 
 /// A seeded, deterministic 2D Vicsek (1995) simulation implementing
 /// [`Simulation`] and [`Snapshot`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct VicsekSim {
     state: VicsekState,
     rng: Rng,
@@ -64,6 +64,25 @@ pub struct VicsekSim {
     positions_buf: Vec<(f64, f64)>,
     trig_buf: Vec<(f64, f64)>,
     next_theta: Vec<f64>,
+}
+
+impl Clone for VicsekSim {
+    fn clone(&self) -> Self {
+        VicsekSim {
+            state: self.state.clone(),
+            rng: self.rng.clone(),
+            grid: PeriodicGrid2D::new(),
+            positions_buf: Vec::new(),
+            trig_buf: Vec::new(),
+            next_theta: Vec::new(),
+        }
+    }
+}
+
+impl PartialEq for VicsekSim {
+    fn eq(&self, other: &Self) -> bool {
+        self.state == other.state && self.rng == other.rng
+    }
 }
 
 impl VicsekSim {
@@ -163,7 +182,7 @@ impl VicsekSim {
 
         self.sync_buffers();
         self.grid.rebuild(&self.positions_buf, l, self.state.radius);
-        self.next_theta.resize(n, 0.0);
+        resize_buf(&mut self.next_theta, n, 0.0);
 
         for i in 0..n {
             let (xi, yi) = self.positions_buf[i];
@@ -218,10 +237,11 @@ impl VicsekSim {
         self.state.steps += 1;
     }
 
+    #[inline(never)]
     fn sync_buffers(&mut self) {
         let n = self.state.agents.len();
-        self.positions_buf.resize(n, (0.0, 0.0));
-        self.trig_buf.resize(n, (0.0, 0.0));
+        resize_buf(&mut self.positions_buf, n, (0.0, 0.0));
+        resize_buf(&mut self.trig_buf, n, (0.0, 0.0));
         for i in 0..n {
             let a = self.state.agents[i];
             self.positions_buf[i] = (a.x, a.y);

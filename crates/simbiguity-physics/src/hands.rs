@@ -30,6 +30,7 @@
 use simbiguity_math::{Quat, Vec3};
 
 use crate::error::PhysicsError;
+use crate::id::BodyId;
 use crate::rigid::RigidBody;
 
 pub(crate) mod grip;
@@ -138,8 +139,8 @@ impl Default for HandSettings {
 /// What a hand is holding and where.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Grip {
-    /// The body held, an index into [`crate::World::bodies`].
-    pub body: usize,
+    /// The body held, in [`crate::World::bodies`].
+    pub body: BodyId,
     /// The point held, in the body's own frame.
     pub local_point: Vec3,
     /// The body's orientation relative to the hand's when grabbed.
@@ -234,11 +235,13 @@ impl Hand {
     pub fn grab(
         &mut self,
         bodies: &mut [RigidBody],
-        body: usize,
+        body: BodyId,
         at: Vec3,
         jointed: bool,
     ) -> Result<(), PhysicsError> {
-        let b = bodies.get_mut(body).ok_or(PhysicsError::IndexOutOfBounds)?;
+        let b = bodies
+            .get_mut(body.index())
+            .ok_or(PhysicsError::IndexOutOfBounds)?;
         if b.kinematic || !at.is_finite() {
             return Err(PhysicsError::InvalidParameter);
         }
@@ -433,7 +436,7 @@ mod tests {
         bodies[0].sleeping = true;
         let mut h = hand();
         h.strain = 0.4;
-        h.grab(&mut bodies, 0, Vec3::new(1.0, 0.1, 0.0), false)
+        h.grab(&mut bodies, BodyId(0), Vec3::new(1.0, 0.1, 0.0), false)
             .expect("grabbed");
         let g = h.grip.expect("held");
         assert!(close(g.local_point, Vec3::new(0.0, 0.1, 0.0)));
@@ -457,16 +460,16 @@ mod tests {
         let mut bodies = alloc::vec![table];
         let mut h = hand();
         assert_eq!(
-            h.grab(&mut bodies, 0, Vec3::ZERO, false),
+            h.grab(&mut bodies, BodyId(0), Vec3::ZERO, false),
             Err(PhysicsError::InvalidParameter)
         );
         assert_eq!(
-            h.grab(&mut bodies, 3, Vec3::ZERO, false),
+            h.grab(&mut bodies, BodyId(3), Vec3::ZERO, false),
             Err(PhysicsError::IndexOutOfBounds)
         );
         bodies[0].kinematic = false;
         let nan = Vec3::new(f64::NAN, 0.0, 0.0);
-        assert!(h.grab(&mut bodies, 0, nan, false).is_err());
+        assert!(h.grab(&mut bodies, BodyId(0), nan, false).is_err());
         assert!(h.grip.is_none());
     }
 
@@ -478,9 +481,10 @@ mod tests {
             RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).expect("valid box")
         ];
         let mut h = hand();
-        h.grab(&mut bodies, 0, Vec3::ZERO, true).expect("grabbed");
+        h.grab(&mut bodies, BodyId(0), Vec3::ZERO, true)
+            .expect("grabbed");
         h.strain = 0.9;
-        assert_eq!(h.release().map(|g| g.body), Some(0));
+        assert_eq!(h.release().map(|g| g.body), Some(BodyId(0)));
         assert!(h.grip.is_none());
         assert_eq!(h.strain, 0.0);
         assert_eq!(h.release(), None);

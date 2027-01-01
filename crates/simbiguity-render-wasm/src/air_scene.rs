@@ -12,9 +12,11 @@
 //! Any room can have its air switched off, to compare the same light in
 //! clear air.
 
+use std::cell::RefCell;
+
 use simbiguity_math::Vec3;
 use simbiguity_render::media::DensityVolume;
-use simbiguity_render::{Material, Medium, MeshId, Motes, Scene};
+use simbiguity_render::{Material, Medium, MeshId, Motes, Probes, Scene};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
@@ -94,6 +96,29 @@ pub fn room_medium(room: AirRoom) -> Medium {
     }
 }
 
+thread_local! {
+    static PARKED_PROBES: RefCell<[Option<Probes>; 3]> =
+        const { RefCell::new([None, None, None]) };
+}
+
+/// Takes previously parked irradiance probes for `room`, or bakes them once
+/// from `scene`. Each room's static geometry and lights are identical with
+/// air on or off, so moving probes across `AirView` drop/rebuild avoids both
+/// repeated CPU ray tracing and `Probes::clone` WASM codegen.
+pub(crate) fn take_or_bake_room_probes(room: AirRoom, scene: &Scene) -> Option<Probes> {
+    PARKED_PROBES
+        .with(|c| c.borrow_mut()[room as usize].take())
+        .or_else(|| Probes::auto_for(scene))
+}
+
+/// Parks `probes` for `room` so the next `AirView::new` for the same room
+/// (e.g. toggling air or switching back) reuses them without re-baking.
+pub(crate) fn park_room_probes(room: AirRoom, probes: Option<Probes>) {
+    if let Some(p) = probes {
+        PARKED_PROBES.with(|c| c.borrow_mut()[room as usize] = Some(p));
+    }
+}
+
 /// Room `room`, with its medium (and the dust motes, in the sunbeam room)
 /// when `air` is true, or perfectly clear air when it is false.
 pub fn air_scene(room: AirRoom, air: bool) -> Scene {
@@ -134,6 +159,7 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
     if air {
         s.medium = room_medium(room);
     }
+    s.probes = take_or_bake_room_probes(room, &s);
     crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
@@ -252,5 +278,25 @@ mod tests {
         let sigma_t = m.scattering + m.absorption;
         let t = simbiguity_render::media::transmittance(sigma_t, HALL_LENGTH);
         assert!(t < 0.25, "{t}");
+    }
+
+    /// Parked irradiance probes match a fresh `Probes::auto_for` bake on every
+    /// room and stay identical when moved across an air on/off rebuild.
+    #[test]
+    fn parked_room_probes_match_fresh_bake_and_air_toggle() {
+        for r in ROOMS {
+            let mut on = air_scene(r, true);
+            let mut probe_check = on.clone();
+            probe_check.probes = None;
+            let fresh = Probes::auto_for(&probe_check);
+            assert_eq!(on.probes, fresh, "baked probes diverged for {r:?}");
+            park_room_probes(r, on.probes.take());
+            let off = air_scene(r, false);
+            assert_eq!(
+                off.probes, fresh,
+                "parked probes diverged across air toggle for {r:?}"
+            );
+            park_room_probes(r, None);
+        }
     }
 }

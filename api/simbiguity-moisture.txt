@@ -29,7 +29,7 @@ lib.rs: pub use evaporation::{evaporation_flux_m_per_s, saturation_vapour_pressu
 lib.rs: pub use material::SheetMaterial
 lib.rs: pub use sheet::{MoistureInput, Sheet, SheetState}
 lib.rs: pub use solute::JAMMING_CONCENTRATION
-lib.rs: pub use solver::{Boundary, BOLTZMANN_K_SQUARED, DIFFUSIVITY_STEEPNESS}
+lib.rs: pub use solver::{Boundary, DiffusionStats, BOLTZMANN_K_SQUARED, DIFFUSIVITY_STEEPNESS}
 material.rs: pub struct SheetMaterial
 material.rs: struct SheetMaterial :: pub porosity: f64
 material.rs: struct SheetMaterial :: pub sorptivity: f64
@@ -71,6 +71,7 @@ sheet.rs: impl Sheet :: pub fn dimensions(&self) -> (usize, usize)
 sheet.rs: impl Sheet :: pub fn physical_size(&self) -> (f64, f64)
 sheet.rs: impl Sheet :: pub fn cell_size(&self) -> f64
 sheet.rs: impl Sheet :: pub fn time_s(&self) -> f64
+sheet.rs: impl Sheet :: pub fn last_diffusion_stats(&self) -> DiffusionStats
 sheet.rs: impl Sheet :: pub fn wet_at(&mut self, point: Vec2, volume: f64) -> Result<f64, MoistureError>
 sheet.rs: impl Sheet :: pub fn drip_solute(&mut self, point: Vec2, volume: f64, concentration: f64, radius: f64) -> Result<f64, MoistureError>
 sheet.rs: impl Sheet :: pub fn wet_uniform(&mut self, fraction: f64) -> Result<(), MoistureError>
@@ -101,4 +102,7 @@ solver.rs: impl DiffusivityModel :: pub fn is_active(&self) -> bool
 solver.rs: impl DiffusivityModel :: pub fn diffusivity(&self, theta: f64) -> f64
 solver.rs: impl DiffusivityModel :: pub fn phi(&self, theta: f64) -> f64
 solver.rs: impl DiffusivityModel :: pub fn theta_of_phi(&self, u: f64) -> f64
+solver.rs: pub struct DiffusionStats
+solver.rs: struct DiffusionStats :: pub newton_iters: usize
+solver.rs: struct DiffusionStats :: pub pcg_iters: usize
 step.rs: impl Sheet :: pub fn step_seconds(&mut self, dt: f64)

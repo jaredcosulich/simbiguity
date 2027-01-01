@@ -4,8 +4,6 @@
 
 A deterministic coupled-oscillator and neural-rhythm engine: Kuramoto phase networks, two-oscillator Adler locking and beating, Wilson-Cowan excitatory-inhibitory populations, and the Jansen-Rit cortical column alpha rhythm.
 
-A deterministic `#![no_std]` coupled-oscillator and neural-rhythm engine:
-
 ## Install
 
 ```toml

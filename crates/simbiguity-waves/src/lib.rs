@@ -57,6 +57,7 @@ extern crate std;
 pub mod audio;
 pub mod cascades;
 mod cascades4;
+mod double_slit;
 pub mod error;
 pub mod line;
 pub mod ocean;
@@ -72,6 +73,9 @@ pub mod pipe;
 pub mod spectrum;
 pub mod string;
 pub mod tank;
+mod tank_params;
+#[cfg(test)]
+mod tank_sponge_tests;
 
 pub use cascades::{
     OceanCascades, OceanCascades4F32, OceanCascadesF32, DEFAULT_CASCADE_SIZES,

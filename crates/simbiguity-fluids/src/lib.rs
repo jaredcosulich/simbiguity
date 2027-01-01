@@ -104,7 +104,10 @@ pub use poisson::{
     project_with_preconditioner_on, project_with_sources, Preconditioner, PressureSystem,
     SolveStats,
 };
-pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY};
+pub use stable::{
+    Advection, Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY,
+};
 pub use surface::{
-    marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh,
+    extract_surface, marching_tetrahedra, particle_density, particle_density_narrow_band,
+    ScalarField, SurfaceMesh,
 };

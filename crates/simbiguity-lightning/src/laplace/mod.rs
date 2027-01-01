@@ -4,6 +4,8 @@
 //! over-relaxation (SOR) and 2D geometric multigrid V-cycles with zero external
 //! dependencies (`#![no_std]` + `alloc`).
 
+#[cfg(test)]
+mod exact_tests;
 mod grid2d;
 mod grid3d;
 mod multigrid2d;

@@ -73,6 +73,7 @@ describe("surfFromExports", () => {
       surf_texture_width: () => 2,
       surf_texture_height: () => 2,
       surf_texture_srgb: () => 1,
+      surf_texture_version: (_h, id) => (id === 0 ? 5 : 0),
       surf_texture_pixels_ptr: () => 256,
       surf_texture_pixels_len: () => 16,
       surf_encode: () => 4,
@@ -113,6 +114,13 @@ describe("surfFromExports", () => {
     assert.deepEqual(Array.from(meshes[0].vertices), [1, 2, 3, 0, 1, 0]);
     assert.deepEqual(Array.from(meshes[0].indices), [0, 1, 2]);
     assert.equal(meshes[0].surface.length, 6);
+
+    assert.equal(scene.textureCount(), 1);
+    assert.equal(scene.textureVersion(0), 5);
+    assert.equal(scene.textureVersion(9), 0);
+    const singleTex = scene.texture(0);
+    assert.equal(singleTex.srgb, true);
+    assert.equal(singleTex.pixels[0], 210);
 
     const textures = scene.textures();
     assert.equal(textures.length, 1);

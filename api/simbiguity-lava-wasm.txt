@@ -17,6 +17,7 @@ lib.rs: pub extern "C" fn lava_set_kind(handle: usize, lava_code: u32) -> i32
 lib.rs: pub extern "C" fn lava_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32
 lib.rs: pub extern "C" fn lava_zoom(handle: usize, factor: f64) -> i32
 lib.rs: pub extern "C" fn lava_mesh_version(handle: usize) -> u32
+lib.rs: pub extern "C" fn lava_texture_version(handle: usize) -> u32
 lib.rs: pub extern "C" fn lava_mesh_count(handle: usize) -> i32
 lib.rs: pub extern "C" fn lava_mesh_vertices_ptr(handle: usize, id: u32) -> *const f32
 lib.rs: pub extern "C" fn lava_mesh_vertices_len(handle: usize, id: u32) -> usize
@@ -65,6 +66,7 @@ scene.rs: impl LavaView :: pub fn advance_seconds(&mut self, dt_s: f64)
 scene.rs: impl LavaView :: pub fn set_vent_params(&mut self, effusion_rate: f64, temp_k: f64) -> Result<(), LavaError>
 scene.rs: impl LavaView :: pub fn set_lava_kind(&mut self, lava_code: u32) -> Result<(), LavaError>
 scene.rs: impl LavaView :: pub const fn mesh_version(&self) -> u32
+scene.rs: impl LavaView :: pub const fn texture_version(&self) -> u32
 scene.rs: impl LavaView :: pub fn encode(&mut self, width: u32, height: u32) -> usize
 scene.rs: impl LavaView :: pub fn commands_ptr(&self) -> *const u32
 scene.rs: impl LavaView :: pub fn refresh_readouts(&mut self) -> usize

@@ -87,11 +87,15 @@ export function createHouseDrawLoop({
 }) {
   let frameMs = [];
   let pendingIntervalMs = null;
+  let latestLum = null;
 
   async function renderFrame() {
     const intervalMs = pendingIntervalMs;
     pendingIntervalMs = null;
-    const [w, h] = sizeHouseCanvas(canvas, pacer.scale, getDevicePixelRatio());
+    // Output canvas ALWAYS stays at native display resolution; Rust's
+    // `Look::step_resolution` drives internal `scene.render_scale` and TAA
+    // upsamples back to native display pixels.
+    const [w, h] = sizeHouseCanvas(canvas, 1, getDevicePixelRatio());
     const t0 = now();
     const view = getView();
     const words = view.frame(w, h);
@@ -101,6 +105,10 @@ export function createHouseDrawLoop({
     if (exec.consumeSegmentMiss?.()) {
       view.invalidateSegments?.();
       await exec.executePaced(view.frame(w, h));
+    }
+    const lum = exec.readLuminanceReduction?.() ?? null;
+    if (lum && lum.rgb && lum.rgb.length >= 3) {
+      latestLum = lum;
     }
     if (intervalMs !== null) {
       pacer.frame(now() - t0, intervalMs, exec.lastGpuMs());
@@ -124,8 +132,10 @@ export function createHouseDrawLoop({
     draw,
     requestRedraw,
     getFrameMs: () => frameMs,
+    getLatestLum: () => latestLum,
     resetFrameMs: () => {
       frameMs = [];
+      latestLum = null;
     },
   };
 }

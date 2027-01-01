@@ -1,7 +1,7 @@
 // controller.js — stateful WebGL2/WASM loop and UI interaction controller for
 // the 3D Hurricanes showcase.
 
-import { CAMERA_MODES, PRESETS } from "../../js/hurricanes-bridge.js";
+import { CAMERA_MODES, PRESETS } from "../../js/engines/hurricanes.js";
 import { uploadSceneTexturesPreservingAtlas } from "../../js/terrain-atlas-stream.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";

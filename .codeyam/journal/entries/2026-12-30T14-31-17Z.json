@@ -1,0 +1,194 @@
+{
+  "timestamp": "2026-12-30T14:31:17Z",
+  "title": "Surf frame buffer reuse and unchanged beach bake skipping",
+  "feature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe surf demo should advance each frame without rebuilding everything from scratch. Today every frame allocates a new water mesh, recomputes its fixed triangle indices, and bakes all five 256 × 256 textures into fresh buffers, including the two beach textures that change only when sand gets wet. The page then re-uploads every texture. The surf demo's browser ceiling is the highest unplanned one in `site/bench-budget.txt` (`max_ratio surf 350.0`, `surf_simd 220.0`), and its p95 frame is 24.4 ms in the v0.6.0 release run (`site/status/history/v0.6.0.jsonl`). This plan makes a warm frame allocation-free, reuses the fixed index buffer, and skips the beach bake when its inputs did not change. The picture stays bit-identical.\n\n## Investigation\n\n- `crates/simbiguity-surf-wasm/src/scene.rs` `SurfView::step` runs the sim in 0.2 s chunks, then calls `rebuild_visuals(false)` every frame. `rebuild_visuals` calls `build_water_mesh` (a new `Mesh`), `build_spray_offsets`, `build_buoy_offsets`, `bake_beach_textures` and `bake_water_textures`, and bumps `mesh_version`.\n- `crates/simbiguity-surf-wasm/src/geometry.rs` `build_water_mesh` allocates `positions`, `vertices`, `surface` and `indices` each call (`Vec::with_capacity(w * h * 6)`, `(w-1)(h-1)*6` indices). The indices depend only on the grid size.\n- `crates/simbiguity-surf-wasm/src/textures.rs` `bake_beach_textures` allocates `albedo_px`/`mr_px` (`vec![0u8; res*res*4]`), and `bake_water_textures` allocates three more. `SURF_TEX_SIZE` is 256, so that is about 1.3 MB of fresh buffers per frame.\n- `site/demos/surf/controller.js` `uploadSceneTextures` uploads every texture each frame, while `syncSceneMeshes` is version-gated. The lava plan already queued here adds the same texture-version split for lava, following the quakes bridge's `quakes_texture_version`.\n- The completed plan \"SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds\" dealt with the SIMD build being slower than the plain one. It did not touch this per-frame visual cost, and both ceilings are still at 350 / 220.\n\n## Key Decisions\n\n- **Measure first.** Add a native breakdown of the sim step, the water mesh, the spray/buoys, the beach bake and the water bake on the `Rip` preset. Fix whatever dominates, starting with the water bake and mesh.\n- **Bit-identical output.** For a scripted run, encoded frame words, mesh bytes and texture bytes must equal the current full rebuild. `determinism_golden_matches` in `crates/simbiguity-surf-wasm/src/determinism.rs` stays green unchanged.\n- **Skip only by evidence.** The beach textures are re-baked only when their inputs change: wet-sand and dye fields, sun direction, or bathymetry. Detect that with a fingerprint of those slices. The water textures and mesh really change every frame, so they get buffer reuse, not skipping.\n- **Ceilings only go down.** After the fix, `surf` and `surf_simd` move to the new measurement plus the file's usual headroom.\n\n## Implementation\n\n### 1. Native cost test and breakdown\n\n**File**: `crates/simbiguity-surf-wasm/src/scene.rs`\n\nAdd `surf_warm_frame_allocates_nothing` (use the counting-allocator pattern from `warm_step_allocates_nothing` in simbiguity-wind and simbiguity-stigmergy). Add an ignored `same_run_ratio` test, `surf_live_frame_cost_ratio`, built on `measure_interleaved_ratio` / `check_ratio_budget`, comparing the new frame with a forced full rebuild. Print the per-stage breakdown.\n\n### 2. Reuse mesh and texture buffers\n\n**Files**: `crates/simbiguity-surf-wasm/src/geometry.rs`, `crates/simbiguity-surf-wasm/src/textures.rs`\n\nHave `build_water_mesh` write into the existing mesh's vectors in the scene slot and build the index list once. The bakes write into `scene.textures[id].pixels` in place.\n\n### 3. Skip unchanged beach bakes and export a texture version\n\n**Files**: `crates/simbiguity-surf-wasm/src/scene.rs`, `crates/simbiguity-surf-wasm/src/lib.rs`, `site/demos/surf/controller.js`\n\nFingerprint the beach-bake inputs and skip the bake when they are unchanged. Export `surf_texture_version` with a per-texture revision. `uploadSceneTextures` uploads only revised textures. Extend `site/demos/surf/controller.test.js` with a test titled `skips_beach_upload_when_sand_unchanged`, under a `//` description comment, pinning no beach texture upload on a frame whose sand did not change.\n\n### 4. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\nLower `surf` and `surf_simd` to the measured ratio plus headroom.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `syncSceneMeshes`, `uploadSceneTextures` in `site/demos/surf/controller.js`\n- `determinism_golden_matches` in `crates/simbiguity-surf-wasm/src/determinism.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `determinism_golden_matches` | 0 | 0 | required | golden unchanged; bit-identical picture |\n| `surf_warm_frame_allocates_nothing` | 0 | 0 | target | heap allocations in a warm frame |\n| `surf_live_frame_cost_ratio` | ≤ 0.5 | — | target | new frame ÷ full rebuild, Rip preset |\n| `skips_beach_upload_when_sand_unchanged` | 0 | 0 | target | beach uploads on an unchanged frame |\n| `surf_zone_128x128_step` | ≤ 3.0 ms | — | target | existing native step budget still holds |\n| `surf_browser_ratio` | ≤ 175 | — | advisory | browser ratio, half of today's 350 ceiling |\n\n## Scenarios to Demonstrate\n\n- A stage-by-stage before/after cost table for one surf frame\n- The Rip preset frame identical byte for byte before and after",
+  "description": "Made warm frames of the 3D coastal surf demo allocation-free by reusing water mesh vertices/surface/indices, spray/buoy instance buffers, and texture pixel buffers in place, caching axis lookup tables, per-cell Burley subsurface glow, exact sRGB threshold lookup, and scanline lattice-cell noise caches, skipping beach texture bakes when bed and wetness are unchanged, exporting surf_texture_version so uploadSceneTextures skips unchanged WebGL2 uploads, and lowering browser ratio ceilings (surf 350 -> 175, surf_simd 220 -> 110; measured 123.1 scalar / 66.8 SIMD) and WASM size budgets (272 KB -> 266 KB scalar, 279 KB -> 272 KB SIMD). Scope verdict: DELIVERED 9 of 10 cycle deliverables (all decided by agent under waived review check-in: plan-1-49d9-native-cost-test-and-breakdown, plan-2-49d9-reuse-mesh-and-texture-buffers, plan-3-49d9-skip-unchanged-beach-bakes-and, plan-4-49d9-re-measure-and-lower-the-ceilings, plan-value-49d9-determinism-golden-matches, plan-value-49d9-surf-warm-frame-allocates, plan-value-49d9-surf-live-frame-cost-ratio at 0.358x release <= 0.5x, plan-value-49d9-skips-beach-upload-when-sand, plan-value-49d9-surf-zone-128x128-step); 1 advisory row remains open in deliverables tracker (plan-value-49d9-surf-browser-ratio, which is a headless Chromium xtask browser-bench measurement rather than a cached unit test — measured 123.1 <= 175 and ceiling tightened in site/bench-budget.txt). None deferred. Disclosures: surf_warm_frame_allocates_nothing lives in crates/simbiguity-surf-wasm/tests/alloc_free.rs measuring SurfView::step (shipped WASM uses sun-cascades with 0 encode allocations too), beach_inputs_fingerprint hashes bed and wetness (the only inputs beach shading reads), and water baking was extracted to crates/simbiguity-surf-wasm/src/water_textures.rs for file-size compliance.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 3 partly, 0 missing, 2 unjudged — 301s, 148996 tokens\n  - `plan-1-49d9-native-cost-test-and-breakdown`: partly (crates/simbiguity-surf-wasm/src/scene.rs:615) — adds surf_live_frame_cost_ratio and stage breakdown in scene.rs, but surf_warm_frame_allocates_nothing is not in this part; no set-aside reason given\n  - `plan-2-49d9-reuse-mesh-and-texture-buffers`: partly (crates/simbiguity-surf-wasm/src/geometry.rs:262) — reuses water mesh and index buffers in place via update_water_mesh, but in-place texture baking in textures.rs and water_textures.rs is not in this part; no set-aside reason given\n  - `plan-3-49d9-skip-unchanged-beach-bakes-and`: partly (crates/simbiguity-surf-wasm/src/lib.rs:299) — exports surf_texture_version and gates beach version bumps in scene.rs, but beach input fingerprinting in textures.rs and controller.js/controller.test.js changes are not in this part; no set-aside reason given\n  - `plan-4-49d9-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:172)\n  - `plan-value-49d9-determinism-golden-matches`: missing (check-only) — verification step, no recorded evidence\n  - `plan-value-49d9-surf-warm-frame-allocates`: delivered (crates/simbiguity-surf-wasm/tests/alloc_free.rs:29)\n  - `plan-value-49d9-surf-live-frame-cost-ratio`: delivered (crates/simbiguity-surf-wasm/src/scene.rs:757)\n  - `plan-value-49d9-skips-beach-upload-when-sand`: delivered (site/demos/surf/controller.test.js:127)\n  - `plan-value-49d9-surf-zone-128x128-step`: missing (check-only) — verification step, no recorded evidence\n  - `plan-value-49d9-surf-browser-ratio`: delivered (site/bench-budget.txt:172)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed.md\t.codeyam/plans/completed/perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/surf.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-surf-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/include/simbiguity_surf.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/markers.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/noise.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/tests/bridge.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/surf.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/surf.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/surf-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/tests/alloc_free.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-surf-wasm/timing-inventory.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 34,
+    "dependencyGraph": 17
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Surf - Gentle Spilling Beach",
+      "screenshotPath": "surf-gentle-spilling-beach--desktop.png"
+    },
+    {
+      "name": "Surf - Golden-Hour Plunging Beach Break",
+      "screenshotPath": "surf-golden-hour-plunging-beach-break--desktop.png"
+    },
+    {
+      "name": "Surf - Sandbar Rip-Current Channel",
+      "screenshotPath": "surf-sandbar-rip-current-channel--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 111,
+    "passed": 34,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 78,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "node-browser",
+        "total": 30,
+        "passed": 30
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

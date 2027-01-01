@@ -171,7 +171,7 @@ fn step_wisdom_holman(
     dt: f64,
     acc: &mut Vec<Vec3>,
 ) -> Result<(), OrbitsError> {
-    if bodies.len() < 2 || bodies[0].gm <= 0.0 {
+    if bodies.is_empty() || (bodies.len() < 2 && particles.is_empty()) || bodies[0].gm <= 0.0 {
         step_leapfrog_kdk(bodies, particles, dt, acc);
         return Ok(());
     }

@@ -10,7 +10,11 @@ import {
   probeGlCompressedFormats,
   uploadVolumeTexture,
 } from "./gl-ops.js";
-import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
+import {
+  readCanvasRgbaFrame,
+  readLuminanceReductionFrame,
+  readPreTonemapHdrFrame,
+} from "./gl-readback.js";
 import {
   allocateGlStreamedSlot,
   releaseGlStreamedSlot,
@@ -34,6 +38,9 @@ export function installWebGL2ExecutorMethods(proto, programs, uploadHalfFloat, e
   Object.assign(proto, {
     uploadTexture(id, width, height, pixels, srgb) {
       replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
+    },
+    hasTexture(id) {
+      return this.textures.has(id);
     },
     uploadHalfFloatTexture(id, width, height, halfPixels) {
       uploadHalfFloat(this, id, width, height, halfPixels);
@@ -61,6 +68,7 @@ export function installWebGL2ExecutorMethods(proto, programs, uploadHalfFloat, e
       upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
     },
     lastGpuMs() { return this.gpuTimer.poll(); },
+    readLuminanceReduction() { return readLuminanceReductionFrame(this); },
     readPreTonemapHdr() { return readPreTonemapHdrFrame(this); },
     readCanvasRgba() { return readCanvasRgbaFrame(this); },
     ensureTargetValues(id, width, height, format) { ensureTarget(this, id, width, height, format); },

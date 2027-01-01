@@ -1,32 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadWalk, WALK_READOUT_COUNT, walkClass, walkReadoutsFromArray } from "./walk-bridge.js";
-
-describe("loadWalk", () => {
-  // Loading fetches the .wasm, instantiates it, and hands back a Walk class
-  // over its exports; a negative status from the bridge becomes an error
-  // carrying the message the bridge left in its memory.
-  it("instantiates the bridge and reports its errors", async () => {
-    const memory = { buffer: new ArrayBuffer(64) };
-    new Uint8Array(memory.buffer, 0, 5).set([111, 111, 112, 115, 33]); // "oops!"
-    const exports = { memory, walk_new: () => -2, walk_last_error_ptr: () => 0, walk_last_error_len: () => 5 };
-    const realFetch = globalThis.fetch;
-    const realInstantiate = WebAssembly.instantiate;
-    const fetched = [];
-    globalThis.fetch = async (url) => { fetched.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
-    WebAssembly.instantiate = async () => ({ instance: { exports } });
-    try {
-      const { Walk, exports: w } = await loadWalk("pkg/simbiguity_walk_wasm.wasm");
-      assert.deepEqual(fetched, ["pkg/simbiguity_walk_wasm.wasm"]);
-      assert.equal(w, exports);
-      assert.throws(() => new Walk(), /oops!/);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiate = realInstantiate;
-    }
-  });
-});
+import { WALK_READOUT_COUNT, walkClass, walkReadoutsFromArray } from "./walk-bridge.js";
+import {
+  readWalkAcousticLayout,
+  readWalkMeshes,
+  readWalkTextures,
+  stepWalkExposureRgb,
+} from "./walk-bridge-io.js";
 
 describe("walkReadoutsFromArray", () => {
   // Every slot gets its name, in the order walk.rs writes them; the
@@ -158,5 +139,60 @@ describe("walkClass", () => {
     assert.equal(t.srgb, true);
     assert.deepEqual(Array.from(t.pixels), [10, 20, 30, 255]);
     assert.notEqual(t.pixels.buffer, w.memory.buffer);
+  });
+
+  // Verifies walk-bridge-io helpers and walk exposure rgb and resolution governor forwarding with fallbacks.
+  it("forwards walk exposure rgb and dynamic resolution controls", () => {
+    const { w, calls } = fakeExports();
+    new Float64Array(w.memory.buffer, 1400, 4).set([1, 2, 3, 4]);
+    w.walk_acoustic_layout_len = () => 4;
+    w.walk_acoustic_layout_ptr = () => 1400;
+    w.walk_lum_buf_ptr = () => 1536;
+    w.walk_step_exposure_rgb = (h, len, dt) => {
+      const copied = Array.from(new Float32Array(w.memory.buffer, 1536, len));
+      calls.push(["expRgb", h, copied, dt]);
+      return 0;
+    };
+    w.walk_step_resolution = (h, cost, iv, gpu) => {
+      calls.push(["stepRes", h, cost, iv, gpu]);
+      return 0.68;
+    };
+    w.walk_set_resolution_bounds = (h, lo, hi) => { calls.push(["bounds", h, lo, hi]); return 0; };
+    w.walk_set_render_scale = (h, s) => { calls.push(["setScale", h, s]); return 0; };
+    w.walk_render_scale = (h) => { calls.push(["getScale", h]); return 0.68; };
+
+    assert.equal(readWalkMeshes(w, check, 2).length, 1);
+    assert.deepEqual(readWalkTextures(w, check, 2), []);
+    assert.deepEqual(Array.from(readWalkAcousticLayout(w, check, 2)), [1, 2, 3, 4]);
+    assert.deepEqual(Array.from(readWalkAcousticLayout({}, check, 2)), []);
+
+    const rgb = new Float32Array([0.5, 0.25, 0.125]);
+    assert.equal(stepWalkExposureRgb(w, check, 2, rgb, 0.05), true);
+    assert.equal(stepWalkExposureRgb(w, check, 2, new Float32Array(2), 0.05), false);
+
+    const walk = new (walkClass(w, check, new TextDecoder()))();
+    walk.stepExposureRgb(rgb, 0.1);
+    walk.stepExposureRgb(null, 0.1);
+    assert.equal(walk.stepResolution(28, 30, null), 0.68);
+    walk.setResolutionBounds(0.5, 0.9);
+    walk.setRenderScale(0.68);
+    assert.equal(walk.renderScale(), 0.68);
+    assert.deepEqual(Array.from(walk.acousticLayout()), [1, 2, 3, 4]);
+
+    assert.deepEqual(calls, [
+      ["expRgb", 2, [0.5, 0.25, 0.125], 0.05],
+      ["new"],
+      ["expRgb", 2, [0.5, 0.25, 0.125], 0.1],
+      ["stepExposure", 2, 0.1],
+      ["stepRes", 2, 28, 30, -1],
+      ["bounds", 2, 0.5, 0.9],
+      ["setScale", 2, 0.68],
+      ["getScale", 2],
+    ]);
+
+    delete w.walk_step_resolution;
+    delete w.walk_render_scale;
+    assert.equal(walk.stepResolution(28, 30, 20), 1);
+    assert.equal(walk.renderScale(), 1);
   });
 });

@@ -6,7 +6,6 @@ import {
   HOUSE_SCANNED_MODELS,
   houseClass,
   houseReadoutsFromArray,
-  loadHouse,
 } from "./house-bridge.js";
 import {
   computeHousePhotoNoise,
@@ -24,50 +23,8 @@ import {
   readHouseTextures,
   readHouseTraceCamera,
   setHouseTextureBudget,
+  stepHouseExposureRgb,
 } from "./house-bridge-io.js";
-import { SimbiguityError } from "./simbiguity.js";
-
-describe("loadHouse", () => {
-  /** Runs `fn` with fetch and WebAssembly.instantiate replaced by fakes serving exports `w`. */
-  async function withFakeWasm(w, fn) {
-    const realFetch = globalThis.fetch;
-    const realInstantiate = WebAssembly.instantiate;
-    const fetched = [];
-    globalThis.fetch = async (url) => { fetched.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
-    WebAssembly.instantiate = async () => ({ instance: { exports: w } });
-    try {
-      return await fn(fetched);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiate = realInstantiate;
-    }
-  }
-
-  // Loading fetches the wasm from the given URL and returns a House class bound to its exports.
-  it("fetches the bridge and returns a House class", async () => {
-    const { w } = fakeExports();
-    await withFakeWasm(w, async (fetched) => {
-      const { House, exports } = await loadHouse("pkg/simbiguity_house_wasm.wasm");
-      assert.deepEqual(fetched, ["pkg/simbiguity_house_wasm.wasm"]);
-      assert.equal(exports, w);
-      assert.equal(new House().doorCount(), 11);
-    });
-  });
-
-  // A failing call throws a SimbiguityError carrying the bridge's status code and its readable message from linear memory.
-  it("turns a negative status into a SimbiguityError with the bridge's message", async () => {
-    const { w } = fakeExports();
-    const msg = new TextEncoder().encode("no door 99");
-    new Uint8Array(w.memory.buffer, 1024, msg.length).set(msg);
-    w.house_last_error_ptr = () => 1024;
-    w.house_last_error_len = () => msg.length;
-    w.house_set_door = () => -5;
-    await withFakeWasm(w, async () => {
-      const { House } = await loadHouse("x.wasm");
-      assert.throws(() => new House().setDoor(99, true), (e) => e instanceof SimbiguityError && e.code === -5 && e.message === "no door 99");
-    });
-  });
-});
 
 describe("houseReadoutsFromArray", () => {
   // Every slot gets its name, in the order house.rs writes them.
@@ -351,5 +308,56 @@ describe("houseClass", () => {
     assert.deepEqual(call, [h.handle, 0, 0]);
     delete w.house_set_lived_in;
     h.setLivedIn(40, 0.5);
+  });
+
+  // Verifies stepHouseExposureRgb copies RGB floats into linear memory and House resolution methods forward and fall back cleanly.
+  it("forwards house exposure rgb and dynamic resolution controls", () => {
+    const { w } = fakeExports();
+    const calls = [];
+    const freed = [];
+    w.house_mem_alloc = () => 1200;
+    w.house_mem_free = (ptr, len) => { freed.push([ptr, len]); };
+    w.house_step_exposure_rgb = (h, ptr, len, dt) => {
+      const copied = Array.from(new Float32Array(w.memory.buffer, ptr, len));
+      calls.push(["expRgb", h, copied, dt]);
+      return 0;
+    };
+    w.house_step_exposure = (h, dt) => { calls.push(["expCpu", h, dt]); return 0; };
+    w.house_step_resolution = (h, cost, iv, gpu) => {
+      calls.push(["stepRes", h, cost, iv, gpu]);
+      return 0.75;
+    };
+    w.house_set_resolution_bounds = (h, lo, hi) => { calls.push(["bounds", h, lo, hi]); return 0; };
+    w.house_set_render_scale = (h, s) => { calls.push(["setScale", h, s]); return 0; };
+    w.house_render_scale = (h) => { calls.push(["getScale", h]); return 0.75; };
+
+    const rgb = new Float32Array([0.2, 0.4, 0.6]);
+    assert.equal(stepHouseExposureRgb(w, check, 4, rgb, 0.05), true);
+    assert.equal(freed.length, 1);
+    assert.equal(stepHouseExposureRgb(w, check, 4, new Float32Array(2), 0.05), false);
+
+    const House = houseClass(w, check);
+    const house = new House();
+    house.stepExposureRgb(rgb, 0.1);
+    house.stepExposureRgb(null, 0.1);
+    assert.equal(house.stepResolution(24, null, 18), 0.75);
+    house.setResolutionBounds(0.5, 0.85);
+    house.setRenderScale(0.75);
+    assert.equal(house.renderScale(), 0.75);
+
+    assert.deepEqual(calls, [
+      ["expRgb", 4, [0.20000000298023224, 0.4000000059604645, 0.6000000238418579], 0.05],
+      ["expRgb", house.handle, [0.20000000298023224, 0.4000000059604645, 0.6000000238418579], 0.1],
+      ["expCpu", house.handle, 0.1],
+      ["stepRes", house.handle, 24, -1, 18],
+      ["bounds", house.handle, 0.5, 0.85],
+      ["setScale", house.handle, 0.75],
+      ["getScale", house.handle],
+    ]);
+
+    delete w.house_step_resolution;
+    delete w.house_render_scale;
+    assert.equal(house.stepResolution(24, 24, 24), 1);
+    assert.equal(house.renderScale(), 1);
   });
 });

@@ -15,6 +15,7 @@ use simbiguity_math::Vec3;
 use crate::balance::counterweighted_lever;
 use crate::error::PhysicsError;
 use crate::escapement::{ClockDesign, ClockMovement};
+use crate::id::JointId;
 use crate::joints::Joint;
 use crate::locks::{Key, LeverLock, LeverLockDesign};
 use crate::mechanisms::Coupling;
@@ -35,23 +36,20 @@ fn world() -> World {
 
 /// A gear wheel's body: a 1 cm thick disc-ish box `r` m in radius, on a
 /// hinge about z at `at`. Returns the hinge.
-fn gear(w: &mut World, at: Vec3, r: f64, mass: f64) -> Result<usize, PhysicsError> {
-    let b = w.bodies.len();
-    w.bodies
-        .push(RigidBody::new_box(mass, Vec3::new(r, r, 0.005), at)?);
+fn gear(w: &mut World, at: Vec3, r: f64, mass: f64) -> Result<JointId, PhysicsError> {
+    let b = w.add_body(RigidBody::new_box(mass, Vec3::new(r, r, 0.005), at)?);
     w.add_joint(Joint::hinge(&w.bodies, None, b, at, Vec3::Z)?)
 }
 
 /// Puts a motor on joint `joint`: it drives the coordinate towards
 /// `speed` (rad/s or m/s) with at most `force` (N·m or N), replacing any
 /// motor already there.
-fn set_motor(w: &mut World, joint: usize, speed: f64, force: f64) -> Result<(), PhysicsError> {
+fn set_motor(w: &mut World, joint: JointId, speed: f64, force: f64) -> Result<(), PhysicsError> {
     let j = w
-        .joints
-        .get(joint)
+        .joint(joint)
         .ok_or(PhysicsError::IndexOutOfBounds)?
         .clone();
-    w.joints[joint] = j.with_motor(speed, force)?;
+    w.joints[joint.index()] = j.with_motor(speed, force)?;
     Ok(())
 }
 
@@ -88,12 +86,14 @@ pub fn gear_pair_turns() -> Result<GearRun, PhysicsError> {
     }
     // Brake the train to a stop before reading it, as you would count
     // turns on a real one: a spinning train lags its rule very slightly.
-    w.joints[driver].motor = None;
-    w.joints[driver] = w.joints[driver].clone().with_spring(0.0, 0.5, 0.0)?;
+    w.joints[driver.index()].motor = None;
+    w.joints[driver.index()] = w.joints[driver.index()]
+        .clone()
+        .with_spring(0.0, 0.5, 0.0)?;
     for _ in 0..30 {
         w.step(DT)?;
     }
-    let turns = |j: usize| w.couplings[c].coordinate(j).unwrap_or(0.0) / TAU;
+    let turns = |j: JointId| w.couplings[c.index()].coordinate(j).unwrap_or(0.0) / TAU;
     Ok(GearRun {
         driver_turns: turns(driver),
         follower_turns: -turns(follower),
@@ -131,15 +131,15 @@ pub fn ratchet_holds() -> Result<RatchetRun, PhysicsError> {
     for _ in 0..120 {
         w.step(DT)?;
     }
-    let clicks = w.couplings[c].clicks();
+    let clicks = w.couplings[c.index()].clicks();
     let held_at = TAU * clicks as f64 / 20.0;
-    let after = w.couplings[c].coordinate(wheel).unwrap_or(0.0);
+    let after = w.couplings[c.index()].coordinate(wheel).unwrap_or(0.0);
     let slipped = (held_at - after).abs();
     w.set_engaged(c, false)?;
     for _ in 0..30 {
         w.step(DT)?;
     }
-    let released = w.couplings[c].coordinate(wheel).unwrap_or(0.0);
+    let released = w.couplings[c.index()].coordinate(wheel).unwrap_or(0.0);
     Ok(RatchetRun {
         slipped,
         clicks,
@@ -212,15 +212,13 @@ pub fn try_key(key: &Key) -> Result<LockRun, PhysicsError> {
 pub fn counterweighted_lever_acceleration(weights: &[(f64, f64)]) -> Result<f64, PhysicsError> {
     let mut w = world();
     let pivot = Vec3::new(0.0, 1.0, 0.0);
-    let beam = w.bodies.len();
-    w.bodies
-        .push(counterweighted_lever(pivot, 0.1, 0.4, weights)?);
+    let beam = w.add_body(counterweighted_lever(pivot, 0.1, 0.4, weights)?);
     let j = w.add_joint(Joint::hinge(&w.bodies, None, beam, pivot, Vec3::Z)?)?;
     w.rigid.sleep = false;
     for _ in 0..60 {
         w.step(DT)?;
     }
-    Ok(w.joints[j].coordinate_speed(&w.bodies) / 1.0)
+    Ok(w.joints[j.index()].coordinate_speed(&w.bodies) / 1.0)
 }
 
 /// A door latch drawn by its handle: the handle is turned to 0.5 rad
@@ -234,13 +232,13 @@ pub fn latch_drawn() -> Result<(f64, f64), PhysicsError> {
     let mut held = 0.0;
     for _ in 0..90 {
         if latch.handle_angle(&w) >= 0.5 {
-            w.joints[latch.handle].motor = None;
-            w.joints[latch.handle].lock_at(0.5);
+            w.joints[latch.handle.index()].motor = None;
+            w.joints[latch.handle.index()].lock_at(0.5);
         }
         w.step(DT)?;
         held = latch.drawn(&w);
     }
-    w.joints[latch.handle].set_limit(Some(crate::joints::JointLimit {
+    w.joints[latch.handle.index()].set_limit(Some(crate::joints::JointLimit {
         lower: 0.0,
         upper: 1.2,
     }));
@@ -256,16 +254,14 @@ pub fn rack_travel() -> Result<(f64, f64), PhysicsError> {
     let mut w = world();
     let pinion = gear(&mut w, Vec3::ZERO, 0.02, 0.05)?;
     let at = Vec3::new(0.3, 0.0, 0.0);
-    let b = w.bodies.len();
-    w.bodies
-        .push(RigidBody::new_box(1.0, Vec3::new(0.1, 0.01, 0.01), at)?);
+    let b = w.add_body(RigidBody::new_box(1.0, Vec3::new(0.1, 0.01, 0.01), at)?);
     let rack = w.add_joint(Joint::slider(&w.bodies, None, b, at, Vec3::X)?)?;
     set_motor(&mut w, pinion, 1.0, 5.0)?;
     let c = w.add_coupling(Coupling::rack_and_pinion(pinion, rack, 0.02)?)?;
     for _ in 0..60 {
         w.step(DT)?;
     }
-    let q = |j: usize| w.couplings[c].coordinate(j).unwrap_or(0.0);
+    let q = |j: JointId| w.couplings[c.index()].coordinate(j).unwrap_or(0.0);
     Ok((q(pinion), q(rack)))
 }
 
@@ -328,7 +324,7 @@ mod tests {
         let j = gear(&mut w, Vec3::ZERO, 0.02, 0.05).unwrap();
         set_motor(&mut w, j, 1.0, 5.0).unwrap();
         set_motor(&mut w, j, -2.0, 3.0).unwrap();
-        let m = w.joints[j].motor.unwrap();
+        let m = w.joint(j).unwrap().motor.unwrap();
         assert_eq!((m.speed, m.max_force), (-2.0, 3.0));
     }
 
@@ -337,7 +333,7 @@ mod tests {
     fn set_motor_on_a_missing_joint_is_refused() {
         let mut w = world();
         assert_eq!(
-            set_motor(&mut w, 4, 1.0, 1.0),
+            set_motor(&mut w, JointId(4), 1.0, 1.0),
             Err(PhysicsError::IndexOutOfBounds)
         );
     }

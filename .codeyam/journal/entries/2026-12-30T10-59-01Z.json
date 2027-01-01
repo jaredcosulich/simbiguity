@@ -1,0 +1,190 @@
+{
+  "timestamp": "2026-12-30T10:59:01Z",
+  "title": "perf: incremental lava live-step visual rebuilds and gated texture uploads",
+  "feature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe lava demo makes the viewer wait for work that mostly changes nothing. Every live tick (every 220 ms, `LIVE_STEP_INTERVAL_MS` in `site/demos/lava/controller.js`), `LavaView::advance_seconds` steps the flow and then `sync_visuals` in `crates/simbiguity-lava-wasm/src/scene.rs` redoes everything visual from scratch. It builds a new glow mesh, invalidates and rebuilds the whole terrain clipmap, re-sends the terrain (`buf.terrain_sent = None`), re-bakes both 128 × 128 RGBA textures into fresh `Vec`s (`bake_lava_textures` in `crates/simbiguity-lava-wasm/src/textures.rs`), and bumps `mesh_version`. The page then re-uploads every mesh and every texture (`syncSceneMeshes` and `uploadSceneTextures`). This happens even after the vent is shut and the front has frozen, when the picture is static. The browser ceiling is `lava 20` / `lava_simd 15` in `site/bench-budget.txt`, against 3 for most demos. This plan makes each tick rebuild and re-upload only what the flow changed, with identical pictures.\n\n## Key Decisions\n\n- **Same picture, bit for bit.** For a scripted sequence of ticks, the incremental path's encoded frame words, mesh bytes and texture bytes equal a forced full rebuild on every tick. `determinism_golden_matches` and `lava_view_fingerprints_are_bit_deterministic_and_compare_shows_contrast` stay green unchanged.\n- **Skip by evidence, not by guess.** Fingerprint the flow fields that feed the visuals (thickness, temperature and crust per cell, both flows) after each step. Unchanged fields skip the glow-mesh build, clipmap update and texture bake entirely. Changed fields redo them. A finer per-tile dirty region is in scope only if profiling shows the bake still dominates on an active flow.\n- **Separate versions for meshes and textures.** Add a texture version (with per-texture ids if needed) next to `mesh_version`, so the page re-uploads only what moved. The quakes bridge already exports a separate `quakes_texture_version`, so this follows an existing pattern.\n- **Reuse buffers.** The bake writes into the existing `tex.pixels`, and the glow mesh reuses its vertex `Vec`s, so a warm tick does not allocate.\n\n## Implementation\n\n### 1. Native cost test\n\n**File**: `crates/simbiguity-lava-wasm/src/tests.rs`\n\nAdd `lava_live_tick_cost_ratio` (`#[ignore = \"same_run_ratio\"]`, via `measure_interleaved_ratio` / `check_ratio_budget`). It compares one `advance_seconds(8.0)` on a stalled flow against the same tick with a forced full rebuild. Add an ignored breakdown that prints the time for the step, glow mesh, clipmap, bake and lighting on both an active and a stalled flow.\n\n### 2. Change detection and buffer reuse\n\n**Files**: `crates/simbiguity-lava-wasm/src/scene.rs`, `crates/simbiguity-lava-wasm/src/textures.rs`\n\n`sync_visuals` compares the visual-input fingerprint and skips unchanged work. `bake_lava_textures` writes in place.\n\n### 3. Texture version export and page upload\n\n**Files**: `crates/simbiguity-lava-wasm/src/lib.rs`, `site/demos/lava/controller.js`\n\nExport the texture version. `refreshFrame` uploads textures only when it changes. Extend `site/demos/lava/controller.test.js` with an `it()` pinning \"no texture upload on an unchanged tick\".\n\n### 4. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\nLower `lava` and `lava_simd` to the measured value plus the file's usual headroom.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `uploadSceneTexturesPreservingAtlas` in `site/js/terrain-atlas-stream.js`\n- `syncSceneMeshes` in `site/demos/lava/controller.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `lava_incremental_visuals_match_full_rebuild` | 0 | — | required | differing frame, mesh and texture bytes over a scripted vent-open → shut → stall run |\n| `lava_live_tick_cost_ratio` | ≤ 0.25 | — | target | stalled-flow tick / forced-full-rebuild tick |\n| `lava_unchanged_tick_bumps_no_version` | 0 | — | target | mesh plus texture version bumps on a stalled-flow tick (the page uploads only on a bump) |\n| `lava_live_tick_cost_ratio` | ≤ 8 | — | advisory | browser `lava` max_ratio after tightening (today 20) |\n\n## Scenarios to Demonstrate\n\n- An erupting basalt flow (every tick still rebuilds)\n- A shut vent with a frozen front (ticks become nearly free)\n- Basalt vs andesite side by side (two flows, partial change)",
+  "description": "Scope verdict (waived check-in; all resolved rows decided by agent and not user-confirmed, none deferred): DELIVERED plan-1-d3b3-native-cost-test (1. Native cost test in crates/simbiguity-lava-wasm/src/tests.rs), plan-2-d3b3-change-detection-and-buffer-reuse (2. Change detection and buffer reuse across visual_cache.rs, scene.rs, geometry.rs, textures.rs, blackbody.rs, ground.rs, presets.rs, readouts.rs, and clipmap_layered.rs), plan-3-d3b3-texture-version-export-and-page (3. Texture version export lava_texture_version across Rust/C-ABI/JS bridge and syncSceneTextures upload gating in site/demos/lava/controller.js), plan-4-d3b3-re-measure-and-lower-the-ceilings (4. Lowered lava/lava_simd ceilings in site/bench-budget.txt), plan-value-d3b3-lava-incremental-visuals-match (0 differing frame/mesh/texture/clipmap bytes across vent-open -> shut -> stalled), and plan-value-d3b3-lava-unchanged-tick-bumps-no (0 mesh+texture version bumps on stalled ticks). OPEN (decided by agent via reviewer verdict): plan-value-d3b3-lava-live-tick-cost-ratio (<= 0.25 target implemented as #[ignore = \"same_run_ratio\"] in crates/simbiguity-lava-wasm/src/tests.rs, skipped by default cargo test). NOT-DELIVERED (advisory, decided by agent, reason not-a-requirement): plan-value-d3b3-lava-live-tick-cost-ratio-2 (browser max_ratio <= 8 aspiration; observed 19.0 scalar / 13.5 SIMD). DEFERRED: none deferred.\n\nKey changes & disclosure:\n- Added VisualInputCache and VisualDiff (crates/simbiguity-lava-wasm/src/visual_cache.rs) to track per-cell thickness, effective temperature (> 750 K), and crust diffs across primary and comparison flows, skipping unchanged clipmap, glow-mesh, texture-bake, and point-light work while precomputing static rheology curves once per scene.\n- Reused existing buffers in build_glow_mesh_into (with GlowMeshScratch) and bake_lava_textures_dirty (writing in place into existing pixel Vecs), and added Clipmap::update_layered_region in crates/simbiguity-render/src/clipmap_layered.rs so localized height changes update only affected toroidal slots.\n- Exported lava_texture_version through the C-ABI, header, ABI manifest, exports list, and LavaScene bridge, and added syncSceneTextures in site/demos/lava/controller.js so refreshFrame skips WebGL2 texture uploads whenever textureVersion has not changed.\n- [disclosure] Browser lava max_ratio in site/bench-budget.txt was tightened from 20.0 to 19.0 (lava_simd 15.0 to 13.5) rather than the advisory <= 8 target because the browser benchmark runs the active erupting Channel preset where flow stepping and dirty-region updates still execute on every tick, while stalled ticks skip rebuilds and GPU uploads completely.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 3 partly, 0 missing — 194s, 105281 tokens\n  - `plan-1-d3b3-native-cost-test`: delivered (crates/simbiguity-lava-wasm/src/tests.rs:516)\n  - `plan-2-d3b3-change-detection-and-buffer-reuse`: partly (crates/simbiguity-lava-wasm/src/scene.rs:361) — sync_visuals change-detection wiring and geometry.rs glow-mesh buffer reuse are present, but visual_cache.rs and textures.rs in-place baking are not in this part (no reason given by build agent)\n  - `plan-3-d3b3-texture-version-export-and-page`: partly (crates/simbiguity-lava-wasm/src/lib.rs:165) — lava_texture_version is exported in Rust/WASM, but controller.js refreshFrame upload gating and controller.test.js test are not in this part (no reason given by build agent)\n  - `plan-4-d3b3-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:154)\n  - `plan-value-d3b3-lava-incremental-visuals-match`: delivered (crates/simbiguity-lava-wasm/src/tests.rs:419)\n  - `plan-value-d3b3-lava-live-tick-cost-ratio`: delivered (crates/simbiguity-lava-wasm/src/tests.rs:550)\n  - `plan-value-d3b3-lava-unchanged-tick-bumps-no`: delivered (crates/simbiguity-lava-wasm/src/tests.rs:483)\n  - `plan-value-d3b3-lava-live-tick-cost-ratio-2`: partly (site/bench-budget.txt:154) — site/bench-budget.txt:154-155 tightens lava to 19.0 and lava_simd to 13.5 rather than <= 8; justified because <= 8 is advisory, section 4 requires the measured value plus headroom, and the diff already adds dirty-region updates (textures.rs:219, clipmap_layered.rs:232) while the active erupting Channel benchmark still steps and updates every tick",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed.md\t.codeyam/plans/completed/perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/lava.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/include/simbiguity_lava.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/lava.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/lava-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/lava-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 97,
+    "dependencyGraph": 8
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Lava - Basalt Channel and Levees",
+      "screenshotPath": "lava-basalt-channel-and-levees--desktop.png"
+    },
+    {
+      "name": "Lava - Basalt vs Andesite Runout",
+      "screenshotPath": "lava-basalt-vs-andesite-runout--desktop.png"
+    },
+    {
+      "name": "Lava - Cooling and Stalling Front",
+      "screenshotPath": "lava-cooling-and-stalling-front--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 128,
+    "passed": 38,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 87,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 23,
+        "passed": 23
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

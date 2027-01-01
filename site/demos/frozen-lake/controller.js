@@ -20,6 +20,18 @@ export function uploadSceneTextures(sim, exec) {
   }
 }
 
+/** Uploads scene textures only when `sim.textureVersion()` advances. */
+export function syncSceneTextures(sim, exec, uploadedVersion) {
+  const v = typeof sim.textureVersion === "function"
+    ? sim.textureVersion()
+    : uploadedVersion + 1;
+  if (v !== uploadedVersion) {
+    uploadSceneTextures(sim, exec);
+    return v;
+  }
+  return uploadedVersion;
+}
+
 /** Uploads meshes when `sim.meshVersion()` advances, returning the latest version. */
 export function syncSceneMeshes(sim, exec, uploadedVersion) {
   const v = sim.meshVersion();
@@ -143,6 +155,7 @@ export function createIceController({
   let sim = null;
   let paused = state.still;
   let uploadedVersion = -1;
+  let uploadedTextureVersion = -1;
   let stepTimer = null;
 
   const draw = () => {
@@ -162,7 +175,7 @@ export function createIceController({
 
   const refreshFrame = () => {
     if (!sim) return;
-    uploadSceneTextures(sim, exec);
+    uploadedTextureVersion = syncSceneTextures(sim, exec, uploadedTextureVersion);
     draw();
   };
 
@@ -194,6 +207,7 @@ export function createIceController({
   const rebuild = () => {
     sim?.free();
     uploadedVersion = -1;
+    uploadedTextureVersion = -1;
     sim = ice.scene(state.preset);
     const info = PRESET_INFO[state.preset] || PRESET_INFO["black-ice"];
     if (

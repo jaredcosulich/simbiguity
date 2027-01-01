@@ -60,12 +60,15 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
 - Every test that asserts on `Instant::now` or `CpuStopwatch` must be listed in
   its owning crate's `timing-inventory.toml` (`crates/<crate>/timing-inventory.toml`
   or `xtask/timing-inventory.toml`), enforced by `cargo test -p repo-rules`.
-- **Open performance note (ocean 256²):** `ocean_256_step_cost`
-  (`crates/simbiguity-waves/src/cascades.rs`) now guards against regressions
-  via a ratio against a 6 × 256² reference 2D IFFT loop. Its original 2.0 ms
-  advisory target is roughly 12× below the ~24.5 ms measured at `opt-level = 3`
-  on a single 2.25 GHz core; closing that gap is left as an explicit future
-  decision rather than silently loosening or pursuing it here.
+- **Ocean performance note:** The live 4-cascade `f32` open-sea ocean
+  (`OceanCascades4F32` at 4 × 128² in `crates/simbiguity-waves/src/cascades4.rs`
+  and `simbiguity_waves_wasm.mt.wasm`) now steps all four cascades in parallel
+  through `Executor` / `ThreadPool`, bit-identical to one thread, cutting the
+  Chromium sea step from ~7.2 ms (1 thread) to ~3.1 ms (4 threads, ~2.4×) and
+  bringing browser ratios down to ~3–4× (ceilings tightened from 75 to 25 in
+  `site/bench-budget.txt`). The `f64` reference `ocean_256_step_cost`
+  (`crates/simbiguity-waves/src/cascades.rs`) continues to guard 3 × 256² `f64`
+  regressions via a same-run ratio against the throughput reference loop.
 
 ## Layout
 

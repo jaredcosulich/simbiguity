@@ -45,9 +45,7 @@ impl WearBvh {
     pub(super) fn from_scene(scene: &Scene) -> WearBvh {
         let mut boxes = Vec::new();
         for ni in 0..scene.nodes.len() {
-            if !super::is_wear_node(scene, ni)
-                || scene.dynamic_meshes.contains(&scene.nodes[ni].mesh)
-            {
+            if !super::is_wear_node(scene, ni) || scene.is_dynamic_mesh(scene.nodes[ni].mesh) {
                 continue;
             }
             boxes.push(scene.world_bounds(NodeId(ni)));

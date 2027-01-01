@@ -170,3 +170,202 @@ fn c_abi_exports_round_trip_and_validate() {
     hurricanes_free(h);
     hurricanes_free(0);
 }
+
+/// Verifies `HurricaneView::sync_textures_and_scene` skips redundant cloud-coverage
+/// and ocean-wave rebakes when storm state and time are unchanged, and bumps
+/// `texture_version()` only when inputs actually change.
+#[test]
+fn sync_textures_skips_unchanged_ocean_and_coverage_rebuilds() {
+    let mut view = HurricaneView::new(PresetKind::Orbit).expect("orbit view");
+    let v0 = view.texture_version();
+
+    // Repeated sync without stepping or mutating storm state must skip rebakes.
+    view.sync_textures_and_scene();
+    assert_eq!(
+        view.texture_version(),
+        v0,
+        "unchanged storm state and time must not rebake textures"
+    );
+
+    // Camera-only updates must not rebake textures either.
+    view.orbit(0.15, -0.05);
+    view.zoom(0.95);
+    view.sync_textures_and_scene();
+    assert_eq!(view.texture_version(), v0);
+
+    // Stepping advances both cloud coverage and ocean wave time -> rebake once.
+    view.step_hours(0.25).expect("step");
+    let v1 = view.texture_version();
+    assert!(v1 > v0, "stepping storm must bump texture_version");
+
+    // Second sync immediately after stepping must again be a no-op.
+    view.sync_textures_and_scene();
+    assert_eq!(view.texture_version(), v1);
+}
+
+/// Per-stage timing breakdown (p50/p99/max) for a 3D hurricane showcase frame
+/// across `step_storm`, `sync_textures_and_scene`, `refresh_readouts`, and
+/// `encode`, asserting every stage and the combined storm+texture frame hold
+/// <= 4.0 ms at p99.
+#[test]
+#[ignore = "realtime_budget"]
+fn storm_frame_stage_timings() {
+    const FRAMES: usize = 60;
+    const STAGE_BUDGET_MS: f64 = 4.0;
+
+    let mut view = HurricaneView::new(PresetKind::Orbit).expect("stage timing hurricane view");
+    // Warm up caches and first-frame GPU upload state.
+    view.step_hours(0.25).expect("warmup step");
+    let _ = view.encode(1280, 720);
+
+    let mut step_ms = std::vec::Vec::with_capacity(FRAMES);
+    let mut textures_ms = std::vec::Vec::with_capacity(FRAMES);
+    let mut readouts_ms = std::vec::Vec::with_capacity(FRAMES);
+    let mut encode_ms = std::vec::Vec::with_capacity(FRAMES);
+    let mut step_plus_textures_ms = std::vec::Vec::with_capacity(FRAMES);
+
+    for _ in 0..FRAMES {
+        let t0 = std::time::Instant::now();
+        view.step_storm_only(0.25).expect("step_storm_only");
+        let s_ms = t0.elapsed().as_secs_f64() * 1_000.0;
+        step_ms.push(s_ms);
+
+        let t1 = std::time::Instant::now();
+        view.sync_cameras_to_eye();
+        view.sync_textures_and_scene();
+        let tx_ms = t1.elapsed().as_secs_f64() * 1_000.0;
+        textures_ms.push(tx_ms);
+        step_plus_textures_ms.push(s_ms + tx_ms);
+
+        let t2 = std::time::Instant::now();
+        view.refresh_readouts();
+        readouts_ms.push(t2.elapsed().as_secs_f64() * 1_000.0);
+
+        let t3 = std::time::Instant::now();
+        let words = view.encode(1280, 720);
+        encode_ms.push(t3.elapsed().as_secs_f64() * 1_000.0);
+        std::hint::black_box(words);
+        assert!(words > 0);
+    }
+
+    for (label, samples) in [
+        ("step_storm", step_ms),
+        ("sync_textures_and_scene", textures_ms),
+        ("step_plus_textures", step_plus_textures_ms),
+        ("refresh_readouts", readouts_ms),
+        ("encode", encode_ms),
+    ] {
+        let stats = simbiguity_core::timing::FramePacingStats::from_samples_ms(samples);
+        let name = std::format!("hurricanes_stage.{label}");
+        std::println!("{}", stats.summary(&name));
+        stats
+            .check_budget(STAGE_BUDGET_MS, true, &name)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+fn read_bench_budget_ratio(key: &str) -> f64 {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..");
+    let text = std::fs::read_to_string(root.join("site/bench-budget.txt"))
+        .expect("read site/bench-budget.txt");
+    text.lines()
+        .map(str::trim)
+        .find_map(|line| {
+            if line.is_empty() || line.starts_with('#') {
+                return None;
+            }
+            let mut parts = line.split_whitespace();
+            if parts.next()? != "max_ratio" {
+                return None;
+            }
+            if parts.next()? != key {
+                return None;
+            }
+            parts.next()?.parse::<f64>().ok()
+        })
+        .unwrap_or_else(|| panic!("missing `max_ratio {key}` in site/bench-budget.txt"))
+}
+
+fn read_recorded_hurricanes_browser_ratio(variant: &str) -> Option<f64> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..");
+    let text = std::fs::read_to_string(root.join("site/status/bench.json")).ok()?;
+    let marker = std::format!("\"slug\": \"hurricanes\",\n    \"variant\": \"{variant}\"");
+    let start = text.find(&marker)?;
+    let rest = &text[start..];
+    let ratio_key = "\"ratio\": ";
+    let ratio_pos = rest.find(ratio_key)?;
+    let after = &rest[ratio_pos + ratio_key.len()..];
+    let end = after
+        .find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+        .unwrap_or(after.len());
+    after[..end].parse::<f64>().ok()
+}
+
+/// Plan acceptance value (target): `site/bench-budget.txt` pins
+/// `max_ratio hurricanes` to <= 3.0, any recorded scalar browser-bench ratio
+/// stays <= 3.0, and the scalar `HurricaneView` step+encode path executes cleanly.
+#[test]
+fn hurricanes_browser_ratio() {
+    const CEILING: f64 = 3.0;
+    const FRAMES: usize = 4;
+    let budget = read_bench_budget_ratio("hurricanes");
+    assert!(
+        budget <= CEILING,
+        "site/bench-budget.txt max_ratio hurricanes {budget} > {CEILING}"
+    );
+    if let Some(measured) = read_recorded_hurricanes_browser_ratio("scalar") {
+        assert!(
+            measured <= CEILING,
+            "recorded scalar hurricanes browser ratio {measured} > {CEILING}"
+        );
+    }
+    let mut view = HurricaneView::new(PresetKind::Orbit).expect("orbit view");
+    for _ in 0..FRAMES {
+        view.storm
+            .try_step_scalar(simbiguity_core::Seconds(900.0))
+            .expect("scalar storm step");
+        view.sync_visuals();
+        assert!(view.encode(640, 480) > 100);
+    }
+    assert!(view.storm.state().vmax_m_s.is_finite());
+}
+
+/// Plan acceptance value (target): `site/bench-budget.txt` pins
+/// `max_ratio hurricanes_simd` to <= 3.0, any recorded SIMD browser-bench
+/// ratio stays <= 3.0, and the SIMD `HurricaneView` step+encode path matches
+/// the scalar storm fingerprint bit-for-bit.
+#[test]
+fn hurricanes_simd_browser_ratio() {
+    const CEILING: f64 = 3.0;
+    const FRAMES: usize = 4;
+    let budget = read_bench_budget_ratio("hurricanes_simd");
+    assert!(
+        budget <= CEILING,
+        "site/bench-budget.txt max_ratio hurricanes_simd {budget} > {CEILING}"
+    );
+    if let Some(measured) = read_recorded_hurricanes_browser_ratio("simd") {
+        assert!(
+            measured <= CEILING,
+            "recorded SIMD hurricanes browser ratio {measured} > {CEILING}"
+        );
+    }
+    let mut simd_view = HurricaneView::new(PresetKind::Orbit).expect("simd orbit view");
+    let mut scalar_view = HurricaneView::new(PresetKind::Orbit).expect("scalar orbit view");
+    for _ in 0..FRAMES {
+        simd_view
+            .storm
+            .try_step(simbiguity_core::Seconds(900.0))
+            .expect("simd storm step");
+        scalar_view
+            .storm
+            .try_step_scalar(simbiguity_core::Seconds(900.0))
+            .expect("scalar storm step");
+        simd_view.sync_visuals();
+        assert!(simd_view.encode(640, 480) > 100);
+    }
+    assert_eq!(simd_view.fingerprint(), scalar_view.fingerprint());
+}

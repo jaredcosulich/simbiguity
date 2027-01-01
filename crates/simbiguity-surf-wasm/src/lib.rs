@@ -15,6 +15,7 @@ mod readouts;
 mod scene;
 mod status;
 mod textures;
+mod water_textures;
 
 use std::boxed::Box;
 use std::format;
@@ -293,6 +294,12 @@ pub extern "C" fn surf_texture_srgb(handle: usize, id: u32) -> i32 {
         .map_or(-1, |t| i32::from(t.srgb))
 }
 
+/// Returns the per-texture revision counter for texture `id` (`0` on error).
+#[no_mangle]
+pub extern "C" fn surf_texture_version(handle: usize, id: u32) -> u32 {
+    ptr_ref(handle).map_or(0, |v| v.texture_version(id))
+}
+
 /// Pointer to RGBA8 pixel buffer of texture `id`.
 #[no_mangle]
 pub extern "C" fn surf_texture_pixels_ptr(handle: usize, id: u32) -> *const u8 {
@@ -382,7 +389,7 @@ mod internal_tests {
         let sun_dir = lighting::apply_coastal_lighting(&mut scene, hour, 1);
         assert!(sun_dir.y > 0.0);
         textures::bake_beach_textures(&mut scene, tex, &sim);
-        textures::bake_water_textures(&mut scene, tex, &sim, sun_dir);
+        water_textures::bake_water_textures(&mut scene, tex, &sim, sun_dir);
         assert!(scene.textures.iter().all(|t| !t.pixels.is_empty()));
 
         assert_eq!(surf_new(999), 0);

@@ -1,11 +1,8 @@
 // A thin wrapper over the simbiguity-colour-wasm exports
-// (crates/simbiguity-colour-wasm). Every colour, number and word comes from
-// Rust as JSON; this file only copies bytes out of WASM memory.
-
-export async function loadColour(source) {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(source), {});
-  return instance.exports;
-}
+// (crates/simbiguity-colour-wasm), reused by `./engines/colour.js`.
+// Outside callers and demos load the bridge through `./engines/colour.js`.
+// Every colour, number and word comes from Rust as JSON; this file only
+// copies bytes out of WASM memory.
 
 const utf8 = new TextDecoder();
 

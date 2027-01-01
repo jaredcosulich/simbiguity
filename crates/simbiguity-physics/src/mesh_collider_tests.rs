@@ -219,7 +219,9 @@ fn closest_points_on_segments_finds_the_crossing() {
 }
 
 /// A vertical segment standing 0.5 m above a floor triangle is closest to
-/// it at its bottom end, 0.5 m straight above the floor point below.
+/// it at its bottom end, 0.5 m straight above the floor point below; reversing
+/// the endpoints selects the far end, and a segment piercing the triangle
+/// reports the intersection point on both sides.
 #[test]
 fn segment_triangle_closest_uses_the_nearer_end() {
     let (on_seg, on_tri) = segment_triangle_closest(
@@ -231,6 +233,28 @@ fn segment_triangle_closest_uses_the_nearer_end() {
     );
     assert!((on_seg - Vec3::new(0.2, 0.5, 0.2)).length() < 1e-12);
     assert!((on_tri - Vec3::new(0.2, 0.0, 0.2)).length() < 1e-12);
+
+    // Reversed segment: `q` is now the endpoint behind the separating plane.
+    let (on_seg_rev, on_tri_rev) = segment_triangle_closest(
+        Vec3::new(0.2, 2.0, 0.2),
+        Vec3::new(0.2, 0.5, 0.2),
+        Vec3::ZERO,
+        Vec3::Z,
+        Vec3::X,
+    );
+    assert!((on_seg_rev - Vec3::new(0.2, 0.5, 0.2)).length() < 1e-12);
+    assert!((on_tri_rev - Vec3::new(0.2, 0.0, 0.2)).length() < 1e-12);
+
+    // Piercing segment: neither endpoint fast path triggers; ray hit returns (x, x).
+    let (hit_seg, hit_tri) = segment_triangle_closest(
+        Vec3::new(0.2, -0.5, 0.2),
+        Vec3::new(0.2, 0.5, 0.2),
+        Vec3::ZERO,
+        Vec3::Z,
+        Vec3::X,
+    );
+    assert!((hit_seg - Vec3::new(0.2, 0.0, 0.2)).length() < 1e-12);
+    assert!((hit_tri - Vec3::new(0.2, 0.0, 0.2)).length() < 1e-12);
 }
 
 /// The nearest point of the floor to a point 1.25 m above it is straight

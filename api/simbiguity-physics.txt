@@ -90,7 +90,7 @@ character.rs: impl CharacterController :: pub fn new(foot: Vec3, settings: Chara
 character.rs: impl CharacterController :: pub fn capsule(&self) -> Capsule
 character.rs: impl CharacterController :: pub fn eye(&self) -> Vec3
 character.rs: impl CharacterController :: pub fn step(&mut self, input: &CharacterInput, colliders: &[MeshCollider], dt: f64) -> Result<(), PhysicsError>
-character.rs: impl CharacterController :: pub fn step_on_ground_field(&mut self, input: &CharacterInput, colliders: &[MeshCollider], ground_field: &mut GroundField, dt: f64) -> Result<f64, PhysicsError>
+character_ground_field.rs: impl CharacterController :: pub fn step_on_ground_field(&mut self, input: &CharacterInput, colliders: &[MeshCollider], ground_field: &mut GroundField, dt: f64) -> Result<f64, PhysicsError>
 cloth.rs: pub use crate::cloth_collider::Collider
 cloth.rs: pub struct ClothMaterial
 cloth.rs: struct ClothMaterial :: pub stretch: f64
@@ -157,8 +157,8 @@ collide.rs: pub fn apply_rigid_normal_impulse(b: &mut RigidBody, r_vec: Vec3, no
 collide.rs: pub fn apply_rigid_friction_impulse(b: &mut RigidBody, r_vec: Vec3, normal: Vec3, j_mag: f64, friction: f64, max_impulse: &mut f64)
 collide.rs: pub fn resolve_rigid_ground_collision(b: &mut RigidBody, g: &Ground, _dt: f64, _gravity_len: f64, max_impulse: &mut f64)
 constraints.rs: pub struct Rod
-constraints.rs: struct Rod :: pub p1: usize
-constraints.rs: struct Rod :: pub p2: usize
+constraints.rs: struct Rod :: pub p1: ParticleId
+constraints.rs: struct Rod :: pub p2: ParticleId
 constraints.rs: struct Rod :: pub length: f64
 constraints.rs: pub struct Ground
 constraints.rs: struct Ground :: pub y: f64
@@ -202,25 +202,26 @@ escapement.rs: pub enum Pallet
 escapement.rs: Pallet :: Entry
 escapement.rs: Pallet :: Exit
 escapement.rs: pub struct Escapement
-escapement.rs: struct Escapement :: pub wheel: usize
-escapement.rs: struct Escapement :: pub pendulum: usize
+escapement.rs: struct Escapement :: pub wheel: crate::id::JointId
+escapement.rs: struct Escapement :: pub pendulum: crate::id::JointId
 escapement.rs: struct Escapement :: pub teeth: u32
 escapement.rs: struct Escapement :: pub lift: f64
 escapement.rs: struct Escapement :: pub lock: f64
 escapement.rs: struct Escapement :: pub pallet: Pallet
 escapement.rs: struct Escapement :: pub impulse: bool
 escapement.rs: struct Escapement :: pub ticks: u64
-escapement.rs: impl Escapement :: pub fn new(wheel: usize, pendulum: usize, teeth: u32, lift: f64) -> Result<Self, PhysicsError>
+escapement.rs: impl Escapement :: pub fn new(wheel: crate::id::JointId, pendulum: crate::id::JointId, teeth: u32, lift: f64) -> Result<Self, PhysicsError>
 escapement.rs: impl Escapement :: pub fn step_angle(&self) -> f64
 escapement.rs: impl Escapement :: pub fn gain(&self) -> f64
 escapement.rs: pub fn pendulum_period(length: f64, g: f64) -> f64
+escapement.rs: pub fn pendulum_period_at_amplitude(length: f64, g: f64, amplitude_rad: f64) -> f64
 escapement.rs: pub fn seconds_pendulum_length(g: f64) -> f64
 escapement.rs: pub struct ClockMovement
-escapement.rs: struct ClockMovement :: pub bob: usize
-escapement.rs: struct ClockMovement :: pub wheel_body: usize
-escapement.rs: struct ClockMovement :: pub pendulum: usize
-escapement.rs: struct ClockMovement :: pub wheel: usize
-escapement.rs: struct ClockMovement :: pub escapement: usize
+escapement.rs: struct ClockMovement :: pub bob: crate::id::BodyId
+escapement.rs: struct ClockMovement :: pub wheel_body: crate::id::BodyId
+escapement.rs: struct ClockMovement :: pub pendulum: crate::id::JointId
+escapement.rs: struct ClockMovement :: pub wheel: crate::id::JointId
+escapement.rs: struct ClockMovement :: pub escapement: crate::id::CouplingId
 escapement.rs: pub struct ClockDesign
 escapement.rs: struct ClockDesign :: pub pivot: Vec3
 escapement.rs: struct ClockDesign :: pub length: f64
@@ -242,8 +243,8 @@ forces.rs: struct Attractor :: pub position: Vec3
 forces.rs: struct Attractor :: pub gm: f64
 forces.rs: struct Attractor :: pub softening: f64
 forces.rs: pub struct Spring
-forces.rs: struct Spring :: pub p1: usize
-forces.rs: struct Spring :: pub p2: usize
+forces.rs: struct Spring :: pub p1: ParticleId
+forces.rs: struct Spring :: pub p2: ParticleId
 forces.rs: struct Spring :: pub rest_length: f64
 forces.rs: struct Spring :: pub k: f64
 forces.rs: struct Spring :: pub damping: f64
@@ -366,7 +367,7 @@ granular.rs: struct GrainSet :: pub flow_meter: Option<OrificeFlowMeter>
 granular.rs: impl GrainSet :: pub fn new() -> Self
 granular.rs: impl GrainSet :: pub fn made_of(id: &str) -> Result<Self, PhysicsError>
 granular.rs: impl GrainSet :: pub fn set_moisture(&mut self, moisture: f64) -> Result<(), PhysicsError>
-granular.rs: impl GrainSet :: pub fn add_grain(&mut self, position: Vec3, velocity: Vec3, radius: f64) -> Result<usize, PhysicsError>
+granular.rs: impl GrainSet :: pub fn add_grain(&mut self, position: Vec3, velocity: Vec3, radius: f64) -> Result<crate::id::GrainId, PhysicsError>
 granular.rs: impl GrainSet :: pub fn len(&self) -> usize
 granular.rs: impl GrainSet :: pub fn is_empty(&self) -> bool
 granular.rs: impl GrainSet :: pub fn total_mass(&self) -> f64
@@ -431,7 +432,7 @@ hands.rs: impl HandSettings :: pub const ONE_HAND: HandSettings = HandSettings
 hands.rs: impl HandSettings :: pub const TWO_HANDS: HandSettings = HandSettings
 hands.rs: impl HandSettings :: pub fn is_valid(&self) -> bool
 hands.rs: pub struct Grip
-hands.rs: struct Grip :: pub body: usize
+hands.rs: struct Grip :: pub body: BodyId
 hands.rs: struct Grip :: pub local_point: Vec3
 hands.rs: struct Grip :: pub relative: Quat
 hands.rs: struct Grip :: pub holds_turn: bool
@@ -447,8 +448,28 @@ hands.rs: impl Hand :: pub fn move_to(&mut self, eye: Vec3, wanted: Vec3, turn: 
 hands.rs: impl Hand :: pub fn goal(&self, wanted: Vec3) -> (Vec3, f64)
 hands.rs: impl Hand :: pub fn pointer_for(&self, target: Vec3) -> Vec3
 hands.rs: impl Hand :: pub fn set_precision(&mut self, on: bool, wanted: Vec3)
-hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: usize, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
+hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: BodyId, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
 hands.rs: impl Hand :: pub fn release(&mut self) -> Option<Grip>
+id.rs: pub struct ParticleId(pub usize)
+id.rs: impl ParticleId :: pub const fn index(self) -> usize
+id.rs: pub struct BodyId(pub usize)
+id.rs: impl BodyId :: pub const fn index(self) -> usize
+id.rs: pub struct ClothId(pub usize)
+id.rs: impl ClothId :: pub const fn index(self) -> usize
+id.rs: pub struct SoftBodyId(pub usize)
+id.rs: impl SoftBodyId :: pub const fn index(self) -> usize
+id.rs: pub struct GrainSetId(pub usize)
+id.rs: impl GrainSetId :: pub const fn index(self) -> usize
+id.rs: pub struct GroundFieldId(pub usize)
+id.rs: impl GroundFieldId :: pub const fn index(self) -> usize
+id.rs: pub struct GrainId(pub usize)
+id.rs: impl GrainId :: pub const fn index(self) -> usize
+id.rs: pub struct HandId(pub usize)
+id.rs: impl HandId :: pub const fn index(self) -> usize
+id.rs: pub struct JointId(pub usize)
+id.rs: impl JointId :: pub const fn index(self) -> usize
+id.rs: pub struct CouplingId(pub usize)
+id.rs: impl CouplingId :: pub const fn index(self) -> usize
 impact.rs: pub const MAX_IMPACTS: usize = 32
 impact.rs: pub const IMPACT_THRESHOLD: f64 = 1e-4
 impact.rs: pub enum ImpactKind
@@ -490,8 +511,8 @@ joints.rs: struct JointMotor :: pub speed: f64
 joints.rs: struct JointMotor :: pub max_force: f64
 joints.rs: pub struct Joint
 joints.rs: struct Joint :: pub kind: JointKind
-joints.rs: struct Joint :: pub a: Option<usize>
-joints.rs: struct Joint :: pub b: usize
+joints.rs: struct Joint :: pub a: Option<BodyId>
+joints.rs: struct Joint :: pub b: BodyId
 joints.rs: struct Joint :: pub anchor_a: Vec3
 joints.rs: struct Joint :: pub anchor_b: Vec3
 joints.rs: struct Joint :: pub axis_a: Vec3
@@ -499,10 +520,10 @@ joints.rs: struct Joint :: pub reference: Quat
 joints.rs: struct Joint :: pub limit: Option<JointLimit>
 joints.rs: struct Joint :: pub spring: Option<JointSpring>
 joints.rs: struct Joint :: pub motor: Option<JointMotor>
-joints.rs: impl Joint :: pub fn hinge(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
-joints.rs: impl Joint :: pub fn slider(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
-joints.rs: impl Joint :: pub fn ball(bodies: &[RigidBody], a: Option<usize>, b: usize, anchor: Vec3) -> Result<Joint, PhysicsError>
-joints.rs: impl Joint :: pub fn fixed(bodies: &[RigidBody], a: Option<usize>, b: usize) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn hinge(bodies: &[RigidBody], a: Option<BodyId>, b: BodyId, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn slider(bodies: &[RigidBody], a: Option<BodyId>, b: BodyId, anchor: Vec3, axis: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn ball(bodies: &[RigidBody], a: Option<BodyId>, b: BodyId, anchor: Vec3) -> Result<Joint, PhysicsError>
+joints.rs: impl Joint :: pub fn fixed(bodies: &[RigidBody], a: Option<BodyId>, b: BodyId) -> Result<Joint, PhysicsError>
 joints.rs: impl Joint :: pub fn with_limit(mut self, lower: f64, upper: f64) -> Result<Joint, PhysicsError>
 joints.rs: impl Joint :: pub fn with_spring(mut self, stiffness: f64, damping: f64, rest: f64) -> Result<Joint, PhysicsError>
 joints.rs: impl Joint :: pub fn with_motor(mut self, speed: f64, max_force: f64) -> Result<Joint, PhysicsError>
@@ -533,6 +554,7 @@ lib.rs: pub mod gjk
 lib.rs: pub mod granular
 lib.rs: pub mod ground_field
 lib.rs: pub mod hands
+lib.rs: pub mod id
 lib.rs: pub mod impact
 lib.rs: pub mod integrate
 lib.rs: pub mod joints
@@ -559,6 +581,7 @@ lib.rs: pub use fracture::{fracture_body, fracture_check, sample_voronoi_seeds, 
 lib.rs: pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter}
 lib.rs: pub use ground_field::{GroundField, Pose}
 lib.rs: pub use hands::{Hand, HandSettings, Pick}
+lib.rs: pub use id::{BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId, SoftBodyId}
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
 lib.rs: pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedLock}
@@ -568,14 +591,14 @@ lib.rs: pub use rigid::{RigidBody, Shape}
 lib.rs: pub use rope::{capstan_ratio, Pulley, Rope, RopeId}
 lib.rs: pub use softbody::{SoftBody, SoftBodyMaterial}
 lib.rs: pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody}
-lib.rs: pub use world::{Particle, PhysicsInput, World}
+lib.rs: pub use world::{Particle, PhysicsInput, Substeps, World}
 locks.rs: pub struct Stump
-locks.rs: struct Stump :: pub bolt: usize
-locks.rs: struct Stump :: pub levers: Vec<(usize, f64)>
+locks.rs: struct Stump :: pub bolt: JointId
+locks.rs: struct Stump :: pub levers: Vec<(JointId, f64)>
 locks.rs: struct Stump :: pub tolerance: f64
 locks.rs: struct Stump :: pub entry: f64
-locks.rs: impl Stump :: pub fn joints(&self) -> Vec<usize>
-locks.rs: impl Stump :: pub fn aligned(&self, q: &impl Fn(usize) -> f64) -> bool
+locks.rs: impl Stump :: pub fn joints(&self) -> Vec<JointId>
+locks.rs: impl Stump :: pub fn aligned(&self, q: &impl Fn(JointId) -> f64) -> bool
 locks.rs: pub struct Key
 locks.rs: struct Key :: pub bit: Vec<f64>
 locks.rs: pub struct LeverLockDesign
@@ -593,10 +616,10 @@ locks.rs: pub const KEY_TURN: f64 = 5.0 * PI / 6.0
 locks.rs: pub fn lever_profile(height: f64) -> Result<CamProfile, PhysicsError>
 locks.rs: pub fn bolt_profile(throw: f64) -> Result<CamProfile, PhysicsError>
 locks.rs: pub struct LeverLock
-locks.rs: struct LeverLock :: pub key: usize
-locks.rs: struct LeverLock :: pub levers: Vec<usize>
-locks.rs: struct LeverLock :: pub bolt: usize
-locks.rs: struct LeverLock :: pub stump: usize
+locks.rs: struct LeverLock :: pub key: JointId
+locks.rs: struct LeverLock :: pub levers: Vec<JointId>
+locks.rs: struct LeverLock :: pub bolt: JointId
+locks.rs: struct LeverLock :: pub stump: CouplingId
 locks.rs: struct LeverLock :: pub throw: f64
 locks.rs: impl LeverLock :: pub fn build(world: &mut World, design: &LeverLockDesign, key: &Key) -> Result<Self, PhysicsError>
 locks.rs: impl LeverLock :: pub fn turn_key(&self, world: &mut World, speed: f64, torque: f64) -> Result<(), PhysicsError>
@@ -609,10 +632,10 @@ locks.rs: struct WardedLock :: pub wards: Vec<(usize, f64)>
 locks.rs: pub struct WardedKey
 locks.rs: struct WardedKey :: pub cuts: Vec<f64>
 locks.rs: impl WardedLock :: pub fn fits(&self, key: &WardedKey) -> bool
-locks.rs: impl WardedLock :: pub fn build(&self, world: &mut World, at: Vec3, key: &WardedKey, throw: f64) -> Result<(usize, usize), PhysicsError>
+locks.rs: impl WardedLock :: pub fn build(&self, world: &mut World, at: Vec3, key: &WardedKey, throw: f64) -> Result<(JointId, JointId), PhysicsError>
 locks.rs: pub struct SpringLatch
-locks.rs: struct SpringLatch :: pub handle: usize
-locks.rs: struct SpringLatch :: pub latch: usize
+locks.rs: struct SpringLatch :: pub handle: JointId
+locks.rs: struct SpringLatch :: pub latch: JointId
 locks.rs: struct SpringLatch :: pub draw: f64
 locks.rs: impl SpringLatch :: pub fn build(world: &mut World, at: Vec3, draw: f64, depth: f64) -> Result<Self, PhysicsError>
 locks.rs: impl SpringLatch :: pub fn drawn(&self, world: &World) -> f64
@@ -657,18 +680,19 @@ mechanisms.rs: CouplingKind :: Escapement(Escapement)
 mechanisms.rs: pub struct Coupling
 mechanisms.rs: struct Coupling :: pub kind: CouplingKind
 mechanisms.rs: struct Coupling :: pub engaged: bool
-mechanisms.rs: impl Coupling :: pub fn gear_pair(driver: usize, follower: usize, driver_teeth: u32, follower_teeth: u32) -> Result<Coupling, PhysicsError>
+mechanisms.rs: impl Coupling :: pub fn gear_pair(driver: JointId, follower: JointId, driver_teeth: u32, follower_teeth: u32) -> Result<Coupling, PhysicsError>
 mechanisms.rs: impl Coupling :: pub fn with_backlash(mut self, radians: f64) -> Result<Coupling, PhysicsError>
-mechanisms.rs: impl Coupling :: pub fn rack_and_pinion(pinion: usize, rack: usize, radius: f64) -> Result<Coupling, PhysicsError>
-mechanisms.rs: impl Coupling :: pub fn ratchet(wheel: usize, teeth: u32) -> Result<Coupling, PhysicsError>
-mechanisms.rs: impl Coupling :: pub fn cam(cam: usize, follower: usize, profile: CamProfile) -> Result<Coupling, PhysicsError>
+mechanisms.rs: impl Coupling :: pub fn rack_and_pinion(pinion: JointId, rack: JointId, radius: f64) -> Result<Coupling, PhysicsError>
+mechanisms.rs: impl Coupling :: pub fn ratchet(wheel: JointId, teeth: u32) -> Result<Coupling, PhysicsError>
+mechanisms.rs: impl Coupling :: pub fn cam(cam: JointId, follower: JointId, profile: CamProfile) -> Result<Coupling, PhysicsError>
 mechanisms.rs: impl Coupling :: pub fn stump(stump: Stump) -> Coupling
 mechanisms.rs: impl Coupling :: pub fn escapement(escapement: Escapement) -> Coupling
-mechanisms.rs: impl Coupling :: pub fn joints(&self) -> Vec<usize>
-mechanisms.rs: impl Coupling :: pub fn coordinate(&self, joint: usize) -> Option<f64>
+mechanisms.rs: impl Coupling :: pub fn joints(&self) -> Vec<JointId>
+mechanisms.rs: impl Coupling :: pub fn coordinate(&self, joint: JointId) -> Option<f64>
 mechanisms.rs: impl Coupling :: pub fn clicks(&self) -> i64
 mechanisms.rs: impl Coupling :: pub fn as_escapement(&self) -> Option<&Escapement>
 mechanisms.rs: impl Coupling :: pub fn as_stump(&self) -> Option<&Stump>
+mesh_collider.rs: pub use crate::mesh_geometry::{closest_point_on_triangle, closest_points_on_segments, segment_triangle_closest}
 mesh_collider.rs: pub const MIN_TRIANGLE_AREA: f64 = 1e-12
 mesh_collider.rs: pub const MAX_SWEEP_ROUNDS: usize = 32
 mesh_collider.rs: pub struct Capsule
@@ -702,9 +726,13 @@ mesh_collider.rs: impl MeshCollider :: pub fn sweep_capsule(&self, capsule: &Cap
 mesh_collider.rs: pub fn ray_cast(colliders: &[MeshCollider], ray: &Ray) -> Option<(usize, MeshHit)>
 mesh_collider.rs: pub fn capsule_contacts(colliders: &[MeshCollider], capsule: &Capsule, margin: f64) -> Vec<Contact>
 mesh_collider.rs: pub fn sweep_capsule(colliders: &[MeshCollider], capsule: &Capsule, motion: Vec3, skin: f64) -> Option<SweepHit>
-mesh_collider.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
-mesh_collider.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
-mesh_collider.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
+mesh_geometry.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
+mesh_geometry.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
+mesh_geometry.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
+rigid/gyro.rs: pub const GYRO_NEWTON_STEPS: usize = 16
+rigid/gyro.rs: pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3
+rigid/gyro.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3
+rigid/gyro.rs: impl RigidBody :: pub fn integrate_orientation(&mut self, dt: f64, w: Vec3)
 rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast(&self, ray: &Ray, max_distance: f64) -> Option<f64>
 rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast_inflated(&self, ray: &Ray, max_distance: f64, tolerance: f64) -> Option<(f64, Vec3)>
 rigid/shape.rs: pub enum Shape
@@ -716,9 +744,8 @@ rigid/shape.rs: impl Shape :: pub fn local_core(&self) -> (Vec<Vec3>, f64)
 rigid/shape.rs: impl Shape :: pub fn volume(&self) -> f64
 rigid/shape.rs: impl Shape :: pub fn half_extents(&self) -> Vec3
 rigid/shape.rs: impl Shape :: pub fn thinnest(&self) -> f64
+rigid.rs: pub use gyro::{implicit_gyroscopic, GYRO_NEWTON_STEPS}
 rigid.rs: pub use shape::Shape
-rigid.rs: pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3
-rigid.rs: pub const GYRO_NEWTON_STEPS: usize = 8
 rigid.rs: pub const TIME_TO_SLEEP: f64 = 0.5
 rigid.rs: pub struct RigidBody
 rigid.rs: struct RigidBody :: pub mass: f64
@@ -747,6 +774,7 @@ rigid.rs: impl RigidBody :: pub fn new_hull(mass: f64, points: &[Vec3], position
 rigid.rs: impl RigidBody :: pub fn new_kinematic(shape: Shape, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn made_of(mut self, id: &str, finish: Finish, wetness: f64) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn with_mass(mut self, mass: f64) -> Result<Self, PhysicsError>
+rigid.rs: impl RigidBody :: pub fn with_ccd(mut self, ccd: bool) -> Self
 rigid.rs: impl RigidBody :: pub fn breakable(mut self, breakable: crate::fracture::Breakable) -> Self
 rigid.rs: impl RigidBody :: pub fn to_world(&self, p: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn to_local(&self, p: Vec3) -> Vec3
@@ -760,32 +788,30 @@ rigid.rs: impl RigidBody :: pub fn new_sphere(mass: f64, r: f64, position: Vec3)
 rigid.rs: impl RigidBody :: pub fn new_box(mass: f64, half_extents: Vec3, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn apply_inv_inertia_world(&self, v: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn apply_inertia_world(&self, v: Vec3) -> Vec3
-rigid.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3
-rigid.rs: impl RigidBody :: pub fn integrate_orientation(&mut self, dt: f64, w: Vec3)
 rope.rs: pub struct RopeId(pub usize)
 rope.rs: impl RopeId :: pub const fn index(self) -> usize
 rope.rs: pub fn capstan_ratio(friction: f64, wrap_angle: f64) -> f64
 rope.rs: pub struct Pulley
-rope.rs: struct Pulley :: pub body: Option<usize>
+rope.rs: struct Pulley :: pub body: Option<BodyId>
 rope.rs: struct Pulley :: pub anchor: Vec3
 rope.rs: struct Pulley :: pub friction: f64
 rope.rs: struct Pulley :: pub wrap_angle: f64
 rope.rs: impl Pulley :: pub fn fixed(anchor: Vec3) -> Result<Pulley, PhysicsError>
-rope.rs: impl Pulley :: pub fn on_body(bodies: &[RigidBody], body: usize, anchor: Vec3) -> Result<Pulley, PhysicsError>
+rope.rs: impl Pulley :: pub fn on_body(bodies: &[RigidBody], body: BodyId, anchor: Vec3) -> Result<Pulley, PhysicsError>
 rope.rs: impl Pulley :: pub fn post(anchor: Vec3, friction: f64, wrap_angle: f64) -> Result<Pulley, PhysicsError>
 rope.rs: impl Pulley :: pub fn with_friction(mut self, friction: f64, wrap_angle: f64) -> Result<Pulley, PhysicsError>
 rope.rs: impl Pulley :: pub fn world_anchor(&self, bodies: &[RigidBody]) -> Vec3
 rope.rs: impl Pulley :: pub fn capstan_ratio(&self) -> f64
 rope.rs: pub struct Rope
-rope.rs: struct Rope :: pub a: Option<usize>
+rope.rs: struct Rope :: pub a: Option<BodyId>
 rope.rs: struct Rope :: pub anchor_a: Vec3
-rope.rs: struct Rope :: pub b: Option<usize>
+rope.rs: struct Rope :: pub b: Option<BodyId>
 rope.rs: struct Rope :: pub anchor_b: Vec3
 rope.rs: struct Rope :: pub pulleys: Vec<Pulley>
 rope.rs: struct Rope :: pub length: f64
 rope.rs: struct Rope :: pub breaking_tension: Option<f64>
-rope.rs: impl Rope :: pub fn new(bodies: &[RigidBody], a: Option<usize>, anchor_a: Vec3, b: Option<usize>, anchor_b: Vec3) -> Result<Rope, PhysicsError>
-rope.rs: impl Rope :: pub fn between(bodies: &[RigidBody], a: usize, anchor_a: Vec3, b: usize, anchor_b: Vec3) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn new(bodies: &[RigidBody], a: Option<BodyId>, anchor_a: Vec3, b: Option<BodyId>, anchor_b: Vec3) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn between(bodies: &[RigidBody], a: BodyId, anchor_a: Vec3, b: BodyId, anchor_b: Vec3) -> Result<Rope, PhysicsError>
 rope.rs: impl Rope :: pub fn with_pulley(mut self, pulley: Pulley) -> Result<Rope, PhysicsError>
 rope.rs: impl Rope :: pub fn with_pulleys(self, pulleys: impl IntoIterator<Item = Pulley>) -> Result<Rope, PhysicsError>
 rope.rs: impl Rope :: pub fn with_length(mut self, length: f64) -> Result<Rope, PhysicsError>
@@ -799,21 +825,33 @@ rope.rs: impl Rope :: pub fn is_parted(&self) -> bool
 rope.rs: impl Rope :: pub fn part(&mut self)
 sleep.rs: pub const SLEEP_LINEAR: f64 = 0.05
 sleep.rs: pub const SLEEP_ANGULAR: f64 = 0.05
-softbody.rs: pub struct SoftBodyMaterial
-softbody.rs: struct SoftBodyMaterial :: pub density: f64
-softbody.rs: struct SoftBodyMaterial :: pub youngs_modulus: f64
-softbody.rs: struct SoftBodyMaterial :: pub poisson_ratio: f64
-softbody.rs: struct SoftBodyMaterial :: pub loss_factor: f64
-softbody.rs: struct SoftBodyMaterial :: pub yield_strength: Option<f64>
-softbody.rs: struct SoftBodyMaterial :: pub max_plastic_strain: f64
-softbody.rs: struct SoftBodyMaterial :: pub friction: f64
-softbody.rs: impl SoftBodyMaterial :: pub fn new(density: f64, youngs_modulus: f64, poisson_ratio: f64, loss_factor: f64, yield_strength: Option<f64>) -> Result<Self, PhysicsError>
-softbody.rs: impl SoftBodyMaterial :: pub fn from_material(mat: &CatalogMaterial) -> Result<Self, PhysicsError>
-softbody.rs: impl SoftBodyMaterial :: pub fn from_catalog(id: &str) -> Result<Self, PhysicsError>
-softbody.rs: impl SoftBodyMaterial :: pub fn mu(&self) -> f64
-softbody.rs: impl SoftBodyMaterial :: pub fn lambda(&self) -> f64
-softbody.rs: impl SoftBodyMaterial :: pub fn lambda_stable(&self) -> f64
-softbody.rs: impl SoftBodyMaterial :: pub fn gamma(&self) -> f64
+softbody/material.rs: pub struct SoftBodyMaterial
+softbody/material.rs: struct SoftBodyMaterial :: pub density: f64
+softbody/material.rs: struct SoftBodyMaterial :: pub youngs_modulus: f64
+softbody/material.rs: struct SoftBodyMaterial :: pub poisson_ratio: f64
+softbody/material.rs: struct SoftBodyMaterial :: pub loss_factor: f64
+softbody/material.rs: struct SoftBodyMaterial :: pub yield_strength: Option<f64>
+softbody/material.rs: struct SoftBodyMaterial :: pub max_plastic_strain: f64
+softbody/material.rs: struct SoftBodyMaterial :: pub friction: f64
+softbody/material.rs: impl SoftBodyMaterial :: pub fn new(density: f64, youngs_modulus: f64, poisson_ratio: f64, loss_factor: f64, yield_strength: Option<f64>) -> Result<Self, PhysicsError>
+softbody/material.rs: impl SoftBodyMaterial :: pub fn from_material(mat: &CatalogMaterial) -> Result<Self, PhysicsError>
+softbody/material.rs: impl SoftBodyMaterial :: pub fn from_catalog(id: &str) -> Result<Self, PhysicsError>
+softbody/material.rs: impl SoftBodyMaterial :: pub fn mu(&self) -> f64
+softbody/material.rs: impl SoftBodyMaterial :: pub fn lambda(&self) -> f64
+softbody/material.rs: impl SoftBodyMaterial :: pub fn lambda_stable(&self) -> f64
+softbody/material.rs: impl SoftBodyMaterial :: pub fn gamma(&self) -> f64
+softbody/queries.rs: impl SoftBody :: pub fn mass(&self) -> f64
+softbody/queries.rs: impl SoftBody :: pub fn rest_volume(&self) -> f64
+softbody/queries.rs: impl SoftBody :: pub fn current_volume(&self) -> f64
+softbody/queries.rs: impl SoftBody :: pub fn centroid(&self) -> Vec3
+softbody/queries.rs: impl SoftBody :: pub fn max_plastic_strain(&self) -> f64
+softbody/queries.rs: impl SoftBody :: pub fn energy(&self, gravity: Vec3) -> Energy
+softbody/queries.rs: impl SoftBody :: pub fn write_vertices(&self, out: &mut Vec<f32>)
+softbody/queries.rs: impl SoftBody :: pub fn render_triangles(&self) -> &[[u32; 3]]
+softbody/queries.rs: impl SoftBody :: pub fn state_hash(&self) -> u64
+softbody/step.rs: impl SoftBody :: pub fn step(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError>
+softbody/step.rs: impl SoftBody :: pub fn step_in_world(&mut self, dt: f64, gravity: Vec3, ground: Option<&Ground>, statics: &[StaticBody], bodies: &mut [RigidBody]) -> Result<(), PhysicsError>
+softbody.rs: pub use material::SoftBodyMaterial
 softbody.rs: pub struct SoftBody
 softbody.rs: struct SoftBody :: pub positions: Vec<Vec3>
 softbody.rs: struct SoftBody :: pub rest_positions: Vec<Vec3>
@@ -845,19 +883,9 @@ softbody.rs: impl SoftBody :: pub fn clear_external_forces(&mut self)
 softbody.rs: impl SoftBody :: pub fn translate(&mut self, offset: Vec3)
 softbody.rs: impl SoftBody :: pub fn set_velocity(&mut self, v: Vec3)
 softbody.rs: impl SoftBody :: pub fn reset_plasticity(&mut self)
-softbody.rs: impl SoftBody :: pub fn mass(&self) -> f64
-softbody.rs: impl SoftBody :: pub fn rest_volume(&self) -> f64
-softbody.rs: impl SoftBody :: pub fn current_volume(&self) -> f64
-softbody.rs: impl SoftBody :: pub fn centroid(&self) -> Vec3
-softbody.rs: impl SoftBody :: pub fn max_plastic_strain(&self) -> f64
-softbody.rs: impl SoftBody :: pub fn step(&mut self, dt: f64, gravity: Vec3) -> Result<(), PhysicsError>
-softbody.rs: impl SoftBody :: pub fn step_in_world(&mut self, dt: f64, gravity: Vec3, ground: Option<&Ground>, statics: &[StaticBody], bodies: &mut [RigidBody]) -> Result<(), PhysicsError>
-softbody.rs: impl SoftBody :: pub fn energy(&self, gravity: Vec3) -> Energy
-softbody.rs: impl SoftBody :: pub fn write_vertices(&self, out: &mut Vec<f32>)
-softbody.rs: impl SoftBody :: pub fn render_triangles(&self) -> &[[u32; 3]]
-softbody.rs: impl SoftBody :: pub fn state_hash(&self) -> u64
 solver.rs: pub use crate::impulse::SLIP_SPEED_THRESHOLD
 solver.rs: pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR}
+solver.rs: pub use crate::solver_cache::{ContactCache, ImpactContact}
 solver.rs: pub use crate::surface::{pair_friction, surface_of, StaticBody, SurfaceFriction}
 solver.rs: pub const CONTACT_MARGIN: f64 = 0.02
 solver.rs: pub const RESTITUTION_THRESHOLD: f64 = 0.25
@@ -876,21 +904,21 @@ solver.rs: struct RigidStats :: pub manifolds: usize
 solver.rs: struct RigidStats :: pub points: usize
 solver.rs: struct RigidStats :: pub swept: usize
 solver.rs: struct RigidStats :: pub caught: usize
-solver.rs: pub struct ImpactContact
-solver.rs: struct ImpactContact :: pub body_a: Option<usize>
-solver.rs: struct ImpactContact :: pub body_b: usize
-solver.rs: struct ImpactContact :: pub static_index: Option<usize>
-solver.rs: struct ImpactContact :: pub point: Vec3
-solver.rs: struct ImpactContact :: pub normal: Vec3
-solver.rs: struct ImpactContact :: pub impulse: f64
-solver.rs: struct ImpactContact :: pub approach_speed: f64
-solver.rs: struct ImpactContact :: pub dt: f64
-solver.rs: pub struct ContactCache
-solver.rs: struct ContactCache :: pub stats: RigidStats
-solver.rs: struct ContactCache :: pub last_impacts: Vec<ImpactContact>
 solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint])
 solver.rs: pub fn step_held_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand])
 solver.rs: pub fn step_mechanisms(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand], couplings: &mut [Coupling])
+solver_cache.rs: pub struct ImpactContact
+solver_cache.rs: struct ImpactContact :: pub body_a: Option<usize>
+solver_cache.rs: struct ImpactContact :: pub body_b: usize
+solver_cache.rs: struct ImpactContact :: pub static_index: Option<usize>
+solver_cache.rs: struct ImpactContact :: pub point: Vec3
+solver_cache.rs: struct ImpactContact :: pub normal: Vec3
+solver_cache.rs: struct ImpactContact :: pub impulse: f64
+solver_cache.rs: struct ImpactContact :: pub approach_speed: f64
+solver_cache.rs: struct ImpactContact :: pub dt: f64
+solver_cache.rs: pub struct ContactCache
+solver_cache.rs: struct ContactCache :: pub stats: RigidStats
+solver_cache.rs: struct ContactCache :: pub last_impacts: Vec<ImpactContact>
 surface.rs: pub struct StaticBody
 surface.rs: struct StaticBody :: pub collider: MeshCollider
 surface.rs: struct StaticBody :: pub friction: f64
@@ -903,6 +931,7 @@ surface.rs: impl StaticBody :: pub fn made_of(mut self, id: &str, finish: Finish
 surface.rs: pub fn surface_of(id: &str, finish: Finish, wetness: f64) -> Result<(&'static str, f64, f64, f64), PhysicsError>
 surface.rs: pub type SurfaceFriction<'a> = (Option<&'a str>, f64, f64, f64)
 surface.rs: pub fn pair_friction(a: SurfaceFriction, b: SurfaceFriction) -> (f64, f64)
+world.rs: pub use crate::world_step::Substeps
 world.rs: pub struct Particle
 world.rs: struct Particle :: pub mass: f64
 world.rs: struct Particle :: pub position: Vec3
@@ -930,12 +959,13 @@ world.rs: struct World :: pub gravity: Gravity
 world.rs: struct World :: pub ground: Option<Ground>
 world.rs: struct World :: pub ground_material: Option<&'static str>
 world.rs: struct World :: pub integrator: Integrator
+world.rs: struct World :: pub substeps: Substeps
 world.rs: struct World :: pub input_queue: alloc::vec::Vec<PhysicsInput>
 world.rs: struct World :: pub attractors: alloc::vec::Vec<Attractor>
 world.rs: struct World :: pub mutual_gravity: Option<f64>
 world.rs: struct World :: pub time: f64
-world.rs: struct World :: pub drags: alloc::vec::Vec<(usize, f64)>
-world.rs: struct World :: pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>
+world.rs: struct World :: pub drags: alloc::vec::Vec<(ParticleId, f64)>
+world.rs: struct World :: pub drives: alloc::vec::Vec<(ParticleId, crate::forces::Drive)>
 world.rs: struct World :: pub cloths: alloc::vec::Vec<crate::cloth::Cloth>
 world.rs: struct World :: pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>
 world.rs: struct World :: pub grain_sets: alloc::vec::Vec<crate::granular::GrainSet>
@@ -952,37 +982,51 @@ world.rs: struct World :: pub impacts: alloc::vec::Vec<crate::collide::Impact>
 world.rs: impl World :: pub fn time(&self) -> f64
 world.rs: impl World :: pub fn impacts(&self) -> &[crate::collide::Impact]
 world.rs: impl World :: pub fn new() -> Self
-world.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError>
 world.rs: impl World :: pub fn apply(&mut self, input: PhysicsInput)
 world.rs: impl World :: pub fn snapshot(&self) -> Self
 world.rs: impl World :: pub fn restore(&mut self, snapshot: &Self)
-world_builders.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
-world_builders.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
-world_builders.rs: impl World :: pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize
-world_builders.rs: impl World :: pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize
-world_builders.rs: impl World :: pub fn add_particle(&mut self, mass: f64, position: Vec3, pinned: bool) -> Result<usize, PhysicsError>
-world_builders.rs: impl World :: pub fn add_ball(&mut self, mass: f64, position: Vec3, radius: f64, restitution: f64) -> Result<usize, PhysicsError>
-world_builders.rs: impl World :: pub fn add_spring(&mut self, p1: usize, p2: usize, rest_length: f64, k: f64, damping: f64) -> Result<(), PhysicsError>
-world_builders.rs: impl World :: pub fn add_rod(&mut self, p1: usize, p2: usize, length: f64) -> Result<(), PhysicsError>
+world_builders.rs: impl World :: pub fn add_body(&mut self, body: RigidBody) -> BodyId
+world_builders.rs: impl World :: pub fn body(&self, id: BodyId) -> Option<&RigidBody>
+world_builders.rs: impl World :: pub fn body_mut(&mut self, id: BodyId) -> Option<&mut RigidBody>
+world_builders.rs: impl World :: pub fn particle(&self, id: ParticleId) -> Option<&Particle>
+world_builders.rs: impl World :: pub fn particle_mut(&mut self, id: ParticleId) -> Option<&mut Particle>
+world_builders.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> ClothId
+world_builders.rs: impl World :: pub fn cloth(&self, id: ClothId) -> Option<&crate::cloth::Cloth>
+world_builders.rs: impl World :: pub fn cloth_mut(&mut self, id: ClothId) -> Option<&mut crate::cloth::Cloth>
+world_builders.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> SoftBodyId
+world_builders.rs: impl World :: pub fn soft_body(&self, id: SoftBodyId) -> Option<&crate::softbody::SoftBody>
+world_builders.rs: impl World :: pub fn soft_body_mut(&mut self, id: SoftBodyId) -> Option<&mut crate::softbody::SoftBody>
+world_builders.rs: impl World :: pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> GrainSetId
+world_builders.rs: impl World :: pub fn grain_set(&self, id: GrainSetId) -> Option<&crate::granular::GrainSet>
+world_builders.rs: impl World :: pub fn grain_set_mut(&mut self, id: GrainSetId) -> Option<&mut crate::granular::GrainSet>
+world_builders.rs: impl World :: pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> GroundFieldId
+world_builders.rs: impl World :: pub fn ground_field(&self, id: GroundFieldId) -> Option<&crate::ground_field::GroundField>
+world_builders.rs: impl World :: pub fn ground_field_mut(&mut self, id: GroundFieldId) -> Option<&mut crate::ground_field::GroundField>
+world_builders.rs: impl World :: pub fn add_particle(&mut self, mass: f64, position: Vec3, pinned: bool) -> Result<ParticleId, PhysicsError>
+world_builders.rs: impl World :: pub fn add_ball(&mut self, mass: f64, position: Vec3, radius: f64, restitution: f64) -> Result<ParticleId, PhysicsError>
+world_builders.rs: impl World :: pub fn add_spring(&mut self, p1: ParticleId, p2: ParticleId, rest_length: f64, k: f64, damping: f64) -> Result<(), PhysicsError>
+world_builders.rs: impl World :: pub fn add_rod(&mut self, p1: ParticleId, p2: ParticleId, length: f64) -> Result<(), PhysicsError>
 world_builders.rs: impl World :: pub fn add_attractor(&mut self, position: Vec3, gm: f64, softening: f64)
 world_energy.rs: impl World :: pub fn compute_energy(&self) -> Energy
-world_forces.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
-world_forces.rs: impl World :: pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError>
+world_forces.rs: impl World :: pub fn add_drive(&mut self, particle: ParticleId, drive: crate::forces::Drive) -> Result<(), PhysicsError>
+world_forces.rs: impl World :: pub fn add_drag(&mut self, particle: ParticleId, c: f64) -> Result<(), PhysicsError>
 world_forces.rs: impl World :: pub fn apply_drags(&mut self)
 world_forces.rs: impl World :: pub fn apply_drives(&mut self, time: f64)
 world_forces.rs: impl World :: pub fn apply_gravity(&mut self)
-world_forces.rs: impl World :: pub fn apply_external_pushes(&mut self, active_pushes: &[(usize, Vec3)])
+world_forces.rs: impl World :: pub fn apply_external_pushes(&mut self, active_pushes: &[(ParticleId, Vec3)])
 world_forces.rs: impl World :: pub fn apply_spring_forces(&mut self)
 world_forces.rs: impl World :: pub fn apply_attractors(&mut self)
 world_forces.rs: impl World :: pub fn apply_mutual_gravity(&mut self)
-world_forces.rs: impl World :: pub fn apply_forces(&mut self, active_pushes: &[(usize, Vec3)], time: f64)
-world_hands.rs: impl World :: pub fn add_hand(&mut self, settings: HandSettings, at: Vec3) -> Result<usize, PhysicsError>
+world_forces.rs: impl World :: pub fn apply_forces(&mut self, active_pushes: &[(ParticleId, Vec3)], time: f64)
+world_hands.rs: impl World :: pub fn add_hand(&mut self, settings: HandSettings, at: Vec3) -> Result<HandId, PhysicsError>
+world_hands.rs: impl World :: pub fn hand(&self, id: HandId) -> Option<&Hand>
+world_hands.rs: impl World :: pub fn hand_mut(&mut self, id: HandId) -> Option<&mut Hand>
 world_hands.rs: impl World :: pub fn pick(&self, origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
 world_hands.rs: impl World :: pub fn pick_with_tolerance(&self, origin: Vec3, dir: Vec3, max_distance: f64, tolerance: f64) -> Option<Pick>
-world_hands.rs: impl World :: pub fn grab(&mut self, hand: usize, body: usize, at: Vec3) -> Result<(), PhysicsError>
-world_hands.rs: impl World :: pub fn is_jointed(&self, body: usize) -> bool
-world_integrate.rs: impl World :: pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)>
-world_integrate.rs: impl World :: pub fn integrate_particles(&mut self, dt: f64, old_diffs: &[Vec3], active_pushes: &[(usize, Vec3)])
+world_hands.rs: impl World :: pub fn grab(&mut self, hand: HandId, body: BodyId, at: Vec3) -> Result<(), PhysicsError>
+world_hands.rs: impl World :: pub fn is_jointed(&self, body: BodyId) -> bool
+world_integrate.rs: impl World :: pub fn process_inputs(&mut self) -> alloc::vec::Vec<(ParticleId, Vec3)>
+world_integrate.rs: impl World :: pub fn integrate_particles(&mut self, dt: f64, old_diffs: &[Vec3], active_pushes: &[(ParticleId, Vec3)])
 world_joints.rs: impl World :: pub fn add_rope(&mut self, mut rope: Rope) -> Result<RopeId, PhysicsError>
 world_joints.rs: impl World :: pub fn rope(&self, id: RopeId) -> Option<&Rope>
 world_joints.rs: impl World :: pub fn ropes(&self) -> &[Rope]
@@ -992,10 +1036,14 @@ world_joints.rs: impl World :: pub fn rope_segment_lengths(&self, id: RopeId) ->
 world_joints.rs: impl World :: pub fn rope_length(&self, id: RopeId) -> f64
 world_joints.rs: impl World :: pub fn rope_parted(&self, id: RopeId) -> bool
 world_joints.rs: impl World :: pub fn part_rope(&mut self, id: RopeId) -> Result<(), PhysicsError>
-world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError>
-world_joints.rs: impl World :: pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError>
-world_joints.rs: impl World :: pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError>
-world_joints.rs: impl World :: pub fn joint_coordinate(&self, joint: usize) -> f64
+world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Result<JointId, PhysicsError>
+world_joints.rs: impl World :: pub fn joint(&self, id: JointId) -> Option<&Joint>
+world_joints.rs: impl World :: pub fn joint_mut(&mut self, id: JointId) -> Option<&mut Joint>
+world_joints.rs: impl World :: pub fn add_coupling(&mut self, coupling: Coupling) -> Result<CouplingId, PhysicsError>
+world_joints.rs: impl World :: pub fn coupling(&self, id: CouplingId) -> Option<&Coupling>
+world_joints.rs: impl World :: pub fn coupling_mut(&mut self, id: CouplingId) -> Option<&mut Coupling>
+world_joints.rs: impl World :: pub fn set_engaged(&mut self, id: CouplingId, on: bool) -> Result<(), PhysicsError>
+world_joints.rs: impl World :: pub fn joint_coordinate(&self, joint: JointId) -> f64
 world_scenes.rs: impl World :: pub fn setup_orbit(&mut self) -> Result<(), PhysicsError>
 world_scenes.rs: impl World :: pub fn setup_binary(&mut self) -> Result<(), PhysicsError>
 world_scenes.rs: impl World :: pub fn setup_figure_eight(&mut self) -> Result<(), PhysicsError>
@@ -1003,6 +1051,17 @@ world_scenes.rs: impl World :: pub fn setup_tennis_racket(&mut self) -> Result<(
 world_scenes.rs: impl World :: pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError>
 world_scenes.rs: impl World :: pub fn setup_box_drop(&mut self) -> Result<(), PhysicsError>
 world_scenes.rs: impl World :: pub fn setup_deterministic_ball_pit(&mut self, count: u32)
+world_step.rs: pub enum Substeps
+world_step.rs: Substeps :: One = 1
+world_step.rs: Substeps :: Two = 2
+world_step.rs: Substeps :: Four = 4
+world_step.rs: Substeps :: Eight = 8
+world_step.rs: impl Substeps :: pub const fn count(self) -> usize
+world_step.rs: impl Substeps :: pub const fn from_count(n: usize) -> Result<Self, PhysicsError>
+world_step.rs: impl World :: pub const fn substeps(&self) -> Substeps
+world_step.rs: impl World :: pub fn set_substeps(&mut self, substeps: Substeps)
+world_step.rs: impl World :: pub fn with_substeps(mut self, substeps: Substeps) -> Self
+world_step.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError>
 xpbd.rs: pub enum ConstraintKind
 xpbd.rs: ConstraintKind :: Stretch
 xpbd.rs: ConstraintKind :: Shear

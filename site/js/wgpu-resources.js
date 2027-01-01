@@ -9,12 +9,17 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  alignBufferBytes,
-  buildDefaultLightmapUvs,
-  buildDefaultSurface,
   generateMipChain,
   packRgba16f,
 } from "./wgpu-texture-pack.js";
+
+export {
+  createWgpuMesh,
+  destroyWgpuMesh,
+  replaceWgpuMesh,
+  updateWgpuMesh,
+  updateWgpuMeshWear,
+} from "./wgpu-mesh-resources.js";
 
 const TEX_USAGE_SAMPLE = () =>
   globalThis.GPUTextureUsage.TEXTURE_BINDING |
@@ -24,21 +29,6 @@ const TEX_USAGE_RENDER = () =>
   globalThis.GPUTextureUsage.RENDER_ATTACHMENT |
   globalThis.GPUTextureUsage.TEXTURE_BINDING |
   (globalThis.GPUTextureUsage.COPY_SRC ?? 0);
-
-function createUploadedBuffer(device, typedArray, usage) {
-  const byteLength = typedArray.byteLength;
-  const size = alignBufferBytes(byteLength);
-  const buf = device.createBuffer({ size, usage: usage | globalThis.GPUBufferUsage.COPY_DST });
-  const bytes = new Uint8Array(typedArray.buffer, typedArray.byteOffset, byteLength);
-  if (size === byteLength) {
-    device.queue.writeBuffer(buf, 0, bytes);
-  } else {
-    const padded = new Uint8Array(size);
-    padded.set(bytes);
-    device.queue.writeBuffer(buf, 0, padded);
-  }
-  return buf;
-}
 
 /** Creates the 4 shared samplers bound in Group 0 for all WebGPU programs. */
 export function createSharedSamplers(device) {
@@ -76,67 +66,6 @@ export function createSharedSamplers(device) {
       addressModeW: "repeat",
     }),
   };
-}
-
-/** Creates GPU vertex/surface/lightmap/wear/skin/index buffers for one uploaded mesh. */
-export function createWgpuMesh(
-  device,
-  vertices,
-  indices,
-  surface = null,
-  lightmapUvs = null,
-  skin = null,
-  wear = null,
-) {
-  const U = globalThis.GPUBufferUsage;
-  const vertexCount = Math.max(1, Math.floor(vertices.length / 6));
-  const surfData = surface && surface.length > 0 ? surface : buildDefaultSurface(vertexCount);
-  const lmData = lightmapUvs && lightmapUvs.length > 0 ? lightmapUvs : buildDefaultLightmapUvs(vertexCount);
-  const wearData = wear && wear.length === vertexCount * 4 ? wear : new Uint8Array(vertexCount * 4);
-  const idxData = indices instanceof Uint32Array ? indices : new Uint32Array(indices);
-  return {
-    vbo: createUploadedBuffer(device, vertices, U.VERTEX),
-    sbo: createUploadedBuffer(device, surfData, U.VERTEX),
-    lmbo: createUploadedBuffer(device, lmData, U.VERTEX),
-    wearbo: createUploadedBuffer(device, wearData, U.VERTEX),
-    skbo: skin && skin.length > 0 ? createUploadedBuffer(device, skin, U.VERTEX) : null,
-    ibo: createUploadedBuffer(device, idxData, U.INDEX),
-    floats: vertices.length,
-    wearBytes: wearData.length,
-    indexCount: idxData.length,
-  };
-}
-
-/** Releases a mesh's GPU buffers safely. */
-export function destroyWgpuMesh(mesh) {
-  if (!mesh) return;
-  mesh.vbo?.destroy?.();
-  mesh.sbo?.destroy?.();
-  mesh.lmbo?.destroy?.();
-  mesh.wearbo?.destroy?.();
-  mesh.skbo?.destroy?.();
-  mesh.ibo?.destroy?.();
-}
-
-/** Updates a mesh's normalized RGBA8 wear vertex buffer in place when byte count matches. */
-export function updateWgpuMeshWear(device, mesh, wear) {
-  if (!mesh || !mesh.wearbo || !wear || wear.length !== mesh.wearBytes) return false;
-  const bytes = wear instanceof Uint8Array
-    ? wear
-    : new Uint8Array(wear.buffer, wear.byteOffset, wear.byteLength);
-  device.queue.writeBuffer(mesh.wearbo, 0, bytes);
-  return true;
-}
-
-/** Updates a mesh's position+normal vertex buffer in place when float count matches. */
-export function updateWgpuMesh(device, mesh, vertices) {
-  if (vertices.length !== mesh.floats) return false;
-  device.queue.writeBuffer(
-    mesh.vbo,
-    0,
-    new Uint8Array(vertices.buffer, vertices.byteOffset, vertices.byteLength),
-  );
-  return true;
 }
 
 /** Uploads an RGBA8 or SRGB8_ALPHA8 2D texture with its full mipmap chain. */

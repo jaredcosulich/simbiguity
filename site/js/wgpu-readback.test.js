@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  LUM_REDUCE_TARGET_ID,
   ensureCanvasSnapTexture,
   readWgpuCanvasRgba,
+  readWgpuLuminanceReduction,
   readWgpuPreTonemapHdr,
 } from "./wgpu-readback.js";
 
@@ -127,5 +129,38 @@ describe("readWgpuPreTonemapHdr and readWgpuCanvasRgba", () => {
       context: { getCurrentTexture: () => ({}) },
     });
     assert.deepEqual([...rgbaOut.rgba], [10, 20, 30, 255, 40, 50, 60, 200]);
+  });
+
+  // Verifies readWgpuLuminanceReduction schedules one non-blocking async readback at a time and caches the latest RGB frame.
+  it("schedules non-blocking luminance reduction readbacks and caches latest frame", async () => {
+    const row = new Uint16Array(128);
+    row[0] = 0x3c00; // R = 1.0
+    row[1] = 0x3800; // G = 0.5
+    row[2] = 0x4000; // B = 2.0
+    row[3] = 0x3c00;
+    const { device, counts } = makeReadbackDevice(new Uint8Array(row.buffer));
+    const exec = {
+      device,
+      targets: new Map(),
+    };
+    assert.equal(readWgpuLuminanceReduction(exec), null);
+    assert.equal(counts().destroyedBuffers, 0);
+
+    exec.targets.set(LUM_REDUCE_TARGET_ID, { width: 1, height: 1, textures: [{}] });
+    assert.equal(readWgpuLuminanceReduction(exec), null);
+    assert.equal(exec._lumReadPending, true);
+    // Calling again while pending must not schedule an overlapping readback.
+    assert.equal(readWgpuLuminanceReduction(exec), null);
+
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(exec._lumReadPending, false);
+    const cached = readWgpuLuminanceReduction(exec);
+    assert.equal(cached.targetId, LUM_REDUCE_TARGET_ID);
+    assert.equal(cached.width, 1);
+    assert.equal(cached.height, 1);
+    assert.ok(Math.abs(cached.rgb[0] - 1.0) < 1e-6);
+    assert.ok(Math.abs(cached.rgb[1] - 0.5) < 1e-6);
+    assert.ok(Math.abs(cached.rgb[2] - 2.0) < 1e-6);
+    await new Promise((r) => setTimeout(r, 0));
   });
 });

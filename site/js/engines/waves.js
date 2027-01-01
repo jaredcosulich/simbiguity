@@ -157,6 +157,9 @@ function createWorkerOcean(client, initParams = {}) {
     foamCoverage() { return latest?.readouts?.foamCoverage ?? 0; },
     heightAt(x, z) { return client.cmd("heightAt", { x, z }).then((r) => r.value); },
     velocityYAt(x, z) { return client.cmd("velocityYAt", { x, z }).then((r) => r.value); },
+    setThreads(threads) { return client.cmd("setThreads", { threads }).then((r) => r.threads); },
+    fingerprint() { return client.cmd("fingerprint"); },
+    threads() { return latest?.threads ?? client.threads ?? 1; },
     startLoop(opts) { return client.startLoop(opts); },
     stopLoop() { return client.stopLoop(); },
     onState(fn) { return client.onState(fn); },
@@ -176,6 +179,9 @@ function workerWavesApi(bridge) {
   return {
     isWorker: true,
     bridge,
+    threads: bridge.threads ?? 1,
+    isThreaded: Boolean(bridge.isThreaded),
+    mtReason: bridge.mtReason ?? null,
     waves: {
       isWorker: true,
       ocean: (opts = {}) => createWorkerOcean(bridge.client, opts),
@@ -185,5 +191,12 @@ function workerWavesApi(bridge) {
 }
 
 function wavesApi(bridge) {
-  return { isWorker: false, bridge, waves: new Waves(bridge.exports) };
+  return {
+    isWorker: false,
+    bridge,
+    threads: 1,
+    isThreaded: false,
+    mtReason: null,
+    waves: new Waves(bridge.exports),
+  };
 }

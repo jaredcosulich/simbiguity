@@ -154,7 +154,7 @@ impl State {
         let shared = self.rooms[0].width.min(self.rooms[1].width)
             * self.rooms[0].height.min(self.rooms[1].height);
         let mut portal = Portal::new(
-            [0, 1],
+            [simbiguity_audio::RoomId(0), simbiguity_audio::RoomId(1)],
             self.door(),
             WALL,
             shared,
@@ -179,9 +179,13 @@ impl State {
         let scene = self.scene()?;
         let src_room = self.room_of(self.source).ok_or(AudioError::NoSuchRoom)?;
         let room = self.room_of(self.listener).ok_or(AudioError::NoSuchRoom)?;
-        let source = Source::new(src_room, self.source, self.source_power);
+        let source = Source::new(
+            simbiguity_audio::RoomId(src_room),
+            self.source,
+            self.source_power,
+        );
         let listener = Listener {
-            room,
+            room: simbiguity_audio::RoomId(room),
             position: self.listener,
             facing: self.facing,
         };

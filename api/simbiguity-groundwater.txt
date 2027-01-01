@@ -4,6 +4,8 @@
 # programs can see: note it in CHANGELOG.md.
 aquifer/mod.rs: pub use solver::harmonic_mean
 aquifer/mod.rs: pub use types::{AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod}
+aquifer/mod.rs: pub struct WellId(pub usize)
+aquifer/mod.rs: impl WellId :: pub const fn index(self) -> usize
 aquifer/mod.rs: pub struct Aquifer
 aquifer/mod.rs: impl Aquifer :: pub fn new(config: AquiferConfig) -> Result<Self, GroundwaterError>
 aquifer/mod.rs: impl Aquifer :: pub fn nx(&self) -> usize
@@ -23,8 +25,9 @@ aquifer/mod.rs: impl Aquifer :: pub fn set_left_head(&mut self, head_m: f64) -> 
 aquifer/mod.rs: impl Aquifer :: pub fn set_right_head(&mut self, head_m: f64) -> Result<(), GroundwaterError>
 aquifer/mod.rs: impl Aquifer :: pub fn set_uniform_recharge(&mut self, recharge_m_s: f64) -> Result<(), GroundwaterError>
 aquifer/mod.rs: impl Aquifer :: pub fn set_recharge(&mut self, col: usize, row: usize, recharge_m_s: f64) -> Result<(), GroundwaterError>
-aquifer/mod.rs: impl Aquifer :: pub fn add_well(&mut self, well: Well) -> Result<usize, GroundwaterError>
-aquifer/mod.rs: impl Aquifer :: pub fn set_well_rate(&mut self, id: usize, rate_m3_s: f64) -> Result<(), GroundwaterError>
+aquifer/mod.rs: impl Aquifer :: pub fn add_well(&mut self, well: Well) -> Result<WellId, GroundwaterError>
+aquifer/mod.rs: impl Aquifer :: pub fn well(&self, id: WellId) -> Option<&Well>
+aquifer/mod.rs: impl Aquifer :: pub fn set_well_rate(&mut self, id: WellId, rate_m3_s: f64) -> Result<(), GroundwaterError>
 aquifer/mod.rs: impl Aquifer :: pub fn clear_wells(&mut self)
 aquifer/mod.rs: impl Aquifer :: pub fn wells(&self) -> &[Well]
 aquifer/mod.rs: impl Aquifer :: pub fn heads(&self) -> &[f64]
@@ -162,14 +165,14 @@ lib.rs: pub mod karst
 lib.rs: pub mod speleothem
 lib.rs: pub mod springs
 lib.rs: pub mod wells
-lib.rs: pub use aquifer::{harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod}
+lib.rs: pub use aquifer::{harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod, WellId}
 lib.rs: pub use carbonate::{calcite_solubility_closed_form, calcite_solubility_open_system, CarbonateConstants, CarbonateSpeciation}
 lib.rs: pub use dissolution::{wall_retreat_m_per_s, wall_retreat_mm_per_yr, DissolutionKinetics, CALCITE_DENSITY_KG_M3, CALCITE_MOLAR_MASS_KG_MOL, SECONDS_PER_YEAR}
 lib.rs: pub use error::GroundwaterError
 lib.rs: pub use karst::{cubic_law_discharge, FractureEdge, KarstConfig, KarstNetwork, KarstSnapshot, GRAVITY_M_S2, WATER_DENSITY_KG_M3, WATER_VISCOSITY_10C_PA_S}
 lib.rs: pub use speleothem::{deposition_rate_m_per_s, deposition_rate_mm_per_yr, dreybrodt_alpha_m_s, SpeleothemConfig, SpeleothemSite, SpeleothemSnapshot, DEFAULT_DROP_VOLUME_M3}
 lib.rs: pub use springs::{SpringOutflow, WaterBalance}
-lib.rs: pub use wells::{borehole_head, peaceman_radius, thiem_drawdown, Well}
+lib.rs: pub use wells::{borehole_head, exponential_integral_e1, peaceman_radius, theis_drawdown, thiem_drawdown, Well}
 lib.rs: pub struct GroundwaterConfig
 lib.rs: struct GroundwaterConfig :: pub seed: u64
 lib.rs: struct GroundwaterConfig :: pub aquifer: AquiferConfig
@@ -247,4 +250,6 @@ wells.rs: struct Well :: pub radius_m: f64
 wells.rs: impl Well :: pub fn new(col: usize, row: usize, rate_m3_s: f64, radius_m: f64) -> Result<Self, GroundwaterError>
 wells.rs: pub fn peaceman_radius(dx: f64, dy: f64) -> Result<f64, GroundwaterError>
 wells.rs: pub fn thiem_drawdown(q_m3_s: f64, transmissivity_m2_s: f64, r1_m: f64, r2_m: f64) -> Result<f64, GroundwaterError>
+wells.rs: pub fn exponential_integral_e1(u: f64) -> Result<f64, GroundwaterError>
+wells.rs: pub fn theis_drawdown(q_m3_s: f64, transmissivity_m2_s: f64, storativity: f64, r_m: f64, t_s: f64) -> Result<f64, GroundwaterError>
 wells.rs: pub fn borehole_head(cell_head_m: f64, q_m3_s: f64, transmissivity_m2_s: f64, well_radius_m: f64, dx: f64, dy: f64) -> Result<f64, GroundwaterError>

@@ -1,0 +1,168 @@
+{
+  "timestamp": "2026-12-30T23:35:13Z",
+  "title": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+  "feature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe wind demo should not re-derive things every frame that change only when the user moves a slider. Each frame it recolours a 48 × 48 gust texture by sampling the full wind (steady base field + turbulence) and the gust envelope at every texel. It drives 400 grass tiles through a closure that looks up the terrain height twice per tile. It re-traces 20 streamline ribbons into new meshes and freshly allocated buffers. In every case the terrain height, roughness, friction velocity and steady base wind are fixed until `set_wind` or the roughness slider changes them; only the turbulence part moves. The demo's p95 frame is 24.4 ms in `site/status/history/v0.6.0.jsonl` (`max_ratio wind 7.5`). This plan caches the fixed per-sample terms, reuses buffers, and leaves the picture bit-identical.\n\n## Investigation\n\n- `crates/simbiguity-wind-wasm/src/scene.rs` `advance` runs `wind_field.step` and `grass_field.step_with` at `SUBSTEP_S = 1/30`. Its closure calls `terrain_height_at` and then `wind_at`, and `WindField::wind_at` (`crates/simbiguity-wind/src/field.rs`) looks up `terrain_height_at`, `roughness_at` and `friction_velocity_at` again before the turbulence call. `sync_visuals` then runs `bake_terrain_texture`, `pack_bend_rgba8` plus a `clone_from` into the scene's grass texels, and `build_streamline_meshes`.\n- `crates/simbiguity-wind-wasm/src/geometry.rs` `bake_terrain_texture` allocates `vec![0u8; n*n*4]` each frame and, per texel, calls `terrain_height_at`, `wind_at` and `gust_envelope_at`. `build_streamline_meshes` builds two new `Mesh` values with per-line `Vec::with_capacity` buffers.\n- `crates/simbiguity-wind/tests/alloc_free.rs` `warm_step_allocates_nothing` covers the engine step only, not the bridge's frame.\n\n## Key Decisions\n\n- **Measure first.** Add a native breakdown of the wind step, grass step, texture bake, bend packing and streamline build on the ridge preset, then attack the largest.\n- **Cache what is fixed.** Per texel and per grass tile, store the terrain height, roughness, friction velocity and steady base wind. Refresh them in `set_wind` and the roughness setter, which are the only paths that re-solve the field. Per frame, add only the turbulence and gust terms. This needs a `WindField` method that takes the cached terms, for example `wind_at_cached(pos, cached)`, which does the same arithmetic in the same order as `wind_at`. That keeps it bit-identical.\n- **Bit-identical picture.** Encoded frame words, texture bytes and mesh bytes for a scripted run equal today's. `determinism_golden_matches` in `crates/simbiguity-wind-wasm/src/determinism.rs` and `ridge_fingerprint_is_bit_deterministic` stay green unchanged.\n- **Ceilings only go down.**\n\n## Implementation\n\n### 1. Cost test, breakdown and allocation guard\n\n**File**: `crates/simbiguity-wind-wasm/src/tests.rs`\n\nAdd `wind_warm_frame_allocates_nothing` (counting allocator, as in `warm_step_allocates_nothing`) and an ignored `same_run_ratio` test, `wind_frame_cost_ratio`, using `measure_interleaved_ratio` / `check_ratio_budget` against today's frame path. Print the per-stage breakdown.\n\n### 2. Cached fixed terms in the wind engine\n\n**File**: `crates/simbiguity-wind/src/field.rs`\n\nAdd the cached-terms sampling method beside `wind_at` and a unit test, `cached_wind_sample_is_bit_identical_to_wind_at`, asserting it is bit-identical to `wind_at` at many points across all four presets.\n\n### 3. Use the cache in the bridge and reuse buffers\n\n**Files**: `crates/simbiguity-wind-wasm/src/scene.rs`, `crates/simbiguity-wind-wasm/src/geometry.rs`\n\nBuild the per-texel and per-tile caches at construction and in the setters. Bake the texture in place, pack the grass bend directly into the scene's texels with no clone, and have the streamline builder write into the existing meshes' vectors.\n\n### 4. Re-measure and lower the ceiling\n\n**File**: `site/bench-budget.txt`\n\nLower `wind` to the measured ratio plus headroom.\n\n## Reused existing code\n\n- `WindField::wind_at`, `WindField::gust_envelope_at`, `WindField::terrain_height_at` in `crates/simbiguity-wind/src/field.rs`\n- `GrassField::step_with`, `GrassField::pack_bend_rgba8` in `crates/simbiguity-plants/src/grass.rs`\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `determinism_golden_matches` | 0 | 0 | required | wind golden unchanged |\n| `cached_wind_sample_is_bit_identical_to_wind_at` | 0 | 0 | required | differing bits across presets |\n| `wind_warm_frame_allocates_nothing` | 0 | 0 | target | heap allocations in a warm frame |\n| `wind_frame_cost_ratio` | ≤ 0.5 | — | target | new frame ÷ today's frame, ridge preset |\n| `wind_browser_p95_frame` | ≤ 16.7 ms | — | advisory | browser p95, 24.4 ms in v0.6.0 |\n\n## Scenarios to Demonstrate\n\n- A stage-by-stage cost table for one wind frame, before and after\n- Moving the wind slider still recolouring the gusts and re-bending the grass",
+  "description": "Cached the fixed steady-field wind terms (terrain height, roughness, friction velocity, steady base wind, and near-ground damping) in simbiguity-wind (CachedWindSample, WindField::cache_wind_sample, WindField::wind_at_cached, separable turbulence axis lookup, batch grid sampling, and RK2 streamline tracing) and simbiguity-wind-wasm (WindSampleCache for the 48x48 terrain gust texture and 20x20 meadow grass tiles, refreshed only in new, set_wind, and set_roughness). Reused terrain texture pixels, grass bend texels, pre-reserved streamline mesh buffers, and readout string capacity in place so warm frames perform zero heap allocations while staying bit-identical to the uncached baseline and preserving GOLDEN_RIDGE_FINGERPRINT (4288617992353376105n). Verified wind_frame_cost_ratio <= 0.5x in realtime-budget (104/104 passed), rebuilt LTO WASM artifacts within budget (244,240 B <= 244,500 B scalar; 241,729 B <= 245,000 B SIMD), measured headless Chromium wind frames at 2.79 ms scalar (ratio 1.19) and 1.67 ms SIMD (ratio 0.84) down from 24.4 ms in v0.6.0, and lowered site/bench-budget.txt ceilings for wind (7.5 -> 3.0) and wind_simd (5.0 -> 3.0).\n\nScope verdict (all 9 rows decided by agent under waived scheduled run; none deferred):\n- Delivered (8): plan-1-aebb-cost-test-breakdown-and-allocation, plan-2-aebb-cached-fixed-terms-in-the-wind, plan-3-aebb-use-the-cache-in-the-bridge-and, plan-4-aebb-re-measure-and-lower-the-ceiling, plan-value-aebb-determinism-golden-matches, plan-value-aebb-cached-wind-sample-is-bit, plan-value-aebb-wind-warm-frame-allocates, plan-value-aebb-wind-frame-cost-ratio.\n- Dropped (1, not-a-requirement): plan-value-aebb-wind-browser-p95-frame — advisory benchmark label from the Acceptance Values table rather than a named test function; measured in headless Chromium at 2.79 ms scalar / 1.67 ms SIMD (<= 16.7 ms target).\n\nDisclosures:\n- crates/simbiguity-wind/src/field/sample.rs was split from field.rs to stay under the 500-line production ceiling (350 + 370 lines).\n- crates/simbiguity-wind-wasm/src/{cache,environment,streamlines,perf_tests}.rs and tests/alloc_free.rs were extracted for single-concern separation, 500-line compliance, and isolated CountingAllocator testing.\n- Cargo.toml adds [profile.dev.package.simbiguity-wind-wasm] opt-level = 3 (matching simbiguity-glaciers-wasm and simbiguity-quakes-wasm); release WASM stays at opt-level = \"z\".\n- wind_warm_frame_allocates_nothing measures WindView::advance, WindField::wind_at_cached, write_readouts, and pack_field_texture inside CountingAllocator (0 allocations across all 4 presets) and verifies encode(800, 500) outside, matching surf_warm_frame_allocates_nothing because simbiguity_render::encode_frame (encode_outdoor_passes -> Frustum::from_view_projection) allocates one 6-plane Frustum Vec per frame outside this crate.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 1 partly, 0 missing, 2 unjudged — 296s, 174819 tokens\n  - `plan-1-aebb-cost-test-breakdown-and-allocation`: delivered (crates/simbiguity-wind-wasm/src/perf_tests.rs:378)\n  - `plan-2-aebb-cached-fixed-terms-in-the-wind`: delivered (crates/simbiguity-wind/src/field/sample.rs:226)\n  - `plan-3-aebb-use-the-cache-in-the-bridge-and`: partly (crates/simbiguity-wind-wasm/src/scene.rs:253) — scene.rs wires WindSampleCache, direct pack_bend_rgba8, and in-place calls, and geometry.rs/readouts.rs reuse buffers, but cache.rs and streamlines.rs are not in this part\n  - `plan-4-aebb-re-measure-and-lower-the-ceiling`: delivered (site/bench-budget.txt:136)\n  - `plan-value-aebb-determinism-golden-matches`: missing (check-only) — verification step, no recorded evidence\n  - `plan-value-aebb-cached-wind-sample-is-bit`: delivered (crates/simbiguity-wind/src/field/sample.rs:393)\n  - `plan-value-aebb-wind-warm-frame-allocates`: delivered (crates/simbiguity-wind-wasm/tests/alloc_free.rs:55)\n  - `plan-value-aebb-wind-frame-cost-ratio`: delivered (crates/simbiguity-wind-wasm/src/perf_tests.rs:562)\n  - `plan-value-aebb-wind-browser-p95-frame`: missing (check-only) — verification step, no recorded evidence; the Acceptance Values table marks wind_browser_p95_frame as an advisory browser p95 measurement (24.4 ms in v0.6.0) with no named test required in Implementation, so a dedicated test is genuinely not needed",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating.md\t.codeyam/plans/completed/perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/status.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/field.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/turbulence.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/types.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/cache.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/environment.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/perf_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/streamlines.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/tests/alloc_free.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/field/sample.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 22,
+    "dependencyGraph": 13
+  },
+  "testResults": {
+    "total": 145,
+    "passed": 40,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 99,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 46,
+        "passed": 40
+      },
+      {
+        "name": "node-browser",
+        "total": 45,
+        "passed": 39
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

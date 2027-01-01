@@ -9,6 +9,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::test_descriptions_lex::{scan_line, LexState};
+
 /// One `#[test]` function found in source.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TestSource {
@@ -53,54 +55,53 @@ pub fn scan_source(
     let mut pending_test = false;
     let mut pending_path: Option<String> = None;
     let mut test_attr_line = 0;
-    let mut raw_hashes: Option<usize> = None;
+    let mut lex_state = LexState::Code;
 
     for (i, raw) in lines.iter().enumerate() {
-        let was_in_raw = raw_hashes.is_some();
-        update_raw_string_state(raw, &mut raw_hashes);
-        if was_in_raw {
-            continue;
-        }
-        let line = raw.trim();
-        if let Some(p) = path_attribute(line) {
-            pending_path = Some(p);
-        } else if line == "#[test]" {
-            pending_test = true;
-            test_attr_line = i;
-        } else if let Some((name, inline_block)) = mod_declaration(line) {
-            if inline_block {
-                inline.push((name, depth));
-            } else {
-                let mut path: Vec<String> = module.to_vec();
-                path.extend(inline.iter().map(|(n, _)| n.clone()));
-                path.push(name.clone());
-                children.push(ChildModule {
-                    name,
-                    module: path,
-                    path_attr: pending_path.take(),
-                });
+        let started_in_code = lex_state == LexState::Code;
+        let delta = scan_line(raw, &mut lex_state);
+        if started_in_code {
+            let line = raw.trim();
+            if let Some(p) = path_attribute(line) {
+                pending_path = Some(p);
+            } else if line == "#[test]" {
+                pending_test = true;
+                test_attr_line = i;
+            } else if let Some((name, inline_block)) = mod_declaration(line) {
+                if inline_block {
+                    inline.push((name, depth));
+                } else {
+                    let mut path: Vec<String> = module.to_vec();
+                    path.extend(inline.iter().map(|(n, _)| n.clone()));
+                    path.push(name.clone());
+                    children.push(ChildModule {
+                        name,
+                        module: path,
+                        path_attr: pending_path.take(),
+                    });
+                }
+            } else if pending_test {
+                if let Some(name) = fn_name(line) {
+                    let mut path: Vec<String> = module.to_vec();
+                    path.extend(inline.iter().map(|(n, _)| n.clone()));
+                    path.push(name);
+                    tests.push(TestSource {
+                        path: path.join("::"),
+                        file: file.to_string(),
+                        line: i + 1,
+                        description: comment_above(&lines, test_attr_line),
+                    });
+                    pending_test = false;
+                }
             }
-        } else if pending_test {
-            if let Some(name) = fn_name(line) {
-                let mut path: Vec<String> = module.to_vec();
-                path.extend(inline.iter().map(|(n, _)| n.clone()));
-                path.push(name);
-                tests.push(TestSource {
-                    path: path.join("::"),
-                    file: file.to_string(),
-                    line: i + 1,
-                    description: comment_above(&lines, test_attr_line),
-                });
-                pending_test = false;
+            if !line.starts_with("#[path") && !line.is_empty() && !line.starts_with("#[") {
+                // `#[path]` only applies to the very next item.
+                if mod_declaration(line).is_none() {
+                    pending_path = None;
+                }
             }
         }
-        if !line.starts_with("#[path") && !line.is_empty() && !line.starts_with("#[") {
-            // `#[path]` only applies to the very next item.
-            if mod_declaration(line).is_none() {
-                pending_path = None;
-            }
-        }
-        depth += brace_delta(line);
+        depth += delta;
         while let Some((_, open_depth)) = inline.last() {
             if depth <= *open_depth {
                 inline.pop();
@@ -245,124 +246,6 @@ fn comment_above(lines: &[&str], test_attr_line: usize) -> Option<String> {
     } else {
         Some(joined)
     }
-}
-
-/// Net `{` minus `}` on a line, ignoring string and char literals and
-/// line comments.
-fn brace_delta(line: &str) -> i32 {
-    let mut delta = 0;
-    let mut chars = line.chars().peekable();
-    let mut in_str = false;
-    while let Some(c) = chars.next() {
-        if in_str {
-            match c {
-                '\\' => {
-                    chars.next();
-                }
-                '"' => in_str = false,
-                _ => {}
-            }
-            continue;
-        }
-        match c {
-            '"' => in_str = true,
-            '/' if chars.peek() == Some(&'/') => break,
-            '\'' => {
-                // A char literal like '{' or '\''; lifetimes ('a) fall through harmlessly.
-                let mut look = chars.clone();
-                let first = look.next();
-                let second = look.next();
-                if first == Some('\\') {
-                    chars.next();
-                    chars.next();
-                    if chars.peek() == Some(&'\'') {
-                        chars.next();
-                    }
-                } else if second == Some('\'') {
-                    chars.next();
-                    chars.next();
-                }
-            }
-            '{' => delta += 1,
-            '}' => delta -= 1,
-            _ => {}
-        }
-    }
-    delta
-}
-
-/// Advances multiline raw-string (`r#"..."#`) state across one source line so
-/// `#[test]` / `mod` lines inside raw-string test fixtures are not scanned as
-/// real declarations.
-fn update_raw_string_state(line: &str, raw_hashes: &mut Option<usize>) {
-    let bytes = line.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if let Some(h) = *raw_hashes {
-            if let Some(end) = find_raw_close(bytes, i, h) {
-                *raw_hashes = None;
-                i = end;
-            } else {
-                return;
-            }
-            continue;
-        }
-        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
-            return;
-        }
-        if bytes[i] == b'"' {
-            i += 1;
-            while i < bytes.len() {
-                if bytes[i] == b'\\' {
-                    i += 2;
-                } else if bytes[i] == b'"' {
-                    i += 1;
-                    break;
-                } else {
-                    i += 1;
-                }
-            }
-            continue;
-        }
-        if bytes[i] == b'r' && is_raw_prefix_start(bytes, i) {
-            let mut j = i + 1;
-            while j < bytes.len() && bytes[j] == b'#' {
-                j += 1;
-            }
-            if bytes.get(j) == Some(&b'"') {
-                *raw_hashes = Some(j - (i + 1));
-                i = j + 1;
-                continue;
-            }
-        }
-        i += 1;
-    }
-}
-
-fn is_raw_prefix_start(bytes: &[u8], r_idx: usize) -> bool {
-    let is_ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
-    if r_idx == 0 {
-        return true;
-    }
-    let prev = bytes[r_idx - 1];
-    if prev == b'b' {
-        return r_idx == 1 || !is_ident(bytes[r_idx - 2]);
-    }
-    !is_ident(prev)
-}
-
-fn find_raw_close(bytes: &[u8], start: usize, hashes: usize) -> Option<usize> {
-    let mut i = start;
-    while i < bytes.len() {
-        if bytes[i] == b'"'
-            && i + 1 + hashes <= bytes.len()
-            && bytes[i + 1..i + 1 + hashes].iter().all(|&b| b == b'#')
-        {
-            return Some(i + 1 + hashes);
-        }
-        i += 1;
-    }
-    None
 }
 
 #[cfg(test)]

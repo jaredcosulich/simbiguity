@@ -8,7 +8,7 @@
 //   #t=30          hold the walk into the dark at 30 s (hall mode)
 //   #nofloat       behave like a browser without float render targets
 
-import { NIGHT_MODES } from "../../js/night-bridge.js";
+import { NIGHT_MODES } from "../../js/engines/render.js";
 
 /** The slider's range, lux (LUX_MIN and LUX_MAX in night_scene.rs). */
 export const LUX_MIN = 0.01;

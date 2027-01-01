@@ -196,3 +196,29 @@ export function readHousePhotoNoiseTarget(w) {
 export function readHousePhotoMaxSpp(w) {
   return typeof w.house_photo_max_spp === "function" ? w.house_photo_max_spp() : 256;
 }
+
+/**
+ * Copies a flat interleaved `[r, g, b, ...]` GPU luminance-reduction
+ * `Float32Array` into house-wasm linear memory and steps Rust auto-exposure.
+ */
+export function stepHouseExposureRgb(w, check, h, rgb, dt) {
+  if (
+    typeof w.house_step_exposure_rgb !== "function" ||
+    typeof w.house_mem_alloc !== "function" ||
+    typeof w.house_mem_free !== "function" ||
+    !rgb ||
+    rgb.length < 3
+  ) {
+    return false;
+  }
+  const byteLen = rgb.length * 4;
+  const ptr = w.house_mem_alloc(byteLen);
+  try {
+    const srcBytes = new Uint8Array(rgb.buffer, rgb.byteOffset, byteLen);
+    new Uint8Array(w.memory.buffer, ptr, byteLen).set(srcBytes);
+    check(w.house_step_exposure_rgb(h, ptr, rgb.length >>> 0, dt));
+    return true;
+  } finally {
+    w.house_mem_free(ptr, byteLen);
+  }
+}

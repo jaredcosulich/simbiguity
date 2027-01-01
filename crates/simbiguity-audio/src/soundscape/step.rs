@@ -10,7 +10,7 @@ use simbiguity_math::float::{exp, ln, sqrt};
 
 use crate::binaural::Ears;
 use crate::scene::Scene;
-use crate::spatial::{Listener, Source};
+use crate::spatial::{Listener, RoomId, Source};
 use crate::SAMPLE_RATE;
 
 use super::{
@@ -70,7 +70,7 @@ impl Soundscape {
     fn step_gait(
         &mut self,
         input: &WorldInput,
-        listener_room: usize,
+        listener_room: RoomId,
         listener: &Listener,
         candidates: &mut Vec<SoundEvent>,
     ) {
@@ -92,7 +92,7 @@ impl Soundscape {
             let offset_samples = frac * STEP_DT * SAMPLE_RATE;
             self.stride_accum = (self.stride_accum - STRIDE_M).max(0.0);
 
-            let mat_idx = self.floor_material_at(listener_room, input.eye[0], input.eye[2]);
+            let mat_idx = self.floor_material_at(listener_room.index(), input.eye[0], input.eye[2]);
             if let Some(base) = self.footstep_bank_for(mat_idx) {
                 let mut rng = Rng::with_stream(self.seed, self.footstep_count);
                 let variant = rng.range_u32(0, FOOTSTEP_VARIANTS as u32) as usize;
@@ -137,7 +137,7 @@ impl Soundscape {
                     continue;
                 }
                 let src = Source::new(
-                    usize::from(emitter.room),
+                    RoomId(usize::from(emitter.room)),
                     [emitter.position[0], emitter.position[2]],
                     CLOCK_POWER_DB,
                 );
@@ -196,7 +196,7 @@ impl Soundscape {
                 continue;
             }
             let src = Source::new(
-                usize::from(emitter.room),
+                RoomId(usize::from(emitter.room)),
                 [emitter.position[0], emitter.position[2]],
                 power_db,
             );
@@ -284,7 +284,7 @@ impl Soundscape {
         self.events = candidates;
     }
 
-    fn room_for_point(&self, eye: [f64; 3]) -> usize {
+    fn room_for_point(&self, eye: [f64; 3]) -> RoomId {
         if let Some(r) = self.scene.room_at([eye[0], eye[2]]) {
             return r;
         }
@@ -301,7 +301,7 @@ impl Soundscape {
                 best = i;
             }
         }
-        best
+        RoomId(best)
     }
 
     fn floor_material_at(&self, room: usize, x: f64, z: f64) -> u16 {
@@ -335,7 +335,7 @@ fn push_heard_event(
     };
     let dir = match (fixed_dir, emitter) {
         (Some(d), _) => d,
-        (None, Some(em)) => apparent_dir(listener.room, eye, em, &heard),
+        (None, Some(em)) => apparent_dir(listener.room.index(), eye, em, &heard),
         (None, None) => [0.0, -1.0, 0.0],
     };
     out.push(SoundEvent {
@@ -345,7 +345,7 @@ fn push_heard_event(
         gain: gain_from_db(heard.broadband_db),
         dry: sqrt(heard.direct_fraction.clamp(0.0, 1.0)),
         wet: sqrt((1.0 - heard.direct_fraction).clamp(0.0, 1.0)),
-        room: listener.room,
+        room: listener.room.index(),
         cutoff_hz: heard.cutoff_hz,
         ears: Ears::for_direction(yaw, dir),
     });

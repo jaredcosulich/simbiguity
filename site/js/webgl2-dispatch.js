@@ -22,6 +22,7 @@ import {
   bindUploadedVolume,
   clearBoundTarget,
   drawFullscreenPass,
+  replaceUploadedMesh,
   setLightsUniform,
   updateUploadedMesh,
   uploadBakedArrayAtlas,
@@ -77,6 +78,7 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "lights": setLightsUniform(gl, exec.current, c.count, c.value); break;
     case "mesh": bindUploadedMesh(gl, exec.meshes, c.id); break;
     case "updateMesh": updateUploadedMesh(gl, exec.meshes, c.id, c.vertices); break;
+    case "replaceMesh": replaceUploadedMesh(gl, exec.meshes, c.id, c.vertices, c.indices); break;
     case "textures": bindTexturesSlot(gl, exec.textures, exec.neutral, c.ids); break;
     case "uploadTexture":
       gl.activeTexture(gl.TEXTURE0);

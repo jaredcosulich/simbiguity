@@ -31,6 +31,7 @@ pub(super) fn lee_shelter_factor(slope_along: f64, agl: f64, depth_below_crest: 
 /// `scratch.dh_dz`, and local friction velocities `field.u_star`.
 /// Returns `h_max`, the peak terrain elevation across the domain.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 pub(super) fn compute_terrain_and_friction(
     field: &mut MassConsistentField,
     scratch: &mut MassConsistentScratch,
@@ -108,6 +109,7 @@ pub(super) fn compute_terrain_and_friction(
 
 /// Populates initial staggered X-face Jacobian fluxes `U0 = J_x * u0`.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 pub(super) fn populate_x_fluxes(
     field: &MassConsistentField,
     scratch: &mut MassConsistentScratch,
@@ -146,6 +148,7 @@ pub(super) fn populate_x_fluxes(
 
 /// Populates initial staggered Z-face Jacobian fluxes `V0 = J_z * w0`.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 pub(super) fn populate_z_fluxes(
     field: &MassConsistentField,
     scratch: &mut MassConsistentScratch,
@@ -184,6 +187,7 @@ pub(super) fn populate_z_fluxes(
 
 /// Populates initial contravariant vertical fluxes `W0` across `η`-faces:
 /// `W0 = 0` at impermeable ground (`iy = 0`) and `-(1 - η)(u0·dh/dx + w0·dh/dz)` above.
+#[inline(never)]
 pub(super) fn populate_eta_fluxes(
     field: &MassConsistentField,
     scratch: &mut MassConsistentScratch,
@@ -229,6 +233,7 @@ pub(super) fn populate_eta_fluxes(
 
 /// Projects staggered fluxes `u_flux`, `w_flux`, and `eta_flux` using the
 /// solved Lagrange multiplier `scratch.x`.
+#[inline(never)]
 pub(super) fn project_fluxes(
     field: &MassConsistentField,
     scratch: &mut MassConsistentScratch,
@@ -302,6 +307,7 @@ pub(super) fn project_fluxes(
 
 /// Reconstructs cell-centred Cartesian velocities `(u, v_y, w)` into
 /// `field.cell_vel` and returns the post-projection `max |∇·v|`.
+#[inline(never)]
 pub(super) fn reconstruct_cell_velocities(
     field: &mut MassConsistentField,
     scratch: &MassConsistentScratch,

@@ -3,3 +3,15 @@ file = "src/tests.rs"
 test = "fireflies_meadow_frame_pacing"
 kind = "RealtimeBudget"
 guards = "600 fireflies + 40k grass blades step + 2560x1440 encode within 16.7 ms (60 fps) frame pacing budget"
+
+[[entry]]
+file = "src/tests.rs"
+test = "fireflies_live_advance_cost"
+kind = "SameRunRatio"
+guards = "240-firefly live advance runs under 2 ms (>= 2.0x speedup vs uncached reference) with zero warm heap allocations"
+
+[[entry]]
+file = "src/tests.rs"
+test = "fireflies_advance_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase wall-time breakdown across 120 warm live frames of the 240-firefly Waves preset"

@@ -1,79 +1,52 @@
-//! Pure 3×3 matrix algebra, graph colouring, cyclic Jacobi eigensolver and
-//! zero-at-rest stable neo-Hookean XPBD constraint projection.
+//! Graph colouring, cyclic Jacobi eigensolver and zero-at-rest stable
+//! neo-Hookean XPBD constraint projection.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float::{abs, sqrt};
+use simbiguity_math::float::abs;
 use simbiguity_math::vec::Vec3;
 
-/// A 3×3 matrix stored by its three column vectors `[c0, c1, c2]`.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Mat3 {
-    pub(crate) c0: Vec3,
-    pub(crate) c1: Vec3,
-    pub(crate) c2: Vec3,
+use super::mat3::Mat3;
+use crate::xpbd::cloth_sqrt;
+
+/// Converts stress columns `(p0, p1, p2) = ∂C/∂F` into the four vertex
+/// gradients `∇_{x₀..x₃} C` via `P · Qᵀ`.
+#[inline(always)]
+fn tet_gradients(p0: Vec3, p1: Vec3, p2: Vec3, q: &Mat3) -> (Vec3, Vec3, Vec3, Vec3) {
+    let g1 = p0 * q.c0.x + p1 * q.c1.x + p2 * q.c2.x;
+    let g2 = p0 * q.c0.y + p1 * q.c1.y + p2 * q.c2.y;
+    let g3 = p0 * q.c0.z + p1 * q.c1.z + p2 * q.c2.z;
+    (-(g1 + g2 + g3), g1, g2, g3)
 }
 
-impl Mat3 {
-    #[inline]
-    pub(crate) const fn from_cols(c0: Vec3, c1: Vec3, c2: Vec3) -> Self {
-        Self { c0, c1, c2 }
+/// Applies a single-constraint XPBD position update for one tetrahedron.
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn apply_single_constraint(
+    c: f64,
+    alpha: f64,
+    g: (Vec3, Vec3, Vec3, Vec3),
+    w: [f64; 4],
+    idx: [usize; 4],
+    p: [Vec3; 4],
+    positions: &mut [Vec3],
+    lambda: &mut f64,
+) {
+    let denom = w[0] * g.0.length_squared()
+        + w[1] * g.1.length_squared()
+        + w[2] * g.2.length_squared()
+        + w[3] * g.3.length_squared()
+        + alpha;
+    if denom <= 1e-30 {
+        return;
     }
-
-    #[inline]
-    pub(crate) fn det(self) -> f64 {
-        self.c0.dot(self.c1.cross(self.c2))
-    }
-
-    #[inline]
-    pub(crate) fn inverse(self) -> Option<Self> {
-        let r0 = self.c1.cross(self.c2);
-        let r1 = self.c2.cross(self.c0);
-        let r2 = self.c0.cross(self.c1);
-        let d = self.c0.dot(r0);
-        if !d.is_finite() || abs(d) <= 1e-24 {
-            return None;
-        }
-        let inv = 1.0 / d;
-        Some(Self {
-            c0: Vec3::new(r0.x * inv, r1.x * inv, r2.x * inv),
-            c1: Vec3::new(r0.y * inv, r1.y * inv, r2.y * inv),
-            c2: Vec3::new(r0.z * inv, r1.z * inv, r2.z * inv),
-        })
-    }
-
-    #[inline]
-    pub(crate) fn mul_vec(self, v: Vec3) -> Vec3 {
-        self.c0 * v.x + self.c1 * v.y + self.c2 * v.z
-    }
-
-    #[inline]
-    pub(crate) fn mul(self, rhs: Self) -> Self {
-        Self {
-            c0: self.mul_vec(rhs.c0),
-            c1: self.mul_vec(rhs.c1),
-            c2: self.mul_vec(rhs.c2),
-        }
-    }
-
-    #[inline]
-    pub(crate) fn frobenius_sq(self) -> f64 {
-        self.c0.length_squared() + self.c1.length_squared() + self.c2.length_squared()
-    }
-
-    /// Computes symmetric `selfᵀ · self` as `[s00, s11, s22, s01, s02, s12]`.
-    #[inline]
-    pub(crate) fn transpose_self_mul(self) -> [f64; 6] {
-        [
-            self.c0.dot(self.c0),
-            self.c1.dot(self.c1),
-            self.c2.dot(self.c2),
-            self.c0.dot(self.c1),
-            self.c0.dot(self.c2),
-            self.c1.dot(self.c2),
-        ]
-    }
+    let dl = (-c - alpha * *lambda) / denom;
+    *lambda += dl;
+    positions[idx[0]] = p[0] + g.0 * (dl * w[0]);
+    positions[idx[1]] = p[1] + g.1 * (dl * w[1]);
+    positions[idx[2]] = p[2] + g.2 * (dl * w[2]);
+    positions[idx[3]] = p[3] + g.3 * (dl * w[3]);
 }
 
 /// Zero-at-rest coupled XPBD projection of the stable neo-Hookean deviatoric
@@ -87,11 +60,10 @@ impl Mat3 {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn project_neo_hookean_tet(
     t: [u32; 4],
-    q: Mat3,
-    vol: f64,
-    mu: f64,
-    lam: f64,
-    inv_h2: f64,
+    q: &Mat3,
+    alpha_d: f64,
+    alpha_h: f64,
+    has_hyd: bool,
     positions: &mut [Vec3],
     inv_mass: &[f64],
     lambda_dev: &mut f64,
@@ -110,8 +82,11 @@ pub(crate) fn project_neo_hookean_tet(
     }
 
     let p0 = positions[i0];
-    let ds = Mat3::from_cols(positions[i1] - p0, positions[i2] - p0, positions[i3] - p0);
-    let f = ds.mul(q);
+    let p1 = positions[i1];
+    let p2 = positions[i2];
+    let p3 = positions[i3];
+    let ds = Mat3::from_cols(p1 - p0, p2 - p0, p3 - p0);
+    let f = ds.mul(*q);
 
     // Cofactor matrix P_H = ∂J/∂F = [f1×f2, f2×f0, f0×f1] and J = det(F).
     let ph0 = f.c1.cross(f.c2);
@@ -121,37 +96,30 @@ pub(crate) fn project_neo_hookean_tet(
 
     // Zero-at-rest deviatoric constraint C_D = √(‖F‖_F² + J² − 4J).
     let phi_d = (f.frobenius_sq() + j * j - 4.0 * j).max(0.0);
-    let c_d = sqrt(phi_d);
+    let c_d = cloth_sqrt(phi_d);
     let has_dev = c_d > 1e-12;
-    let (gd0, gd1, gd2, gd3) = if has_dev {
+    let gd = if has_dev {
         let inv_cd = 1.0 / c_d;
         let jm2 = j - 2.0;
         let pd0 = (f.c0 + ph0 * jm2) * inv_cd;
         let pd1 = (f.c1 + ph1 * jm2) * inv_cd;
         let pd2 = (f.c2 + ph2 * jm2) * inv_cd;
-        let g1 = pd0 * q.c0.x + pd1 * q.c1.x + pd2 * q.c2.x;
-        let g2 = pd0 * q.c0.y + pd1 * q.c1.y + pd2 * q.c2.y;
-        let g3 = pd0 * q.c0.z + pd1 * q.c1.z + pd2 * q.c2.z;
-        (-(g1 + g2 + g3), g1, g2, g3)
+        tet_gradients(pd0, pd1, pd2, q)
     } else {
         (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO)
     };
 
     // Zero-at-rest hydrostatic constraint C_H = J − 1.
     let c_h = j - 1.0;
-    let has_hyd = lam > 0.0;
-    let (gh0, gh1, gh2, gh3) = if has_hyd {
-        let g1 = ph0 * q.c0.x + ph1 * q.c1.x + ph2 * q.c2.x;
-        let g2 = ph0 * q.c0.y + ph1 * q.c1.y + ph2 * q.c2.y;
-        let g3 = ph0 * q.c0.z + ph1 * q.c1.z + ph2 * q.c2.z;
-        (-(g1 + g2 + g3), g1, g2, g3)
+    let gh = if has_hyd {
+        tet_gradients(ph0, ph1, ph2, q)
     } else {
         (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO)
     };
 
     if has_dev && has_hyd {
-        let alpha_d = inv_h2 / (mu * vol);
-        let alpha_h = inv_h2 / (lam * vol);
+        let (gd0, gd1, gd2, gd3) = gd;
+        let (gh0, gh1, gh2, gh3) = gh;
         let a_dd = w0 * gd0.length_squared()
             + w1 * gd1.length_squared()
             + w2 * gd2.length_squared()
@@ -174,42 +142,32 @@ pub(crate) fn project_neo_hookean_tet(
         let dl_h = (a_dd * r_h - a_dh * r_d) * inv_det;
         *lambda_dev += dl_d;
         *lambda_hyd += dl_h;
-        positions[i0] += (gd0 * dl_d + gh0 * dl_h) * w0;
-        positions[i1] += (gd1 * dl_d + gh1 * dl_h) * w1;
-        positions[i2] += (gd2 * dl_d + gh2 * dl_h) * w2;
-        positions[i3] += (gd3 * dl_d + gh3 * dl_h) * w3;
+        positions[i0] = p0 + (gd0 * dl_d + gh0 * dl_h) * w0;
+        positions[i1] = p1 + (gd1 * dl_d + gh1 * dl_h) * w1;
+        positions[i2] = p2 + (gd2 * dl_d + gh2 * dl_h) * w2;
+        positions[i3] = p3 + (gd3 * dl_d + gh3 * dl_h) * w3;
     } else if has_dev {
-        let alpha_d = inv_h2 / (mu * vol);
-        let denom = w0 * gd0.length_squared()
-            + w1 * gd1.length_squared()
-            + w2 * gd2.length_squared()
-            + w3 * gd3.length_squared()
-            + alpha_d;
-        if denom <= 1e-30 {
-            return;
-        }
-        let dl_d = (-c_d - alpha_d * *lambda_dev) / denom;
-        *lambda_dev += dl_d;
-        positions[i0] += gd0 * (dl_d * w0);
-        positions[i1] += gd1 * (dl_d * w1);
-        positions[i2] += gd2 * (dl_d * w2);
-        positions[i3] += gd3 * (dl_d * w3);
+        apply_single_constraint(
+            c_d,
+            alpha_d,
+            gd,
+            [w0, w1, w2, w3],
+            [i0, i1, i2, i3],
+            [p0, p1, p2, p3],
+            positions,
+            lambda_dev,
+        );
     } else if has_hyd {
-        let alpha_h = inv_h2 / (lam * vol);
-        let denom = w0 * gh0.length_squared()
-            + w1 * gh1.length_squared()
-            + w2 * gh2.length_squared()
-            + w3 * gh3.length_squared()
-            + alpha_h;
-        if denom <= 1e-30 {
-            return;
-        }
-        let dl_h = (-c_h - alpha_h * *lambda_hyd) / denom;
-        *lambda_hyd += dl_h;
-        positions[i0] += gh0 * (dl_h * w0);
-        positions[i1] += gh1 * (dl_h * w1);
-        positions[i2] += gh2 * (dl_h * w2);
-        positions[i3] += gh3 * (dl_h * w3);
+        apply_single_constraint(
+            c_h,
+            alpha_h,
+            gh,
+            [w0, w1, w2, w3],
+            [i0, i1, i2, i3],
+            [p0, p1, p2, p3],
+            positions,
+            lambda_hyd,
+        );
     }
 }
 
@@ -280,11 +238,11 @@ pub(crate) fn symmetric_eigen_3x3(s: [f64; 6]) -> ([f64; 3], Mat3) {
             }
             let tau = (a[q][q] - a[p][p]) / (2.0 * apq);
             let t = if tau >= 0.0 {
-                1.0 / (tau + sqrt(1.0 + tau * tau))
+                1.0 / (tau + cloth_sqrt(1.0 + tau * tau))
             } else {
-                -1.0 / (-tau + sqrt(1.0 + tau * tau))
+                -1.0 / (-tau + cloth_sqrt(1.0 + tau * tau))
             };
-            let c = 1.0 / sqrt(1.0 + t * t);
+            let c = 1.0 / cloth_sqrt(1.0 + t * t);
             let sn = t * c;
 
             let app = a[p][p];

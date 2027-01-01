@@ -32,7 +32,11 @@ use crate::scene_visuals::{
     add_ice_load_nodes, build_ice_material, update_lead_steam_medium, update_safe_load_nodes,
     LoadNodes,
 };
-use crate::textures::{bake_ice_surface_textures, create_ice_textures, IceTextures};
+use crate::textures::{bake_ice_albedo, bake_ice_normal, create_ice_textures, IceTextures};
+use crate::visual_cache::{
+    compute_cutaway_key, compute_ice_material_key, compute_ice_mesh_key, compute_ice_texture_keys,
+    compute_snow_mesh_key, VisualCache,
+};
 
 /// Running 3D frozen-lake and polar-sea showcase scene.
 pub struct IceView {
@@ -65,7 +69,9 @@ pub struct IceView {
     walker_animal: Animal,
     walker_inv_bind: Vec<Mat4>,
     walker_palette: BonePaletteId,
+    visual_cache: VisualCache,
     mesh_version: u32,
+    texture_version: u32,
     profile_floats: Vec<f32>,
     buf: FrameBuf,
     out: CommandBuffer,
@@ -88,6 +94,7 @@ impl IceView {
 
         let textures = create_ice_textures(&mut scene);
         let noise = Noise::new(4041);
+        let visual_cache = VisualCache::new(&noise);
 
         let shore_mesh = scene.add_mesh(build_shore_basin_mesh());
         let cutaway_mesh = scene.add_mesh(build_cutaway_wall_mesh());
@@ -168,7 +175,9 @@ impl IceView {
             walker_animal,
             walker_inv_bind,
             walker_palette,
-            mesh_version: 1,
+            visual_cache,
+            mesh_version: 0,
+            texture_version: 0,
             profile_floats: Vec::new(),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
@@ -271,6 +280,25 @@ impl IceView {
         }
     }
 
+    fn step_polar_pack(&mut self, capped: f64) {
+        let div = if self.wind_m_s < 0.0 {
+            -self.wind_m_s * 0.45
+        } else {
+            self.wind_m_s * 0.22
+        };
+        let pf = PackForcing {
+            wind_u: self.wind_m_s,
+            wind_v: self.wind_m_s * 0.18,
+            wind_divergence_x: div,
+            air_temp_c: self.air_temp_c,
+            refreeze_leads: true,
+        };
+        let n_steps = ((capped * 4.0) as usize).clamp(1, 16);
+        for _ in 0..n_steps {
+            self.pack.step_with_forcing(7_200.0, pf);
+        }
+    }
+
     /// Advances both the 1D water/ice column and (in polar mode) the 2D pack
     /// by `days` simulated days.
     pub fn advance_days(&mut self, days: f64) {
@@ -288,54 +316,93 @@ impl IceView {
         }
 
         if self.is_polar_mode() {
-            let div = if self.wind_m_s < 0.0 {
-                -self.wind_m_s * 0.45
-            } else {
-                self.wind_m_s * 0.22
-            };
-            let pf = PackForcing {
-                wind_u: self.wind_m_s,
-                wind_v: self.wind_m_s * 0.18,
-                wind_divergence_x: div,
-                air_temp_c: self.air_temp_c,
-                refreeze_leads: true,
-            };
-            let n_steps = ((capped * 4.0) as usize).clamp(1, 16);
-            for _ in 0..n_steps {
-                self.pack.step_with_forcing(7_200.0, pf);
-            }
+            self.step_polar_pack(capped);
         }
 
         self.rebuild_visuals();
+    }
+
+    fn rebuild_dynamic_meshes(&mut self, pack_fp: u64, is_polar: bool) -> bool {
+        let mut mesh_changed = false;
+
+        let ice_mesh_key = compute_ice_mesh_key(&self.column, pack_fp, is_polar);
+        if self.visual_cache.check_and_update(0, ice_mesh_key) {
+            let new_ice = build_ice_cover_mesh(&self.column, &self.pack, is_polar);
+            if let Some(slot) = self.scene.meshes.get_mut(self.ice_mesh.0 as usize) {
+                *slot = new_ice;
+            }
+            mesh_changed = true;
+        }
+
+        let snow_mesh_key = compute_snow_mesh_key(&self.column, is_polar);
+        if self.visual_cache.check_and_update(1, snow_mesh_key) {
+            let new_snow = build_snow_drift_mesh(&self.column, is_polar);
+            if let Some(slot) = self.scene.meshes.get_mut(self.snow_mesh.0 as usize) {
+                *slot = new_snow;
+            }
+            mesh_changed = true;
+        }
+
+        let ice_mat_key = compute_ice_material_key(&self.column, is_polar);
+        if self.visual_cache.check_and_update(2, ice_mat_key) {
+            if let Some(node) = self.scene.nodes.get_mut(self.ice_node) {
+                node.material = build_ice_material(self.textures, &self.column, is_polar);
+            }
+        }
+
+        mesh_changed
+    }
+
+    fn rebuild_dynamic_textures(&mut self, pack_fp: u64, is_polar: bool) -> bool {
+        let mut tex_changed = false;
+
+        let (albedo_key, normal_key, crack_intensity) =
+            compute_ice_texture_keys(&self.column, pack_fp, is_polar);
+        if self.visual_cache.check_and_update(3, albedo_key) {
+            bake_ice_albedo(
+                &mut self.scene,
+                self.textures,
+                &self.column,
+                &self.pack,
+                is_polar,
+                &self.visual_cache.ice_surface_noise,
+            );
+            tex_changed = true;
+        }
+
+        if self.visual_cache.check_and_update(4, [normal_key, 0]) {
+            bake_ice_normal(
+                &mut self.scene,
+                self.textures,
+                crack_intensity,
+                &mut self.visual_cache.ice_surface_noise,
+            );
+            tex_changed = true;
+        }
+
+        let cutaway_key = compute_cutaway_key(&self.column);
+        if self.visual_cache.check_and_update(5, cutaway_key) {
+            bake_cutaway_texture(
+                &mut self.scene,
+                self.textures,
+                &self.column,
+                &self.noise,
+                &mut self.visual_cache.cutaway_noise,
+            );
+            tex_changed = true;
+        }
+
+        tex_changed
     }
 
     #[cold]
     #[inline(never)]
     fn rebuild_visuals(&mut self) {
         let is_polar = self.is_polar_mode();
+        let pack_fp = if is_polar { self.pack.fingerprint() } else { 0 };
+        let mesh_changed = self.rebuild_dynamic_meshes(pack_fp, is_polar);
+        let tex_changed = self.rebuild_dynamic_textures(pack_fp, is_polar);
 
-        let new_ice = build_ice_cover_mesh(&self.column, &self.pack, is_polar);
-        if let Some(slot) = self.scene.meshes.get_mut(self.ice_mesh.0 as usize) {
-            *slot = new_ice;
-        }
-        let new_snow = build_snow_drift_mesh(&self.column, is_polar);
-        if let Some(slot) = self.scene.meshes.get_mut(self.snow_mesh.0 as usize) {
-            *slot = new_snow;
-        }
-
-        if let Some(node) = self.scene.nodes.get_mut(self.ice_node) {
-            node.material = build_ice_material(self.textures, &self.column, is_polar);
-        }
-
-        bake_ice_surface_textures(
-            &mut self.scene,
-            self.textures,
-            &self.column,
-            &self.pack,
-            is_polar,
-            &self.noise,
-        );
-        bake_cutaway_texture(&mut self.scene, self.textures, &self.column, &self.noise);
         update_safe_load_nodes(
             &mut self.scene,
             self.load_nodes,
@@ -347,7 +414,12 @@ impl IceView {
         );
         update_lead_steam_medium(&mut self.scene, &self.pack, self.air_temp_c, is_polar);
 
-        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        if mesh_changed {
+            self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        }
+        if tex_changed {
+            self.texture_version = self.texture_version.wrapping_add(1).max(1);
+        }
         pack_profile_floats(&self.column, &mut self.profile_floats);
         format_readouts(
             self.kind,
@@ -401,9 +473,14 @@ impl IceView {
         self.profile_floats.len()
     }
 
-    /// Mesh/texture revision counter.
+    /// Mesh revision counter (advances only when a dynamic mesh changes).
     pub fn mesh_version(&self) -> u32 {
         self.mesh_version
+    }
+
+    /// Texture revision counter (advances only when a dynamic texture changes).
+    pub fn texture_version(&self) -> u32 {
+        self.texture_version
     }
 
     /// Bit-exact 64-bit fingerprint combining column and pack state.
@@ -412,5 +489,128 @@ impl IceView {
         fp.u64(self.column.fingerprint())
             .u64(self.pack.fingerprint());
         fp.finish()
+    }
+}
+
+/// Per-phase durations (in milliseconds) of a single `advance_days` tick.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct TickPhaseTimings {
+    pub column_ms: f64,
+    pub walker_ms: f64,
+    pub pack_ms: f64,
+    pub rebuild_visuals_ms: f64,
+    pub total_ms: f64,
+}
+
+#[cfg(test)]
+impl IceView {
+    /// Unconditionally rebuilds every mesh, material, and texture using the
+    /// original uncached full-rebuild path (for byte-identity and speedup tests).
+    pub(crate) fn rebuild_visuals_uncached_full(&mut self) {
+        let is_polar = self.is_polar_mode();
+
+        let new_ice = build_ice_cover_mesh(&self.column, &self.pack, is_polar);
+        if let Some(slot) = self.scene.meshes.get_mut(self.ice_mesh.0 as usize) {
+            *slot = new_ice;
+        }
+        let new_snow = build_snow_drift_mesh(&self.column, is_polar);
+        if let Some(slot) = self.scene.meshes.get_mut(self.snow_mesh.0 as usize) {
+            *slot = new_snow;
+        }
+        if let Some(node) = self.scene.nodes.get_mut(self.ice_node) {
+            node.material = build_ice_material(self.textures, &self.column, is_polar);
+        }
+
+        crate::test_reference::bake_ice_surface_textures_uncached(
+            &mut self.scene,
+            self.textures,
+            &self.column,
+            &self.pack,
+            &self.noise,
+            is_polar,
+        );
+        crate::test_reference::bake_cutaway_texture_uncached(
+            &mut self.scene,
+            self.textures,
+            &self.column,
+            &self.noise,
+        );
+
+        update_safe_load_nodes(
+            &mut self.scene,
+            self.load_nodes,
+            &self.column,
+            is_polar,
+            &self.walker_animal,
+            &self.walker_inv_bind,
+            self.walker_palette,
+        );
+        update_lead_steam_medium(&mut self.scene, &self.pack, self.air_temp_c, is_polar);
+
+        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        self.texture_version = self.texture_version.wrapping_add(1).max(1);
+        pack_profile_floats(&self.column, &mut self.profile_floats);
+        format_readouts(
+            self.kind,
+            &self.column,
+            &self.pack,
+            self.air_temp_c,
+            self.wind_m_s,
+            self.snowfall_m_per_day,
+            self.salinity_psu,
+            self.active_load,
+            is_polar,
+            &mut self.text,
+        );
+    }
+
+    /// Runs one tick like [`Self::advance_days`] and records per-phase timings
+    /// using either the incremental visual rebuild (`uncached_full == false`)
+    /// or the uncached full-rebuild baseline (`uncached_full == true`).
+    pub(crate) fn advance_days_timed(
+        &mut self,
+        days: f64,
+        uncached_full: bool,
+    ) -> TickPhaseTimings {
+        if !(days.is_finite() && days > 0.0) {
+            return TickPhaseTimings::default();
+        }
+        let capped = days.min(60.0);
+        let t_total = std::time::Instant::now();
+
+        let t_col = std::time::Instant::now();
+        self.column.step(Seconds(capped * SECONDS_PER_DAY));
+        let column_ms = t_col.elapsed().as_secs_f64() * 1_000.0;
+
+        let t_walk = std::time::Instant::now();
+        let walk_steps = ((capped * 12.0).round() as usize).clamp(4, 24);
+        for _ in 0..walk_steps {
+            self.walker_animal.step(Seconds(1.0 / 60.0), |_, _| 0.0);
+        }
+        let walker_ms = t_walk.elapsed().as_secs_f64() * 1_000.0;
+
+        let t_pack = std::time::Instant::now();
+        if self.is_polar_mode() {
+            self.step_polar_pack(capped);
+        }
+        let pack_ms = t_pack.elapsed().as_secs_f64() * 1_000.0;
+
+        let t_vis = std::time::Instant::now();
+        if uncached_full {
+            self.rebuild_visuals_uncached_full();
+        } else {
+            self.rebuild_visuals();
+        }
+        let rebuild_visuals_ms = t_vis.elapsed().as_secs_f64() * 1_000.0;
+        let total_ms = t_total.elapsed().as_secs_f64() * 1_000.0;
+
+        TickPhaseTimings {
+            column_ms,
+            walker_ms,
+            pack_ms,
+            rebuild_visuals_ms,
+            total_ms,
+        }
     }
 }

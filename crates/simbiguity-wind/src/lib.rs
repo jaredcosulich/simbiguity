@@ -79,7 +79,7 @@ pub use slice::WindSlice;
 pub use turbulence::{
     kaimal_spectral_weight, SIGMA_U_OVER_USTAR, SIGMA_V_OVER_USTAR, SIGMA_W_OVER_USTAR,
 };
-pub use types::{WindInput, WindSnapshot, WindState};
+pub use types::{CachedWindSample, WindInput, WindSnapshot, WindState};
 
 use core::f64::consts::PI;
 
@@ -103,8 +103,13 @@ pub(crate) fn direction_from_degrees(from_deg: f64) -> (f64, f64) {
     (-s, c)
 }
 
-#[inline]
-pub(crate) fn sample_2d(grid: &[f64], nx: usize, nz: usize, cell_size: f64, x: f64, z: f64) -> f64 {
+pub(crate) fn grid_coords_2d(
+    nx: usize,
+    nz: usize,
+    cell_size: f64,
+    x: f64,
+    z: f64,
+) -> ((usize, usize), (usize, usize), (f64, f64)) {
     let fx = (x / cell_size - 0.5).clamp(0.0, (nx - 1) as f64);
     let fz = (z / cell_size - 0.5).clamp(0.0, (nz - 1) as f64);
     let ix0 = (fx as usize).min(nx - 1);
@@ -113,6 +118,20 @@ pub(crate) fn sample_2d(grid: &[f64], nx: usize, nz: usize, cell_size: f64, x: f
     let iz1 = (iz0 + 1).min(nz - 1);
     let tx = fx - ix0 as f64;
     let tz = fz - iz0 as f64;
+    ((ix0, ix1), (iz0, iz1), (tx, tz))
+}
+
+#[inline(never)]
+pub(crate) fn sample_2d_at_grid(
+    grid: &[f64],
+    nx: usize,
+    ix: (usize, usize),
+    iz: (usize, usize),
+    t: (f64, f64),
+) -> f64 {
+    let (ix0, ix1) = ix;
+    let (iz0, iz1) = iz;
+    let (tx, tz) = t;
     let v00 = grid[iz0 * nx + ix0];
     let v10 = grid[iz0 * nx + ix1];
     let v01 = grid[iz1 * nx + ix0];
@@ -120,6 +139,12 @@ pub(crate) fn sample_2d(grid: &[f64], nx: usize, nz: usize, cell_size: f64, x: f
     let v0 = v00 + (v10 - v00) * tx;
     let v1 = v01 + (v11 - v01) * tx;
     v0 + (v1 - v0) * tz
+}
+
+#[inline]
+pub(crate) fn sample_2d(grid: &[f64], nx: usize, nz: usize, cell_size: f64, x: f64, z: f64) -> f64 {
+    let (ix, iz, t) = grid_coords_2d(nx, nz, cell_size, x, z);
+    sample_2d_at_grid(grid, nx, ix, iz, t)
 }
 
 #[cfg(test)]

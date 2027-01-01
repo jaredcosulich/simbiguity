@@ -1,0 +1,120 @@
+{
+  "timestamp": "2026-12-30T08:49:39Z",
+  "title": "Measure and pin ripple-tank sponge edge reflection under 1%",
+  "feature": "The ripple tank's sponge edges reflect less than 1% of a wave's energy",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe ripple tank's absorbing edges are supposed to swallow waves so the tank looks like a window onto open water, but nothing measures how much they reflect. The module doc in `crates/simbiguity-waves/src/tank.rs` claims the graded sponge \"reflects well under a percent at the widths used here\", and `build_sponge` claims `σmax = 10·c/w` \"absorbs all but about a thousandth of a wave's amplitude on its round trip\". No test in `tank::tests` checks either claim. The double-slit fringe test would still pass with a sponge reflecting 10%, because a reflection only adds a weak standing pattern. This plan measures the reflected energy directly and pins it below 1%.\n\n## Key Decisions\n\n- **Measure reflection by subtracting a reference run.** Run the same source in two tanks: the test tank with its sponge, and a reference tank enlarged on the side under test, so nothing comes back from that side within the measurement window. Probe cells in front of the sponge record `u(t)` in both. The reflected signal is the difference. The reflected energy fraction is `Σ(u_test − u_ref)² / Σ u_ref²` over the window after the incident pulse has passed the probe.\n- **A pulse, not a steady drive.** A smooth line pulse (normal incidence) and a `drop_impulse` ring (every angle at once) keep the incident and reflected packets separated in time, so the ratio is clean.\n- **Geometry follows the shipped tanks.** The sponge is `SPONGE_WAVELENGTHS = 5.0` wavelengths deep at 10 cells per wavelength, the `DoubleSlit` defaults. Also run a 2-wavelength sponge, to report how reflection grows as the layer thins. The exact sizes are to be confirmed at execution: the reference tank must be large enough that its own far-edge echo arrives after the window closes.\n- **If reflection is over 1%, fix the sponge, never the bound.** The options are the σ profile (quadratic to cubic), `σmax`, or the damping update in `Tank::advance`. The double-slit fringe spacing test must stay green.\n\n## Implementation\n\n### 1. Sponge reflection tests\n\n**New file**: `crates/simbiguity-waves/src/tank_sponge_tests.rs`, registered as `#[cfg(test)] mod tank_sponge_tests;` in `crates/simbiguity-waves/src/lib.rs` (`tank.rs` is already 884 lines)\n\n- `sponge_reflects_under_one_percent_at_normal_incidence`: a narrow straight pulse launched toward one sponge edge, with the probe line 1.5 wavelengths in front of the sponge.\n- `sponge_reflects_under_one_percent_for_a_ring`: a `drop_impulse` ring at the tank centre. The probe ring is about 1 wavelength inside the sponge on every side, so it covers oblique incidence up to the corners.\n- `thin_sponge_reflects_more_than_thick`: the 2-wavelength sponge reflects more than the 5-wavelength one. This shows the measurement is sensitive.\n\n### 2. Fix the sponge if a check is red\n\n**File**: `crates/simbiguity-waves/src/tank.rs`\n\nAdjust `build_sponge` or the loss term in `advance`, then correct the module doc to the measured number.\n\n## Reused existing code\n\n- `Tank::new`, `TankParams`, `Tank::drop_impulse`, `Tank::advance`, `Tank::field`, `Tank::cell_at` in `crates/simbiguity-waves/src/tank.rs`\n- `DoubleSlit::build` for the shipped sponge width (`SPONGE_WAVELENGTHS`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `sponge_reflects_under_one_percent_at_normal_incidence` | ≤ 0.01 | — | required | reflected / incident energy, 5 λ sponge, 10 cells/λ |\n| `sponge_reflects_under_one_percent_for_a_ring` | ≤ 0.01 | — | target | all incidence angles at once |\n| `thin_sponge_reflects_more_than_thick` | ≥ 2 | — | target | reflection ratio, 2 λ sponge / 5 λ sponge |\n\n## Scenarios to Demonstrate\n\n- A straight pulse entering the sponge, with the difference trace against the reference tank\n- A ring from a central drop fading into all four edges\n- The thin 2-wavelength sponge, where the echo is visible",
+  "description": "Scope verdict — Delivered (all 5 marked delivered, decided by agent under waived scheduled run): plan-1-deed-sponge-reflection-tests (Sponge reflection tests), plan-file-deed-crates-simbiguity-waves-src-tank (new file crates/simbiguity-waves/src/tank_sponge_tests.rs), plan-value-deed-sponge-reflects-under-one (sponge_reflects_under_one_percent_at_normal_incidence <= 0.01), plan-value-deed-sponge-reflects-under-one-2 (sponge_reflects_under_one_percent_for_a_ring <= 0.01), and plan-value-deed-thin-sponge-reflects-more-than (thin_sponge_reflects_more_than_thick >= 2). Conditional item plan-2-deed-fix-the-sponge-if-a-check-is-red was not applicable because both 5-wavelength checks passed well under 1% (~0.02% normal incidence, ~0.3% all-angle ring) without modifying build_sponge or advance; updated crates/simbiguity-waves/src/tank.rs module doc with the measured percentages. Deferred: none deferred.\n\nImplementation details:\n- Added crates/simbiguity-waves/src/tank_sponge_tests.rs (wired via #[cfg(test)] mod tank_sponge_tests in crates/simbiguity-waves/src/lib.rs) with shared helpers column_probe_pairs, square_ring_probe_pairs, and measure_reflected_fraction, plus acceptance tests for normal incidence (zero-mean bipolar straight pulse), all-angle 2D ring (central drop_impulse probed 1 wavelength inside the sponge), 2-wavelength vs 5-wavelength sensitivity (>= 2x), and a helper unit test checking zero reflection for identical tanks and >5% reflection for a hard wall.\n- Disclosure: split DoubleSlit and fringe_spacing into crates/simbiguity-waves/src/double_slit.rs, TankParams/Source/TankInput/TANK_CFL_LIMIT into crates/simbiguity-waves/src/tank_params.rs, and inline unit/acceptance tests into crates/simbiguity-waves/src/tank_tests.rs (preserving all public re-exports and tank::tests::* names) to bring tank.rs from 645 lines down to 457 lines (under the 500-line ceiling).\n- Cleared 9 prior-plan REGISTRY_TEST_NOT_WIRED findings (6 in crates/simbiguity-ice-wasm/src/tests.rs via partition-split-check and 3 in site/integration/browser-bench.test.js via targeted refresh-tests).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing, 1 not applicable — 51s, 42517 tokens\n  - `plan-1-deed-sponge-reflection-tests`: delivered (crates/simbiguity-waves/src/tank_sponge_tests.rs:326)\n  - `plan-2-deed-fix-the-sponge-if-a-check-is-red`: not-applicable (crates/simbiguity-waves/src/tank.rs:37) — Conditional on a reflection test failing (> 1%), which is false because the shipped 5-wavelength sponge already reflects ~0.02% at normal incidence and ~0.3% for an all-angle ring (module doc updated to the measured figures).\n  - `plan-file-deed-crates-simbiguity-waves-src-tank`: delivered (crates/simbiguity-waves/src/tank_sponge_tests.rs:1)\n  - `plan-value-deed-sponge-reflects-under-one`: delivered (crates/simbiguity-waves/src/tank_sponge_tests.rs:330)\n  - `plan-value-deed-sponge-reflects-under-one-2`: delivered (crates/simbiguity-waves/src/tank_sponge_tests.rs:343)\n  - `plan-value-deed-thin-sponge-reflects-more-than`: delivered (crates/simbiguity-waves/src/tank_sponge_tests.rs:359)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-ripple-tank-s-sponge-edges-reflect-less-than-1-of-a-wave-s-energy.md\t.codeyam/plans/completed/the-ripple-tank-s-sponge-edges-reflect-less-than-1-of-a-wave-s-energy.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/tank.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/partition-split-verdicts.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/double_slit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/tank_params.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/tank_sponge_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-waves/src/tank_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 339,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 3608,
+    "passed": 3480,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 14210,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3477,
+        "passed": 3477
+      },
+      {
+        "name": "node-browser",
+        "total": 3,
+        "passed": 3
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

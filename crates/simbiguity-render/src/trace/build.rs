@@ -339,7 +339,7 @@ fn append_scene_node(
     let tri_count = acc.triangles.len() - tri_start;
     let _ = base_resolved;
 
-    let is_dynamic_mesh = scene.dynamic_meshes.contains(&node.mesh);
+    let is_dynamic_mesh = scene.is_dynamic_mesh(node.mesh);
     let mesh_hash = if is_dynamic_mesh {
         hash_mesh_vertices(&mesh.vertices)
     } else {
@@ -484,6 +484,8 @@ impl TraceScene {
             lights: Vec::new(),
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
+            projector_texture_ids: Vec::new(),
+            projector_textures: Vec::new(),
             area_lights: Vec::new(),
             sky: [0.0; 3],
             #[cfg(feature = "trace-outdoor")]
@@ -542,6 +544,8 @@ impl TraceScene {
             lights,
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
+            projector_texture_ids: Vec::new(),
+            projector_textures: Vec::new(),
             area_lights,
             sky,
             #[cfg(feature = "trace-outdoor")]

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPhysics } from '../js/engines/physics.js';
+import { decodeCommands, NO_TEXTURE } from '../js/command-decode.js';
+import { drawFrame } from '../examples/box-drop/draw-frame.js';
 import { computeDoublePendulumLogDiff } from '../demos/physics/loop.js';
 import { advanceWorldToTime, createDemoWorld, integratorCode } from '../demos/physics/physics.js';
 import { parseState } from '../demos/physics/state.js';
@@ -214,6 +216,58 @@ describe('Physics WASM behaviour', () => {
         } finally {
             doubleSim.free();
             pendSim.free();
+        }
+    });
+
+    // draw_frame_uploads_textures_referenced_by_box_drop_wasm: loads the real
+    // physics WASM bridge, encodes a box_drop frame, and verifies every texture id
+    // bound in the decoded command buffer was uploaded before execute.
+    test('draw_frame_uploads_textures_referenced_by_box_drop_wasm', async () => {
+        const physics = await getPhysics();
+        const world = physics.World.create("box_drop");
+        try {
+            world.step(1 / 60);
+            const uploadedMeshes = new Map();
+            const uploadedTextures = new Set();
+            let executed = false;
+            let boundIds = [];
+            const gpu = {
+                hasMesh: (id) => uploadedMeshes.has(id),
+                uploadMesh: (id, verts, idx, surface) => {
+                    assert.strictEqual(executed, false, `mesh ${id} must be uploaded before execute`);
+                    uploadedMeshes.set(id, { verts, idx, surface });
+                },
+                hasTexture: (id) => uploadedTextures.has(id),
+                uploadTexture: (id, w, h, pixels) => {
+                    assert.strictEqual(executed, false, `texture ${id} must be uploaded before execute`);
+                    assert.ok(w > 0 && h > 0 && pixels.length === w * h * 4, `texture ${id} must carry valid RGBA8 pixels`);
+                    uploadedTextures.add(id);
+                },
+                execute: (words) => {
+                    executed = true;
+                    const cmds = decodeCommands(words);
+                    for (const cmd of cmds) {
+                        if (cmd.op === "textures") {
+                            for (const id of cmd.ids) {
+                                if (id !== NO_TEXTURE) {
+                                    boundIds.push(id);
+                                    assert.ok(
+                                        uploadedTextures.has(id),
+                                        `CommandBufferError: texture ${id} was never uploaded`,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                },
+            };
+
+            drawFrame(world, gpu, { width: 960, height: 540 });
+            assert.strictEqual(executed, true);
+            assert.ok(boundIds.length > 0, "box_drop frame must bind at least one procedural texture");
+            assert.ok(uploadedMeshes.size > 0, "box_drop frame must upload meshes");
+        } finally {
+            world.free();
         }
     });
 });

@@ -1,10 +1,7 @@
 import { loadHemodynamics } from "../../js/engines/hemodynamics.js";
 import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import {
-  buildNeuralDrive,
-  COMPLIANT_COMPLIANCE,
   defaultState,
-  findPeakAndUndershoot,
   formatHash,
   parseHash,
   PRESETS,
@@ -15,15 +12,15 @@ import {
   toggleEventAtTime,
 } from "./state.js";
 import { drawBalloonChart, drawPulseChart, drawTimelineChart } from "./charts.js";
+import { createHemodynamicsCache } from "./memo.js";
 import {
   formatBalloonReadouts,
   formatPulseReadouts,
   formatTimelineReadouts,
-  summarizeBalloon,
   writeReadouts,
 } from "./readouts.js";
 
-let engine = null;
+let cache = null;
 let state = parseHash(window.location.hash);
 let timelineGeom = null;
 
@@ -59,8 +56,8 @@ function syncControlsFromState() {
   if (deconvToggle) deconvToggle.checked = state.showDeconvolution;
 }
 
-function renderAll() {
-  if (!engine) return;
+function renderAll({ forceRedraw = false } = {}) {
+  if (!cache) return;
   syncControlsFromState();
 
   const nextHash = formatHash(state);
@@ -68,97 +65,62 @@ function renderAll() {
     window.history.replaceState(null, "", nextHash);
   }
 
-  // 1. Canonical HRF response (events or sustained block)
-  let hrfSeries;
-  if (state.mode === "block") {
-    hrfSeries = engine.convolveBlock(
-      state.blockStart,
-      state.blockDuration,
-      1.0,
-      TIMELINE_DT_S,
-      TIMELINE_DURATION_S,
-      false,
-    );
-  } else {
-    const evList = state.events.map((onset) => ({ onset, amplitude: 1.0 }));
-    hrfSeries = engine.convolveEvents(evList, TIMELINE_DT_S, TIMELINE_DURATION_S, false);
-  }
+  const {
+    hrfSeries,
+    peakInfo,
+    deconvSeries,
+    balloon,
+    balloonBoldPct,
+    balloonSummary,
+    pulse,
+    compliantRef,
+    changed,
+  } = cache.evaluate(state);
 
-  // Optional ridge deconvolution (downsampled to 0.5 s for crisp 69x69 solve)
-  let deconvSeries = null;
-  if (state.showDeconvolution) {
-    const stride = 10;
-    const coarse = [];
-    for (let i = 0; i < hrfSeries.length; i += stride) coarse.push(hrfSeries[i]);
-    const coarseRec = engine.deconvolve(coarse, TIMELINE_DT_S * stride, 0.015);
-    deconvSeries = new Array(hrfSeries.length);
-    for (let i = 0; i < hrfSeries.length; i++) {
-      const idx = Math.min(coarseRec.length - 1, Math.floor(i / stride));
-      deconvSeries[i] = coarseRec[idx];
-    }
-  }
-
-  // 2. Nonlinear Balloon–Windkessel response
-  const neuralDrive = buildNeuralDrive(state, TIMELINE_DURATION_S, TIMELINE_DT_S);
-  const balloon = engine.simulateBalloon(neuralDrive, TIMELINE_DT_S, state.restingVolumeMl, 3.0);
-  const balloonBoldPct = balloon.bold.map((b) => b * 100.0);
-
-  const peakInfo = findPeakAndUndershoot(hrfSeries, TIMELINE_DT_S);
   const onsetRef = state.mode === "block" ? state.blockStart : (state.events[0] ?? 0);
 
-  const timelineCanvas = document.getElementById("timeline-canvas");
-  timelineGeom = drawTimelineChart(timelineCanvas, {
-    state,
-    durationS: TIMELINE_DURATION_S,
-    dtS: TIMELINE_DT_S,
-    hrfSeries,
-    balloonBoldPct,
-    deconvSeries,
-    peakInfo,
-  });
+  if (forceRedraw || changed.timelineChart) {
+    const timelineCanvas = document.getElementById("timeline-canvas");
+    timelineGeom = drawTimelineChart(timelineCanvas, {
+      state,
+      durationS: TIMELINE_DURATION_S,
+      dtS: TIMELINE_DT_S,
+      hrfSeries,
+      balloonBoldPct,
+      deconvSeries,
+      peakInfo,
+    });
+  }
 
-  // Balloon chart + arterial Windkessel pulse wave
-  const balloonCanvas = document.getElementById("balloon-canvas");
-  drawBalloonChart(balloonCanvas, {
-    durationS: TIMELINE_DURATION_S,
-    dtS: TIMELINE_DT_S,
-    flow: balloon.flow,
-    volume: balloon.volume,
-    deoxyHb: balloon.deoxyHb,
-  });
+  if (forceRedraw || changed.balloonChart) {
+    const balloonCanvas = document.getElementById("balloon-canvas");
+    drawBalloonChart(balloonCanvas, {
+      durationS: TIMELINE_DURATION_S,
+      dtS: TIMELINE_DT_S,
+      flow: balloon.flow,
+      volume: balloon.volume,
+      deoxyHb: balloon.deoxyHb,
+    });
+  }
 
-  const balloonSummary = summarizeBalloon(balloon, balloonBoldPct);
+  if (forceRedraw || changed.pulseChart) {
+    const pulseCanvas = document.getElementById("pulse-canvas");
+    drawPulseChart(pulseCanvas, {
+      durationS: PULSE_DURATION_S,
+      dtS: PULSE_DT_S,
+      arterialPressure: pulse.arterialPressure,
+      referencePressure: compliantRef.arterialPressure,
+      metrics: pulse.metrics,
+    });
+  }
 
-  // 3. Arterial Windkessel pulse wave + compliant reference
-  const pulse = engine.simulateWindkessel({
-    resistance: state.resistance,
-    compliance: state.compliance,
-    impedance: state.impedance,
-    durationSeconds: PULSE_DURATION_S,
-    dtSeconds: PULSE_DT_S,
-  });
-  const compliantRef = engine.simulateWindkessel({
-    resistance: state.resistance,
-    compliance: COMPLIANT_COMPLIANCE,
-    impedance: 0.05,
-    durationSeconds: PULSE_DURATION_S,
-    dtSeconds: PULSE_DT_S,
-  });
-
-  const pulseCanvas = document.getElementById("pulse-canvas");
-  drawPulseChart(pulseCanvas, {
-    durationS: PULSE_DURATION_S,
-    dtS: PULSE_DT_S,
-    arterialPressure: pulse.arterialPressure,
-    referencePressure: compliantRef.arterialPressure,
-    metrics: pulse.metrics,
-  });
-
-  writeReadouts(document, {
-    timeline: formatTimelineReadouts(peakInfo, onsetRef, balloonSummary.peakBoldPct),
-    balloon: formatBalloonReadouts(balloonSummary),
-    pulse: formatPulseReadouts(pulse.metrics, compliantRef.metrics),
-  });
+  if (forceRedraw || changed.timelineChart || changed.balloonChart || changed.pulseChart) {
+    writeReadouts(document, {
+      timeline: formatTimelineReadouts(peakInfo, onsetRef, balloonSummary.peakBoldPct),
+      balloon: formatBalloonReadouts(balloonSummary),
+      pulse: formatPulseReadouts(pulse.metrics, compliantRef.metrics),
+    });
+  }
 }
 
 function bindEvents() {
@@ -206,13 +168,14 @@ function bindEvents() {
     renderAll();
   });
 
-  window.addEventListener("resize", () => renderAll());
+  window.addEventListener("resize", () => renderAll({ forceRedraw: true }));
 }
 
 async function main() {
   bindEvents();
   try {
-    engine = await loadHemodynamics();
+    const engine = await loadHemodynamics();
+    cache = createHemodynamicsCache(engine);
     setStatus("");
     renderAll();
     markReadyAfterFirstFrame();

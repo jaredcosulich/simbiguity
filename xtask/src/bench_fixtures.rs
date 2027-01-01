@@ -12,10 +12,16 @@ use simbiguity_physics::World;
 use simbiguity_texture::stone::marble;
 use simbiguity_texture::wood::{wood, wood_scalar, Species};
 
+/// Benchmark fixture name for the deterministic native calibration workload
+/// (`simbiguity_core::timing::reference_work_loop`).
+pub const CALIBRATION_WORK_LOOP_NAME: &str = "calibration_work_loop";
+
+#[derive(Debug, Clone, Default)]
 pub struct BenchResult {
     pub name: String,
     pub median_us: f64,
     pub p95_us: f64,
+    pub p99_us: Option<f64>,
 }
 
 pub fn run_all() -> Vec<BenchResult> {
@@ -47,6 +53,7 @@ pub fn run_all() -> Vec<BenchResult> {
         "cloth_64x64_scalar",
         "gjk_support_simd",
         "gjk_support_scalar",
+        CALIBRATION_WORK_LOOP_NAME,
         "smoothness_walk_path_frame",
     ];
     let mut results = Vec::new();
@@ -105,29 +112,78 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
         // GJK support search over 256 hull points: SIMD vs scalar.
         "gjk_support_simd" => Some(bench_gjk_support(name, true)),
         "gjk_support_scalar" => Some(bench_gjk_support(name, false)),
+        // Deterministic calibration workload timed on the same CPU thread so
+        // frame-cost ratios (`max_cal_ratio`) hold across machines.
+        CALIBRATION_WORK_LOOP_NAME => Some(bench(name, || {
+            std::hint::black_box(simbiguity_core::timing::reference_work_loop(
+                crate::walk_path::CALIBRATION_ITERS,
+            ));
+        })),
         // One frame of the Smoothness walk path (steps + encode, 1440p, TAA,
-        // camera drifting). Its p99 / median ratio is the budget
-        // `walk_path::P99_RATIO_BUDGET`, checked by a test and reported here.
-        "smoothness_walk_path_frame" => {
-            crate::walk_path::frame_costs::<simbiguity_physics_view::smooth::Smooth>(3)
-                .ok()
-                .map(|costs| {
-                    let ratio = crate::walk_path::p99_ratio(&costs);
-                    if ratio > crate::walk_path::P99_RATIO_BUDGET {
-                        eprintln!(
-                            "{name}: p99 / median = {ratio:.2}, over the {} budget",
-                            crate::walk_path::P99_RATIO_BUDGET
-                        );
-                    }
-                    BenchResult {
-                        name: name.to_string(),
-                        median_us: crate::walk_path::quantile(&costs, 0.5),
-                        p95_us: crate::walk_path::quantile(&costs, 0.95),
-                    }
-                })
-        }
+        // camera drifting). Its p95/median, p99/median, and calibration ratios
+        // are enforced by `walk_path` tests and `xtask check-bench`.
+        "smoothness_walk_path_frame" => bench_smoothness_walk_path_frame(name),
         other => crate::stencil_bench::run_single(other),
     }
+}
+
+pub(crate) fn summarize_walk_path_frame(
+    name: &str,
+    costs: &[f64],
+    cal_us: f64,
+) -> (BenchResult, Vec<String>) {
+    let median_us = crate::walk_path::quantile(costs, 0.5);
+    let p95_us = crate::walk_path::quantile(costs, 0.95);
+    let p99_us = crate::walk_path::quantile(costs, 0.99);
+    let r95 = crate::walk_path::p95_ratio(costs);
+    let r99 = crate::walk_path::p99_ratio(costs);
+    let cal_p95 = crate::walk_path::calibration_ratio(p95_us, cal_us);
+    let cal_p99 = crate::walk_path::calibration_ratio(p99_us, cal_us);
+    let mut warnings = Vec::new();
+    if r95 > crate::walk_path::P95_RATIO_BUDGET {
+        warnings.push(format!(
+            "{name}: p95 / median = {r95:.2}, over the {} budget",
+            crate::walk_path::P95_RATIO_BUDGET
+        ));
+    }
+    if r99 > crate::walk_path::P99_RATIO_BUDGET {
+        warnings.push(format!(
+            "{name}: p99 / median = {r99:.2}, over the {} budget",
+            crate::walk_path::P99_RATIO_BUDGET
+        ));
+    }
+    if cal_p95 > crate::walk_path::P95_CALIBRATION_RATIO_BUDGET {
+        warnings.push(format!(
+            "{name}: p95 / calibration = {cal_p95:.2}, over the {} budget",
+            crate::walk_path::P95_CALIBRATION_RATIO_BUDGET
+        ));
+    }
+    if cal_p99 > crate::walk_path::P99_CALIBRATION_RATIO_BUDGET {
+        warnings.push(format!(
+            "{name}: p99 / calibration = {cal_p99:.2}, over the {} budget",
+            crate::walk_path::P99_CALIBRATION_RATIO_BUDGET
+        ));
+    }
+    let result = BenchResult {
+        name: name.to_string(),
+        median_us,
+        p95_us,
+        p99_us: Some(p99_us),
+    };
+    (result, warnings)
+}
+
+fn bench_smoothness_walk_path_frame(name: &str) -> Option<BenchResult> {
+    crate::walk_path::frame_costs::<simbiguity_physics_view::smooth::Smooth>(3)
+        .ok()
+        .map(|costs| {
+            let cal_us = crate::walk_path::calibration_cost_us();
+            let (result, warnings) = summarize_walk_path_frame(name, &costs, cal_us);
+            for line in warnings {
+                eprintln!("{line}");
+            }
+            result
+        })
 }
 
 fn bench_poisson_64_cubed(name: &str, use_simd: bool) -> BenchResult {
@@ -452,6 +508,7 @@ pub(crate) fn bench_with_setup<T>(
         name: name.to_string(),
         median_us,
         p95_us,
+        p99_us: None,
     }
 }
 
@@ -469,11 +526,16 @@ pub fn to_json(results: &[BenchResult]) -> String {
     let mut out = String::new();
     out.push_str("[\n");
     for (i, r) in results.iter().enumerate() {
+        let p99_part = match r.p99_us {
+            Some(p99) => format!(", \"p99Us\": {}", p99),
+            None => String::new(),
+        };
         out.push_str(&format!(
-            "  {{ \"name\": \"{}\", \"medianUs\": {}, \"p95Us\": {} }}{}\n",
+            "  {{ \"name\": \"{}\", \"medianUs\": {}, \"p95Us\": {}{} }}{}\n",
             r.name,
             r.median_us,
             r.p95_us,
+            p99_part,
             if i + 1 < results.len() { "," } else { "" }
         ));
     }
@@ -493,11 +555,13 @@ mod tests {
                 name: "A".to_string(),
                 median_us: 10.0,
                 p95_us: 20.0,
+                ..Default::default()
             },
             BenchResult {
                 name: "B".to_string(),
                 median_us: 100.0,
                 p95_us: 200.0,
+                ..Default::default()
             },
         ];
         let json = to_json(&results);
@@ -505,6 +569,64 @@ mod tests {
         assert!(json.contains(r#"  { "name": "B", "medianUs": 100, "p95Us": 200 }"#));
         assert!(json.starts_with("[\n"));
         assert!(json.ends_with("]\n"));
+    }
+
+    /// Verifies `to_json` includes `"p99Us"` only when `BenchResult::p99_us` is
+    /// populated so existing rows keep their compact JSON schema.
+    #[test]
+    fn to_json_emits_optional_p99_only_when_present() {
+        let results = vec![
+            BenchResult {
+                name: "with_p99".to_string(),
+                median_us: 80.0,
+                p95_us: 88.0,
+                p99_us: Some(92.0),
+            },
+            BenchResult {
+                name: "without_p99".to_string(),
+                median_us: 50.0,
+                p95_us: 55.0,
+                p99_us: None,
+            },
+        ];
+        let json = to_json(&results);
+        assert!(
+            json.contains(r#"  { "name": "with_p99", "medianUs": 80, "p95Us": 88, "p99Us": 92 },"#),
+            "{json}"
+        );
+        assert!(
+            json.contains(r#"  { "name": "without_p99", "medianUs": 50, "p95Us": 55 }"#),
+            "{json}"
+        );
+    }
+
+    /// Verifies `summarize_walk_path_frame` computes median, p95, and p99
+    /// quantiles and emits warnings only for exceeded tail or calibration
+    /// ratios.
+    #[test]
+    fn summarize_walk_path_frame_computes_quantiles_and_budget_warnings() {
+        let steady = vec![100.0; 100];
+        let (res, warnings) =
+            summarize_walk_path_frame("smoothness_walk_path_frame", &steady, 200.0);
+        assert_eq!(res.name, "smoothness_walk_path_frame");
+        assert_eq!(res.median_us, 100.0);
+        assert_eq!(res.p95_us, 100.0);
+        assert_eq!(res.p99_us, Some(100.0));
+        assert!(warnings.is_empty(), "{warnings:?}");
+
+        let mut spiky = vec![100.0; 94];
+        spiky.extend([160.0; 4]);
+        spiky.extend([250.0; 2]);
+        let (res2, warnings2) =
+            summarize_walk_path_frame("smoothness_walk_path_frame", &spiky, 30.0);
+        assert_eq!(res2.median_us, 100.0);
+        assert_eq!(res2.p95_us, 160.0);
+        assert_eq!(res2.p99_us, Some(250.0));
+        assert_eq!(warnings2.len(), 4, "{warnings2:?}");
+        assert!(warnings2.iter().any(|w| w.contains("p95 / median")));
+        assert!(warnings2.iter().any(|w| w.contains("p99 / median")));
+        assert!(warnings2.iter().any(|w| w.contains("p95 / calibration")));
+        assert!(warnings2.iter().any(|w| w.contains("p99 / calibration")));
     }
 
     /// For the timings 1 to 100, `compute_stats` reports a median of 51 and a
@@ -541,21 +663,25 @@ mod tests {
                 name: "wood_512_generation_time".to_string(),
                 median_us: 100.0,
                 p95_us: 110.0,
+                ..Default::default()
             },
             BenchResult {
                 name: "wood_512_scalar".to_string(),
                 median_us: 200.0,
                 p95_us: 220.0,
+                ..Default::default()
             },
             BenchResult {
                 name: "poisson_64_cubed_simd".to_string(),
                 median_us: 0.0,
                 p95_us: 0.0,
+                ..Default::default()
             },
             BenchResult {
                 name: "poisson_64_cubed_scalar".to_string(),
                 median_us: 500.0,
                 p95_us: 510.0,
+                ..Default::default()
             },
         ];
         assert_eq!(

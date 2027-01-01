@@ -665,7 +665,7 @@ fn granular_and_ground_field_public_api_helpers_work() {
 
     let mut world = World::new();
     let idx = world.add_ground_field(gf);
-    assert_eq!(idx, 0);
+    assert_eq!(idx, crate::id::GroundFieldId(0));
     world.bodies.push(bodies[0].clone());
     world.step(1.0 / 60.0).unwrap();
     assert_eq!(world.ground_fields.len(), 1);

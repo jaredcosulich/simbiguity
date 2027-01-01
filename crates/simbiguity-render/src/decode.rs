@@ -517,7 +517,30 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 slot: p[1],
             }
         }
+        50 => decode_replace_mesh(p, at)?,
         _ => return Err(DecodeError::UnknownOp { op, at }),
+    })
+}
+
+fn decode_replace_mesh(p: &[u32], at: usize) -> Result<Command, DecodeError> {
+    let length = DecodeError::BadLength { op: 50, at };
+    if p.len() < 2 {
+        return Err(length);
+    }
+    let mesh = p[0];
+    let vlen = p[1] as usize;
+    if vlen % crate::mesh::VERTEX_STRIDE != 0 || 2usize.saturating_add(vlen) > p.len() {
+        return Err(length);
+    }
+    let idx_slice = &p[2 + vlen..];
+    if idx_slice.len() % 3 != 0 {
+        return Err(length);
+    }
+    let vertices = p[2..2 + vlen].iter().map(|w| f32::from_bits(*w)).collect();
+    Ok(Command::ReplaceMesh {
+        mesh,
+        vertices,
+        indices: idx_slice.to_vec(),
     })
 }
 
@@ -1052,8 +1075,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 50]),
-            Err(DecodeError::UnknownOp { op: 50, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 51]),
+            Err(DecodeError::UnknownOp { op: 51, at: 2 })
         );
     }
 
@@ -1909,5 +1932,60 @@ mod tests {
                 Err(DecodeError::BadLength { op, at: 2 })
             );
         }
+    }
+
+    /// Opcode 50 (`ReplaceMesh`) round-trips variable vertex and index counts,
+    /// matches `push_replace_mesh` word-for-word, and rejects malformed payloads.
+    #[test]
+    fn replace_mesh_roundtrips_and_rejects_bad_lengths() {
+        let verts = vec![
+            0.0, 0.0, 0.0, 0.0, 1.0, 0.0, // v0
+            1.0, 0.0, 0.0, 0.0, 1.0, 0.0, // v1
+            0.0, 0.0, 1.0, 0.0, 1.0, 0.0, // v2
+        ];
+        let indices = vec![0u32, 1, 2];
+        let cmds = vec![
+            Command::ReplaceMesh {
+                mesh: 3,
+                vertices: verts.clone(),
+                indices: indices.clone(),
+            },
+            Command::ReplaceMesh {
+                mesh: 4,
+                vertices: vec![],
+                indices: vec![],
+            },
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+
+        let mut direct = CommandBuffer::new();
+        direct.push_replace_mesh(3, &verts, &indices);
+        direct.push_replace_mesh(4, &[], &[]);
+        assert_eq!(direct.words(), buf.words());
+
+        // Fewer than 2 header words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 50 | (1 << 8), 3]),
+            Err(DecodeError::BadLength { op: 50, at: 2 })
+        );
+        // Vertex float count not a multiple of VERTEX_STRIDE (6).
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 50 | (5 << 8), 3, 3, 0, 0, 0]),
+            Err(DecodeError::BadLength { op: 50, at: 2 })
+        );
+        // Declared vertex float count exceeds payload length.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 50 | (2 << 8), 3, 6]),
+            Err(DecodeError::BadLength { op: 50, at: 2 })
+        );
+        // Trailing index count not a multiple of 3.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 50 | (4 << 8), 3, 0, 0, 1]),
+            Err(DecodeError::BadLength { op: 50, at: 2 })
+        );
     }
 }

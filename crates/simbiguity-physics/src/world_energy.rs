@@ -56,8 +56,8 @@ impl World {
     fn compute_spring_potential(&self) -> f64 {
         let mut u = 0.0;
         for s in &self.springs {
-            let p1 = &self.particles[s.p1];
-            let p2 = &self.particles[s.p2];
+            let p1 = &self.particles[s.p1.index()];
+            let p2 = &self.particles[s.p2.index()];
             let diff = p2.position - p1.position;
             let dist = diff.length();
             let stretch = dist - s.rest_length;

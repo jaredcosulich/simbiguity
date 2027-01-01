@@ -10,7 +10,7 @@ use simbiguity_math::Vec3;
 #[cfg(feature = "spectral-fresnel")]
 use crate::brdf::spectral_fresnel;
 use crate::brdf::{multiscatter_lut, PI};
-use crate::scene::{LightShape, LightSource};
+use crate::scene::{LightShape, LightSource, Texture, TextureId};
 use crate::trace::bsdf::Bsdf;
 #[cfg(feature = "spectral-fresnel")]
 use crate::trace::gpu_pack::FRESNEL_LUT_SAMPLES;
@@ -114,8 +114,95 @@ pub(super) fn append_materials_and_fresnel(
     fresnel_count
 }
 
+/// Number of `f32` words occupied by [`append_spectral_table`] (`81 × 7 + 1 = 568`,
+/// 16-byte aligned).
+pub(super) const SPECTRAL_TABLE_F32_LEN: u32 = (SPECTRAL_SAMPLES as u32) * 7 + 1;
+
+/// Computes the deterministic `(rel_f32_off, width, height, srgb)` layout
+/// relative to `spectral_off` for projector texture `image` in
+/// `(projector_texture_ids, projector_textures)`, with zero heap allocation.
+pub(super) fn projector_texture_layout(
+    projector_texture_ids: &[u32],
+    projector_textures: &[Texture],
+    image: TextureId,
+) -> Option<(u32, u32, u32, bool)> {
+    let mut cursor = SPECTRAL_TABLE_F32_LEN;
+    for (&id, tex) in projector_texture_ids.iter().zip(projector_textures.iter()) {
+        if !tex.has_valid_rgba8_pixels() {
+            continue;
+        }
+        if id == image.0 {
+            return Some((cursor, tex.width, tex.height, tex.srgb));
+        }
+        let words = (tex.pixels.len() / 4) as u32;
+        cursor = cursor.saturating_add((words + 3) & !3);
+    }
+    None
+}
+
+/// Packs one RGBA8 texel's RGB channels into a `u32` whose IEEE-754 `f32`
+/// bit pattern is always a positive normal finite number in `[0.5, 2.0)`
+/// (`0x3f00_0000 | r | (g << 8) | (b << 16)`), preventing GPU NaN/subnormal
+/// canonicalization when read from `luts: array<f32>` via `bitcast<u32>`.
 #[inline(never)]
-pub(super) fn append_lights(out: &mut Vec<u8>, lights: &[LightSource]) {
+pub(super) fn pack_projector_texel_word(px: [u8; 4]) -> u32 {
+    0x3f00_0000 | u32::from(px[0]) | (u32::from(px[1]) << 8) | (u32::from(px[2]) << 16)
+}
+
+/// Appends packed RGB8 projector textures (one IEEE-safe `u32` per texel,
+/// padded per texture to 16-byte alignment) after the spectral LUT block.
+/// Emits zero bytes when no valid projector texture is present.
+#[inline(never)]
+pub(super) fn append_projector_textures(out: &mut Vec<u8>, projector_textures: &[Texture]) {
+    for tex in projector_textures {
+        if !tex.has_valid_rgba8_pixels() {
+            continue;
+        }
+        let words = tex.pixels.len() / 4;
+        for px in tex.pixels.chunks_exact(4) {
+            push_u32(out, pack_projector_texel_word([px[0], px[1], px[2], px[3]]));
+        }
+        let pad = (4 - (words & 3)) & 3;
+        push_zeros(out, pad);
+    }
+}
+
+/// Packs the projector-specific words (`w[3]`, `w[8..16]`, `w[17]`, `w[19]`)
+/// into a 20-float GPU `Light` record.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn pack_projector_light_words(
+    w: &mut [f32; 20],
+    direction: Vec3,
+    half_width: f64,
+    half_height: f64,
+    blur: f64,
+    image: TextureId,
+    projector_texture_ids: &[u32],
+    projector_textures: &[Texture],
+) {
+    w[3] = 6.0;
+    set_vec3(w, 8, norm_or(direction, -Vec3::Z));
+    w[11] = half_width as f32;
+    w[12] = half_height as f32;
+    w[13] = blur.max(0.0) as f32;
+    if let Some((rel_f32_off, width, height, srgb)) =
+        projector_texture_layout(projector_texture_ids, projector_textures, image)
+    {
+        w[14] = width as f32;
+        w[15] = height as f32;
+        w[17] = rel_f32_off as f32;
+        w[19] = if srgb { 1.0 } else { 0.0 };
+    }
+}
+
+#[inline(never)]
+pub(super) fn append_lights(
+    out: &mut Vec<u8>,
+    lights: &[LightSource],
+    projector_texture_ids: &[u32],
+    projector_textures: &[Texture],
+) {
     if lights.is_empty() {
         push_zeros(out, 20);
         return;
@@ -203,13 +290,25 @@ pub(super) fn append_lights(out: &mut Vec<u8>, lights: &[LightSource]) {
                 position,
                 direction,
                 lux,
+                throw,
+                half_width,
+                half_height,
+                image,
+                blur,
                 range,
                 color,
-                ..
             } => {
-                w[3] = 1.0;
-                set_vec3(&mut w, 8, norm_or(direction, -Vec3::Z));
-                (position, color, lux, range)
+                pack_projector_light_words(
+                    &mut w,
+                    direction,
+                    half_width,
+                    half_height,
+                    blur,
+                    image,
+                    projector_texture_ids,
+                    projector_textures,
+                );
+                (position, color, lux * throw * throw, range)
             }
         };
         set_vec3(&mut w, 0, p0);

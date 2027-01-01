@@ -135,6 +135,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_air",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::with_air",
         "crates/simbiguity-moisture/src/sheet.rs::air",
+        "crates/simbiguity-moisture/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::step_coupled_days",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
@@ -437,9 +438,564 @@
         "crates/simbiguity-moisture/src/solute.rs::JAMMING_CONCENTRATION",
         "crates/simbiguity-moisture/src/solver.rs::BOLTZMANN_K_SQUARED",
         "crates/simbiguity-moisture/src/solver.rs::Boundary",
-        "crates/simbiguity-moisture/src/solver.rs::DIFFUSIVITY_STEEPNESS"
+        "crates/simbiguity-moisture/src/solver.rs::DIFFUSIVITY_STEEPNESS",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::old_mobile",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::out_sum",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::theta_buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y"
+      ],
+      "name": "AdvectSlices"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x"
+      ],
+      "name": "AdvectSlices::flux_x"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y"
+      ],
+      "name": "AdvectSlices::flux_y"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::old_mobile": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut"
+      ],
+      "imports": [],
+      "name": "AdvectSlices::old_mobile"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::out_sum": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut"
+      ],
+      "imports": [],
+      "name": "AdvectSlices::out_sum"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::theta_buf": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut"
+      ],
+      "imports": [],
+      "name": "AdvectSlices::theta_buf"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into",
+        "crates/simbiguity-moisture/src/solver.rs::apply_conservative_fluxes",
+        "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual",
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cx",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cy",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::height",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::u_left",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::width"
+      ],
+      "name": "GridParams"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams::cx": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "GridParams::cx"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams::cy": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec"
+      ],
+      "imports": [],
+      "name": "GridParams::cy"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams::height": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into"
+      ],
+      "imports": [],
+      "name": "GridParams::height"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams::u_left": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "GridParams::u_left"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::GridParams::width": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into"
+      ],
+      "imports": [],
+      "name": "GridParams::width"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SCRATCH_SLOTS": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len"
+      ],
+      "imports": [],
+      "name": "SCRATCH_SLOTS"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::fmt",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::material",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch",
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::old_mobile",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::out_sum",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::theta_buf",
+        "crates/simbiguity-moisture/src/linear.rs::SCRATCH_SLOTS",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::clone",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::eq",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::fmt",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::last_stats",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::new",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::snapshot_theta",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::u",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work",
+        "crates/simbiguity-moisture/src/linear.rs::split_n",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats"
+      ],
+      "name": "SolverScratch",
+      "namedMethods": [
+        "fmt"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::old_mobile",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::out_sum",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::theta_buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::split_n"
+      ],
+      "inherentMethod": true,
+      "name": "SolverScratch::advect_slices_mut",
+      "namedMethods": [
+        "as_mut_slice",
+        "ensure_len"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::snapshot_theta"
+      ],
+      "imports": [],
+      "name": "SolverScratch::buf"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::clone": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [],
+      "name": "SolverScratch::clone",
+      "namedMethods": [
+        "default"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::new",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::snapshot_theta"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SCRATCH_SLOTS",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf"
+      ],
+      "inherentMethod": true,
+      "name": "SolverScratch::ensure_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::eq": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [],
+      "name": "SolverScratch::eq"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::fmt": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "name": "SolverScratch::fmt",
+      "namedMethods": [
+        "fmt",
+        "write_str"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::last_stats": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats"
+      ],
+      "name": "SolverScratch::last_stats"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::new": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len"
+      ],
+      "inherentMethod": true,
+      "name": "SolverScratch::new",
+      "namedMethods": [
+        "default",
+        "ensure_len"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::u",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work",
+        "crates/simbiguity-moisture/src/linear.rs::split_n"
+      ],
+      "inherentMethod": true,
+      "name": "SolverScratch::slices_mut",
+      "namedMethods": [
+        "as_mut_slice",
+        "ensure_len"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverScratch::snapshot_theta": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::buf",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::ensure_len",
+        "crates/simbiguity-moisture/src/linear.rs::split_n"
+      ],
+      "inherentMethod": true,
+      "name": "SolverScratch::snapshot_theta",
+      "namedMethods": [
+        "as_mut_slice",
+        "copy_from_slice",
+        "ensure_len",
+        "len"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::u",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work"
+      ],
+      "name": "SolverSlices"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_x": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_x"
+      ],
+      "name": "SolverSlices::flux_x"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::flux_y": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices",
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::AdvectSlices::flux_y"
+      ],
+      "name": "SolverSlices::flux_y"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "SolverSlices::inv_d"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "SolverSlices::rhs"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::u": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices"
+      ],
+      "imports": [],
+      "name": "SolverSlices::u"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "SolverSlices::work"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cx",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cy",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::height",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::u_left",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::width",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d"
+      ],
+      "name": "build_jacobi_diag",
+      "namedMethods": [
+        "is_some"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::pcg_matvec": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cx",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cy",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::height",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::width"
+      ],
+      "name": "pcg_matvec"
+    },
+    "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::height",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::width",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work",
+        "crates/simbiguity-moisture/src/linear.rs::build_jacobi_diag",
+        "crates/simbiguity-moisture/src/linear.rs::pcg_matvec",
+        "crates/simbiguity-moisture/src/linear.rs::split_n"
+      ],
+      "name": "solve_pcg_into",
+      "namedMethods": [
+        "clamp",
+        "copy_from_slice",
+        "fill",
+        "iter",
+        "iter_mut",
+        "max",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::cx",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams::u_left",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::inv_d",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::rhs",
+        "crates/simbiguity-moisture/src/linear.rs::SolverSlices::work",
+        "crates/simbiguity-moisture/src/linear.rs::split_n"
+      ],
+      "name": "solve_tridiagonal_into",
+      "namedMethods": [
+        "is_some",
+        "len",
+        "rev"
+      ]
+    },
+    "crates/simbiguity-moisture/src/linear.rs::split_n": {
+      "filePath": "crates/simbiguity-moisture/src/linear.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::advect_slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::slices_mut",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::snapshot_theta",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into"
+      ],
+      "imports": [],
+      "name": "split_n",
+      "namedMethods": [
+        "split_at_mut",
+        "take"
+      ]
     },
     "crates/simbiguity-moisture/src/material.rs::SheetMaterial": {
       "filePath": "crates/simbiguity-moisture/src/material.rs",
@@ -460,6 +1016,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::material",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
         "crates/simbiguity-moisture/src/sheet.rs::material",
+        "crates/simbiguity-moisture/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::new_soil_sheet",
@@ -725,10 +1282,10 @@
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::sheet",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::sheet_diagnostics",
         "crates/simbiguity-moisture-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-moisture-wasm/src/determinism.rs::fingerprint_sim",
         "crates/simbiguity-moisture-wasm/src/determinism.rs::mix_sheet",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs::sheet_diagnostics",
         "crates/simbiguity-moisture-wasm/src/presets.rs::add_panel",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_cloth",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_glass",
@@ -741,6 +1298,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
         "crates/simbiguity-moisture/src/step.rs::Sheet",
         "crates/simbiguity-moisture/src/step.rs::Snapshot",
+        "crates/simbiguity-moisture/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::sheet",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
@@ -757,6 +1315,7 @@
         "crates/simbiguity-moisture/src/error.rs::MoistureError",
         "crates/simbiguity-moisture/src/evaporation.rs::AmbientAir",
         "crates/simbiguity-moisture/src/evaporation.rs::EDGE_EVAPORATION_BOOST",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
         "crates/simbiguity-moisture/src/material.rs::SheetMaterial",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::absorbed_water_volume",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::apply_sink",
@@ -770,6 +1329,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::evaporation_enabled",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::from_catalog",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::jamming_concentration",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::last_diffusion_stats",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::material",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::mean_moisture",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::mobile_solute_grid",
@@ -777,6 +1337,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::moisture_grid",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::physical_size",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_air",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_evaporation",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::stain",
@@ -809,7 +1370,8 @@
         "crates/simbiguity-moisture/src/sheet.rs::air",
         "crates/simbiguity-moisture/src/sheet.rs::material",
         "crates/simbiguity-moisture/src/solute.rs::JAMMING_CONCENTRATION",
-        "crates/simbiguity-moisture/src/solver.rs::Boundary"
+        "crates/simbiguity-moisture/src/solver.rs::Boundary",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats"
       ],
       "name": "Sheet"
     },
@@ -1043,6 +1605,18 @@
       "imports": [],
       "name": "Sheet::jamming_concentration"
     },
+    "crates/simbiguity-moisture/src/sheet.rs::Sheet::last_diffusion_stats": {
+      "filePath": "crates/simbiguity-moisture/src/sheet.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats"
+      ],
+      "inherentMethod": true,
+      "name": "Sheet::last_diffusion_stats"
+    },
     "crates/simbiguity-moisture/src/sheet.rs::Sheet::material": {
       "filePath": "crates/simbiguity-moisture/src/sheet.rs",
       "importedBy": [
@@ -1059,6 +1633,7 @@
         "crates/simbiguity-moisture/src/error.rs::MoistureError",
         "crates/simbiguity-moisture/src/evaporation.rs::AmbientAir",
         "crates/simbiguity-moisture/src/evaporation.rs::EDGE_EVAPORATION_BOOST",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
         "crates/simbiguity-moisture/src/material.rs::SheetMaterial",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::boundary",
@@ -1068,6 +1643,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::from_catalog",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::jamming_concentration",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_air",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_evaporation",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::stain",
@@ -1165,6 +1741,7 @@
         "crates/simbiguity-moisture/src/error.rs::MoistureError",
         "crates/simbiguity-moisture/src/evaporation.rs::AmbientAir",
         "crates/simbiguity-moisture/src/evaporation.rs::EDGE_EVAPORATION_BOOST",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
         "crates/simbiguity-moisture/src/material.rs::SheetMaterial",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::boundary",
@@ -1173,6 +1750,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::evaporation_enabled",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::jamming_concentration",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::material",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::stain",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::state",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::surface_water",
@@ -1197,6 +1775,8 @@
       "namedMethods": [
         "checked_mul",
         "is_finite",
+        "is_porous",
+        "new",
         "ok_or",
         "validate"
       ]
@@ -1216,6 +1796,19 @@
       ],
       "inherentMethod": true,
       "name": "Sheet::physical_size"
+    },
+    "crates/simbiguity-moisture/src/sheet.rs::Sheet::scratch": {
+      "filePath": "crates/simbiguity-moisture/src/sheet.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::last_diffusion_stats",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::material",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::new"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch"
+      ],
+      "name": "Sheet::scratch"
     },
     "crates/simbiguity-moisture/src/sheet.rs::Sheet::set_air": {
       "filePath": "crates/simbiguity-moisture/src/sheet.rs",
@@ -1784,9 +2377,10 @@
       "imports": [],
       "name": "advect_solute",
       "namedMethods": [
+        "copy_from_slice",
+        "fill",
         "len",
-        "max",
-        "to_vec"
+        "max"
       ]
     },
     "crates/simbiguity-moisture/src/solute.rs::precipitate_cell": {
@@ -1823,6 +2417,7 @@
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::new",
         "crates/simbiguity-moisture/src/sheet.rs::Sheet::with_boundary",
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion",
+        "crates/simbiguity-moisture/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1859,38 +2454,44 @@
       "imports": [],
       "name": "DIFFUSIVITY_STEEPNESS"
     },
-    "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes": {
+    "crates/simbiguity-moisture/src/solver.rs::DiffusionStats": {
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
+        "crates/simbiguity-moisture/src/lib.rs::__file_root__",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch::last_stats",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::last_diffusion_stats",
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
       ],
       "imports": [
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_x",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_y"
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::newton_iters",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::pcg_iters"
       ],
-      "name": "DiffusionFluxes"
+      "name": "DiffusionStats"
     },
-    "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_x": {
+    "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::newton_iters": {
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats",
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
       ],
       "imports": [],
-      "name": "DiffusionFluxes::flux_x"
+      "name": "DiffusionStats::newton_iters"
     },
-    "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_y": {
+    "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::pcg_iters": {
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats",
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
       ],
       "imports": [],
-      "name": "DiffusionFluxes::flux_y"
+      "name": "DiffusionStats::pcg_iters"
     },
     "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel": {
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
+        "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual",
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion",
         "crates/simbiguity-moisture/src/step.rs::Sheet",
         "crates/simbiguity-moisture/src/step.rs::Sheet::diffuse_and_advect"
@@ -1932,7 +2533,7 @@
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::is_active",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::phi",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::theta_of_phi",
-        "crates/simbiguity-moisture/src/solver.rs::solve_tridiagonal"
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
       ],
       "imports": [],
       "name": "DiffusivityModel::d0"
@@ -1941,7 +2542,7 @@
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel",
-        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+        "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
@@ -2012,7 +2613,7 @@
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel",
-        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+        "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::ln",
@@ -2049,33 +2650,32 @@
       "imports": [],
       "name": "MAX_NEWTON"
     },
-    "crates/simbiguity-moisture/src/solver.rs::solve_pcg": {
-      "filePath": "crates/simbiguity-moisture/src/solver.rs",
-      "importedBy": [
-        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
-      ],
-      "imports": [],
-      "name": "solve_pcg",
-      "namedMethods": [
-        "clamp",
-        "clone",
-        "max",
-        "to_vec"
-      ]
-    },
-    "crates/simbiguity-moisture/src/solver.rs::solve_tridiagonal": {
+    "crates/simbiguity-moisture/src/solver.rs::apply_conservative_fluxes": {
       "filePath": "crates/simbiguity-moisture/src/solver.rs",
       "importedBy": [
         "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
       ],
       "imports": [
-        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::d0"
+        "crates/simbiguity-moisture/src/linear.rs::GridParams"
       ],
-      "name": "solve_tridiagonal",
+      "name": "apply_conservative_fluxes"
+    },
+    "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual": {
+      "filePath": "crates/simbiguity-moisture/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture/src/solver.rs::step_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::diffusivity",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::theta_of_phi"
+      ],
+      "name": "assemble_newton_residual",
       "namedMethods": [
-        "len",
-        "new",
-        "rev"
+        "diffusivity",
+        "theta_of_phi"
       ]
     },
     "crates/simbiguity-moisture/src/solver.rs::step_diffusion": {
@@ -2085,32 +2685,35 @@
         "crates/simbiguity-moisture/src/step.rs::Sheet::diffuse_and_advect"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-moisture/src/linear.rs::GridParams",
+        "crates/simbiguity-moisture/src/linear.rs::SolverScratch",
+        "crates/simbiguity-moisture/src/linear.rs::solve_pcg_into",
+        "crates/simbiguity-moisture/src/linear.rs::solve_tridiagonal_into",
         "crates/simbiguity-moisture/src/solver.rs::Boundary",
         "crates/simbiguity-moisture/src/solver.rs::Boundary::SaturatedLeft",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_x",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusionFluxes::flux_y",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::newton_iters",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusionStats::pcg_iters",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::diffusivity",
+        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::d0",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::is_active",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::phi",
-        "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::theta_of_phi",
         "crates/simbiguity-moisture/src/solver.rs::DiffusivityModel::theta_sat",
         "crates/simbiguity-moisture/src/solver.rs::MAX_NEWTON",
-        "crates/simbiguity-moisture/src/solver.rs::solve_pcg",
-        "crates/simbiguity-moisture/src/solver.rs::solve_tridiagonal"
+        "crates/simbiguity-moisture/src/solver.rs::apply_conservative_fluxes",
+        "crates/simbiguity-moisture/src/solver.rs::assemble_newton_residual"
       ],
       "name": "step_diffusion",
       "namedMethods": [
-        "collect",
-        "diffusivity",
+        "default",
+        "fill",
         "is_active",
-        "is_some",
         "iter",
-        "map",
+        "iter_mut",
+        "len",
         "phi",
-        "theta_of_phi"
+        "slices_mut",
+        "zip"
       ]
     },
     "crates/simbiguity-moisture/src/step.rs::Input": {
@@ -2191,8 +2794,10 @@
       "inherentMethod": true,
       "name": "Sheet::diffuse_and_advect",
       "namedMethods": [
-        "clone",
-        "from_sorptivity"
+        "advect_slices_mut",
+        "from_sorptivity",
+        "len",
+        "snapshot_theta"
       ]
     },
     "crates/simbiguity-moisture/src/step.rs::Sheet::evaporate_pores": {
@@ -2210,8 +2815,8 @@
       "inherentMethod": true,
       "name": "Sheet::evaporate_pores",
       "namedMethods": [
-        "clone",
-        "min"
+        "min",
+        "snapshot_theta"
       ]
     },
     "crates/simbiguity-moisture/src/step.rs::Sheet::evaporate_surface_beads": {
@@ -2226,8 +2831,9 @@
       "inherentMethod": true,
       "name": "Sheet::evaporate_surface_beads",
       "namedMethods": [
-        "len",
-        "min"
+        "iter_mut",
+        "min",
+        "zip"
       ]
     },
     "crates/simbiguity-moisture/src/step.rs::Sheet::infiltrate_surface": {
@@ -2242,9 +2848,10 @@
       "inherentMethod": true,
       "name": "Sheet::infiltrate_surface",
       "namedMethods": [
-        "len",
+        "iter_mut",
         "max",
-        "min"
+        "min",
+        "zip"
       ]
     },
     "crates/simbiguity-moisture/src/step.rs::Sheet::restore": {
@@ -2401,6 +3008,8 @@
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/tests/alloc_free.rs",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs",
         "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
         "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
@@ -2420,6 +3029,7 @@
       "declaresModules": [
         "crates/simbiguity-moisture/src/error.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
         "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/solute.rs",
@@ -2444,6 +3054,7 @@
         "crates/simbiguity-moisture/src/evaporation.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
         "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
@@ -2452,6 +3063,7 @@
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/solute.rs",
         "crates/simbiguity-moisture/src/solute.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs",
@@ -2466,17 +3078,37 @@
         "unwrap_used"
       ]
     },
+    "crates/simbiguity-moisture/src/linear.rs": {
+      "declaredBy": [
+        "crates/simbiguity-moisture/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-moisture/src/lib.rs",
+        "crates/simbiguity-moisture/src/sheet.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
+        "crates/simbiguity-moisture/src/step.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-moisture/src/solver.rs"
+      ]
+    },
     "crates/simbiguity-moisture/src/material.rs": {
       "declaredBy": [
         "crates/simbiguity-moisture/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture/examples/moisture_quickstart.rs",
         "crates/simbiguity-moisture/src/lib.rs",
         "crates/simbiguity-moisture/src/lib.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
+        "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/tests/alloc_free.rs",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs",
         "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
@@ -2494,6 +3126,7 @@
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture/examples/moisture_quickstart.rs",
         "crates/simbiguity-moisture/src/lib.rs",
@@ -2503,6 +3136,7 @@
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/tests/alloc_free.rs",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs",
         "crates/simbiguity-render-wasm/src/weather_surface.rs",
         "crates/simbiguity/src/lib.rs",
@@ -2514,8 +3148,10 @@
         "crates/simbiguity-moisture/src/error.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
         "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-moisture/src/solute.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs"
       ]
     },
@@ -2530,7 +3166,10 @@
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs"
       ],
-      "imports": []
+      "imports": [],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-moisture/src/solver.rs": {
       "declaredBy": [
@@ -2543,9 +3182,14 @@
         "crates/simbiguity-moisture/src/lib.rs",
         "crates/simbiguity-moisture/src/lib.rs",
         "crates/simbiguity-moisture/src/lib.rs",
+        "crates/simbiguity-moisture/src/lib.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
+        "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/src/step.rs",
+        "crates/simbiguity-moisture/tests/alloc_free.rs",
         "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
         "crates/simbiguity-render-wasm/src/landscape_moisture.rs",
         "crates/simbiguity/src/lib.rs"
@@ -2553,7 +3197,11 @@
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
+        "crates/simbiguity-moisture/src/linear.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -2570,14 +3218,20 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
         "crates/simbiguity-moisture/src/evaporation.rs",
+        "crates/simbiguity-moisture/src/evaporation.rs",
+        "crates/simbiguity-moisture/src/linear.rs",
+        "crates/simbiguity-moisture/src/material.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-moisture/src/solute.rs",
         "crates/simbiguity-moisture/src/solute.rs",
+        "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs",
         "crates/simbiguity-moisture/src/solver.rs"
       ]

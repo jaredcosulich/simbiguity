@@ -153,6 +153,24 @@ function uploadTextureLengthOk(words, p, len) {
   return len >= 4 && words[p + 1] > 0 && words[p + 2] > 0 && words[p + 1] * words[p + 2] === len - 4;
 }
 
+/** `true` when a ReplaceMesh (opcode 50) payload carries valid vertex floats and triangle indices. */
+function replaceMeshLengthOk(words, p, len) {
+  if (len < 2) return false;
+  const vlen = words[p + 1];
+  return vlen % VERTEX_STRIDE === 0 && 2 + vlen <= len && (len - 2 - vlen) % 3 === 0;
+}
+
+/** Decodes a ReplaceMesh (opcode 50) payload into vertex floats and triangle indices. */
+function decodeReplaceMesh(words, f32, p, len) {
+  const vlen = words[p + 1];
+  return {
+    op: "replaceMesh",
+    id: words[p],
+    vertices: f32.slice(p + 2, p + 2 + vlen),
+    indices: words.slice(p + 2 + vlen, p + len),
+  };
+}
+
 /** Decodes an UploadTexture (opcode 41) payload into a zero-copy RGBA8 byte view. */
 function decodeUploadTexture(words, p, len, at) {
   if (words[p + 3] > 1) throw new CommandBufferError(`bad srgb flag ${words[p + 3]} at word ${at}`);
@@ -168,7 +186,7 @@ function decodeUploadTexture(words, p, len, at) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 50]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -200,7 +218,9 @@ function validateCommandAt(words, i, op, p, len) {
           ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
           : op === 41
             ? uploadTextureLengthOk(words, p, len)
-            : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+            : op === 50
+              ? replaceMeshLengthOk(words, p, len)
+              : variable ? variableLengthOk(op, len) : FIXED[op] === len;
   if (!lengthOk) {
     if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
     throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -409,6 +429,9 @@ export function decodeCommands(words) {
         break;
       case 49:
         out.push({ op: "bindCausticMap", target: words[p], slot: words[p + 1] });
+        break;
+      case 50:
+        out.push(decodeReplaceMesh(words, f32, p, len));
         break;
     }
     i = p + len;

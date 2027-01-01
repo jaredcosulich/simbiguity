@@ -287,7 +287,7 @@ export function wireHouseInteractions({
   });
   if (ResizeObserverImpl) {
     new ResizeObserverImpl(() => {
-      const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, getEffectiveDpr() * pacer.scale);
+      const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, getEffectiveDpr());
       if (canvas.width !== w || canvas.height !== h) requestRedraw();
     }).observe(canvas);
   }

@@ -61,12 +61,14 @@ extern crate alloc;
 extern crate std;
 
 pub mod boids;
+mod clearance;
 mod environment;
 pub mod error;
 pub mod neighbours;
 mod periodic_grid;
 pub mod predator;
 pub mod species;
+mod steering;
 #[cfg(test)]
 mod tests;
 mod transforms;
@@ -197,12 +199,29 @@ pub enum FlockInput {
 
 /// A deterministic, fixed-step collective motion simulation implementing
 /// [`Simulation`] and [`Snapshot`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct Flock {
     state: FlockState,
     rng: Rng,
     hash: SpatialHash,
     scratch: boids::BoidScratch,
+}
+
+impl Clone for Flock {
+    fn clone(&self) -> Self {
+        Flock {
+            state: self.state.clone(),
+            rng: self.rng.clone(),
+            hash: SpatialHash::new(),
+            scratch: boids::BoidScratch::default(),
+        }
+    }
+}
+
+impl PartialEq for Flock {
+    fn eq(&self, other: &Self) -> bool {
+        self.state == other.state && self.rng == other.rng
+    }
 }
 
 impl Flock {

@@ -32,6 +32,26 @@ export function smoothApi(w) {
         check(w.physics_smooth_set_render_scale(this.handle, scale));
       }
     }
+    /** Advances Rust's `Look::step_resolution` governor and returns the next render scale. */
+    stepResolution(costMs, intervalMs = null, gpuMs = null) {
+      if (typeof w.physics_smooth_step_resolution !== "function") return 1;
+      const iv = typeof intervalMs === "number" && Number.isFinite(intervalMs) ? intervalMs : -1;
+      const g = typeof gpuMs === "number" && Number.isFinite(gpuMs) ? gpuMs : -1;
+      const scale = w.physics_smooth_step_resolution(this.handle, costMs, iv, g);
+      return Number.isFinite(scale) ? scale : 1;
+    }
+    /** Sets `[minScale, maxScale]` bounds on Rust's dynamic-resolution governor. */
+    setResolutionBounds(minScale, maxScale) {
+      if (typeof w.physics_smooth_set_resolution_bounds === "function") {
+        check(w.physics_smooth_set_resolution_bounds(this.handle, minScale, maxScale));
+      }
+    }
+    /** Current Rust dynamic internal render scale (`minScale..=maxScale`). */
+    renderScale() {
+      if (typeof w.physics_smooth_render_scale !== "function") return 1;
+      const s = w.physics_smooth_render_scale(this.handle);
+      return Number.isFinite(s) ? s : 1;
+    }
     /** Sets the physical 35 mm-equivalent lens focal length and fixed EV100. */
     setLens(focal35mm, ev100) {
       if (typeof w.physics_smooth_set_lens === "function") {

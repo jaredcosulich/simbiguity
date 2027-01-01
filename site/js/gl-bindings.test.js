@@ -10,7 +10,7 @@ import {
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudDetailAtlas, bindCloudShadowTarget,
   bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindReflProbesAtlas, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
-  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
+  replaceUploadedMesh, resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
   uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
@@ -214,6 +214,39 @@ describe("updateUploadedMesh", () => {
     assert.deepEqual(subs, [6]);
     assert.throws(() => updateUploadedMesh(gl, meshes, 1, new Float32Array(3)), /has 6 vertex floats, update has 3/);
     assert.throws(() => updateUploadedMesh(gl, meshes, 9, new Float32Array(6)), /mesh 9 was never uploaded/);
+  });
+});
+
+describe("replaceUploadedMesh", () => {
+  // Replaces both vertex and index buffers on uploaded meshes and rejects missing ids or unaligned counts.
+  it("replaces variable-topology mesh geometry and rejects missing ids or invalid counts", () => {
+    const makeUploadGl = () => {
+      const uploads = [];
+      const gl = {
+        ARRAY_BUFFER: "AB",
+        ELEMENT_ARRAY_BUFFER: "EB",
+        DYNAMIC_DRAW: "DYN",
+        bindVertexArray: () => {},
+        bindBuffer: () => {},
+        bufferData: (target, data) => uploads.push([target, data.length]),
+      };
+      return { gl, getUploads: () => uploads.slice() };
+    };
+    const { gl, getUploads } = makeUploadGl();
+    const m = { vao: "vao1", vbo: "vbo1", ibo: "ibo1", floats: 6, indexCount: 0 };
+    const meshes = new Map([[1, m]]);
+    replaceUploadedMesh(gl, meshes, 1, new Float32Array(18), Uint32Array.of(0, 1, 2));
+    assert.deepEqual(getUploads(), [["AB", 18], ["EB", 3]]);
+    assert.equal(m.floats, 18);
+    assert.equal(m.indexCount, 3);
+    assert.throws(
+      () => replaceUploadedMesh(gl, meshes, 1, new Float32Array(5), Uint32Array.of(0, 1, 2)),
+      /invalid counts/,
+    );
+    assert.throws(
+      () => replaceUploadedMesh(gl, meshes, 9, new Float32Array(18), Uint32Array.of(0, 1, 2)),
+      /mesh 9 was never uploaded/,
+    );
   });
 });
 

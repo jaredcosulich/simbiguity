@@ -7,11 +7,11 @@ use crate::acoustics::{Room, Surface};
 use crate::error::AudioError;
 use crate::materials;
 use crate::scene::Scene;
-use crate::spatial::Portal;
+use crate::spatial::{Portal, PortalId, RoomId};
 
 pub(super) fn build_scene(
     layout: &AcousticLayout,
-) -> Result<(Scene, Vec<Option<usize>>), AudioError> {
+) -> Result<(Scene, Vec<Option<PortalId>>), AudioError> {
     let mut scene = Scene::new();
     for (r_idx, r) in layout.rooms.iter().enumerate() {
         let [dx, dy, dz] = r.size();
@@ -100,7 +100,7 @@ pub(super) fn build_scene(
             .filter(|id| materials::transmission_loss(id).is_ok())
             .unwrap_or("oak");
         let mut p = Portal::new(
-            [a, b],
+            [RoomId(a), RoomId(b)],
             [portal.centre[0], portal.centre[2]],
             wall_mat,
             shared_wall,

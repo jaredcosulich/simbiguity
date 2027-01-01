@@ -124,11 +124,8 @@ pub(crate) fn remove(h: u32) -> i32 {
     })
 }
 
-/// Runs `f` mutably on the live session behind `h`, or records [`ERR_HANDLE`].
-pub(crate) fn with_session<F>(h: u32, f: F) -> i32
-where
-    F: FnOnce(&mut Session) -> i32,
-{
+#[inline(never)]
+fn with_session_dyn(h: u32, f: &mut dyn FnMut(&mut Session) -> i32) -> i32 {
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
         let idx = (h as usize).wrapping_sub(1);
@@ -137,6 +134,18 @@ where
         } else {
             fail(ERR_HANDLE, "invalid handle".into())
         }
+    })
+}
+
+/// Runs `f` mutably on the live session behind `h`, or records [`ERR_HANDLE`].
+pub(crate) fn with_session<F>(h: u32, f: F) -> i32
+where
+    F: FnOnce(&mut Session) -> i32,
+{
+    let mut f = Some(f);
+    with_session_dyn(h, &mut |s| match f.take() {
+        Some(func) => func(s),
+        None => OK,
     })
 }
 

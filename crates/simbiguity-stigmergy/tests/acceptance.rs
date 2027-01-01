@@ -419,7 +419,7 @@ fn unit_invariants_errors_and_lockstep() {
         Err(StigmergyError::InvalidSourceSink)
     ));
     assert!(matches!(
-        g.set_source_sink(a, 9),
+        g.set_source_sink(a, simbiguity_stigmergy::TubeNodeId(9)),
         Err(StigmergyError::InvalidNode { .. })
     ));
     assert!(matches!(

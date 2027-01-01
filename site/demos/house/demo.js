@@ -103,14 +103,20 @@ async function main() {
   await yieldTask();
 
   let view = await buildHouseView(House, state.seed, scannedModels, exec);
+  const configureResolutionGovernor = (v) => {
+    v.setResolutionBounds?.(tierInfo.settings.minScale, tierInfo.settings.maxScale);
+  };
+  configureResolutionGovernor(view);
   const pacer = new FramePacer({
     minScale: tierInfo.settings.minScale,
     maxScale: tierInfo.settings.maxScale,
+    governor: ({ costMs, intervalMs, gpuMs }) => view.stepResolution(costMs, intervalMs, gpuMs),
   });
   const getEffectiveDpr = () => effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings);
   let surfaces = null;
   const show = (frameMs = drawLoop.getFrameMs()) => {
-    syncHouseUi(document, view, { ...state, textures: surfaces.getOptions().textures }, frameMs, pacer.scale);
+    const activeScale = view.renderScale?.() ?? pacer.scale;
+    syncHouseUi(document, view, { ...state, textures: surfaces.getOptions().textures }, frameMs, activeScale);
   };
   const drawLoop = createHouseDrawLoop({
     canvas,
@@ -165,7 +171,14 @@ async function main() {
   const viewProxy = {
     look: (dy, dp) => view.look(dy, dp),
     walk: (f, s) => view.walk(f, s),
-    stepExposure: (dt) => view.stepExposure(dt),
+    stepExposure: (dt) => {
+      const lum = drawLoop.getLatestLum?.();
+      if (lum && lum.rgb && typeof view.stepExposureRgb === "function") {
+        view.stepExposureRgb(lum.rgb, dt);
+      } else {
+        view.stepExposure(dt);
+      }
+    },
     readouts: () => view.readouts(),
   };
   const exposureLoop = createExposureLoop(viewProxy, requestRedraw);
@@ -173,7 +186,11 @@ async function main() {
   const { remember, rebuildForSeed, go } = createHouseStateTransitions({
     House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop,
     getView: () => view,
-    setView: (next) => { view = next; },
+    setView: (next) => {
+      view = next;
+      configureResolutionGovernor(view);
+      pacer.scale = view.renderScale?.() ?? tierInfo.settings.maxScale;
+    },
     getState: () => state,
     setState: (next) => { state = next; },
     apply, draw, kickExposureLoop, writeHash,

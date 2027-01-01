@@ -7,13 +7,14 @@ use alloc::vec::Vec;
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
+use crate::id::{BodyId, CouplingId, JointId};
 use crate::joints::Joint;
 use crate::mechanisms::Coupling;
 use crate::rope::{Rope, RopeId};
 use crate::world::{PhysicsInput, World};
 
-/// One queued push on a rigid body: `(body index, force N, world point)`.
-pub(crate) type BodyPush = (usize, Vec3, Vec3);
+/// One queued push on a rigid body: `(body id, force N, world point)`.
+pub(crate) type BodyPush = (BodyId, Vec3, Vec3);
 
 /// Body pairs joined by intact ropes, so sleeping and waking propagate along a rope.
 pub(crate) fn rope_links(ropes: &[Rope], n_bodies: usize) -> Vec<(usize, usize)> {
@@ -24,6 +25,7 @@ pub(crate) fn rope_links(ropes: &[Rope], n_bodies: usize) -> Vec<(usize, usize)>
             .into_iter()
             .chain(rope.pulleys.iter().filter_map(|p| p.body))
             .chain(rope.b)
+            .map(BodyId::index)
             .collect();
         for w in bodies.windows(2) {
             if w[0] != w[1] {
@@ -101,43 +103,65 @@ impl World {
             .get_mut(id.0)
             .ok_or(PhysicsError::IndexOutOfBounds)?;
         rope.part();
-        let bodies: Vec<usize> = rope
+        let bodies: Vec<BodyId> = rope
             .a
             .into_iter()
             .chain(rope.b)
             .chain(rope.pulleys.iter().filter_map(|p| p.body))
             .collect();
         for idx in bodies {
-            if let Some(b) = self.bodies.get_mut(idx) {
+            if let Some(b) = self.bodies.get_mut(idx.index()) {
                 b.wake();
             }
         }
         Ok(())
     }
-    /// Adds a joint and returns its index in [`World::joints`].
-    pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError> {
+    /// Adds a joint and returns its [`JointId`].
+    pub fn add_joint(&mut self, joint: Joint) -> Result<JointId, PhysicsError> {
         let n = self.bodies.len();
-        if joint.b >= n || joint.a.is_some_and(|a| a >= n || a == joint.b) {
+        if joint.b.index() >= n || joint.a.is_some_and(|a| a.index() >= n || a == joint.b) {
             return Err(PhysicsError::IndexOutOfBounds);
         }
+        let id = JointId(self.joints.len());
         self.joints.push(joint);
-        Ok(self.joints.len() - 1)
+        Ok(id)
     }
 
-    /// Adds a coupling and returns its index in [`World::couplings`].
-    pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError> {
+    /// Returns the joint with identifier `id`, if it exists.
+    pub fn joint(&self, id: JointId) -> Option<&Joint> {
+        self.joints.get(id.index())
+    }
+
+    /// Returns mutable access to the joint with identifier `id`, if it exists.
+    pub fn joint_mut(&mut self, id: JointId) -> Option<&mut Joint> {
+        self.joints.get_mut(id.index())
+    }
+
+    /// Adds a coupling and returns its [`CouplingId`].
+    pub fn add_coupling(&mut self, coupling: Coupling) -> Result<CouplingId, PhysicsError> {
         if !coupling.valid(&self.joints, self.bodies.len()) {
             return Err(PhysicsError::IndexOutOfBounds);
         }
+        let id = CouplingId(self.couplings.len());
         self.couplings.push(coupling);
-        Ok(self.couplings.len() - 1)
+        Ok(id)
     }
 
-    /// Puts coupling `index` in or out of action and wakes the bodies it ties.
-    pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError> {
+    /// Returns the coupling with identifier `id`, if it exists.
+    pub fn coupling(&self, id: CouplingId) -> Option<&Coupling> {
+        self.couplings.get(id.index())
+    }
+
+    /// Returns mutable access to the coupling with identifier `id`, if it exists.
+    pub fn coupling_mut(&mut self, id: CouplingId) -> Option<&mut Coupling> {
+        self.couplings.get_mut(id.index())
+    }
+
+    /// Puts coupling `id` in or out of action and wakes the bodies it ties.
+    pub fn set_engaged(&mut self, id: CouplingId, on: bool) -> Result<(), PhysicsError> {
         let c = self
             .couplings
-            .get_mut(index)
+            .get_mut(id.index())
             .ok_or(PhysicsError::IndexOutOfBounds)?;
         c.engaged = on;
         let joints = c.joints();
@@ -145,13 +169,13 @@ impl World {
         Ok(())
     }
 
-    fn wake_joint_bodies(&mut self, joints: &[usize]) {
+    fn wake_joint_bodies(&mut self, joints: &[JointId]) {
         for &j in joints {
-            let Some(j) = self.joints.get(j) else {
+            let Some(j) = self.joints.get(j.index()) else {
                 continue;
             };
             for b in core::iter::once(j.b).chain(j.a) {
-                if let Some(body) = self.bodies.get_mut(b) {
+                if let Some(body) = self.bodies.get_mut(b.index()) {
                     body.wake();
                 }
             }
@@ -159,9 +183,9 @@ impl World {
     }
 
     /// Joint `joint`'s free coordinate now: a hinge's angle (rad) or slider's travel (m).
-    pub fn joint_coordinate(&self, joint: usize) -> f64 {
+    pub fn joint_coordinate(&self, joint: JointId) -> f64 {
         self.joints
-            .get(joint)
+            .get(joint.index())
             .map_or(0.0, |j| j.coordinate(&self.bodies))
     }
 
@@ -179,7 +203,7 @@ impl World {
     /// Lands each push on its body: the force, and the torque `(at − centre) × force`.
     pub(crate) fn apply_body_pushes(&mut self, pushes: &[BodyPush]) {
         for &(index, force, at) in pushes {
-            if let Some(b) = self.bodies.get_mut(index) {
+            if let Some(b) = self.bodies.get_mut(index.index()) {
                 if b.kinematic {
                     continue;
                 }
@@ -194,12 +218,12 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::id::ParticleId;
     use crate::rigid::RigidBody;
 
     fn world_with_box() -> World {
         let mut w = World::new();
-        w.bodies
-            .push(RigidBody::new_box(2.0, Vec3::new(0.5, 0.5, 0.5), Vec3::ZERO).unwrap());
+        w.add_body(RigidBody::new_box(2.0, Vec3::new(0.5, 0.5, 0.5), Vec3::ZERO).unwrap());
         w
     }
 
@@ -207,18 +231,18 @@ mod tests {
     #[test]
     fn add_joint_returns_its_index() {
         let mut w = world_with_box();
-        let j = Joint::ball(&w.bodies, None, 0, Vec3::Y).unwrap();
-        assert_eq!(w.add_joint(j.clone()), Ok(0));
-        assert_eq!(w.add_joint(j), Ok(1));
+        let j = Joint::ball(&w.bodies, None, BodyId(0), Vec3::Y).unwrap();
+        assert_eq!(w.add_joint(j.clone()), Ok(JointId(0)));
+        assert_eq!(w.add_joint(j), Ok(JointId(1)));
     }
 
     /// A joint naming a body that does not exist is refused.
     #[test]
     fn add_joint_refuses_a_missing_body() {
         let mut big = world_with_box();
-        big.bodies
-            .push(RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::X).unwrap());
-        let j = Joint::ball(&big.bodies, None, 1, Vec3::Y).unwrap();
+        let second =
+            big.add_body(RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::X).unwrap());
+        let j = Joint::ball(&big.bodies, None, second, Vec3::Y).unwrap();
         let mut small = world_with_box();
         assert_eq!(small.add_joint(j), Err(PhysicsError::IndexOutOfBounds));
     }
@@ -228,15 +252,18 @@ mod tests {
     fn queued_body_pushes_picks_only_body_pushes() {
         let mut w = world_with_box();
         w.apply(PhysicsInput::Push {
-            index: 0,
+            index: ParticleId(0),
             force: Vec3::X,
         });
         w.apply(PhysicsInput::PushBody {
-            index: 0,
+            index: BodyId(0),
             force: Vec3::Z,
             at: Vec3::Y,
         });
-        assert_eq!(w.queued_body_pushes(), alloc::vec![(0, Vec3::Z, Vec3::Y)]);
+        assert_eq!(
+            w.queued_body_pushes(),
+            alloc::vec![(BodyId(0), Vec3::Z, Vec3::Y)]
+        );
     }
 
     /// Off-centre push adds force and torque `(at − centre) × force` and wakes the body.
@@ -244,7 +271,11 @@ mod tests {
     fn an_off_centre_push_adds_force_and_torque() {
         let mut w = world_with_box();
         w.bodies[0].sleeping = true;
-        w.apply_body_pushes(&[(0, Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 0.5, 0.0))]);
+        w.apply_body_pushes(&[(
+            BodyId(0),
+            Vec3::new(10.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.5, 0.0),
+        )]);
         let b = &w.bodies[0];
         assert_eq!(b.force, Vec3::new(10.0, 0.0, 0.0));
         assert!((b.torque - Vec3::new(0.0, 0.0, -5.0)).length() < 1e-12);
@@ -258,7 +289,7 @@ mod tests {
     fn pushes_on_kinematic_or_missing_bodies_do_nothing() {
         let mut w = world_with_box();
         w.bodies[0].kinematic = true;
-        w.apply_body_pushes(&[(0, Vec3::X, Vec3::Y), (9, Vec3::X, Vec3::Y)]);
+        w.apply_body_pushes(&[(BodyId(0), Vec3::X, Vec3::Y), (BodyId(9), Vec3::X, Vec3::Y)]);
         assert_eq!(w.bodies[0].force, Vec3::ZERO);
         assert_eq!(w.bodies[0].torque, Vec3::ZERO);
     }
@@ -269,11 +300,11 @@ mod tests {
     fn joint_coordinate_reads_a_sliders_travel() {
         let mut w = world_with_box();
         let j = w
-            .add_joint(Joint::slider(&w.bodies, None, 0, Vec3::ZERO, Vec3::X).unwrap())
+            .add_joint(Joint::slider(&w.bodies, None, BodyId(0), Vec3::ZERO, Vec3::X).unwrap())
             .unwrap();
         w.bodies[0].position = Vec3::new(0.25, 0.0, 0.0);
         assert!((w.joint_coordinate(j) - 0.25).abs() < 1e-12);
-        assert_eq!(w.joint_coordinate(5), 0.0);
+        assert_eq!(w.joint_coordinate(JointId(5)), 0.0);
     }
 
     /// Lifting a ratchet's pawl wakes the wheel it held asleep, so it runs
@@ -282,12 +313,12 @@ mod tests {
     fn disengaging_a_coupling_wakes_its_bodies() {
         let mut w = world_with_box();
         let j = w
-            .add_joint(Joint::hinge(&w.bodies, None, 0, Vec3::ZERO, Vec3::Z).unwrap())
+            .add_joint(Joint::hinge(&w.bodies, None, BodyId(0), Vec3::ZERO, Vec3::Z).unwrap())
             .unwrap();
         let c = w.add_coupling(Coupling::ratchet(j, 20).unwrap()).unwrap();
         w.bodies[0].sleeping = true;
         w.set_engaged(c, false).unwrap();
-        assert!(!w.couplings[c].engaged);
+        assert!(!w.coupling(c).unwrap().engaged);
         assert!(!w.bodies[0].sleeping);
     }
 
@@ -295,9 +326,12 @@ mod tests {
     #[test]
     fn a_coupling_on_a_missing_joint_is_refused() {
         let mut w = world_with_box();
-        let c = Coupling::ratchet(3, 20).unwrap();
+        let c = Coupling::ratchet(JointId(3), 20).unwrap();
         assert_eq!(w.add_coupling(c), Err(PhysicsError::IndexOutOfBounds));
-        assert_eq!(w.set_engaged(0, true), Err(PhysicsError::IndexOutOfBounds));
+        assert_eq!(
+            w.set_engaged(CouplingId(0), true),
+            Err(PhysicsError::IndexOutOfBounds)
+        );
     }
 
     fn atwood_world(m1: f64, m2: f64, mu: f64, wrap: f64) -> (World, RopeId) {
@@ -306,14 +340,14 @@ mod tests {
         w.rigid.sleep = false;
         let half = Vec3::new(0.05, 0.05, 0.05);
         let (a, b) = (Vec3::new(-0.2, 1.0, 0.0), Vec3::new(0.2, 1.0, 0.0));
-        w.bodies.push(RigidBody::new_box(m1, half, a).unwrap());
-        w.bodies.push(RigidBody::new_box(m2, half, b).unwrap());
+        let ba = w.add_body(RigidBody::new_box(m1, half, a).unwrap());
+        let bb = w.add_body(RigidBody::new_box(m2, half, b).unwrap());
         let p0 = Pulley::fixed(Vec3::new(-0.2, 2.0, 0.0))
             .unwrap()
             .with_friction(mu, wrap)
             .unwrap();
         let p1 = Pulley::fixed(Vec3::new(0.2, 2.0, 0.0)).unwrap();
-        let rope = Rope::between(&w.bodies, 0, a, 1, b)
+        let rope = Rope::between(&w.bodies, ba, a, bb, b)
             .unwrap()
             .with_pulleys([p0, p1])
             .unwrap();
@@ -355,22 +389,21 @@ mod tests {
         use crate::rope::Pulley;
         let mut w = World::new();
         w.rigid.sleep = false;
-        w.bodies
-            .push(RigidBody::new_box(6.0, Vec3::new(0.4, 0.3, 0.03), Vec3::Y).unwrap());
-        w.bodies.push(
+        let sash = w.add_body(RigidBody::new_box(6.0, Vec3::new(0.4, 0.3, 0.03), Vec3::Y).unwrap());
+        let w1 = w.add_body(
             RigidBody::new_box(3.0, Vec3::new(0.04, 0.1, 0.04), Vec3::new(-0.5, 1.0, 0.0)).unwrap(),
         );
-        w.bodies.push(
+        let w2 = w.add_body(
             RigidBody::new_box(3.0, Vec3::new(0.04, 0.1, 0.04), Vec3::new(0.5, 1.0, 0.0)).unwrap(),
         );
-        w.add_joint(Joint::slider(&w.bodies, None, 0, Vec3::Y, Vec3::Y).unwrap())
+        w.add_joint(Joint::slider(&w.bodies, None, sash, Vec3::Y, Vec3::Y).unwrap())
             .unwrap();
-        for (weight, x, wx) in [(1, -0.4, -0.5), (2, 0.4, 0.5)] {
+        for (weight, x, wx) in [(w1, -0.4, -0.5), (w2, 0.4, 0.5)] {
             let p0 = Pulley::fixed(Vec3::new(x, 2.2, 0.0)).unwrap();
             let p1 = Pulley::fixed(Vec3::new(wx, 2.2, 0.0)).unwrap();
             let rope = Rope::between(
                 &w.bodies,
-                0,
+                sash,
                 Vec3::new(x, 1.3, 0.0),
                 weight,
                 Vec3::new(wx, 1.0, 0.0),
@@ -397,11 +430,10 @@ mod tests {
         use crate::rope::Pulley;
         let mut w = World::new();
         w.rigid.sleep = false;
-        w.bodies
-            .push(RigidBody::new_box(40.0, Vec3::new(0.2, 0.2, 0.2), Vec3::Y).unwrap());
-        let p1 = Pulley::on_body(&w.bodies, 0, Vec3::new(-0.06, 1.2, 0.0)).unwrap();
+        let load = w.add_body(RigidBody::new_box(40.0, Vec3::new(0.2, 0.2, 0.2), Vec3::Y).unwrap());
+        let p1 = Pulley::on_body(&w.bodies, load, Vec3::new(-0.06, 1.2, 0.0)).unwrap();
         let p2 = Pulley::fixed(Vec3::new(-0.02, 2.2, 0.0)).unwrap();
-        let p3 = Pulley::on_body(&w.bodies, 0, Vec3::new(0.02, 1.2, 0.0)).unwrap();
+        let p3 = Pulley::on_body(&w.bodies, load, Vec3::new(0.02, 1.2, 0.0)).unwrap();
         let p4 = Pulley::fixed(Vec3::new(0.06, 2.2, 0.0)).unwrap();
         let rope = Rope::new(
             &w.bodies,
@@ -445,10 +477,10 @@ mod tests {
         let mut w = world_with_box();
         let top = Vec3::new(0.0, 2.0, 0.0);
         let id = w
-            .add_rope(Rope::new(&w.bodies, None, top, Some(0), Vec3::ZERO).unwrap())
+            .add_rope(Rope::new(&w.bodies, None, top, Some(BodyId(0)), Vec3::ZERO).unwrap())
             .unwrap();
         w.apply(PhysicsInput::PushBody {
-            index: 0,
+            index: BodyId(0),
             force: Vec3::new(0.0, 40.0, 0.0),
             at: Vec3::ZERO,
         });
@@ -460,10 +492,10 @@ mod tests {
     #[test]
     fn rope_parts_past_its_breaking_tension() {
         let mut w = World::new();
-        w.bodies
-            .push(RigidBody::new_box(40.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
+        let load =
+            w.add_body(RigidBody::new_box(40.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
         let top = Vec3::new(0.0, 2.0, 0.0);
-        let rope = Rope::new(&w.bodies, None, top, Some(0), Vec3::ZERO)
+        let rope = Rope::new(&w.bodies, None, top, Some(load), Vec3::ZERO)
             .unwrap()
             .with_breaking_tension(300.0)
             .unwrap();
@@ -490,5 +522,27 @@ mod tests {
         };
         let same = run() == run();
         assert_eq!(u8::from(same), 1);
+    }
+
+    /// Typed `joint`, `joint_mut`, `coupling`, and `coupling_mut` getters
+    /// look up live entities and return `None` for out-of-bounds handles.
+    #[test]
+    fn typed_joint_and_coupling_getters_check_bounds() {
+        let mut w = world_with_box();
+        let j = w
+            .add_joint(Joint::hinge(&w.bodies, None, BodyId(0), Vec3::ZERO, Vec3::Z).unwrap())
+            .unwrap();
+        let c = w.add_coupling(Coupling::ratchet(j, 12).unwrap()).unwrap();
+
+        assert!(w.joint(j).is_some());
+        assert!(w.joint_mut(j).is_some());
+        assert!(w.joint(JointId(99)).is_none());
+        assert!(w.joint_mut(JointId(99)).is_none());
+
+        assert!(w.coupling(c).unwrap().engaged);
+        w.coupling_mut(c).unwrap().engaged = false;
+        assert!(!w.coupling(c).unwrap().engaged);
+        assert!(w.coupling(CouplingId(99)).is_none());
+        assert!(w.coupling_mut(CouplingId(99)).is_none());
     }
 }

@@ -15,8 +15,11 @@ mod scene;
 mod scene_visuals;
 mod status;
 #[cfg(test)]
+mod test_reference;
+#[cfg(test)]
 mod tests;
 mod textures;
+mod visual_cache;
 mod walker_mesh;
 
 use std::boxed::Box;
@@ -195,10 +198,16 @@ pub extern "C" fn ice_zoom(handle: usize, factor: f64) -> i32 {
     0
 }
 
-/// Returns the mesh/texture revision counter.
+/// Returns the mesh revision counter (advances only when a dynamic mesh changes).
 #[no_mangle]
 pub extern "C" fn ice_mesh_version(handle: usize) -> u32 {
     ptr_ref(handle).map_or(0, IceView::mesh_version)
+}
+
+/// Returns the texture revision counter (advances only when a dynamic texture changes).
+#[no_mangle]
+pub extern "C" fn ice_texture_version(handle: usize) -> u32 {
+    ptr_ref(handle).map_or(0, IceView::texture_version)
 }
 
 /// Returns the bit-exact 64-bit state fingerprint for determinism checks.

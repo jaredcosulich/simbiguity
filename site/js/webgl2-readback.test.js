@@ -6,7 +6,12 @@ import assert from "node:assert/strict";
 
 import { WebGL2Executor } from "./webgl2-executor.js";
 import { dispatchCommand } from "./webgl2-dispatch.js";
-import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
+import {
+  LUM_REDUCE_TARGET_ID,
+  readCanvasRgbaFrame,
+  readLuminanceReductionFrame,
+  readPreTonemapHdrFrame,
+} from "./gl-readback.js";
 
 function makeReadbackMockGl() {
   const fboBinds = [];
@@ -102,5 +107,29 @@ describe("WebGL2Executor HDR and canvas readback", () => {
     assert.deepEqual(Array.from(directHdr.rgb.slice(0, 3)), [5.0, 6.0, 7.0]);
     const directCanvas = readCanvasRgbaFrame(exec);
     assert.deepEqual(Array.from(directCanvas.rgba.slice(0, 4)), [110, 120, 130, 255]);
+  });
+
+  // Verifies readLuminanceReductionFrame reads target 48 top-down, reuses scratch buffers, and returns null when unavailable.
+  it("reads luminance reduction target top-down and reuses scratch buffers", () => {
+    const { gl, fboBinds } = makeReadbackMockGl();
+    const exec = new WebGL2Executor(gl, {}, { lazyPrograms: true, samplersBound: true });
+    assert.equal(exec.readLuminanceReduction(), null);
+    assert.equal(readLuminanceReductionFrame(exec), null);
+
+    const lumFbo = { tag: "lum-fbo-48" };
+    exec.targets.set(LUM_REDUCE_TARGET_ID, { fbo: lumFbo, width: 2, height: 2, textures: [{}] });
+    const first = exec.readLuminanceReduction();
+    assert.equal(first.targetId, LUM_REDUCE_TARGET_ID);
+    assert.equal(first.width, 2);
+    assert.equal(first.height, 2);
+    assert.deepEqual(Array.from(first.rgb.slice(0, 3)), [5.0, 6.0, 7.0]);
+    assert.deepEqual(Array.from(first.rgb.slice(6, 9)), [2.0, 3.0, 4.0]);
+    assert.equal(fboBinds[fboBinds.length - 1], null);
+
+    const second = readLuminanceReductionFrame(exec);
+    assert.equal(second.rgb, first.rgb);
+
+    exec.supportsHdr = false;
+    assert.equal(readLuminanceReductionFrame(exec), null);
   });
 });

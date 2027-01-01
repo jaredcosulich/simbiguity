@@ -701,6 +701,37 @@ fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
     }
 }
 
+/// Evaluates a projector light's sampled linear RGB multiplier at `hit_point`,
+/// returning `None` for non-projector lights.
+#[inline(never)]
+fn projector_direct_rgb(
+    scene: &TraceScene,
+    light: &LightSource,
+    hit_point: Vec3,
+) -> Option<[f64; 3]> {
+    let LightSource::Projector {
+        position,
+        direction,
+        half_width,
+        half_height,
+        image,
+        blur,
+        ..
+    } = *light
+    else {
+        return None;
+    };
+    Some(crate::projector::projected_color_with_tex(
+        position,
+        direction,
+        half_width,
+        half_height,
+        blur,
+        scene.projector_texture(image),
+        hit_point,
+    ))
+}
+
 /// Shared analytic direct-light evaluator supporting both opaque and thin-sheet
 /// translucent (`td > 0`) surfaces.
 #[inline(never)]
@@ -749,6 +780,12 @@ fn direct_analytic_inner(
         if e <= 0.0 {
             continue;
         }
+        let proj_rgb = projector_direct_rgb(scene, light, hit_point);
+        if let Some(rgb) = proj_rgb {
+            if rgb[0] <= 0.0 && rgb[1] <= 0.0 && rgb[2] <= 0.0 {
+                continue;
+            }
+        }
         let is_sun = matches!(light, LightSource::Sun { .. });
         let caustic_ratio = if is_sun {
             if let Some(cmap) = scene.caustic_map.as_ref() {
@@ -768,7 +805,7 @@ fn direct_analytic_inner(
             }
             [1.0; 3]
         };
-        let light_col = {
+        let mut light_col = {
             let col_f64 = [
                 f64::from(color[0]),
                 f64::from(color[1]),
@@ -791,6 +828,12 @@ fn direct_analytic_inner(
                 lift_emit_opt(col_f64, hero)
             }
         };
+        if let Some(proj) = proj_rgb {
+            let proj_mod = lift_refl_nonneg_opt(proj, hero);
+            for c in 0..3 {
+                light_col[c] *= proj_mod[c];
+            }
+        }
         if is_back {
             for c in 0..3 {
                 out[c] += diff_alb[c] * (td / PI) * e * light_col[c] * f64::from(caustic_ratio[c]);

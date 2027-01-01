@@ -3,6 +3,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::bench_fixtures;
+use crate::bench_ratios::{
+    gate_calibration_ratios, gate_tail_ratios, parse_bench_metrics, parse_calibration_ratio_budget,
+    parse_tail_ratio_budget, remeasure_calibration_ratio, remeasure_tail_ratio,
+};
 
 pub fn parse_budget(content: &str) -> Result<HashMap<String, f64>, String> {
     let mut map = HashMap::new();
@@ -85,7 +89,10 @@ pub fn check_bench(args: &[String]) -> Result<(), String> {
 
     let budget = parse_budget(&budget_str)?;
     let ratio_budget = parse_ratio_budget(&budget_str)?;
+    let cal_budget = parse_calibration_ratio_budget(&budget_str)?;
+    let tail_budget = parse_tail_ratio_budget(&budget_str)?;
     let actuals = parse_bench_results(&json_str)?;
+    let metrics = parse_bench_metrics(&json_str)?;
 
     gate(&budget, &actuals, TRIES, |name| {
         bench_fixtures::run_single(name).map(|r| r.median_us)
@@ -97,6 +104,7 @@ pub fn check_bench(args: &[String]) -> Result<(), String> {
             name: name.clone(),
             median_us,
             p95_us: median_us,
+            p99_us: None,
         })
         .collect();
     gate_ratios(&ratio_budget, &results, TRIES, |label| {
@@ -106,7 +114,10 @@ pub fn check_bench(args: &[String]) -> Result<(), String> {
         let simd = bench_fixtures::run_single(simd_k)?;
         let scalar = bench_fixtures::run_single(scalar_k)?;
         (simd.median_us > 0.0).then_some(scalar.median_us / simd.median_us)
-    })
+    })?;
+
+    gate_tail_ratios(&tail_budget, &metrics, TRIES, remeasure_tail_ratio)?;
+    gate_calibration_ratios(&cal_budget, &metrics, TRIES, remeasure_calibration_ratio)
 }
 
 /// Compares each budgeted SIMD/scalar speedup ratio (from
@@ -469,11 +480,13 @@ min_ratio poisson_64_cubed_simd_speedup 1.4
                 name: "wood_512_generation_time".into(),
                 median_us: 100.0,
                 p95_us: 110.0,
+                ..Default::default()
             },
             bench_fixtures::BenchResult {
                 name: "wood_512_scalar".into(),
                 median_us: 200.0,
                 p95_us: 210.0,
+                ..Default::default()
             },
         ];
         assert_eq!(gate_ratios(&budget, &results, 3, |_| Some(1.0)), Ok(()));
@@ -483,11 +496,13 @@ min_ratio poisson_64_cubed_simd_speedup 1.4
                 name: "wood_512_generation_time".into(),
                 median_us: 100.0,
                 p95_us: 110.0,
+                ..Default::default()
             },
             bench_fixtures::BenchResult {
                 name: "wood_512_scalar".into(),
                 median_us: 150.0,
                 p95_us: 160.0,
+                ..Default::default()
             },
         ];
         // Recovers on retry.

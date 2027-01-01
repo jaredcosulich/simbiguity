@@ -233,4 +233,115 @@ describe("Viewport3d", () => {
     canvas.fire("pointerup", { clientX: 301, clientY: 200 });
     assert.equal(picks.length, 1);
   });
+
+  // Uploads nothing on quiet frames and only dirty mesh or texture IDs on partial updates
+  it("uploads nothing on quiet frames and only changed items on partial updates", async () => {
+    const canvas = fakeElement({
+      width: 600,
+      height: 400,
+      clientWidth: 600,
+      clientHeight: 400,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+      setPointerCapture: () => {},
+      releasePointerCapture: () => {},
+    });
+    const exec = {
+      meshIds: [],
+      texIds: [],
+      uploadMesh(id) { this.meshIds.push(id); },
+      uploadTexture(id) { this.texIds.push(id); },
+      executePaced: async () => {},
+    };
+    let meshVer = 1;
+    let texVer = 1;
+    const meshItemVers = [1, 1, 1];
+    const texItemVers = [1, 1];
+    const makeMesh = (id) => ({
+      id,
+      vertices: new Float32Array(6),
+      indices: new Uint32Array(3),
+      surface: null,
+    });
+    const makeTex = (id) => ({
+      id,
+      width: 1,
+      height: 1,
+      pixels: new Uint8Array(4),
+      srgb: true,
+    });
+    const engine = {
+      meshVersion: () => meshVer,
+      textureVersion: () => texVer,
+      changedMeshes: (seen) => {
+        const out = [];
+        for (let id = 0; id < meshItemVers.length; id++) {
+          if (seen.get(id) !== meshItemVers[id]) {
+            seen.set(id, meshItemVers[id]);
+            out.push(makeMesh(id));
+          }
+        }
+        return out;
+      },
+      changedTextures: (seen) => {
+        const out = [];
+        for (let id = 0; id < texItemVers.length; id++) {
+          if (seen.get(id) !== texItemVers[id]) {
+            seen.set(id, texItemVers[id]);
+            out.push(makeTex(id));
+          }
+        }
+        return out;
+      },
+      frame: () => new Uint32Array([1, 2]),
+      pick: () => null,
+      orbit: () => {},
+      zoom: () => {},
+    };
+    const vp = new Viewport3d(canvas, exec, engine, {
+      onPick: () => {},
+      onOrbitRedraw: () => {},
+    });
+
+    // Initial frame uploads all meshes and textures and records per-item versions on Viewport3d
+    await vp.renderFrame();
+    assert.equal(vp.uploadedMeshVer, 1);
+    assert.equal(vp.uploadedTexVer, 1);
+    assert.equal(vp.uploadedMeshVersions.size, 3);
+    assert.equal(vp.uploadedTexVersions.size, 2);
+    assert.deepEqual(vp.exec.meshIds, [0, 1, 2]);
+    assert.deepEqual(vp.exec.texIds, [0, 1]);
+
+    // Quiet frame uploads nothing and preserves version state
+    vp.exec.meshIds.length = 0;
+    vp.exec.texIds.length = 0;
+    await vp.renderFrame();
+    assert.equal(vp.uploadedMeshVer, 1);
+    assert.equal(vp.uploadedTexVer, 1);
+    assert.deepEqual(vp.exec.meshIds, []);
+    assert.deepEqual(vp.exec.texIds, []);
+
+    // Partial update uploads only changed mesh 1 and changed texture 1
+    meshVer = 2;
+    meshItemVers[1] = 2;
+    texVer = 2;
+    texItemVers[1] = 2;
+    await vp.renderFrame();
+    assert.equal(vp.uploadedMeshVer, 2);
+    assert.equal(vp.uploadedMeshVersions.get(1), 2);
+    assert.equal(vp.uploadedTexVer, 2);
+    assert.equal(vp.uploadedTexVersions.get(1), 2);
+    assert.deepEqual(vp.exec.meshIds, [1]);
+    assert.deepEqual(vp.exec.texIds, [1]);
+
+    // Reset clears cached versions and forces a full re-upload on the following frame
+    vp.exec.meshIds.length = 0;
+    vp.exec.texIds.length = 0;
+    vp.resetVersions();
+    assert.equal(vp.uploadedMeshVer, -1);
+    assert.equal(vp.uploadedMeshVersions.size, 0);
+    await vp.renderFrame();
+    assert.equal(vp.uploadedMeshVer, 2);
+    assert.deepEqual(vp.exec.meshIds, [0, 1, 2]);
+    assert.deepEqual(vp.exec.texIds, [0, 1]);
+  });
 });

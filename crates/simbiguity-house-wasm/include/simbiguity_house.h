@@ -168,6 +168,9 @@ int32_t house_readouts(uint32_t h);
 /* Address of the readouts [`house_readouts`] filled. */
 const double* house_readouts_ptr(uint32_t h);
 
+/* Returns the house's current dynamic internal render scale (`NaN` on invalid handle). */
+double house_render_scale(uint32_t h);
+
 /* Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number. */
 int32_t house_set_autofocus(uint32_t h, uint32_t enabled, double f_number);
 
@@ -189,6 +192,15 @@ int32_t house_set_lived_in(uint32_t h, double age_years, double use_level);
 /* See [`HouseView::set_pose`]. */
 int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pitch_deg);
 
+/* Overrides the house's active dynamic render scale (clamped to governor bounds). */
+int32_t house_set_render_scale(uint32_t h, double scale);
+
+/*
+ * Configures `[min_scale, max_scale]` bounds on the house's Rust
+ * dynamic-resolution governor (e.g. from device-tier settings).
+ */
+int32_t house_set_resolution_bounds(uint32_t h, double min_scale, double max_scale);
+
 /*
  * Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
  * stochastic anti-tiling, and macro variation across all house scene nodes.
@@ -206,6 +218,21 @@ int32_t house_set_view(uint32_t h, uint32_t mode);
 
 /* Advances eye auto-exposure by `dt` seconds. */
 int32_t house_step_exposure(uint32_t h, double dt);
+
+/*
+ * Advances eye auto-exposure by `dt` seconds from a flat interleaved
+ * `[r, g, b, ...]` buffer of pre-tonemap exposed linear HDR pixels produced
+ * by the GPU luminance-reduction pass (`LUM_REDUCE_TARGET`).
+ */
+int32_t house_step_exposure_rgb(uint32_t h, const float* ptr, uint32_t float_len, double dt);
+
+/*
+ * Advances the Rust dynamic-resolution governor from measured frame timings
+ * (`cost_ms`, `interval_ms`, `gpu_ms`; pass `< 0` or `NaN` for unavailable
+ * `interval_ms` / `gpu_ms`) and returns the next internal render scale
+ * (or `NaN` on invalid handle).
+ */
+double house_step_resolution(uint32_t h, double cost_ms, double interval_ms, double gpu_ms);
 
 /* Byte length of the JSON progressive texture-binding list for the house scene. */
 int32_t house_texture_bindings_len(uint32_t h);

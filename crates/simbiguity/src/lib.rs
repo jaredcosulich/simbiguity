@@ -419,10 +419,11 @@ pub use simbiguity_circuits_puzzle as circuits_puzzle;
 /// ```
 ///
 /// Each engine's common types appear only when its feature is on. Names two
-/// engines share (`Scene`, `Keyframe`, `Source`, `Portal`, the renderer's own
-/// `Material`, `Aabb` and `Ray`) are left out so that turning on another
-/// feature never makes a name ambiguous: reach those through the engine's
-/// module, e.g. `simbiguity::render::Material`.
+/// engines share (`Scene`, `Keyframe`, `Source`, `Portal`, `BodyId` in
+/// physics, the renderer's own `Material`, `Aabb` and `Ray`) are left out so
+/// that turning on another feature never makes a name ambiguous: reach those
+/// through the engine's module, e.g. `simbiguity::render::Material` or
+/// `simbiguity::physics::BodyId`.
 pub mod prelude {
     #[cfg(feature = "core")]
     pub use simbiguity_core::{
@@ -447,7 +448,7 @@ pub mod prelude {
         AeolianState, BoundaryMode, DuneField, GrainMaterial,
     };
     #[cfg(feature = "audio")]
-    pub use simbiguity_audio::AudioError;
+    pub use simbiguity_audio::{AudioError, PortalId, RoomId};
     #[cfg(feature = "aurora")]
     pub use simbiguity_aurora::{
         AuroraConfig, AuroraCurtainSim, AuroraError, AuroraInput, AuroraSnapshot, AuroraState,
@@ -505,10 +506,10 @@ pub mod prelude {
     };
     #[cfg(feature = "glaciers")]
     pub use simbiguity_glaciers::{
-        abrasion_rate, basal_sliding_speed, rate_factor_a, slab_surface_velocity,
-        vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary, Glacier, GlacierError,
-        GlacierInput, GlacierParams, GlacierSnapshot, GlacierState, MassBalanceParams,
-        SlidingParams, Terminus,
+        abrasion_rate, basal_sliding_speed, halfar_t0, halfar_thickness, rate_factor_a,
+        slab_surface_velocity, vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary,
+        Glacier, GlacierError, GlacierInput, GlacierParams, GlacierSnapshot, GlacierState,
+        MassBalanceParams, SlidingParams, Terminus,
     };
     #[cfg(feature = "groundwater")]
     pub use simbiguity_groundwater::{
@@ -519,7 +520,7 @@ pub mod prelude {
         CarbonateConstants, CarbonateSpeciation, DissolutionKinetics, FractureEdge,
         GroundwaterConfig, GroundwaterError, GroundwaterInput, GroundwaterSim, GroundwaterSnapshot,
         GroundwaterState, KarstConfig, KarstNetwork, KarstSnapshot, SolverMethod, SpeleothemConfig,
-        SpeleothemSite, SpeleothemSnapshot, SpringOutflow, WaterBalance, Well,
+        SpeleothemSite, SpeleothemSnapshot, SpringOutflow, WaterBalance, Well, WellId,
     };
     #[cfg(feature = "hemodynamics")]
     pub use simbiguity_hemodynamics::{
@@ -615,8 +616,8 @@ pub mod prelude {
         propagate_universal, resonant_angle, routh_stable, solve_kepler, state_to_elements,
         stumpff_c, stumpff_s, synodic_period, vis_viva, Body, BodyId, Elements, HohmannTransfer,
         Integrator, LagrangePoints, OrbitsError, Planet, PlanetElementsJ2000, ResonanceBehaviour,
-        System, SystemInput, SystemSnapshot, SystemState, TestParticle, AU, DAY, GM_SUN,
-        ROUTH_CRITICAL_MU,
+        System, SystemInput, SystemSnapshot, SystemState, TestParticle, TestParticleId, AU, DAY,
+        GM_SUN, ROUTH_CRITICAL_MU,
     };
     #[cfg(feature = "perception")]
     pub use simbiguity_perception::{
@@ -627,7 +628,10 @@ pub mod prelude {
         StaircaseStepMode, VisualPoint,
     };
     #[cfg(feature = "physics")]
-    pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
+    pub use simbiguity_physics::{
+        rigid::RigidBody, ClothId, CouplingId, GrainId, GrainSetId, Ground, GroundFieldId, HandId,
+        JointId, ParticleId, PhysicsError, PhysicsInput, RopeId, SoftBodyId, Substeps, World,
+    };
     #[cfg(feature = "plants")]
     pub use simbiguity_plants::{
         BranchSegment, CrownEnvelope, Leaf, LeafOptics, LeafPigments, NeighbourCanopy, Plant,
@@ -648,10 +652,10 @@ pub mod prelude {
     #[cfg(feature = "rhythms")]
     pub use simbiguity_rhythms::{
         inverse_state_function, state_function, Coupling, FireflyParams, FrequencyDistribution,
-        JansenRit, JansenRitInput, JansenRitParams, JansenRitState, LedSource, LineOccluder,
-        OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork, PhaseNetworkInput,
-        PhaseNetworkState, RhythmsError, Swarm, SwarmInput, SwarmState, WilsonCowan,
-        WilsonCowanInput, WilsonCowanParams, WilsonCowanState,
+        JansenRit, JansenRitInput, JansenRitParams, JansenRitState, LedId, LedSource, LineOccluder,
+        OccluderId, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork,
+        PhaseNetworkInput, PhaseNetworkState, RhythmsError, Swarm, SwarmInput, SwarmState,
+        WilsonCowan, WilsonCowanInput, WilsonCowanParams, WilsonCowanState,
     };
     #[cfg(feature = "rivers")]
     pub use simbiguity_rivers::{
@@ -666,8 +670,8 @@ pub mod prelude {
         deneubourg_choice_probability, Ant, BridgeMonitor, Colony, ColonyConfig, ColonyInput,
         ColonySnapshot, ColonyState, FoodSource, Nest, OatFlake, SlimeAgent, SlimeMould,
         SlimeMouldConfig, SlimeMouldInput, SlimeMouldSnapshot, SlimeMouldState, StigmergyError,
-        TrailField, TubeEdge, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState,
-        TubeNode, CHANNEL_FOOD, CHANNEL_HOME,
+        TrailField, TubeEdge, TubeEdgeId, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot,
+        TubeNetworkState, TubeNode, TubeNodeId, CHANNEL_FOOD, CHANNEL_HOME,
     };
     #[cfg(feature = "surf")]
     pub use simbiguity_surf::{

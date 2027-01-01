@@ -1,7 +1,7 @@
 // The table of every octave band: each room's T60 and how loud the clock is
 // where you stand.
 
-import { BANDS_HZ } from "../../../js/simbiguity-audio.js";
+import { BANDS_HZ } from "../../../js/engines/audio.js";
 import { bandLabel } from "../format.js";
 
 export class BandTable {

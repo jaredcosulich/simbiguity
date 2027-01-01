@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! Ant foraging and *Physarum* slime-mould networks through stigmergy.
 //!
 //! Stigmergy is indirect coordination through a shared environment: individuals
@@ -65,6 +74,7 @@ pub use physarum_agents::{
     SlimeMouldState,
 };
 pub use physarum_flow::{
-    TubeEdge, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode,
+    TubeEdge, TubeEdgeId, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState,
+    TubeNode, TubeNodeId,
 };
 pub use trail::{BoundaryMode, TrailField};

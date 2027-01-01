@@ -109,7 +109,7 @@ pub(crate) fn build_cushion_scene(
     let presser_start = Vec3::new(0.0, table_top + 0.18 + presser_r + 0.02, 0.0);
     let mut presser = RigidBody::new_sphere(0.8, presser_r, presser_start)?;
     presser.friction = 0.4;
-    world.bodies.push(presser);
+    let presser_id = world.add_body(presser);
 
     // Attach a real hand from the hands engine to drive the presser.
     let settings = HandSettings {
@@ -117,8 +117,8 @@ pub(crate) fn build_cushion_scene(
         precision_reach: 10.0,
         ..HandSettings::TWO_HANDS
     };
-    world.add_hand(settings, presser_start)?;
-    world.grab(0, 1, presser_start)?;
+    let hand_id = world.add_hand(settings, presser_start)?;
+    world.grab(hand_id, presser_id, presser_start)?;
 
     // Soft upholstery foam cushion sitting on the table.
     let half = Vec3::new(0.24, 0.09, 0.20);

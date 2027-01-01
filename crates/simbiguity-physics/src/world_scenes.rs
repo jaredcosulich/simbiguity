@@ -14,7 +14,7 @@ impl World {
         self.gravity.acceleration = Vec3::ZERO;
         self.add_attractor(Vec3::ZERO, 1.0, 0.0);
         let p = self.add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)?;
-        self.particles[p].velocity = Vec3::new(0.0, 1.0, 0.0);
+        self.particles[p.index()].velocity = Vec3::new(0.0, 1.0, 0.0);
         Ok(())
     }
 
@@ -24,9 +24,9 @@ impl World {
         self.gravity.acceleration = Vec3::ZERO;
         self.mutual_gravity = Some(1.0);
         let p1 = self.add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)?;
-        self.particles[p1].velocity = Vec3::new(0.0, 0.5, 0.0);
+        self.particles[p1.index()].velocity = Vec3::new(0.0, 0.5, 0.0);
         let p2 = self.add_particle(1.0, Vec3::new(-1.0, 0.0, 0.0), false)?;
-        self.particles[p2].velocity = Vec3::new(0.0, -0.5, 0.0);
+        self.particles[p2.index()].velocity = Vec3::new(0.0, -0.5, 0.0);
         Ok(())
     }
 
@@ -44,11 +44,11 @@ impl World {
         let v3 = Vec3::new(-0.93240737, -0.86473146, 0.0);
 
         let idx1 = self.add_particle(1.0, p1, false)?;
-        self.particles[idx1].velocity = v1;
+        self.particles[idx1.index()].velocity = v1;
         let idx2 = self.add_particle(1.0, p2, false)?;
-        self.particles[idx2].velocity = v2;
+        self.particles[idx2.index()].velocity = v2;
         let idx3 = self.add_particle(1.0, p3, false)?;
-        self.particles[idx3].velocity = v3;
+        self.particles[idx3.index()].velocity = v3;
         Ok(())
     }
 
@@ -61,7 +61,10 @@ impl World {
             Vec3::new(0.0, 5.0, 0.0),
         )?;
         self.bodies.push(b);
-        self.bodies[0].angular_velocity = Vec3::new(0.1, 10.0, 0.1);
+        // Box 2×6×0.4 m has I_z (3.33) > I_x (3.01) > I_y (0.35), so X is the
+        // intermediate axis; spinning mostly about X with a small nudge triggers
+        // the Dzhanibekov flip.
+        self.bodies[0].angular_velocity = Vec3::new(10.0, 0.1, 0.1);
         self.gravity.acceleration = Vec3::ZERO;
         self.ground = None;
         Ok(())
@@ -71,6 +74,7 @@ impl World {
     /// gravity, where friction turns its fall into bouncing and rolling.
     pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError> {
         let mut b = crate::rigid::RigidBody::new_sphere(1.0, 0.5, Vec3::new(-4.0, 3.0, 0.0))?;
+        b.linear_velocity = Vec3::new(2.0, 0.0, 0.0);
         b.restitution = 0.5;
         b.friction = 0.5;
         self.bodies.push(b);
@@ -120,18 +124,18 @@ impl World {
 
         for x in -10..=10 {
             if let Ok(p) = self.add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, 10.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
             if let Ok(p) = self.add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, -10.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
         }
         for z in -10..=10 {
             if let Ok(p) = self.add_ball(1.0, Vec3::new(10.2, 0.1, z as f64 * 0.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
             if let Ok(p) = self.add_ball(1.0, Vec3::new(-10.2, 0.1, z as f64 * 0.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
         }
 

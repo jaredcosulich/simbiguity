@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! Subsurface hydrology and karst speleogenesis for `simbiguity`.
 //!
 //! `simbiguity-groundwater` is a Layer-3 `#![no_std]` + `alloc` simulation
@@ -8,10 +17,10 @@
 //!   conductivity, areal recharge, steady-state and backward-Euler transient
 //!   stepping.
 //! - **Wells and springs ([`wells`], [`springs`]):** point-sink wells with the
-//!   Peaceman equivalent radius and analytical Thiem drawdown, plus seepage-face
-//!   springs whose outflows can be fed by a caller into surface-water engines
-//!   (such as `simbiguity-rivers`'s `RiverField::add_source`) without linking
-//!   the crates.
+//!   Peaceman equivalent radius, analytical steady Thiem and transient Theis
+//!   drawdown, plus seepage-face springs whose outflows can be fed by a caller
+//!   into surface-water engines (such as `simbiguity-rivers`'s
+//!   `RiverField::add_source`) without linking the crates.
 //! - **Carbonate chemistry ([`carbonate`]):** Plummer & Busenberg (1982)
 //!   temperature-dependent constants with both closed-form and full
 //!   open-system charge-balance calcite solubility (optional Davies activities).
@@ -72,7 +81,7 @@ use alloc::vec::Vec;
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 
 pub use aquifer::{
-    harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod,
+    harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod, WellId,
 };
 pub use carbonate::{
     calcite_solubility_closed_form, calcite_solubility_open_system, CarbonateConstants,
@@ -92,7 +101,9 @@ pub use speleothem::{
     SpeleothemSite, SpeleothemSnapshot, DEFAULT_DROP_VOLUME_M3,
 };
 pub use springs::{SpringOutflow, WaterBalance};
-pub use wells::{borehole_head, peaceman_radius, thiem_drawdown, Well};
+pub use wells::{
+    borehole_head, exponential_integral_e1, peaceman_radius, theis_drawdown, thiem_drawdown, Well,
+};
 
 /// Configuration for a composed [`GroundwaterSim`].
 #[derive(Debug, Clone, PartialEq)]
@@ -129,8 +140,8 @@ pub enum GroundwaterInput {
     SetUniformRecharge(f64),
     /// Updates pumping rate ($\text{m}^3/\text{s}$) of well `id`.
     SetWellRate {
-        /// Index returned by `aquifer_mut().add_well(...)`.
-        id: usize,
+        /// Identifier returned by `aquifer_mut().add_well(...)`.
+        id: WellId,
         /// Extraction rate ($\text{m}^3/\text{s}$; positive pumps out).
         rate_m3_s: f64,
     },

@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-12-30T21:39:50Z",
+  "title": "Pin Hodgkin-Huxley 9.78 uA/cm2 Hopf onset and 6.26 uA/cm2 Rinzel cessation thresholds",
+  "feature": "The Hodgkin-Huxley membrane starts repetitive firing above the 9.78 uA/cm2 Hopf point and stops below 6.26, as Rinzel showed",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe neurons demo's single-compartment Hodgkin–Huxley membrane (`HodgkinHuxley` in `crates/simbiguity-neurons/src/hh.rs`) is checked for its spike shape, rest potential, refractoriness and axon conduction speed, but nothing checks its best-known steady-current result: the squid membrane at 6.3 °C stays at rest under steady currents up to the subcritical Hopf point, **I ≈ 9.78 µA/cm²**, and once it is firing it keeps firing as the current drops, down to the saddle-node of periodic orbits at **I ≈ 6.26 µA/cm²** (Rinzel 1978, *On repetitive activity in nerve*, Fed. Proc. 37:2793; Rinzel & Miller 1980, Math. Biosci. 49:27). Between the two, rest and repetitive firing coexist (bistability). This plan pins those two currents and that hysteresis with quasi-static current ramps, so the demo's \"inject a steady current\" control reproduces the textbook onset of repetitive firing.\n\n## Key Decisions\n\n- **Quasi-static ramps, not current steps.** A sudden step kicks the membrane off rest and can land on the limit cycle anywhere in the bistable band, so it cannot locate the Hopf point. A slow ramp up from 0 keeps the membrane on its equilibrium branch (HH accommodates to slow ramps), and a slow ramp down from a firing state stays on the periodic branch. Ramp rate is to be confirmed empirically at execution (start at 0.005 µA/cm² per ms and halve it until the measured currents move by less than 0.05 µA/cm²).\n- **The published values are for the standard 1952 parameters at 6.3 °C**, which are `HhParams::squid_1952()`'s defaults. The crate's −65 mV rest convention is a pure voltage shift of the 1952 sign convention, so the currents are unchanged.\n- **The Hopf point is checked as a bracket** (rest holds at 9.5, fails at 10.1) rather than a fitted number: on a slow up-ramp the subcritical Hopf shows a slow-passage delay, so a single \"first spike\" current overestimates it.\n- **Physics is fixed if a row misses; the expected values are not.** If the cessation current misses 6.26, look first at the time step (`max_stable_dt_ms`) and the Rush–Larsen gate update before touching tolerances.\n\n## Implementation\n\n### 1. Ramp protocol helper and the bifurcation tests\n\n**New file**: `crates/simbiguity-neurons/tests/hh_bifurcation.rs`\n\nA small helper drives a `HodgkinHuxley` through `HhInput::SetCurrent` on a linear ramp at a fixed `dt_ms` (≤ `HhParams::max_stable_dt_ms()`), then holds, and returns the spike times from `HhState::spike_count` / `last_spike_ms`. Tests:\n\n- `hh_rest_survives_slow_ramp_to_9_5`: ramp 0 → 9.5 µA/cm², hold 500 ms, zero spikes during the hold.\n- `hh_fires_repetitively_above_hopf_at_10_1`: ramp 0 → 10.1, hold 500 ms, firing sustained (≥ 20 spikes in the hold, last inter-spike interval within 2% of the previous).\n- `hh_bistable_at_8_0`: two membranes at 8.0 µA/cm² for 500 ms, one reached by up-ramp (silent), one by down-ramp from 12 (firing).\n- `hh_repetitive_firing_stops_near_6_26`: ramp 12 → 4 µA/cm²; the current at the last spike is the cessation current.\n- `hh_onset_frequency_at_cessation`: the firing rate just above cessation (mean of the last five inter-spike intervals before firing stops).\n\n### 2. Model card note\n\n**File**: `crates/simbiguity-neurons/src/hh.rs`\n\nAdd one sentence to the module docs naming the two currents and the tests that pin them, so the model card shows the result.\n\n## Reused existing code\n\n- `HodgkinHuxley`, `HhParams`, `HhInput`, `HhState` from `crates/simbiguity-neurons/src/hh.rs`\n- `HhParams::max_stable_dt_ms` from `crates/simbiguity-neurons/src/hh.rs` for the step size\n- Spike-counting pattern from the existing `hh_spike_overshoots` test in `crates/simbiguity-neurons/src/hh.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `hh_rest_survives_slow_ramp_to_9_5` | 0 | 0 | required | spikes during the hold, below the 9.78 µA/cm² Hopf point |\n| `hh_fires_repetitively_above_hopf_at_10_1` | ≥ 20 | — | required | spikes in a 500 ms hold above the Hopf point |\n| `hh_bistable_at_8_0` | 0 | 0 | required | spikes on the up-ramp membrane; the down-ramp twin must fire ≥ 20 |\n| `hh_repetitive_firing_stops_near_6_26` | 6.26 | ±0.25 | required | µA/cm², Rinzel 1978 saddle-node of periodic orbits |\n| `hh_onset_frequency_at_cessation` | ≥ 40 | — | target | Hz; HH is a Hodgkin class-II neuron, so firing starts at a non-zero rate (≈ 50–70 Hz at 6.3 °C) |\n\n## Scenarios to Demonstrate\n\n- Neurons demo, steady current 9.5 µA/cm² reached slowly: the membrane trace sits flat at rest.\n- Same demo at 10.1 µA/cm²: a regular spike train.\n- 8.0 µA/cm² reached from above: still firing (the bistable band), with the readout naming both thresholds.",
+  "description": "Scope verdict (8 delivered, 0 deferred): delivered plan-1-9d59-ramp-protocol-helper-and-the, plan-2-9d59-model-card-note, plan-file-9d59-crates-simbiguity-neurons-tests, plan-value-9d59-hh-rest-survives-slow-ramp-to-9, plan-value-9d59-hh-fires-repetitively-above, plan-value-9d59-hh-bistable-at-8-0, plan-value-9d59-hh-repetitive-firing-stops-near, and plan-value-9d59-hh-onset-frequency-at-cessation (all 8 decided by agent under waived check-in); none deferred. Added crates/simbiguity-neurons/tests/hh_bifurcation.rs with single-concern ramp, constant-hold, down-ramp, and ISI analysis helpers (run_linear_ramp, run_constant_hold, run_current_ramp_and_hold, primed_firing_membrane, run_down_ramp_to_cessation, last_isi_relative_drift, mean_firing_rate_hz) and 9 tests pinning rest survival at 9.5 uA/cm2, sustained firing at 10.1 uA/cm2 (~34 spikes in 500 ms, 0.17% ISI drift), bistability at 8.0 uA/cm2, cessation at ~6.30 uA/cm2 (within 6.26 +/- 0.25 uA/cm2, Rinzel 1978), class-II onset frequency (~54.3 Hz >= 40 Hz), ramp-rate halving convergence (0.005 vs 0.0025 uA/cm2/ms shifts cessation by 0.026 < 0.05 uA/cm2), and helper edge cases. Updated crates/simbiguity-neurons/src/hh.rs module docs to cite both thresholds, bistability, and the 5 tests. Disclosure: hh_fires_repetitively_above_hopf_at_10_1 adds a 1000 ms constant-current settle at 10.1 uA/cm2 before the 500 ms measurement hold so deterministic slow-passage escape from the weakly unstable Hopf equilibrium (~817 ms) completes before measuring >= 20 spikes and <= 2% ISI drift. Verified all 17 simbiguity-neurons HH tests pass and cargo-fmt/cargo-clippy pass.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing — 46s, 28959 tokens\n  - `plan-1-9d59-ramp-protocol-helper-and-the`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:39)\n  - `plan-2-9d59-model-card-note`: delivered (crates/simbiguity-neurons/src/hh.rs:25)\n  - `plan-file-9d59-crates-simbiguity-neurons-tests`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:1)\n  - `plan-value-9d59-hh-rest-survives-slow-ramp-to-9`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:188)\n  - `plan-value-9d59-hh-fires-repetitively-above`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:208)\n  - `plan-value-9d59-hh-bistable-at-8-0`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:226)\n  - `plan-value-9d59-hh-repetitive-firing-stops-near`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:258)\n  - `plan-value-9d59-hh-onset-frequency-at-cessation`: delivered (crates/simbiguity-neurons/tests/hh_bifurcation.rs:273)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-hodgkin-huxley-membrane-starts-repetitive-firing-above-the-9-78-ua-cm2-hopf-point-and-stops-below-6-26-as-rinzel.md\t.codeyam/plans/completed/the-hodgkin-huxley-membrane-starts-repetitive-firing-above-the-9-78-ua-cm2-hopf-point-and-stops-below-6-26-as-rinzel.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/hh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/tests/hh_bifurcation.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 4,
+    "dependencyGraph": 4
+  },
+  "testResults": {
+    "total": 142,
+    "passed": 42,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 94,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 48,
+        "passed": 42
+      },
+      {
+        "name": "node-browser",
+        "total": 45,
+        "passed": 39
+      },
+      {
+        "name": "realtime-budget",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

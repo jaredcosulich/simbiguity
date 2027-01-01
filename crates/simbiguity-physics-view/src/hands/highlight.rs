@@ -66,7 +66,7 @@ impl Hands {
     /// pin) stay clearly visible at any zoom. Held objects are skipped
     /// because the grip marker covers them.
     pub(super) fn place_rest_highlights(&mut self) {
-        let held = self.world.hands[0].grip.map(|g| g.body);
+        let held = self.world.hands[0].grip.map(|g| g.body.index());
         let view = self.camera.view();
         let ball = self.meshes.ball;
         let mat = rest_highlight_material();
@@ -79,7 +79,7 @@ impl Hands {
                 .world
                 .joints
                 .iter()
-                .any(|j| j.kind == JointKind::Fixed && j.b == i);
+                .any(|j| j.kind == JointKind::Fixed && j.b.index() == i);
             if welded_part {
                 continue;
             }

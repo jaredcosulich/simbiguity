@@ -1,0 +1,8 @@
+# Per-crate timing test inventory for simbiguity-lava-wasm.
+# Add [[entry]] blocks whenever a test asserts on Instant::now or CpuStopwatch.
+
+[[entry]]
+file = "src/tests.rs"
+test = "lava_live_tick_cost_ratio"
+kind = "SameRunRatio"
+guards = "median interleaved ratio of stalled LavaView::advance_seconds(8.0) vs forced full rebuild (<= 0.25x)"

@@ -78,13 +78,13 @@ lib.rs: impl Flock :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), Floc
 lib.rs: impl Flock :: pub fn min_pairwise_distance(&self) -> Option<f64>
 lib.rs: impl Flock :: pub fn write_instance_transforms(&self, out: &mut Vec<f32>) -> usize
 lib.rs: pub const VICSEK_MAX_NOISE: f64 = TAU
-neighbours.rs: pub use crate::periodic_grid::PeriodicGrid2D
-neighbours.rs: pub struct SpatialHash
-neighbours.rs: impl SpatialHash :: pub fn new() -> SpatialHash
-neighbours.rs: impl SpatialHash :: pub fn rebuild(&mut self, positions: &[Vec3], cell_size: f64)
-neighbours.rs: impl SpatialHash :: pub fn k_nearest_visible(&self, self_idx: usize, pos: Vec3, forward: Vec3, fov_cos: f64, k: usize, max_dist: f64, out: &mut [(usize, f64)]) -> usize
-neighbours.rs: impl SpatialHash :: pub fn query_boid_neighbourhood(&self, self_idx: usize, pos: Vec3, forward: Vec3, fov_cos: f64, k: usize, max_dist: f64, sep_r: f64, sep_reach: f64, out: &mut [(usize, f64)]) -> (usize, Vec3, f64)
-neighbours.rs: impl SpatialHash :: pub fn for_each_within_radius(&self, self_idx: usize, pos: Vec3, radius: f64, mut f: impl FnMut(usize, Vec3, f64))
+neighbours/mod.rs: pub use crate::periodic_grid::PeriodicGrid2D
+neighbours/mod.rs: pub struct SpatialHash
+neighbours/mod.rs: impl SpatialHash :: pub fn new() -> SpatialHash
+neighbours/mod.rs: impl SpatialHash :: pub fn rebuild(&mut self, positions: &[Vec3], cell_size: f64)
+neighbours/mod.rs: impl SpatialHash :: pub fn for_each_within_radius(&self, self_idx: usize, pos: Vec3, radius: f64, mut f: impl FnMut(usize, Vec3, f64))
+neighbours/query.rs: impl SpatialHash :: pub fn query_boid_neighbourhood(&self, self_idx: usize, pos: Vec3, forward: Vec3, fov_cos: f64, k: usize, max_dist: f64, sep_r: f64, sep_reach: f64, out: &mut [(usize, f64)]) -> (usize, Vec3, f64)
+neighbours/scan.rs: impl SpatialHash :: pub fn k_nearest_visible(&self, self_idx: usize, pos: Vec3, forward: Vec3, fov_cos: f64, k: usize, max_dist: f64, out: &mut [(usize, f64)]) -> usize
 periodic_grid.rs: pub struct PeriodicGrid2D
 periodic_grid.rs: impl PeriodicGrid2D :: pub fn new() -> PeriodicGrid2D
 periodic_grid.rs: impl PeriodicGrid2D :: pub fn rebuild(&mut self, positions: &[(f64, f64)], box_size: f64, radius: f64)

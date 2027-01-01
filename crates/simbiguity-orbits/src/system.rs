@@ -17,6 +17,25 @@ pub use crate::system_sim::{SystemInput, SystemSnapshot, SystemState};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BodyId(pub usize);
 
+impl BodyId {
+    /// The zero-based index into [`System::bodies`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// Newtype identifier for a massless test particle inside a [`System`],
+/// returned by [`System::add_test_particle`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TestParticleId(pub usize);
+
+impl TestParticleId {
+    /// The zero-based index into [`System::particles`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 /// A gravitating body carrying its gravitational parameter `GM` (`m³/s²`),
 /// position (`m`), and velocity (`m/s`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -88,17 +107,26 @@ impl System {
         Ok(id)
     }
 
-    /// Adds a massless test particle and returns its index.
-    pub fn add_test_particle(&mut self, pos: Vec3, vel: Vec3) -> Result<usize, OrbitsError> {
+    /// Adds a massless test particle and returns its [`TestParticleId`].
+    pub fn add_test_particle(
+        &mut self,
+        pos: Vec3,
+        vel: Vec3,
+    ) -> Result<TestParticleId, OrbitsError> {
         if !pos.is_finite() || !vel.is_finite() {
             return Err(OrbitsError::InvalidParameter {
                 name: "particle_state",
                 value: f64::NAN,
             });
         }
-        let idx = self.state.particles.len();
+        let id = TestParticleId(self.state.particles.len());
         self.state.particles.push(TestParticle { pos, vel });
-        Ok(idx)
+        Ok(id)
+    }
+
+    /// Returns the massless test particle with identifier `id`, if it exists.
+    pub fn test_particle(&self, id: TestParticleId) -> Option<&TestParticle> {
+        self.state.particles.get(id.index())
     }
 
     /// Clears all test particles.
@@ -250,9 +278,13 @@ impl System {
     }
 
     /// Returns the instantaneous osculating Keplerian [`Elements`] of test
-    /// particle `index` relative to body `0`.
-    pub fn particle_osculating_elements(&self, index: usize) -> Result<Elements, OrbitsError> {
+    /// particle `particle` relative to body `0`.
+    pub fn particle_osculating_elements(
+        &self,
+        particle: TestParticleId,
+    ) -> Result<Elements, OrbitsError> {
         let central = self.state.bodies.first().ok_or(OrbitsError::EmptySystem)?;
+        let index = particle.index();
         let p = self
             .state
             .particles

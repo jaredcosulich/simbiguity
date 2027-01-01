@@ -152,6 +152,7 @@ export function buildDemoEntry({
   referenceMs,
   browser,
   machine,
+  partial = false,
   recordedAt = new Date().toISOString(),
 }) {
   const isSimd = variant === "simd";
@@ -175,6 +176,7 @@ export function buildDemoEntry({
       : null;
   return {
     kind: "browser-demo",
+    ...(partial ? { partial: true } : {}),
     slug,
     variant: isSimd ? "simd" : "scalar",
     name,
@@ -215,4 +217,30 @@ export function buildDemoEntry({
     machine,
     recordedAt,
   };
+}
+
+/** Formats per-variant step/encode timing rows and scalar-vs-SIMD ratios. */
+export function formatVariantSplitTable(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return "";
+  const lines = [];
+  const bySlug = new Map();
+  for (const row of entries) {
+    if (!row || typeof row !== "object") continue;
+    lines.push(
+      `${row.slug} [${row.variant}]: step=${Number(row.stepP50 ?? 0).toFixed(2)}ms encode=${Number(row.encodeP50 ?? 0).toFixed(2)}ms frame=${Number(row.frameP50 ?? 0).toFixed(2)}ms ratio=${Number(row.ratio ?? 0).toFixed(2)} ref=${Number(row.referenceMs ?? 0).toFixed(2)}ms`,
+    );
+    if (!bySlug.has(row.slug)) bySlug.set(row.slug, {});
+    bySlug.get(row.slug)[row.variant] = row;
+  }
+  for (const [slug, pair] of bySlug.entries()) {
+    const scalarStep = pair.scalar?.stepP50;
+    const simdStep = pair.simd?.stepP50;
+    if (Number.isFinite(scalarStep) && scalarStep > 0 && Number.isFinite(simdStep)) {
+      const simdOverScalar = simdStep / scalarStep;
+      lines.push(
+        `${slug} [simd/scalar step]: ${simdOverScalar.toFixed(3)}x (${simdStep.toFixed(2)}ms / ${scalarStep.toFixed(2)}ms)`,
+      );
+    }
+  }
+  return lines.join("\n");
 }

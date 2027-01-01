@@ -631,9 +631,12 @@
         "crates/simbiguity-groundwater/src/wells.rs::Well",
         "crates/simbiguity-groundwater/src/wells.rs::Well::new",
         "crates/simbiguity-groundwater/src/wells.rs::borehole_head",
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1",
         "crates/simbiguity-groundwater/src/wells.rs::peaceman_radius",
+        "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown",
         "crates/simbiguity-groundwater/src/wells.rs::thiem_drawdown",
         "crates/simbiguity-groundwater/tests/acceptance.rs::peaceman_borehole_and_transient_stepping",
+        "crates/simbiguity-groundwater/tests/theis.rs::exponential_integral_e1_matches_tables",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -746,6 +749,7 @@
         "crates/simbiguity-groundwater/src/wells.rs::Well",
         "crates/simbiguity-groundwater/src/wells.rs::Well::new",
         "crates/simbiguity-groundwater/src/wells.rs::borehole_head",
+        "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown",
         "crates/simbiguity-groundwater/src/wells.rs::thiem_drawdown"
       ],
       "imports": [
@@ -806,7 +810,9 @@
         "crates/simbiguity-groundwater/src/speleothem.rs::dreybrodt_alpha_m_s",
         "crates/simbiguity-groundwater/src/wells.rs::Well",
         "crates/simbiguity-groundwater/src/wells.rs::Well::new",
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1",
         "crates/simbiguity-groundwater/src/wells.rs::peaceman_radius",
+        "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown",
         "crates/simbiguity-groundwater/src/wells.rs::thiem_drawdown"
       ],
       "imports": [
@@ -1029,6 +1035,7 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs::WellId",
         "crates/simbiguity-groundwater/src/lib.rs::GroundwaterInput::SetPco2",
         "crates/simbiguity-groundwater/src/lib.rs::GroundwaterInput::SetUniformRecharge",
         "crates/simbiguity-groundwater/src/lib.rs::GroundwaterInput::SetWellRate"
@@ -1065,7 +1072,9 @@
         "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim::apply",
         "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim::state"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs::WellId"
+      ],
       "name": "GroundwaterInput::SetWellRate"
     },
     "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim": {
@@ -1995,7 +2004,9 @@
         "crates/simbiguity-groundwater/src/springs.rs::WaterBalance",
         "crates/simbiguity-groundwater/src/wells.rs::Well",
         "crates/simbiguity-groundwater/src/wells.rs::borehole_head",
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1",
         "crates/simbiguity-groundwater/src/wells.rs::peaceman_radius",
+        "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown",
         "crates/simbiguity-groundwater/src/wells.rs::thiem_drawdown"
       ],
       "name": "__file_root__"
@@ -3286,6 +3297,22 @@
       "imports": [],
       "name": "WaterBalance::wells_m3_s"
     },
+    "crates/simbiguity-groundwater/src/wells.rs::EULER_MASCHERONI": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/wells.rs::e1_power_series"
+      ],
+      "imports": [],
+      "name": "EULER_MASCHERONI"
+    },
+    "crates/simbiguity-groundwater/src/wells.rs::TINY": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/wells.rs::e1_continued_fraction"
+      ],
+      "imports": [],
+      "name": "TINY"
+    },
     "crates/simbiguity-groundwater/src/wells.rs::Well": {
       "filePath": "crates/simbiguity-groundwater/src/wells.rs",
       "importedBy": [
@@ -3304,6 +3331,7 @@
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::add_well",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::nx",
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer::well",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::wells",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferSnapshot::wells",
@@ -3314,6 +3342,7 @@
         "crates/simbiguity-groundwater/tests/acceptance.rs::steady_state_water_balance",
         "crates/simbiguity-groundwater/tests/acceptance.rs::thiem_formula_drawdown",
         "crates/simbiguity-groundwater/tests/alloc_free.rs::make_aquifer",
+        "crates/simbiguity-groundwater/tests/theis.rs::confined_theis_aquifer",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3396,6 +3425,53 @@
       ],
       "name": "borehole_head"
     },
+    "crates/simbiguity-groundwater/src/wells.rs::e1_continued_fraction": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/wells.rs::TINY",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "e1_continued_fraction",
+      "namedMethods": [
+        "abs",
+        "exp"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/wells.rs::e1_power_series": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/wells.rs::EULER_MASCHERONI",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "e1_power_series",
+      "namedMethods": [
+        "abs",
+        "ln"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
+        "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown",
+        "crates/simbiguity-groundwater/tests/theis.rs::exponential_integral_e1_matches_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/wells.rs::e1_continued_fraction",
+        "crates/simbiguity-groundwater/src/wells.rs::e1_power_series"
+      ],
+      "name": "exponential_integral_e1"
+    },
     "crates/simbiguity-groundwater/src/wells.rs::peaceman_radius": {
       "filePath": "crates/simbiguity-groundwater/src/wells.rs",
       "importedBy": [
@@ -3413,6 +3489,22 @@
       "namedMethods": [
         "sqrt"
       ]
+    },
+    "crates/simbiguity-groundwater/src/wells.rs::theis_drawdown": {
+      "filePath": "crates/simbiguity-groundwater/src/wells.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
+        "crates/simbiguity-groundwater/tests/theis.rs::exponential_integral_e1_matches_tables",
+        "crates/simbiguity-groundwater/tests/theis.rs::grid_well_matches_theis",
+        "crates/simbiguity-groundwater/tests/theis.rs::theis_error_shrinks_when_steps_halve"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_finite",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/wells.rs::exponential_integral_e1"
+      ],
+      "name": "theis_drawdown"
     },
     "crates/simbiguity-groundwater/src/wells.rs::thiem_drawdown": {
       "filePath": "crates/simbiguity-groundwater/src/wells.rs",
@@ -3543,6 +3635,7 @@
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/theis.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
@@ -3580,6 +3673,7 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs",
         "crates/simbiguity-groundwater/src/aquifer/solver.rs",
@@ -3626,7 +3720,15 @@
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs",
+        "crates/simbiguity-groundwater/src/wells.rs",
+        "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs"
+      ],
+      "namedMethods": [
+        "expect_used",
+        "panic",
+        "unreachable",
+        "unwrap_used"
       ]
     },
     "crates/simbiguity-groundwater/src/speleothem.rs": {
@@ -3726,11 +3828,16 @@
         "crates/simbiguity-groundwater/src/lib.rs",
         "crates/simbiguity-groundwater/src/lib.rs",
         "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/alloc_free.rs",
+        "crates/simbiguity-groundwater/tests/theis.rs",
+        "crates/simbiguity-groundwater/tests/theis.rs",
+        "crates/simbiguity-groundwater/tests/theis.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",

@@ -1,4 +1,6 @@
-// simbiguity-waves.js — the JavaScript side of the waves WASM bridge.
+// simbiguity-waves.js — the `Waves` wrapper reused by `./engines/waves.js`.
+// Outside callers and demos load the bridge through `./engines/waves.js`
+// (`loadWaves`).
 //
 // No bundler, no npm, no generated glue. The Rust side
 // (crates/simbiguity-waves-wasm) does all the physics, the sound and the
@@ -14,13 +16,13 @@ export class WavesError extends Error {
 }
 
 /**
- * Fetches and instantiates the waves bridge.
- * @param {string | URL} url where simbiguity_waves_wasm.wasm is served
+ * Returns a typed-array view into WASM linear memory, copying out when backed
+ * by a `SharedArrayBuffer` so WebGL/WebGPU texture uploads never reject it.
  */
-export async function loadWaves(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  return new Waves(instance.exports);
+export function unsharedView(TypedArrayCtor, buffer, ptr, len) {
+  const view = new TypedArrayCtor(buffer, ptr, len);
+  const isShared = typeof SharedArrayBuffer === "function" && buffer instanceof SharedArrayBuffer;
+  return isShared ? view.slice() : view;
 }
 
 /** The loaded bridge: a factory for strings, pipes and tanks. */
@@ -32,7 +34,23 @@ export class Waves {
 
   lastError() {
     const { w } = this;
-    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.waves_last_error_ptr(), w.waves_last_error_len()));
+    return this.utf8.decode(
+      new Uint8Array(w.memory.buffer, w.waves_last_error_ptr(), w.waves_last_error_len()).slice(),
+    );
+  }
+
+  /** Configures worker threads for the four-cascade ocean stepper (returns active thread count). */
+  setThreads(n) {
+    return typeof this.w.waves_set_threads === "function"
+      ? (this.w.waves_set_threads(n >>> 0) >>> 0)
+      : 1;
+  }
+
+  /** Active thread count for the four-cascade ocean stepper (`1` when single-threaded). */
+  threads() {
+    return typeof this.w.waves_threads === "function"
+      ? (this.w.waves_threads() >>> 0)
+      : 1;
   }
 
   check(handle) {
@@ -184,7 +202,7 @@ class Ocean {
     }
     const fn = w.waves_ocean_foam_tex_size(this.handle);
     if (fn <= 0) return;
-    const foam = new Uint8Array(w.memory.buffer, w.waves_ocean_foam_tex_ptr(this.handle), fn * fn * 4);
+    const foam = unsharedView(Uint8Array, w.memory.buffer, w.waves_ocean_foam_tex_ptr(this.handle), fn * fn * 4);
     exec.uploadTexture(w.waves_ocean_foam_tex_id(this.handle), fn, fn, foam, false);
     this.foamUploaded.add(exec);
   }
@@ -199,18 +217,18 @@ class Ocean {
       && typeof w.waves_ocean_atlas_f16_ptr === "function"
       && typeof exec.uploadHalfFloatTexture === "function";
     if (useFloat) {
-      const atlasF16 = new Uint16Array(w.memory.buffer, w.waves_ocean_atlas_f16_ptr(this.handle), aw * ah * 4);
-      exec.uploadHalfFloatTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlasF16);
+      const f16 = unsharedView(Uint16Array, w.memory.buffer, w.waves_ocean_atlas_f16_ptr(this.handle), aw * ah * 4);
+      exec.uploadHalfFloatTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, f16);
     } else {
-      const atlas = new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(this.handle), aw * ah * 4);
+      const atlas = unsharedView(Uint8Array, w.memory.buffer, w.waves_ocean_atlas_ptr(this.handle), aw * ah * 4);
       exec.uploadTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlas, false);
     }
 
     const dn = w.waves_ocean_detail_size(this.handle);
-    const norm = new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(this.handle), dn * dn * 4);
+    const norm = unsharedView(Uint8Array, w.memory.buffer, w.waves_ocean_normal_map_ptr(this.handle), dn * dn * 4);
     exec.uploadTexture(w.waves_ocean_normal_tex_id(this.handle), dn, dn, norm, false);
 
-    const mr = new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(this.handle), dn * dn * 4);
+    const mr = unsharedView(Uint8Array, w.memory.buffer, w.waves_ocean_roughness_map_ptr(this.handle), dn * dn * 4);
     exec.uploadTexture(w.waves_ocean_roughness_tex_id(this.handle), dn, dn, mr, false);
 
     this.uploadFoamTexture(exec);
@@ -243,6 +261,11 @@ class Ocean {
   buoyTiltDeg() { return this.waves.w.waves_ocean_buoy_tilt_deg(this.handle); }
   foamCoverage() { return this.waves.w.waves_ocean_foam_coverage(this.handle); }
   windSpeed() { return this.waves.w.waves_ocean_wind_speed(this.handle); }
+  fingerprint() {
+    return typeof this.waves.w.waves_ocean_fingerprint === "function"
+      ? this.waves.w.waves_ocean_fingerprint(this.handle)
+      : 0n;
+  }
 
   free() { this.waves.w.waves_ocean_free(this.handle); }
 }

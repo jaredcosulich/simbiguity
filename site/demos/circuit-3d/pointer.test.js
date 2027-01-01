@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { Pick } from "../../js/simbiguity-render.js";
+import { Pick } from "../../js/engines/circuits-view.js";
 import { canvasPixel, canvasSize, clickAction, cursorFor } from "./pointer.js";
 
 describe("canvasSize", () => {

@@ -20,7 +20,7 @@ use crate::scene::Scene;
 use crate::trace::gpu_pack_refit::write_wgpt_header;
 use crate::trace::gpu_pack_shading::{
     append_area_lights, append_ess_lut, append_ies_profiles, append_lights,
-    append_materials_and_fresnel, append_spectral_table,
+    append_materials_and_fresnel, append_projector_textures, append_spectral_table,
 };
 use crate::trace::scene::{SpectralMode, TraceScene, TraceTriangle};
 
@@ -261,7 +261,12 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
     );
 
     let light_off = out.len();
-    append_lights(&mut out, &trace.lights);
+    append_lights(
+        &mut out,
+        &trace.lights,
+        &trace.projector_texture_ids,
+        &trace.projector_textures,
+    );
 
     let area_off = out.len();
     append_area_lights(&mut out, trace);
@@ -277,6 +282,7 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
 
     let spectral_off = out.len();
     append_spectral_table(&mut out);
+    append_projector_textures(&mut out, &trace.projector_textures);
 
     let total_bytes = out.len();
     let spectral_mode = match trace.spectral {
@@ -671,5 +677,103 @@ mod tests {
         let cpu = trace.intersect(&ray, 1e6).expect("CPU hit on moved sphere");
         let gpu = traverse_packed_bvh_nearest(&refit, ray).expect("GPU WGRF hit on moved sphere");
         assert!((cpu.distance as f32 - gpu.0).abs() < 1e-3);
+    }
+
+    /// Verifies `pack_trace_scene` encodes `LightSource::Projector` as `kind == 6`,
+    /// packs finite normal IEEE-754 texel words after the 568-float spectral LUT
+    /// with 16-byte alignment, and emits zero extra bytes when no projector exists.
+    #[test]
+    fn pack_trace_scene_encodes_projector_kind6_and_finite_f32_texels() {
+        use crate::scene::Texture;
+        use crate::trace::gpu_pack_shading::{pack_projector_texel_word, SPECTRAL_TABLE_F32_LEN};
+
+        // Every extreme RGB8/alpha combination must pack to a positive normal f32.
+        for px in [
+            [0, 0, 0, 0],
+            [255, 255, 255, 255],
+            [1, 0, 128, 255],
+            [0, 0, 255, 255],
+            [17, 134, 240, 0],
+        ] {
+            let word = pack_projector_texel_word(px);
+            let f = f32::from_bits(word);
+            assert!(
+                f.is_normal() && (0.5..2.0).contains(&f),
+                "px={px:?} word={word:#x} f={f}"
+            );
+            assert_eq!((word & 0xff) as u8, px[0]);
+            assert_eq!(((word >> 8) & 0xff) as u8, px[1]);
+            assert_eq!(((word >> 16) & 0xff) as u8, px[2]);
+        }
+
+        let mut scene = Scene::new();
+        let floor = scene.add_mesh(Mesh::cuboid(Vec3::new(4.0, 0.2, 4.0)));
+        scene.add_node(
+            floor,
+            Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+            Material::pbr([0.8; 3], 0.8, 0.0),
+        );
+        // Without a projector, the spectral section is exactly SPECTRAL_TABLE_F32_LEN * 4 bytes.
+        let trace_plain = TraceScene::from_scene(&scene);
+        let buf_plain = pack_trace_scene_only(&trace_plain);
+        let plain_spec_off = read_u32(&buf_plain, 76) as usize;
+        assert_eq!(
+            buf_plain.len() - plain_spec_off,
+            (SPECTRAL_TABLE_F32_LEN as usize) * 4
+        );
+
+        // Add a 2×1 sRGB projector slide (2 words -> padded to 4 words = 16 bytes).
+        let img = scene.add_texture(Texture {
+            width: 2,
+            height: 1,
+            pixels: alloc::vec![255, 10, 20, 255, 30, 40, 255, 255],
+            srgb: true,
+        });
+        scene.lights.push(LightSource::Projector {
+            position: Vec3::new(0.0, 1.0, 2.0),
+            direction: -Vec3::Z,
+            lux: 5.0,
+            throw: 3.0,
+            half_width: 0.6,
+            half_height: 0.4,
+            image: img,
+            blur: 0.03,
+            range: 12.0,
+            color: [1.0, 0.9, 0.8],
+        });
+        let trace_proj = TraceScene::from_scene(&scene);
+        let buf = pack_trace_scene_only(&trace_proj);
+        assert_eq!(buf.len() % 16, 0);
+        let light_off = read_u32(&buf, 52) as usize;
+        let spec_off = read_u32(&buf, 76) as usize;
+        assert_eq!(
+            buf.len() - spec_off,
+            (SPECTRAL_TABLE_F32_LEN as usize + 4) * 4
+        );
+
+        // Check kind == 6.0, centre candela = 5 * 3^2 = 45, frustum, blur, and texture layout.
+        assert_eq!(read_f32(&buf, light_off + 3 * 4), 6.0);
+        assert!((read_f32(&buf, light_off + 7 * 4) - 45.0).abs() < 1e-5);
+        assert!((read_f32(&buf, light_off + 11 * 4) - 0.6).abs() < 1e-6);
+        assert!((read_f32(&buf, light_off + 12 * 4) - 0.4).abs() < 1e-6);
+        assert!((read_f32(&buf, light_off + 13 * 4) - 0.03).abs() < 1e-6);
+        assert_eq!(read_f32(&buf, light_off + 14 * 4), 2.0);
+        assert_eq!(read_f32(&buf, light_off + 15 * 4), 1.0);
+        assert_eq!(read_f32(&buf, light_off + 16 * 4), 12.0);
+        let rel_off = read_f32(&buf, light_off + 17 * 4) as usize;
+        assert_eq!(rel_off, SPECTRAL_TABLE_F32_LEN as usize);
+        assert_eq!(read_f32(&buf, light_off + 19 * 4), 1.0);
+
+        let t0 = read_u32(&buf, spec_off + rel_off * 4);
+        let t1 = read_u32(&buf, spec_off + (rel_off + 1) * 4);
+        assert!(f32::from_bits(t0).is_normal() && f32::from_bits(t1).is_normal());
+        assert_eq!(
+            (t0 & 0xff, (t0 >> 8) & 0xff, (t0 >> 16) & 0xff),
+            (255, 10, 20)
+        );
+        assert_eq!(
+            (t1 & 0xff, (t1 >> 8) & 0xff, (t1 >> 16) & 0xff),
+            (30, 40, 255)
+        );
     }
 }

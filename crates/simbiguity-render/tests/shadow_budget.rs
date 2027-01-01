@@ -10,7 +10,7 @@ mod common;
 mod shadow_budget_support;
 
 use simbiguity_core::timing::FramePacingStats;
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf};
+use simbiguity_render::{encode_frame, CommandBuffer};
 
 use shadow_budget_support::scene::{
     default_shadow_camera, four_light_shadow_scene, HEIGHT, INITIAL_LIGHT_SIZES, SOFT_LIGHT_SIZES,
@@ -23,17 +23,6 @@ use shadow_budget_support::verify::{
 const BUDGET_MS: f64 = 3.0;
 const FRAMES: usize = 120;
 
-fn new_shadow_frame_buf() -> FrameBuf {
-    #[cfg(feature = "shadow-cache")]
-    {
-        FrameBuf::with_shadow_cache()
-    }
-    #[cfg(not(feature = "shadow-cache"))]
-    {
-        FrameBuf::new()
-    }
-}
-
 /// Encoding the 1440p four-light soft-shadow room across both sharp and soft
 /// light-size settings emits all four shadow slots (3-cascade sun, spot, and
 /// two 6-face point cubes), skips non-casting bulbs and glass, binds all maps
@@ -43,7 +32,7 @@ fn new_shadow_frame_buf() -> FrameBuf {
 fn four_light_shadow_pass_1440p_encodes_all_four_shadow_maps() {
     let mut scene = four_light_shadow_scene(INITIAL_LIGHT_SIZES);
     let mut camera = default_shadow_camera();
-    let mut buf = new_shadow_frame_buf();
+    let mut buf = common::new_shadow_frame_buf();
     let mut out = CommandBuffer::new();
 
     encode_frame(&scene, &camera, WIDTH, HEIGHT, &mut buf, &mut out);
@@ -71,7 +60,7 @@ fn four_light_shadow_pass_1440p_encodes_all_four_shadow_maps() {
 fn shadow_pass_cost_four_lights() {
     let mut scene = four_light_shadow_scene(INITIAL_LIGHT_SIZES);
     let mut camera = default_shadow_camera();
-    let mut buf = new_shadow_frame_buf();
+    let mut buf = common::new_shadow_frame_buf();
     let mut out = CommandBuffer::new();
 
     // One warm-up frame primes FrameBuf and CommandBuffer capacities and

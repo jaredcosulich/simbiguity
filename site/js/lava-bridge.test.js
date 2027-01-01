@@ -58,6 +58,7 @@ function makeFakeWasm(overrides = {}) {
       return 0;
     },
     lava_mesh_version: () => 3,
+    lava_texture_version: () => 4,
     lava_fingerprint: () => 123456n,
     lava_mesh_count: () => 2,
     lava_mesh_vertices_ptr: () => 512,
@@ -105,6 +106,7 @@ describe("LavaScene", () => {
     scene.orbit(0.2, -0.1);
     scene.zoom(0.9);
     assert.equal(scene.meshVersion(), 3);
+    assert.equal(scene.textureVersion(), 4);
     assert.equal(scene.fingerprint(), 123456n);
     scene.free();
     scene.free();

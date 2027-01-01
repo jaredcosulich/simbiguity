@@ -139,10 +139,14 @@ export function buildDemoHealthReport({
     p95AdvisoryMs,
   );
 
+  const hasAdvisory =
+    (worstInteractionP95Ms !== null && worstInteractionP95Ms > p95AdvisoryMs) ||
+    normalized.some((d) => d.status === "advisory");
+
   const verdict =
     regressions.length > 0
       ? "fail"
-      : worstInteractionP95Ms !== null && worstInteractionP95Ms > p95AdvisoryMs
+      : hasAdvisory
         ? "advisory"
         : "pass";
 

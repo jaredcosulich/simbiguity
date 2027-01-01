@@ -93,8 +93,7 @@ pub fn step_rigid_bodies(bodies: &mut [RigidBody], dt: f64) {
         b.linear_velocity += (b.force * b.inv_mass) * dt;
         b.position += b.linear_velocity * dt;
 
-        let w_new = b.integrate_angular_velocity(dt);
-        b.integrate_orientation(dt, w_new);
+        b.step_rotation(dt);
     }
 }
 

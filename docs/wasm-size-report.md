@@ -115,6 +115,8 @@
 | `simbiguity_hurricanes_wasm.simd.wasm` | N/A | 215,596 | 222,000 | N/A | N/A | 197,100 | 16,120 |
 | `simbiguity_frame_wasm.wasm` | N/A | 130,608 | 134,500 | N/A | N/A | 124,290 | 5,334 |
 | `simbiguity_frame_wasm.simd.wasm` | N/A | 128,840 | 132,500 | N/A | N/A | 122,525 | 5,334 |
+| `simbiguity_materials_wasm.wasm` | N/A | 61,321 | 63,500 | N/A | N/A | 23,450 | 37,324 |
+| `simbiguity_materials_wasm.simd.wasm` | N/A | 60,326 | 62,500 | N/A | N/A | 22,470 | 37,324 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1361,6 +1363,30 @@
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,173 B
   - `<simbiguity_render::frame::Encoder>::push_lights_and_projector`: 3,933 B
 - **Unused / bloat flags:** shared browser-cached 3D frame encoder SIMD build (`std` + `outdoor` clipmap/atmosphere/sky_ibl passes); zero float formatting (`0 B`)
+
+#### `simbiguity_materials_wasm.wasm`
+- **Sections:** total 61,321 B stripped (23,450 B code, 37,324 B data; 87/87 functions named)
+- **Top crates (code body):** `dlmalloc` (7,388 B), `simbiguity_materials_wasm` (5,677 B), `core` (3,696 B), `<export>` (1,772 B), `alloc` (1,519 B)
+- **Formatting & panic code:** 4,609 B (`core::fmt` 3,188 B, float fmt 0 B, panic 1,421 B); **duplicated generics:** ~564 B extra across 7 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,173 B
+  - `simbiguity_materials_wasm::json::surface_json`: 1,719 B
+  - `simbiguity_materials_wasm::json::entry_json`: 1,317 B
+  - `<core::fmt::Formatter>::pad`: 1,059 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::free`: 926 B
+- **Unused / bloat flags:** shared material catalog bridge (zero float formatting `0 B`; static catalog table accounts for 37,324 B data)
+
+#### `simbiguity_materials_wasm.simd.wasm`
+- **Sections:** total 60,326 B stripped (22,470 B code, 37,324 B data; 87/87 functions named)
+- **Top crates (code body):** `dlmalloc` (7,388 B), `simbiguity_materials_wasm` (5,677 B), `core` (3,696 B), `<export>` (1,772 B), `alloc` (1,519 B)
+- **Formatting & panic code:** 4,609 B (`core::fmt` 3,188 B, float fmt 0 B, panic 1,421 B); **duplicated generics:** ~564 B extra across 7 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,173 B
+  - `simbiguity_materials_wasm::json::surface_json`: 1,719 B
+  - `simbiguity_materials_wasm::json::entry_json`: 1,317 B
+  - `<core::fmt::Formatter>::pad`: 1,059 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::free`: 926 B
+- **Unused / bloat flags:** shared material catalog bridge SIMD build (zero float formatting `0 B`; static catalog table accounts for 37,324 B data)
 
 ## 2. What shrinks them, and at what cost
 

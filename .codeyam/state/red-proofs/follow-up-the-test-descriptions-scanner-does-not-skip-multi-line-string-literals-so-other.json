@@ -1,0 +1,93 @@
+{
+  "provenAt": "2026-12-31T02:03:27Z",
+  "slug": "follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other",
+  "paths": [],
+  "runScope": [
+    "repo-rules/src/test_descriptions_lex.rs",
+    "repo-rules/src/test_descriptions_lex_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "repo-rules/src/test_descriptions_lex.rs",
+      "find": "let bytes = line.as_bytes();",
+      "replace": "if *state == LexState::String { *state = LexState::Code; } let bytes = line.as_bytes();"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 31,
+      "buildSecs": 11,
+      "testsSecs": 0
+    },
+    "withFix": {
+      "wallSecs": 27,
+      "buildSecs": 2,
+      "testsSecs": 0
+    }
+  },
+  "tests": {
+    "test_descriptions_lex::tests::scan_line_tracks_multiline_strings_escapes_and_closing_braces": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T02:03:27Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "repo-rules/src/test_descriptions_lex.rs",
+            "find": "let bytes = line.as_bytes();",
+            "replace": "if *state == LexState::String { *state = LexState::Code; } let bytes = line.as_bytes();"
+          }
+        ]
+      }
+    },
+    "test_descriptions_lex::tests::scan_source_ignores_tests_and_mods_inside_multiline_regular_strings": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T02:03:27Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "repo-rules/src/test_descriptions_lex.rs",
+            "find": "let bytes = line.as_bytes();",
+            "replace": "if *state == LexState::String { *state = LexState::Code; } let bytes = line.as_bytes();"
+          }
+        ]
+      }
+    },
+    "test_descriptions_lex::tests::scan_source_on_test_descriptions_tests_has_no_phantoms": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-31T02:03:27Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "repo-rules/src/test_descriptions_lex.rs",
+            "find": "let bytes = line.as_bytes();",
+            "replace": "if *state == LexState::String { *state = LexState::Code; } let bytes = line.as_bytes();"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "test_descriptions_lex::tests::scan_source_on_test_descriptions_tests_has_no_phantoms",
+      "test_descriptions_lex::tests::scan_source_ignores_tests_and_mods_inside_multiline_regular_strings",
+      "test_descriptions_lex::tests::scan_line_tracks_multiline_strings_escapes_and_closing_braces"
+    ]
+  }
+}

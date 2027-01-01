@@ -1,0 +1,140 @@
+{
+  "timestamp": "2026-12-30T13:07:49Z",
+  "title": "perf -- The fireflies meadow advances in under 2 ms per frame, flashing exactly the same",
+  "feature": "perf -- The fireflies meadow advances in under 2 ms per frame, flashing exactly the same",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe fireflies demo simulates only 160–240 fireflies, yet its browser step ceiling is `fireflies 55` / `fireflies_simd 60` in `site/bench-budget.txt`. That is about ten times the 3–6 that most demos need for far larger simulations. The swarm itself uses a CSR spatial hash for neighbour queries, so the cost is probably not in the flash-coupling physics. Each `MeadowScene::advance` runs the swarm at 120 Hz substeps, appends a history sample, and then rebuilds the visuals in `sync_swarm_to_scene`. That rebuild calls `bin_flashes`, which returns freshly allocated `Vec`s for every brightness bin, evaluates the trigonometric `meadow_height` for every firefly, and recomputes the cluster lights. This plan profiles that path, removes the dominant cost, keeps the flashing bit-identical, and tightens the ceiling.\n\n## Key Decisions\n\n- **Same flashes.** The fireflies' phases, flash times and synchrony must not change. `determinism_golden_matches` stays green, and a new golden hash of the encoded frame after N advances pins the visuals too.\n- **Profile first.** Add a native ratio test for one live `advance` and an ignored per-phase breakdown covering the swarm substeps, the history push and drain, `bin_flashes`, the height lookups, `firelight` and the frame encode. Suspects from reading the code: allocation in `bin_flashes` / `firelight`, `meadow_height` per firefly per frame (fireflies drift but sit on fixed ground, so a cached height or a height-grid lookup is exact only if it is bit-identical to the direct call), and `self.history.drain(0..excess)` shifting a 240-entry vector every step. None is assumed.\n- **No per-frame allocation.** Bins and lights write into buffers owned by the scene and reused, matching the project's alloc-free rule for warm steps.\n\n## Implementation\n\n### 1. Golden frame hash, step-cost ratio test, phase breakdown\n\n**File**: `crates/simbiguity-fireflies-wasm/src/tests.rs`\n\nAdd `fireflies_live_frame_hash_unchanged_from_golden`, `fireflies_live_advance_cost` (`#[ignore = \"same_run_ratio\"]`, using `measure_interleaved_ratio` / `check_ratio_budget`) and an ignored per-phase print.\n\n### 2. Reusable bins and lights\n\n**File**: `crates/simbiguity-fireflies-wasm/src/glow.rs`, `crates/simbiguity-fireflies-wasm/src/scene_build.rs`\n\nMake `bin_flashes` / `firelight` fill caller-owned buffers. `sync_swarm_to_scene` passes the scene's scratch storage.\n\n### 3. Cut whatever the breakdown names as dominant\n\n**File**: `crates/simbiguity-fireflies-wasm/src/scene.rs`\n\nCandidates: a ring buffer for `history`, cached per-firefly ground heights refreshed only when a firefly moves (bit-identical to `meadow_height`), and skipping the visual sync for intermediate substeps (it already runs once per advance, so check that it is not also triggered elsewhere).\n\n### 4. Tighten the browser ceiling\n\n**File**: `site/bench-budget.txt`\n\nLower `fireflies` / `fireflies_simd` to the measured value plus the usual headroom.\n\n## Reused existing code\n\n- `sync_swarm_to_scene`, `bin_flashes`, `firelight`, `meadow_height` (glossary entries; `crates/simbiguity-fireflies-wasm/src/scene_build.rs`, `crates/simbiguity-fireflies-wasm/src/glow.rs`, `crates/simbiguity-fireflies-wasm/src/terrain.rs`)\n- `measure_interleaved_ratio`, `check_ratio_budget` in `crates/simbiguity-core/src/timing.rs`\n- `determinism_golden_matches` in `crates/simbiguity-fireflies-wasm/src/determinism.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `fireflies_live_frame_hash_unchanged_from_golden` | 0 | — | required | XOR of golden and new hash after 120 advances |\n| `fireflies_live_advance_cost` | ≤ 2 | — | target | ms per 1/60 s live advance (240 fireflies), via the same-run ratio |\n| `fireflies_live_advance_cost` | 0 | — | target | heap allocations per warm advance |\n| `fireflies_live_advance_cost` | ≤ 6 | — | advisory | browser `fireflies` max_ratio after tightening (today 55) |\n\n## Scenarios to Demonstrate\n\n- The 240-firefly meadow synchronising, flashing exactly as before\n- The torch beacon on, with the cluster lights recomputed without allocation\n- The occluding-wall preset, unchanged",
+  "description": "Eliminated per-frame heap allocations, redundant meadow_height trigonometry, 64xN cluster-light scans, Vec::drain history shifting, and wasted breeze rebakes during MeadowScene::advance while preserving bit-identical flashing and encoded 3D command streams (XOR == 0 against pre-edit golden hashes on Dusk, Waves, Torch, and Wall). Extracted cluster firelight 2-pass grid-scatter helpers into firelight.rs, per-frame visual sync and SwarmVisualScratch into scene_sync.rs, fixed-capacity 240-entry HistoryRing in readouts.rs, allocation-free Swarm::order() and all-to-all cascade short-circuit in simbiguity-rhythms, and Swarm trait impls into sim_impl.rs. Measured native live advance(1/60) at 0.0518 ms (2.34x speedup vs uncached reference, 0 warm heap allocations; WASM 0.042-0.123 ms) and tightened site/bench-budget.txt fireflies / fireflies_simd from 55.0 / 60.0 to 28.0 / 28.0.\n\nScope verdict (7 delivered, 1 advisory open; none deferred as unbuilt implementation): Delivered (all 7 marked delivered, decided by agent under waived check-in): plan-1-b8b7-golden-frame-hash-step-cost-ratio, plan-2-b8b7-reusable-bins-and-lights, plan-3-b8b7-cut-whatever-the-breakdown-names-as, plan-4-b8b7-tighten-the-browser-ceiling, plan-value-b8b7-fireflies-live-frame-hash (XOR == 0), plan-value-b8b7-fireflies-live-advance-cost (0.0518 ms <= 2 ms), plan-value-b8b7-fireflies-live-advance-cost-2 (0 warm heap allocations). Open / advisory disclosure: plan-value-b8b7-fireflies-live-advance-cost-3 aimed for advisory browser fireflies max_ratio <= 6, measured 13.4x-15.9x (19.2-22.9 ms) because featured.js runs a cold 40.2 s dusk seek (4,824 substeps, ~450k deterministic float::sin calls in adapt_frequency) rather than a single 1/60 s live advance.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-fireflies-wasm/src/tests.rs:854 — [advisory] `fireflies_live_advance_cost` never states the plan's expected 6: found 9, plan says ≤ 6\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 1 partly, 0 missing — 184s, 89782 tokens\n  - `plan-1-b8b7-golden-frame-hash-step-cost-ratio`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:711)\n  - `plan-2-b8b7-reusable-bins-and-lights`: delivered (crates/simbiguity-fireflies-wasm/src/glow.rs:97)\n  - `plan-3-b8b7-cut-whatever-the-breakdown-names-as`: delivered (crates/simbiguity-fireflies-wasm/src/scene.rs:236)\n  - `plan-4-b8b7-tighten-the-browser-ceiling`: delivered (site/bench-budget.txt:152)\n  - `plan-value-b8b7-fireflies-live-frame-hash`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:746)\n  - `plan-value-b8b7-fireflies-live-advance-cost`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:933)\n  - `plan-value-b8b7-fireflies-live-advance-cost-2`: delivered (crates/simbiguity-fireflies-wasm/src/tests.rs:887)\n  - `plan-value-b8b7-fireflies-live-advance-cost-3`: partly (site/bench-budget.txt:152) — site/bench-budget.txt:152 only lowered max_ratio fireflies/fireflies_simd from 55.0/60.0 to 28.0 instead of <= 6 and fireflies_live_advance_cost does not pin <= 6; no reason given.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-fireflies-meadow-advances-in-under-2-ms-per-frame-flashing-exactly-the-same.md\t.codeyam/plans/completed/perf--the-fireflies-meadow-advances-in-under-2-ms-per-frame-flashing-exactly-the-same.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/glow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/spatial.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene_sync.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/sim_impl.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 19,
+    "dependencyGraph": 14
+  },
+  "testResults": {
+    "total": 3545,
+    "passed": 3408,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 248,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3378,
+        "passed": 3378
+      },
+      {
+        "name": "node-browser",
+        "total": 30,
+        "passed": 30
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

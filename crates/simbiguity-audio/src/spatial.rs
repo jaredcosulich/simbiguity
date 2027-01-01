@@ -90,11 +90,35 @@ impl PlacedRoom {
     }
 }
 
+/// Identifier of a room in a [`crate::Scene`], returned by
+/// [`crate::Scene::add_room`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct RoomId(pub usize);
+
+impl RoomId {
+    /// The zero-based index into [`crate::Scene::rooms`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// Identifier of a doorway portal in a [`crate::Scene`], returned by
+/// [`crate::Scene::add_portal`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PortalId(pub usize);
+
+impl PortalId {
+    /// The zero-based index into [`crate::Scene::portals`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 /// The wall between two rooms and the doorway in it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Portal {
-    /// The two rooms it joins (indices into the [`crate::Scene`]).
-    pub rooms: [usize; 2],
+    /// The two rooms it joins in the [`crate::Scene`].
+    pub rooms: [RoomId; 2],
     /// Where the doorway is on the plan, in metres. Sound from the other
     /// room seems to come from here.
     pub position: [f64; 2],
@@ -115,7 +139,7 @@ impl Portal {
     /// `door` in a shared wall of `wall_area` m² made of `wall`, joining
     /// rooms `a` and `b`. The door starts closed.
     pub fn new(
-        rooms: [usize; 2],
+        rooms: [RoomId; 2],
         position: [f64; 2],
         wall: &str,
         wall_area: f64,
@@ -163,7 +187,7 @@ impl Portal {
     }
 
     /// The other room, if `room` is one of the two this portal joins.
-    pub(crate) fn other(&self, room: usize) -> Option<usize> {
+    pub(crate) fn other(&self, room: RoomId) -> Option<RoomId> {
         if self.rooms[0] == room {
             Some(self.rooms[1])
         } else if self.rooms[1] == room {
@@ -189,7 +213,7 @@ impl Portal {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Source {
     /// Which room it is in.
-    pub room: usize,
+    pub room: RoomId,
     /// Where it is on the plan, in metres.
     pub position: [f64; 2],
     /// Its sound power level `Lw` at each band, in dB re 1 pW. A ticking
@@ -202,7 +226,7 @@ pub struct Source {
 impl Source {
     /// A source with the same power level at every band, against a surface
     /// (`Q = 2`).
-    pub fn new(room: usize, position: [f64; 2], power_db: f64) -> Source {
+    pub fn new(room: RoomId, position: [f64; 2], power_db: f64) -> Source {
         Source {
             room,
             position,
@@ -216,7 +240,7 @@ impl Source {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Listener {
     /// Which room they are in.
-    pub room: usize,
+    pub room: RoomId,
     /// Where they stand on the plan, in metres.
     pub position: [f64; 2],
     /// The direction they face, in radians anticlockwise from +x on the
@@ -287,7 +311,15 @@ mod tests {
     /// more than open" check, at the partition level.
     #[test]
     fn closing_the_door_raises_the_partition_loss() {
-        let mut p = Portal::new([0, 1], [10.0, 4.0], "brick", 32.0, "oak", 2.0).unwrap();
+        let mut p = Portal::new(
+            [RoomId(0), RoomId(1)],
+            [10.0, 4.0],
+            "brick",
+            32.0,
+            "oak",
+            2.0,
+        )
+        .unwrap();
         let shut = p.loss_db()[2];
         p.set_open(1.0).unwrap();
         let open = p.loss_db()[2];
@@ -300,8 +332,16 @@ mod tests {
     /// be more than fully open.
     #[test]
     fn portal_inputs_are_checked() {
-        assert!(Portal::new([0, 1], [0.0, 0.0], "brick", 2.0, "oak", 3.0).is_err());
-        let mut p = Portal::new([0, 1], [0.0, 0.0], "brick", 10.0, "oak", 2.0).unwrap();
+        assert!(Portal::new([RoomId(0), RoomId(1)], [0.0, 0.0], "brick", 2.0, "oak", 3.0).is_err());
+        let mut p = Portal::new(
+            [RoomId(0), RoomId(1)],
+            [0.0, 0.0],
+            "brick",
+            10.0,
+            "oak",
+            2.0,
+        )
+        .unwrap();
         assert!(p.set_open(1.5).is_err());
         assert_eq!(p.open, 0.0);
     }
@@ -325,7 +365,7 @@ mod tests {
     /// directivity Q = 2 and the same power in every band.
     #[test]
     fn a_new_source_sits_on_a_surface() {
-        let s = Source::new(0, [1.0, 2.0], 60.0);
+        let s = Source::new(RoomId(0), [1.0, 2.0], 60.0);
         assert_eq!(s.directivity, 2.0);
         assert_eq!(s.power_db, [60.0; 6]);
     }

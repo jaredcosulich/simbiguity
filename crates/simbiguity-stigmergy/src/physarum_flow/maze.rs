@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use crate::error::StigmergyError;
 use crate::trail::TrailField;
 
-use super::TubeNetwork;
+use super::{TubeNetwork, TubeNodeId};
 
 impl TubeNetwork {
     /// Builds a classic multi-route maze with dead ends and four distinct
@@ -44,38 +44,39 @@ impl TubeNetwork {
         origin_z: f64,
     ) -> Result<Self, StigmergyError> {
         let mut net = Self::new();
-        let mut node_of = [[usize::MAX; COLS]; ROWS];
+        let mut node_of = [[None::<TubeNodeId>; COLS]; ROWS];
 
         for (r, row) in open.iter().enumerate() {
             for (c, &cell) in row.iter().enumerate() {
                 if cell != 0 {
                     let x = origin_x + c as f64 * step_m;
                     let z = origin_z + r as f64 * step_m;
-                    node_of[r][c] = net.add_node(x, z)?;
+                    node_of[r][c] = Some(net.add_node(x, z)?);
                 }
             }
         }
 
         for r in 0..ROWS {
             for c in 0..COLS {
-                let u = node_of[r][c];
-                if u == usize::MAX {
+                let Some(u) = node_of[r][c] else {
                     continue;
+                };
+                if c + 1 < COLS {
+                    if let Some(v) = node_of[r][c + 1] {
+                        net.add_edge(u, v, step_m, 1.0)?;
+                    }
                 }
-                if c + 1 < COLS && node_of[r][c + 1] != usize::MAX {
-                    net.add_edge(u, node_of[r][c + 1], step_m, 1.0)?;
-                }
-                if r + 1 < ROWS && node_of[r + 1][c] != usize::MAX {
-                    net.add_edge(u, node_of[r + 1][c], step_m, 1.0)?;
+                if r + 1 < ROWS {
+                    if let Some(v) = node_of[r + 1][c] {
+                        net.add_edge(u, v, step_m, 1.0)?;
+                    }
                 }
             }
         }
 
-        let s = node_of[start.1][start.0];
-        let t = node_of[goal.1][goal.0];
-        if s == usize::MAX || t == usize::MAX {
+        let (Some(s), Some(t)) = (node_of[start.1][start.0], node_of[goal.1][goal.0]) else {
             return Err(StigmergyError::InvalidSourceSink);
-        }
+        };
         net.set_source_sink(s, t)?;
         net.refresh_summary();
         Ok(net)
@@ -85,12 +86,13 @@ impl TubeNetwork {
     /// Dijkstra's algorithm on the tube lengths `L_ij`.
     pub fn dijkstra_shortest_path_length(&self) -> Option<f64> {
         let n = self.nodes.len();
-        if n < 2 || self.source >= n || self.sink >= n || self.source == self.sink {
+        let (src, snk) = (self.source.index(), self.sink.index());
+        if n < 2 || src >= n || snk >= n || src == snk {
             return None;
         }
         let mut dist = vec![f64::INFINITY; n];
         let mut visited = vec![false; n];
-        dist[self.source] = 0.0;
+        dist[src] = 0.0;
 
         for _ in 0..n {
             let mut u = usize::MAX;
@@ -104,16 +106,17 @@ impl TubeNetwork {
             if u == usize::MAX || !best.is_finite() {
                 break;
             }
-            if u == self.sink {
+            if u == snk {
                 return Some(best);
             }
             visited[u] = true;
 
             for e in &self.edges {
-                let (a, b) = if e.u == u {
-                    (e.u, e.v)
-                } else if e.v == u {
-                    (e.v, e.u)
+                let (eu, ev) = (e.u.index(), e.v.index());
+                let (a, b) = if eu == u {
+                    (eu, ev)
+                } else if ev == u {
+                    (ev, eu)
                 } else {
                     continue;
                 };
@@ -125,36 +128,38 @@ impl TubeNetwork {
                 }
             }
         }
-        let d = dist[self.sink];
+        let d = dist[snk];
         d.is_finite().then_some(d)
     }
 
     /// Traces the dominant converged path from `source` to `sink` by following
     /// the highest-conductivity unvisited outgoing tube at each junction,
-    /// returning `(node_indices, total_length)`.
-    pub fn converged_path(&self) -> Option<(Vec<usize>, f64)> {
+    /// returning `(node_ids, total_length)`.
+    pub fn converged_path(&self) -> Option<(Vec<TubeNodeId>, f64)> {
         let n = self.nodes.len();
-        if n < 2 || self.source == self.sink {
+        let (src, snk) = (self.source.index(), self.sink.index());
+        if n < 2 || src == snk {
             return None;
         }
         let mut visited = vec![false; n];
         let mut path = vec![self.source];
         let mut total_len = 0.0;
-        let mut cur = self.source;
+        let mut cur = src;
         visited[cur] = true;
 
         for _ in 0..n {
-            if cur == self.sink {
+            if cur == snk {
                 return Some((path, total_len));
             }
             let mut best_next = usize::MAX;
             let mut best_d = -1.0;
             let mut best_len = 0.0;
             for e in &self.edges {
-                let next = if e.u == cur {
-                    e.v
-                } else if e.v == cur {
-                    e.u
+                let (eu, ev) = (e.u.index(), e.v.index());
+                let next = if eu == cur {
+                    ev
+                } else if ev == cur {
+                    eu
                 } else {
                     continue;
                 };
@@ -168,7 +173,7 @@ impl TubeNetwork {
                 return None;
             }
             visited[best_next] = true;
-            path.push(best_next);
+            path.push(TubeNodeId(best_next));
             total_len += best_len;
             cur = best_next;
         }
@@ -187,8 +192,8 @@ impl TubeNetwork {
             if norm < 1e-4 {
                 continue;
             }
-            let a = self.nodes[e.u];
-            let b = self.nodes[e.v];
+            let a = self.nodes[e.u.index()];
+            let b = self.nodes[e.v.index()];
             let steps = ((e.length / (cs * 0.5)) as usize).max(2);
             for s in 0..=steps {
                 let t = s as f64 / steps as f64;

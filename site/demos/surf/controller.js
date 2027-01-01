@@ -13,10 +13,37 @@ export const LIVE_STEP_INTERVAL_MS = 280;
 /** Simulated seconds advanced per live tick. */
 export const LIVE_STEP_DT = 0.22;
 
-/** Uploads every texture owned by `sim` to the WebGL2 executor. */
-export function uploadSceneTextures(sim, exec) {
+/**
+ * Uploads textures owned by `sim` to the WebGL2 executor, skipping any texture
+ * whose per-texture revision already matches `uploadedVersions`.
+ */
+export function uploadSceneTextures(sim, exec, uploadedVersions = null) {
+  const hasVersion = typeof sim.textureVersion === "function";
+  if (
+    uploadedVersions
+    && hasVersion
+    && typeof sim.textureCount === "function"
+    && typeof sim.texture === "function"
+  ) {
+    const count = sim.textureCount();
+    for (let id = 0; id < count; id++) {
+      const v = sim.textureVersion(id);
+      if (uploadedVersions.get(id) === v) continue;
+      const t = sim.texture(id);
+      exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+      uploadedVersions.set(id, v);
+    }
+    return;
+  }
   for (const t of sim.textures()) {
-    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+    if (uploadedVersions && hasVersion) {
+      const v = sim.textureVersion(t.id);
+      if (uploadedVersions.get(t.id) === v) continue;
+      exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+      uploadedVersions.set(t.id, v);
+    } else {
+      exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+    }
   }
 }
 
@@ -91,6 +118,7 @@ export function createSurfController({
   let sim = null;
   let paused = state.still;
   let uploadedVersion = -1;
+  const uploadedTextureVersions = new Map();
   let stepTimer = null;
 
   const draw = () => {
@@ -111,7 +139,7 @@ export function createSurfController({
 
   const refreshFrame = () => {
     if (!sim) return;
-    uploadSceneTextures(sim, exec);
+    uploadSceneTextures(sim, exec, uploadedTextureVersions);
     draw();
   };
 
@@ -142,6 +170,7 @@ export function createSurfController({
   const rebuild = () => {
     sim?.free();
     uploadedVersion = -1;
+    uploadedTextureVersions.clear();
     sim = surf.scene(state.preset);
     configureSceneFromState(sim, state);
     syncControls(doc, state, paused);

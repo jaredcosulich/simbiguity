@@ -35,6 +35,7 @@ export const EXPORTS = Object.freeze([
   "avalanche_texture_pixels_len",
   "avalanche_texture_pixels_ptr",
   "avalanche_texture_srgb",
+  "avalanche_texture_version",
   "avalanche_texture_width",
   "avalanche_trigger_slab",
   "avalanche_zoom",

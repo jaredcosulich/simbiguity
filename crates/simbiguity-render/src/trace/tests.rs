@@ -1625,3 +1625,128 @@ fn trace_radiance_qmc_matches_lambert_radiance_in_hero_mode() {
         );
     }
 }
+
+/// A `LightSource::Projector` modulates direct radiance by its slide texture and
+/// blur disc and respects BVH shadow occlusion in both `SpectralMode::Rgb` and
+/// `SpectralMode::Hero` (including with a measured `light_spectra` entry).
+#[test]
+fn trace_projector_renders_picture_blur_and_shadows_in_rgb_and_hero() {
+    use crate::scene::Texture;
+    use crate::trace::integrator::trace_radiance_stratified;
+    use crate::trace::SpectralMode;
+
+    let build_scene = |blur: f64, with_occluder: bool| {
+        let mut s = Scene::new();
+        // 4×1 slide: left half red, right half blue.
+        let slide = s.add_texture(Texture {
+            width: 4,
+            height: 1,
+            pixels: alloc::vec![255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255,],
+            srgb: false,
+        });
+        // White diffuse wall at z = -2 facing +Z.
+        let wall = s.add_mesh(Mesh::cuboid(Vec3::new(10.0, 6.0, 0.2)));
+        s.add_node(
+            wall,
+            Mat4::translation(Vec3::new(0.0, 0.0, -2.1)),
+            Material::lit([1.0, 1.0, 1.0]),
+        );
+        if with_occluder {
+            // Small cube between projector at origin and the left wall point (-0.5, 0, -2).
+            let box_mesh = s.add_mesh(Mesh::cuboid(Vec3::new(0.4, 0.4, 0.2)));
+            s.add_node(
+                box_mesh,
+                Mat4::translation(Vec3::new(-0.25, 0.0, -1.0)),
+                Material::lit([0.2, 0.2, 0.2]),
+            );
+        }
+        s.lights.push(LightSource::Projector {
+            position: Vec3::ZERO,
+            direction: -Vec3::Z,
+            lux: core::f64::consts::PI,
+            throw: 2.0,
+            half_width: 0.5,
+            half_height: 0.5,
+            image: slide,
+            blur,
+            range: f64::INFINITY,
+            color: [1.0, 1.0, 1.0],
+        });
+        s
+    };
+
+    let sample_wall = |ts: &TraceScene, x: f64| -> [f64; 3] {
+        let ray = Ray::new(Vec3::new(x, 0.0, -1.5), -Vec3::Z);
+        let mut rng = Rng::new(42);
+        let n = if ts.spectral == SpectralMode::Hero {
+            48
+        } else {
+            1
+        };
+        let mut acc = [0.0; 3];
+        for i in 0..n {
+            let u = (i as f64 + 0.5) / n as f64;
+            let c = trace_radiance_stratified(ts, ray, 1, u, &mut rng);
+            for ch in 0..3 {
+                acc[ch] += c[ch] / n as f64;
+            }
+        }
+        acc
+    };
+
+    let sharp_scene = build_scene(0.0, false);
+    let ts_rgb = TraceScene::from_scene(&sharp_scene);
+    let mut ts_hero = ts_rgb.clone();
+    ts_hero.spectral = SpectralMode::Hero;
+    let mut ts_hero_spec = ts_hero.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        ts_hero_spec.light_spectra = alloc::vec![Some(simbiguity_colour::Spectrum::d65())];
+    }
+
+    for (label, ts) in [
+        ("rgb", &ts_rgb),
+        ("hero", &ts_hero),
+        ("hero+d65", &ts_hero_spec),
+    ] {
+        let left = sample_wall(ts, -0.5);
+        let right = sample_wall(ts, 0.5);
+        let outside = sample_wall(ts, 3.0);
+        assert!(
+            left[0] > 0.5 && left[0] > left[2] * 5.0,
+            "{label} left must be red: {left:?}"
+        );
+        assert!(
+            right[2] > 0.5 && right[2] > right[0] * 5.0,
+            "{label} right must be blue: {right:?}"
+        );
+        assert!(
+            outside[0].abs() < 1e-9 && outside[1].abs() < 1e-9 && outside[2].abs() < 1e-9,
+            "{label} outside frustum must be black: {outside:?}"
+        );
+    }
+
+    // Blur blends red and blue near the seam (x = -0.35 -> u = 0.325, within blur=0.35 of u=0.5).
+    let blurred_scene = build_scene(0.35, false);
+    let ts_blur = TraceScene::from_scene(&blurred_scene);
+    let sharp_near = sample_wall(&ts_rgb, -0.35);
+    let blur_near = sample_wall(&ts_blur, -0.35);
+    assert!(
+        blur_near[2] > sharp_near[2] + 0.05 && blur_near[0] < sharp_near[0] - 0.05,
+        "blur must bleed blue into red side: sharp={sharp_near:?} blur={blur_near:?}"
+    );
+
+    // Shadow occlusion blocks the projector ray on the left half while keeping the right half lit.
+    let occ_scene = build_scene(0.0, true);
+    let ts_occ = TraceScene::from_scene(&occ_scene);
+    let shadowed = sample_wall(&ts_occ, -0.5);
+    let unshadowed = sample_wall(&ts_occ, 0.5);
+    assert!(
+        shadowed[0].abs() < 1e-9 && shadowed[2].abs() < 1e-9,
+        "occluder must shadow projector: {shadowed:?}"
+    );
+    assert!(
+        unshadowed[2] > 0.5,
+        "unoccluded side stays lit: {unshadowed:?}"
+    );
+}

@@ -32,7 +32,10 @@ const uint32_t* render_air_commands_ptr(uint32_t h);
 /* Encodes a frame; returns its word count (words at `render_air_commands_ptr`). */
 int32_t render_air_encode(uint32_t h, uint32_t width, uint32_t height);
 
-/* Frees view `h`. */
+/*
+ * Frees view `h`, parking its static room irradiance probes for instant reuse
+ * if the page rebuilds the same room (e.g. toggling air or switching back).
+ */
 int32_t render_air_free(uint32_t h);
 
 /* How many meshes the scene has. */

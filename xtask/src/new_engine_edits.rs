@@ -4,7 +4,9 @@
 //! Each function takes the current file text, inserts the new engine entry in
 //! sorted position, refuses duplicates, and leaves all other lines untouched.
 
-pub use crate::new_engine_umbrella::{insert_umbrella_lib, insert_umbrella_manifest};
+pub use crate::new_engine_umbrella::{
+    insert_umbrella_lib, insert_umbrella_manifest, insert_umbrella_prelude_file,
+};
 
 /// Converts a lowercase engine identifier (e.g. `tides2`) to PascalCase (`Tides2`).
 pub fn pascal_case(name: &str) -> String {

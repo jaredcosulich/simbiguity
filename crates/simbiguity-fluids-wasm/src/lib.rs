@@ -36,6 +36,7 @@ pub mod pool;
 pub mod room;
 pub mod room_gpu;
 pub mod status;
+pub mod surface_view;
 pub mod tank;
 mod threads;
 

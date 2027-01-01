@@ -60,6 +60,7 @@ function makeFakeWasm() {
       return 0;
     },
     ice_mesh_version: () => 3,
+    ice_texture_version: () => 5,
     ice_fingerprint: () => 123456n,
     ice_profile_len: () => 8,
     ice_profile_ptr: () => 256,
@@ -102,6 +103,7 @@ describe("IceScene", () => {
     sim.zoom(0.95);
 
     assert.equal(sim.meshVersion(), 3);
+    assert.equal(sim.textureVersion(), 5);
     assert.equal(sim.fingerprint(), 123456n);
     assert.equal(sim.profile().length, 8);
 

@@ -2,7 +2,7 @@
 // orbit/zoom binding, soft-change stepping, and paced frame execution for horse/human/dog.
 
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
-import { PaddockScene } from "../../js/gaits-bridge.js";
+import { PaddockScene } from "../../js/engines/locomotion.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";

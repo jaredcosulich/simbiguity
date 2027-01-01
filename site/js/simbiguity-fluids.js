@@ -1,4 +1,6 @@
-// simbiguity-fluids.js — the JavaScript side of the fluids WASM bridge.
+// simbiguity-fluids.js — the `Fluids` wrapper reused by `./engines/fluids.js`.
+// Outside callers and demos load the bridge through `./engines/fluids.js`
+// (`loadFluids`).
 //
 // No bundler, no npm, no generated glue. The Rust side
 // (crates/simbiguity-fluids-wasm) does all the physics, builds every frame's
@@ -53,16 +55,6 @@ export function poolReadoutsFromArray(r) {
     throw new RangeError(`pool readouts need ${READOUT_COUNT} numbers, got ${r.length}`);
   }
   return { time: r[0], litres: r[1], level: r[2], jet: r[3], torricelli: r[4], fastest: r[5] };
-}
-
-/**
- * Fetches and instantiates the fluids bridge.
- * @param {string | URL} url where simbiguity_fluids_wasm.wasm is served
- */
-export async function loadFluids(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  return new Fluids(instance.exports);
 }
 
 /** The loaded bridge: a factory for rooms and tanks. */

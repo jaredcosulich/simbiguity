@@ -48,7 +48,7 @@ pub(crate) fn is_static_baked_node(scene: &Scene, node_idx: usize) -> bool {
     {
         return false;
     }
-    if scene.dynamic_meshes.contains(&node.mesh) {
+    if scene.is_dynamic_mesh(node.mesh) {
         return false;
     }
     scene

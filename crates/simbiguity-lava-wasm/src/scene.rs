@@ -5,95 +5,233 @@ use std::string::String;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_lava::{LavaError, LavaFlow, LavaKind};
-use simbiguity_math::float::{clamp_f64, cos, sin, sqrt};
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Mat4;
 use simbiguity_render::{
-    attach_layered_ground, encode_frame, eval_ground_layers, ClipmapConfig, CommandBuffer,
-    FrameBuf, GroundFieldSample, GroundLayerWeights, Heightfield, Look, Maps, Material, MeshId,
-    OrbitCamera, Scene, TextureId,
+    attach_layered_ground, encode_frame, ClipmapConfig, CommandBuffer, FrameBuf, Look, Maps,
+    Material, MeshId, OrbitCamera, Scene, TextureId,
 };
 
-use crate::geometry::build_glow_mesh;
+use crate::blackbody::BlackbodyLut;
+use crate::geometry::{build_glow_mesh_into, GlowMeshScratch};
+use crate::ground::LavaGroundHeightfield;
 use crate::presets::{
-    apply_volcanic_lighting, build_preset_flows, preset_camera, SceneKind, CELL_SIZE_M, GRID_N,
-    HORIZ_SCALE, VERT_SCALE,
+    apply_volcanic_lighting, build_preset_flows, preset_camera, update_volcanic_point_light,
+    SceneKind,
 };
-use crate::readouts::format_readouts;
-use crate::textures::{bake_lava_textures, create_surface_texture, BlackbodyLut};
+use crate::readouts::{build_rheology_curves_json, format_readouts};
+use crate::textures::{bake_lava_textures, bake_lava_textures_dirty, create_surface_texture};
+use crate::visual_cache::VisualInputCache;
 
-struct LavaGroundHeightfield<'a> {
-    primary: &'a LavaFlow,
-    secondary: Option<&'a LavaFlow>,
+/// Initializes the 3D scene resources (layered clipmap, dynamic textures,
+/// incandescent glow mesh, and volcanic dusk lighting) for a lava preset.
+fn init_lava_scene(
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) -> (Scene, TextureId, TextureId, MeshId, GlowMeshScratch) {
+    let mut scene = Scene::new();
+    Look::realistic().apply_to_scene(&mut scene);
+
+    // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first so
+    // JS `streamTerrainScannedAtlas` can upgrade them in place.
+    let clip_cfg = ClipmapConfig {
+        grid_size: 32,
+        levels: 5,
+        base_spacing: 0.48,
+        min_height: -4.0,
+        max_height: 16.0,
+    };
+    attach_layered_ground(&mut scene, clip_cfg, 240.0, 0.88, 64, 128, 701);
+
+    let terrain_tex = create_surface_texture(&mut scene);
+    let glow_tex = create_surface_texture(&mut scene);
+
+    let mut glow_scratch = GlowMeshScratch::new();
+    let mut initial_glow = simbiguity_render::Mesh::default();
+    build_glow_mesh_into(
+        &mut initial_glow,
+        &mut glow_scratch,
+        true,
+        primary,
+        secondary,
+        lut,
+    );
+    let glow_mesh = scene.add_mesh(initial_glow);
+    scene.dynamic_meshes.push(glow_mesh);
+
+    let glow_maps = Maps {
+        albedo: Some(glow_tex),
+        ..Maps::NONE
+    };
+    let glow_mat = Material::textured(glow_maps, 0.94, 0.0).with_emissive(3.8);
+    scene.add_node(glow_mesh, Mat4::IDENTITY, glow_mat);
+
+    let hf = LavaGroundHeightfield { primary, secondary };
+    if let Some(t) = scene.terrain.as_mut() {
+        t.clipmap.update_layered(0.0, 0.0, &hf);
+    }
+
+    bake_lava_textures(&mut scene, terrain_tex, glow_tex, primary, secondary, lut);
+    apply_volcanic_lighting(&mut scene, primary, secondary);
+    (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch)
 }
 
-impl LavaGroundHeightfield<'_> {
-    fn sample_sim(&self, rx: f64, rz: f64) -> (f64, f64, f64, bool) {
-        let domain = (GRID_N as f64) * CELL_SIZE_M;
-        let half = 0.5 * domain;
-        let wx = rx / HORIZ_SCALE + half;
-        let wz = rz / HORIZ_SCALE + half;
-        let inside = (0.0..=domain).contains(&wx) && (0.0..=domain).contains(&wz);
-        let cx = clamp_f64(wx, 0.0, domain);
-        let cz = clamp_f64(wz, 0.0, domain);
-        let bed = self.primary.bed_at(cx, cz);
-        let (h, temp) = if inside {
-            let h1 = self.primary.thickness_at(cx, cz);
-            if let Some(sec) = self.secondary {
-                let h2 = sec.thickness_at(cx, cz);
-                if h2 > h1 {
-                    (h2, sec.temperature_at(cx, cz))
-                } else {
-                    (h1, self.primary.temperature_at(cx, cz))
-                }
-            } else {
-                (h1, self.primary.temperature_at(cx, cz))
-            }
-        } else {
-            (0.0, 295.0)
-        };
-        if inside {
-            return ((bed + h * 1.65) * VERT_SCALE, h, temp, true);
+/// Switches primary magma composition (`0 = basalt`, `1 = andesite`) and
+/// refreshes the primary vent if currently open.
+fn apply_lava_kind(
+    kind: SceneKind,
+    lava_code: u32,
+    vent_open: bool,
+    effusion_rate: f64,
+    primary: &mut LavaFlow,
+) -> Result<f64, LavaError> {
+    let magma = match lava_code {
+        0 => LavaKind::Basalt,
+        1 => LavaKind::Andesite,
+        _ => {
+            return Err(LavaError::InvalidParameter {
+                name: "lava_code",
+                value: lava_code as f64,
+            })
         }
-        // Smooth volcanic flank continuation beyond the 264 m simulation window.
-        let ox = (wx - cx) * HORIZ_SCALE;
-        let oz = (wz - cz) * HORIZ_SCALE;
-        let dist = sqrt(ox * ox + oz * oz);
-        let flank_slope = -ox * 0.08;
-        let ridges = (0.75 * sin(rx * 0.07 + rz * 0.05) + 0.45 * cos(rx * 0.13 - rz * 0.09))
-            * clamp_f64(dist / 6.0, 0.0, 1.0);
-        let y = (bed * VERT_SCALE + flank_slope + ridges).clamp(-2.8, 12.0);
-        (y, 0.0, 295.0, false)
+    };
+    primary.set_lava_kind(magma)?;
+    let eruption_temp = magma.params().eruption_temp;
+    if vent_open {
+        let (vx, vz) = kind.primary_vent();
+        primary.set_vent(vx, vz, effusion_rate, eruption_temp)?;
     }
+    Ok(eruption_temp)
 }
 
-impl Heightfield for LavaGroundHeightfield<'_> {
-    fn height_at(&self, x: f64, z: f64) -> f64 {
-        self.sample_sim(x, z).0
+/// Applies vent parameters (or clears vents when `rate == 0`) to primary and
+/// optional secondary lava flows.
+fn apply_vents(
+    kind: SceneKind,
+    rate: f64,
+    temp: f64,
+    primary: &mut LavaFlow,
+    secondary: Option<&mut LavaFlow>,
+) -> Result<(), LavaError> {
+    if rate > 0.0 {
+        let (vx, vz) = kind.primary_vent();
+        primary.set_vent(vx, vz, rate, temp)?;
+        if let Some(sec) = secondary {
+            let (vx2, vz2) = kind.secondary_vent();
+            let sec_temp = (temp - 167.0).max(1150.0);
+            sec.set_vent(vx2, vz2, rate, sec_temp)?;
+        }
+    } else {
+        primary.clear_vents();
+        if let Some(sec) = secondary {
+            sec.clear_vents();
+        }
+    }
+    Ok(())
+}
+
+/// Advances only the underlying lava simulation(s) by `dt_s` simulated
+/// seconds in 5-second chunks. Returns `true` if time advanced.
+fn step_flow_chunks(dt_s: f64, primary: &mut LavaFlow, secondary: Option<&mut LavaFlow>) -> bool {
+    if !dt_s.is_finite() || dt_s <= 0.0 {
+        return false;
+    }
+    let mut rem = dt_s;
+    let mut sec = secondary;
+    while rem > 1.0e-9 {
+        let chunk = rem.min(5.0);
+        primary.step(Seconds(chunk));
+        if let Some(s) = sec.as_deref_mut() {
+            s.step(Seconds(chunk));
+        }
+        rem -= chunk;
+    }
+    true
+}
+
+/// Applies a computed [`VisualDiff`] to the clipmap, glow mesh, textures, and
+/// dynamic point light, returning `(mesh_changed, tex_changed)`.
+#[allow(clippy::too_many_arguments)]
+fn apply_visual_diff(
+    scene: &mut Scene,
+    terrain_tex: TextureId,
+    glow_tex: TextureId,
+    glow_mesh: MeshId,
+    glow_scratch: &mut GlowMeshScratch,
+    visual_cache: &mut VisualInputCache,
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) -> (bool, bool) {
+    let diff = visual_cache.diff_and_update(primary, secondary);
+
+    if diff.thickness_changed {
+        let (r_min_x, r_min_z, r_max_x, r_max_z) = diff.render_dirty_rect();
+        let hf = LavaGroundHeightfield { primary, secondary };
+        if let Some(t) = scene.terrain.as_mut() {
+            t.clipmap
+                .update_layered_region(r_min_x, r_min_z, r_max_x, r_max_z, &hf);
+        }
     }
 
-    fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {
-        let s = spacing.max(0.05);
-        let (y, h, temp, inside) = self.sample_sim(x, z);
-        let hx = (self.height_at(x + s, z) - self.height_at(x - s, z)) / (2.0 * s);
-        let hz = (self.height_at(x, z + s) - self.height_at(x, z - s)) / (2.0 * s);
-        let n = Vec3::new(-hx, 1.0, -hz).normalize().unwrap_or(Vec3::Y);
-        let slope = sqrt((1.0 - n.y * n.y).max(0.0)) as f32;
-        let basalt_cover = if inside && h > 0.008 {
-            0.98
-        } else {
-            (0.76 + 0.18 * slope).clamp(0.72, 0.94)
-        };
-        Some(eval_ground_layers(&GroundFieldSample {
-            elevation: (y as f32) * 35.0 + 90.0,
-            slope,
-            moisture: 0.12,
-            lava_temperature_k: temp as f32,
-            lava_thickness_m: h as f32,
-            basalt_cover,
-            sediment: 0.45,
-            ..GroundFieldSample::default()
-        }))
+    let mut mesh_changed = false;
+    if diff.tex_changed && diff.glow_hot_active {
+        if let Some(slot) = scene.meshes.get_mut(glow_mesh.0 as usize) {
+            mesh_changed = build_glow_mesh_into(
+                slot,
+                glow_scratch,
+                diff.thickness_changed,
+                primary,
+                secondary,
+                lut,
+            );
+        }
     }
+
+    let tex_changed = if diff.tex_changed {
+        bake_lava_textures_dirty(
+            scene,
+            terrain_tex,
+            glow_tex,
+            primary,
+            secondary,
+            lut,
+            visual_cache.dirty_cells(),
+            diff.t_bounds,
+        )
+    } else {
+        false
+    };
+
+    if diff.tex_changed && diff.light_hot_active {
+        update_volcanic_point_light(scene, primary, secondary);
+    }
+
+    (mesh_changed, tex_changed)
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint over thickness and temperature
+/// fields for bit-exact native-vs-WASM verification.
+fn flow_fingerprint(primary: &LavaFlow, secondary: Option<&LavaFlow>) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mix = |h: &mut u64, bits: u64| {
+        *h ^= bits;
+        *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    let st = primary.state();
+    mix(&mut hash, st.time().to_bits());
+    for &h in st.thickness() {
+        mix(&mut hash, h.to_bits());
+    }
+    for &t in st.temperature() {
+        mix(&mut hash, t.to_bits());
+    }
+    if let Some(sec) = secondary {
+        for &h in sec.state().thickness() {
+            mix(&mut hash, h.to_bits());
+        }
+    }
+    hash
 }
 
 /// Running 3D volcanic lava flow showcase scene.
@@ -113,16 +251,20 @@ pub struct LavaView {
     /// Optional secondary (andesite) simulation for side-by-side comparison.
     pub secondary: Option<LavaFlow>,
     /// Precomputed `simbiguity-colour` black-body RGB table.
-    lut: BlackbodyLut,
+    pub(crate) lut: BlackbodyLut,
     /// 3D PBR scene.
     pub scene: Scene,
     /// Orbitable camera.
     pub camera: OrbitCamera,
-    terrain_tex: TextureId,
-    glow_tex: TextureId,
-    glow_mesh: MeshId,
-    mesh_version: u32,
-    buf: FrameBuf,
+    pub(crate) terrain_tex: TextureId,
+    pub(crate) glow_tex: TextureId,
+    pub(crate) glow_mesh: MeshId,
+    pub(crate) mesh_version: u32,
+    pub(crate) texture_version: u32,
+    pub(crate) glow_scratch: GlowMeshScratch,
+    pub(crate) visual_cache: VisualInputCache,
+    rheology_curves_json: String,
+    pub(crate) buf: FrameBuf,
     out: CommandBuffer,
     text: String,
 }
@@ -138,53 +280,9 @@ impl LavaView {
 
         let (primary, secondary) = build_preset_flows(kind)?;
         let lut = BlackbodyLut::new();
-
-        let mut scene = Scene::new();
-        Look::realistic().apply_to_scene(&mut scene);
-
-        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first so
-        // JS `streamTerrainScannedAtlas` can upgrade them in place.
-        let clip_cfg = ClipmapConfig {
-            grid_size: 32,
-            levels: 5,
-            base_spacing: 0.48,
-            min_height: -4.0,
-            max_height: 16.0,
-        };
-        attach_layered_ground(&mut scene, clip_cfg, 240.0, 0.88, 64, 128, 701);
-
-        let terrain_tex = create_surface_texture(&mut scene);
-        let glow_tex = create_surface_texture(&mut scene);
-
-        let glow_mesh = scene.add_mesh(build_glow_mesh(&primary, secondary.as_ref(), &lut));
-        scene.dynamic_meshes.push(glow_mesh);
-
-        let glow_maps = Maps {
-            albedo: Some(glow_tex),
-            ..Maps::NONE
-        };
-        let glow_mat = Material::textured(glow_maps, 0.94, 0.0).with_emissive(3.8);
-        scene.add_node(glow_mesh, Mat4::IDENTITY, glow_mat);
-
-        {
-            let hf = LavaGroundHeightfield {
-                primary: &primary,
-                secondary: secondary.as_ref(),
-            };
-            if let Some(t) = scene.terrain.as_mut() {
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
-
-        bake_lava_textures(
-            &mut scene,
-            terrain_tex,
-            glow_tex,
-            &primary,
-            secondary.as_ref(),
-            &lut,
-        );
-        apply_volcanic_lighting(&mut scene, &primary, secondary.as_ref());
+        let (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch) =
+            init_lava_scene(&primary, secondary.as_ref(), &lut);
+        let visual_cache = VisualInputCache::capture(&primary, secondary.as_ref());
 
         let mut view = Self {
             kind,
@@ -201,6 +299,10 @@ impl LavaView {
             glow_tex,
             glow_mesh,
             mesh_version: 1,
+            texture_version: 1,
+            glow_scratch,
+            visual_cache,
+            rheology_curves_json: build_rheology_curves_json(),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
             text: String::new(),
@@ -209,106 +311,82 @@ impl LavaView {
         Ok(view)
     }
 
+    /// Advances only the underlying lava simulation(s) by `dt_s` simulated
+    /// seconds in chunks without refreshing visuals.
+    pub(crate) fn step_flows(&mut self, dt_s: f64) -> bool {
+        step_flow_chunks(dt_s, &mut self.primary, self.secondary.as_mut())
+    }
+
     /// Advances the lava simulation(s) by `dt_s` simulated seconds in chunks
-    /// and updates 3D meshes, black-body textures, lighting, and readouts.
+    /// and incrementally updates only the visual artifacts whose flow inputs
+    /// changed.
     pub fn advance_seconds(&mut self, dt_s: f64) {
-        if !dt_s.is_finite() || dt_s <= 0.0 {
+        if !self.step_flows(dt_s) {
             return;
-        }
-        let mut rem = dt_s;
-        while rem > 1.0e-9 {
-            let chunk = rem.min(5.0);
-            self.primary.step(Seconds(chunk));
-            if let Some(sec) = self.secondary.as_mut() {
-                sec.step(Seconds(chunk));
-            }
-            rem -= chunk;
         }
         self.sync_visuals();
     }
 
     /// Updates vent effusion rate (m³/s) and eruption temperature (K).
     pub fn set_vent_params(&mut self, effusion_rate: f64, temp_k: f64) -> Result<(), LavaError> {
-        let rate = effusion_rate.clamp(0.0, 60.0);
-        let temp = temp_k.clamp(1100.0, 1500.0);
-        self.effusion_rate = rate;
-        self.eruption_temp = temp;
-        self.vent_open = rate > 0.0;
-        let (vx, vz) = self.kind.primary_vent();
-        if self.vent_open {
-            self.primary.set_vent(vx, vz, rate, temp)?;
-            if let Some(sec) = self.secondary.as_mut() {
-                let (vx2, vz2) = self.kind.secondary_vent();
-                // Keep andesite eruption temperature offset slightly cooler for realism.
-                let sec_temp = (temp - 167.0).max(1150.0);
-                sec.set_vent(vx2, vz2, rate, sec_temp)?;
-            }
-        } else {
-            self.primary.clear_vents();
-            if let Some(sec) = self.secondary.as_mut() {
-                sec.clear_vents();
-            }
-        }
+        self.effusion_rate = effusion_rate.clamp(0.0, 60.0);
+        self.eruption_temp = temp_k.clamp(1100.0, 1500.0);
+        self.vent_open = self.effusion_rate > 0.0;
+        apply_vents(
+            self.kind,
+            self.effusion_rate,
+            self.eruption_temp,
+            &mut self.primary,
+            self.secondary.as_mut(),
+        )?;
         self.refresh_readouts();
         Ok(())
     }
 
     /// Switches primary magma composition (`0 = basalt`, `1 = andesite`).
     pub fn set_lava_kind(&mut self, lava_code: u32) -> Result<(), LavaError> {
-        let kind = match lava_code {
-            0 => LavaKind::Basalt,
-            1 => LavaKind::Andesite,
-            _ => {
-                return Err(LavaError::InvalidParameter {
-                    name: "lava_code",
-                    value: lava_code as f64,
-                })
-            }
-        };
+        let temp = apply_lava_kind(
+            self.kind,
+            lava_code,
+            self.vent_open,
+            self.effusion_rate,
+            &mut self.primary,
+        )?;
         self.lava_code = lava_code;
-        self.primary.set_lava_kind(kind)?;
-        let default_t = kind.params().eruption_temp;
-        self.eruption_temp = default_t;
-        if self.vent_open {
-            let (vx, vz) = self.kind.primary_vent();
-            self.primary
-                .set_vent(vx, vz, self.effusion_rate, self.eruption_temp)?;
-        }
+        self.eruption_temp = temp;
         self.refresh_readouts();
         Ok(())
     }
 
     fn sync_visuals(&mut self) {
-        if let Some(slot) = self.scene.meshes.get_mut(self.glow_mesh.0 as usize) {
-            *slot = build_glow_mesh(&self.primary, self.secondary.as_ref(), &self.lut);
-        }
-        {
-            let hf = LavaGroundHeightfield {
-                primary: &self.primary,
-                secondary: self.secondary.as_ref(),
-            };
-            if let Some(t) = self.scene.terrain.as_mut() {
-                t.clipmap.invalidate();
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-            self.buf.terrain_sent = None;
-        }
-        bake_lava_textures(
+        let (mesh_changed, tex_changed) = apply_visual_diff(
             &mut self.scene,
             self.terrain_tex,
             self.glow_tex,
+            self.glow_mesh,
+            &mut self.glow_scratch,
+            &mut self.visual_cache,
             &self.primary,
             self.secondary.as_ref(),
             &self.lut,
         );
-        apply_volcanic_lighting(&mut self.scene, &self.primary, self.secondary.as_ref());
-        self.mesh_version = self.mesh_version.wrapping_add(1);
+        if mesh_changed {
+            self.mesh_version = self.mesh_version.wrapping_add(1);
+        }
+        if tex_changed {
+            self.texture_version = self.texture_version.wrapping_add(1);
+        }
         self.refresh_readouts();
     }
 
     /// Current dynamic mesh version counter.
     pub const fn mesh_version(&self) -> u32 {
         self.mesh_version
+    }
+
+    /// Current dynamic texture version counter.
+    pub const fn texture_version(&self) -> u32 {
+        self.texture_version
     }
 
     /// Encodes a 3D frame into the command buffer and returns its word count.
@@ -340,6 +418,7 @@ impl LavaView {
             self.vent_open,
             &self.primary,
             self.secondary.as_ref(),
+            &self.rheology_curves_json,
         );
         self.text.len()
     }
@@ -352,24 +431,6 @@ impl LavaView {
     /// Deterministic 64-bit FNV-1a fingerprint over thickness and temperature
     /// fields for bit-exact native-vs-WASM verification.
     pub fn fingerprint(&self) -> u64 {
-        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-        let mix = |h: &mut u64, bits: u64| {
-            *h ^= bits;
-            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        };
-        let st = self.primary.state();
-        mix(&mut hash, st.time().to_bits());
-        for &h in st.thickness() {
-            mix(&mut hash, h.to_bits());
-        }
-        for &t in st.temperature() {
-            mix(&mut hash, t.to_bits());
-        }
-        if let Some(sec) = &self.secondary {
-            for &h in sec.state().thickness() {
-                mix(&mut hash, h.to_bits());
-            }
-        }
-        hash
+        flow_fingerprint(&self.primary, self.secondary.as_ref())
     }
 }

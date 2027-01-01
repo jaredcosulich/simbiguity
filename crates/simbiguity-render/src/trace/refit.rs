@@ -6,7 +6,7 @@ use simbiguity_geometry::Bvh;
 use simbiguity_math::Mat4;
 
 use crate::brdf::PI;
-use crate::scene::{Scene, Shading};
+use crate::scene::{LightSource, Scene, Shading, Texture};
 use crate::trace::build::write_node_triangles;
 use crate::trace::scene::{TraceScene, NODE_RANGE_STRIDE};
 use crate::trace::sphere_light::collect_scene_lights;
@@ -96,6 +96,29 @@ fn u64_from_pair(lo: u32, hi: u32) -> u64 {
     u64::from(lo) | (u64::from(hi) << 32)
 }
 
+/// Copies each unique projector texture referenced by `lights` out of `textures`
+/// into parallel `(ids, dst)` vectors.
+#[inline(never)]
+fn collect_projector_textures(
+    lights: &[LightSource],
+    textures: &[Texture],
+    ids: &mut Vec<u32>,
+    dst: &mut Vec<Texture>,
+) {
+    ids.clear();
+    dst.clear();
+    for light in lights {
+        if let Some(id) = light.projected_image() {
+            if !ids.contains(&id.0) {
+                if let Some(tex) = textures.get(id.0 as usize) {
+                    ids.push(id.0);
+                    dst.push(tex.clone());
+                }
+            }
+        }
+    }
+}
+
 impl TraceScene {
     /// Single-pass topology check + in-place triangle refit + dirty ancestor
     /// BVH bottom-up refit. Returns `false` whenever any structural mismatch
@@ -176,7 +199,7 @@ impl TraceScene {
                 return false;
             }
             let was_dynamic = *r_dyn != 0;
-            let is_dynamic = was_dynamic || scene.dynamic_meshes.contains(&node.mesh);
+            let is_dynamic = was_dynamic || scene.is_dynamic_mesh(node.mesh);
             let tf_hash = hash_mat4(&node.transform);
             let mesh_hash = if is_dynamic {
                 hash_mesh_vertices(&mesh.vertices)
@@ -265,6 +288,12 @@ impl TraceScene {
                 .map(|p| p.total_lumens() / (4.0 * PI))
                 .collect();
         }
+        collect_projector_textures(
+            &self.lights,
+            &scene.textures,
+            &mut self.projector_texture_ids,
+            &mut self.projector_textures,
+        );
         self.sky = if scene.ambient_lux > 0.0 {
             [scene.ambient_lux / PI; 3]
         } else {
@@ -474,5 +503,57 @@ mod tests {
         // Verify sorted ascending order for sparse run coalescing.
         assert!(trace.last_dirty_bvh_nodes().windows(2).all(|w| w[0] < w[1]));
         assert!(trace.last_dirty_tri_slots().windows(2).all(|w| w[0] < w[1]));
+    }
+
+    /// `collect_projector_textures` deduplicates shared projector slide textures
+    /// and `refit_from_scene` / `update_lights_from_scene` refresh or clear them.
+    #[test]
+    fn sync_scene_lighting_collects_deduplicated_projector_textures_on_refit() {
+        use crate::scene::{Texture, TextureId};
+        let mut scene = animated_scene();
+        let tex_id = scene.add_texture(Texture {
+            width: 2,
+            height: 1,
+            pixels: alloc::vec![255, 0, 0, 255, 0, 0, 255, 255],
+            srgb: false,
+        });
+        let make_proj = |x: f64| LightSource::Projector {
+            position: Vec3::new(x, 2.0, 2.0),
+            direction: -Vec3::Z,
+            lux: 50.0,
+            throw: 2.0,
+            half_width: 0.5,
+            half_height: 0.5,
+            image: tex_id,
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+        scene.lights.push(make_proj(0.0));
+        scene.lights.push(make_proj(1.0));
+        // Out-of-bounds texture id is ignored cleanly.
+        scene.lights.push(LightSource::Projector {
+            position: Vec3::new(2.0, 2.0, 2.0),
+            direction: -Vec3::Z,
+            lux: 50.0,
+            throw: 2.0,
+            half_width: 0.5,
+            half_height: 0.5,
+            image: TextureId(99),
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+
+        let mut trace = TraceScene::from_scene(&scene);
+        assert_eq!(trace.projector_textures.len(), 1);
+        assert_eq!(trace.projector_texture(tex_id).unwrap().width, 2);
+        assert!(trace.projector_texture(TextureId(99)).is_none());
+
+        // Removing projectors clears stored textures on light update.
+        scene.lights.truncate(1);
+        trace.update_lights_from_scene(&scene);
+        assert!(trace.projector_textures.is_empty());
+        assert!(trace.projector_texture(tex_id).is_none());
     }
 }

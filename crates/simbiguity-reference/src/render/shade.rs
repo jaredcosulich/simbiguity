@@ -375,12 +375,22 @@ pub(super) fn shade_direct_lights(
             }
         };
 
+        let proj = simbiguity_render::projector::projected_color(light, &scene.textures, hit.point);
+        if proj[0] <= 0.0 && proj[1] <= 0.0 && proj[2] <= 0.0 {
+            continue;
+        }
+        let eff_color = [
+            color[0] * proj[0] as f32,
+            color[1] * proj[1] as f32,
+            color[2] * proj[2] as f32,
+        ];
+
         let back_occluded = !material.has_subsurface()
             && material.transmission_diffuse > 0.0
             && shadowed_lights.get(light_idx).copied().unwrap_or(false)
             && trace_scene.occluded(hit.point - hit.geo_normal * EPSILON, l_dir, max_dist);
         if !back_occluded {
-            let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, color, material);
+            let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, eff_color, material);
             for c in 0..3 {
                 total[c] += sss_back[c];
             }
@@ -415,7 +425,7 @@ pub(super) fn shade_direct_lights(
             trace_scene.ess_lut.as_ref(),
         );
         for c in 0..3 {
-            total[c] += f[c] * e * f64::from(color[c]);
+            total[c] += f[c] * e * f64::from(color[c]) * proj[c];
         }
     }
 

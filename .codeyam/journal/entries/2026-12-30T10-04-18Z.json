@@ -1,0 +1,226 @@
+{
+  "timestamp": "2026-12-30T10:04:18Z",
+  "title": "perf: Earthquakes demo redraws only moved meshes and textures each frame",
+  "feature": "perf -- The earthquake demo redraws only the meshes and textures that moved each frame",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe earthquake demo rebuilds and re-uploads almost its whole scene every frame, including frames where nothing is shaking. On every sync, `QuakesView3d::sync_fault` in `crates/simbiguity-quakes-wasm/src/scene3d/sync.rs` re-quantizes the fault stress and re-bakes the 64 × 64 fault texture into a freshly allocated `Vec`, and bumps `texture_version`. `sync_waves` rewrites every terrain vertex height (or resets them to base), recomputes every terrain normal, and bumps `mesh_version`, even when `has_shaking` is false. `sync_buildings` rebuilds every building mesh from scratch and bumps `mesh_version` again. Because the versions always change, the page's `syncGpuResources` in `site/demos/quakes/components/viewport-3d.js` re-uploads every mesh and every texture each frame. The browser ceiling is `quakes 15` / `quakes_simd 7.5` in `site/bench-budget.txt`, against 3 for most demos. This plan makes each frame touch only what moved, with identical pictures.\n\n## Key Decisions\n\n- **Same picture, bit for bit.** Over a scripted run of the OFC, Triangulate and buildings scenes, the encoded frame words and every mesh and texture byte must equal what today's always-rebuild code produces. `determinism_golden_matches` and `sync_view3d_ofc_and_triangulate_update_meshes` stay green.\n- **Version counters only move on real change.** The fault texture is re-baked only when the quantized stress or the flash values differ from the last bake (compare the `u16` stress and the flash slice). Terrain heights and normals are recomputed only while shaking, and reset once when shaking stops. A building mesh is rebuilt only when its clamped sway changes.\n- **Upload per item, not per scene.** Split the single mesh version into per-mesh dirty flags (or per-mesh versions) exposed through the bridge, so the page uploads only the meshes that changed. This matters most for the terrain, the largest mesh.\n- **No allocation in a warm frame.** The fault bake writes into the existing `tex.pixels`, and `build_building_mesh` gets an in-place variant that writes into the existing vertex buffer.\n\n## Implementation\n\n### 1. Native cost test and breakdown\n\n**File**: `crates/simbiguity-quakes-wasm/src/scene3d/mod.rs` tests, or `crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs` (new) if the file is at its size guidance\n\nAdd `quakes_quiet_frame_cost_ratio` (`#[ignore = \"same_run_ratio\"]`). It compares a frame with no shaking against a forced full rebuild. Add an ignored per-part timing print covering fault bake, terrain heave and normals, rings, and buildings.\n\n### 2. Dirty tracking in the 3D sync\n\n**Files**: `crates/simbiguity-quakes-wasm/src/scene3d/sync.rs`, `crates/simbiguity-quakes-wasm/src/sync_3d.rs`\n\nChange detection and in-place rebuilds as above.\n\n### 3. Per-mesh change export and page upload\n\n**Files**: `crates/simbiguity-quakes-wasm/src/ffi_3d.rs`, `site/demos/quakes/components/viewport-3d.js`\n\nThe page uploads only changed meshes and textures. Extend `site/demos/quakes/components/components.test.js` with an `it()` showing that a quiet frame uploads nothing.\n\n### 4. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\n## Reused existing code\n\n- `quakes_mesh_version`, `quakes_texture_version` in `crates/simbiguity-quakes-wasm/src/ffi_3d.rs`\n- `quantize_stress_u16`, `stress_to_rgba` in `crates/simbiguity-quakes-wasm/src/scene3d/textures.rs`\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `quakes_incremental_sync_matches_full_rebuild` | 0 | — | required | differing frame, mesh and texture bytes over a scripted OFC + Triangulate + buildings run |\n| `quakes_quiet_frame_cost_ratio` | ≤ 0.2 | — | target | quiet frame / forced-full-rebuild frame |\n| `quakes_quiet_frame_bumps_no_version` | 0 | — | target | mesh plus texture version bumps on a quiet frame (the page uploads only on a bump) |\n| `quakes_quiet_frame_cost_ratio` | ≤ 6 | — | advisory | browser `quakes` max_ratio after tightening (today 15) |\n\n## Scenarios to Demonstrate\n\n- The OFC fault between slips (quiet frames)\n- A rupture flash with wavefronts sweeping the valley (shaking frames)\n- The three buildings swaying, then settling",
+  "description": "Made QuakesView3d 3D scene synchronization dirty-tracked and allocation-free on warm frames (in-place OFC fault stress/flash quantization and RGBA8 texture baking, analytical terrain-heave arrival/coda gating with single-event key caching and one-time reset, zero-allocation in-place building shear deformation, and per-mesh wave-ring/triangulate caching), exported per-item version counters (quakes_mesh_item_version and quakes_texture_item_version), wired incremental dirty mesh/texture uploads through QuakesBridge, worker-adapter-quakes.js, and Viewport3d, and tightened site/bench-budget.txt ceilings from 15.0/7.5 to 6.0/4.0 (measured 3.79-4.24x scalar and 1.69-2.24x SIMD in headless Chromium; native quiet-frame ratio 0.0001x vs <= 0.2x target; 0 differing frame/mesh/texture bytes; 0 quiet-frame version bumps). Disclosure: all 3D dirty tracking was encapsulated inside QuakesView3d without modifying sync_3d.rs, and oversized modules were split into setup.rs, buildings.rs, wave_geometry.rs, sync_waves.rs, and quakes-readouts.js to satisfy size budgets. Scope verdict: delivered all 8 cycle deliverables (plan-1-d7a7-native-cost-test-and-breakdown, plan-2-d7a7-dirty-tracking-in-the-3d-sync, plan-3-d7a7-per-mesh-change-export-and-page, plan-4-d7a7-re-measure-and-lower-the-ceilings, plan-value-d7a7-quakes-incremental-sync-matches, plan-value-d7a7-quakes-quiet-frame-cost-ratio, plan-value-d7a7-quakes-quiet-frame-bumps-no, plan-value-d7a7-quakes-quiet-frame-cost-ratio-2) — none deferred; all 8 rows are marked decided by agent under the waived review check-in.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 2 partly, 0 missing — 241s, 148120 tokens\n  - `plan-1-d7a7-native-cost-test-and-breakdown`: delivered (crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs:358)\n  - `plan-2-d7a7-dirty-tracking-in-the-3d-sync`: partly (crates/simbiguity-quakes-wasm/src/scene3d/sync.rs:130) — Dirty tracking for sync_fault, sync_buildings, and sync_triangulate is in sync.rs, but sync_waves.rs and buildings.rs are not in this part (no deferral reason given).\n  - `plan-3-d7a7-per-mesh-change-export-and-page`: partly (crates/simbiguity-quakes-wasm/src/ffi_3d.rs:155) — Per-mesh and per-texture version FFI exports are added, but viewport-3d.js page upload changes and components.test.js are not in this part (no deferral reason given).\n  - `plan-4-d7a7-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:164)\n  - `plan-value-d7a7-quakes-incremental-sync-matches`: delivered (crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs:205)\n  - `plan-value-d7a7-quakes-quiet-frame-cost-ratio`: delivered (crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs:399)\n  - `plan-value-d7a7-quakes-quiet-frame-bumps-no`: delivered (crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs:253)\n  - `plan-value-d7a7-quakes-quiet-frame-cost-ratio-2`: delivered (site/bench-budget.txt:164)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-earthquake-demo-redraws-only-the-meshes-and-textures-that-moved-each-frame.md\t.codeyam/plans/completed/perf--the-earthquake-demo-redraws-only-the-meshes-and-textures-that-moved-each-frame.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/quakes.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-quakes-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-waves.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/include/simbiguity_quakes.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/sync.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/components/components.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/components/viewport-3d.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/quakes.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/quakes.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/quakes.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-quakes.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/worker-adapters.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/quakes-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/quakes-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/buildings.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/setup.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/sync_waves.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-quakes-wasm/src/scene3d/wave_geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/quakes-readouts.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 26,
+    "dependencyGraph": 11
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Quakes - Ground Shaking Arrives Later And Weaker",
+      "screenshotPath": "quakes-ground-shaking-arrives-later-and-weaker--desktop.png"
+    },
+    {
+      "name": "Quakes - OFC Fault Gutenberg Richter Line",
+      "screenshotPath": "quakes-ofc-fault-gutenberg-richter-line--desktop.png"
+    },
+    {
+      "name": "Quakes - Resonance By Height In A Valley Town",
+      "screenshotPath": "quakes-resonance-by-height-in-a-valley-town--desktop.png"
+    },
+    {
+      "name": "Quakes - Spring Block Stick Slip",
+      "screenshotPath": "quakes-spring-block-stick-slip--desktop.png"
+    },
+    {
+      "name": "Quakes - Triangulating Epicentre From Three Seismograms",
+      "screenshotPath": "quakes-triangulating-epicentre-from-three-seismograms--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 159,
+    "passed": 26,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 13704,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 7,
+        "passed": 7
+      },
+      {
+        "name": "node-browser",
+        "total": 22,
+        "passed": 19
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

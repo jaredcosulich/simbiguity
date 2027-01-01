@@ -4,8 +4,6 @@
 
 Ant foraging and Physarum slime-mould transport networks through stigmergy: shared diffusing/evaporating trail fields, Deneubourg double-bridge ant colonies, Jones motorised slime-mould agents, and Tero tube-adaptation shortest-path flow networks.
 
-Ant foraging and *Physarum* slime-mould networks through stigmergy.
-
 ## Install
 
 ```toml

@@ -68,6 +68,7 @@ function makeFakeWasm(overrides = {}) {
       return 0;
     },
     avalanche_mesh_version: () => 4,
+    avalanche_texture_version: () => 7,
     avalanche_fingerprint: () => 0x1234n,
     avalanche_mesh_count: () => 1,
     avalanche_mesh_vertices_ptr: () => 256,
@@ -109,6 +110,7 @@ describe("AvalancheScene", () => {
     scene.setCamera(0.7, 0.4, 19);
 
     assert.equal(scene.meshVersion(), 4);
+    assert.equal(scene.textureVersion(), 7);
     assert.equal(scene.fingerprint(), 0x1234n);
     assert.equal(scene.meshes()[0].vertices[0], 1);
     assert.equal(scene.textures()[0].pixels[0], 200);

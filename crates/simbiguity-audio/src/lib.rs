@@ -112,7 +112,7 @@ pub use soundscape::{
     SoundEvent, SoundEventKind, Soundscape, SoundscapeSnapshot, WorldInput, FOOTSTEP_VARIANTS,
     MAX_VOICES, RUSTLE_THRESHOLD_M_S, STEP_DT, STRIDE_M, TICKS_PER_S,
 };
-pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source};
+pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, PortalId, RoomId, Source};
 
 /// The six octave-band centre frequencies, in hertz, every per-band array in
 /// this crate is indexed by: 125, 250, 500, 1000, 2000 and 4000 Hz.

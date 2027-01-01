@@ -41,6 +41,18 @@ pub use types::{AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod};
 use multigrid::MgCache;
 use scratch::AquiferScratch;
 
+/// Newtype identifier for a [`Well`] in an [`Aquifer`], returned by
+/// [`Aquifer::add_well`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct WellId(pub usize);
+
+impl WellId {
+    /// The zero-based index into [`Aquifer::wells`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 /// Cell count threshold below which the direct sparse-LU solver is selected by
 /// [`SolverMethod::Auto`].
 pub(super) const SPARSE_LU_MAX_CELLS: usize = 1024;
@@ -360,23 +372,28 @@ impl Aquifer {
         Ok(())
     }
 
-    /// Adds a pumping or injection well, returning its index.
-    pub fn add_well(&mut self, well: Well) -> Result<usize, GroundwaterError> {
+    /// Adds a pumping or injection well, returning its [`WellId`].
+    pub fn add_well(&mut self, well: Well) -> Result<WellId, GroundwaterError> {
         let _ = self.idx(well.col, well.row)?;
-        let id = self.wells.len();
+        let id = WellId(self.wells.len());
         self.wells.push(well);
         Ok(id)
     }
 
+    /// Returns the well with identifier `id`, if it exists.
+    pub fn well(&self, id: WellId) -> Option<&Well> {
+        self.wells.get(id.index())
+    }
+
     /// Updates the pumping rate of well `id` ($\text{m}^3/\text{s}$).
-    pub fn set_well_rate(&mut self, id: usize, rate_m3_s: f64) -> Result<(), GroundwaterError> {
+    pub fn set_well_rate(&mut self, id: WellId, rate_m3_s: f64) -> Result<(), GroundwaterError> {
         check_finite("rate_m3_s", rate_m3_s)?;
         let well = self
             .wells
-            .get_mut(id)
+            .get_mut(id.index())
             .ok_or(GroundwaterError::InvalidParameter {
                 name: "well_id",
-                value: id as f64,
+                value: id.index() as f64,
             })?;
         well.rate_m3_s = rate_m3_s;
         Ok(())
@@ -458,5 +475,34 @@ impl Aquifer {
         let b = a + self.nx;
         let k_face = harmonic_mean(self.conductivity[a], self.conductivity[b]);
         Some(-k_face * (self.head[b] - self.head[a]) / self.dy)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `WellId` preserves its zero-based index and `Aquifer::well` /
+    /// `set_well_rate` look up live wells while rejecting out-of-bounds IDs.
+    #[test]
+    fn typed_well_id_getters_and_rate_updates_check_bounds() {
+        let cfg = AquiferConfig::new(
+            5,
+            5,
+            10.0,
+            AquiferMode::Confined { thickness_m: 10.0 },
+            1e-4,
+        );
+        let mut aq = Aquifer::new(cfg).expect("aquifer");
+        let w = Well::new(2, 2, -0.01, 0.1).expect("well");
+        let id = aq.add_well(w).expect("add well");
+        assert_eq!(id, WellId(0));
+        assert_eq!(id.index(), 0);
+        assert_eq!(aq.well(id).expect("live well").rate_m3_s, -0.01);
+        assert!(aq.well(WellId(9)).is_none());
+
+        aq.set_well_rate(id, -0.02).expect("update rate");
+        assert_eq!(aq.well(id).expect("updated well").rate_m3_s, -0.02);
+        assert!(aq.set_well_rate(WellId(9), -0.02).is_err());
     }
 }

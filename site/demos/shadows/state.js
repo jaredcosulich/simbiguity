@@ -5,7 +5,7 @@
 //   #size=0        light size 0 (pinpoint) .. 3 (large); default 2
 //   #nofloat       behave like a browser without float render targets
 
-import { ROOMS } from "../../js/shadows-bridge.js";
+import { ROOMS } from "../../js/engines/render.js";
 
 /** How each light-size step reads on its button. */
 export const SIZE_LABELS = Object.freeze(["Pinpoint", "Small", "Medium", "Large"]);

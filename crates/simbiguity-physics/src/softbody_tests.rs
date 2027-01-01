@@ -1,8 +1,9 @@
 //! Unit and acceptance tests for volumetric soft bodies (`crate::softbody`):
-//! Euler-Bernoulli cantilever deflection, uniaxial Young's modulus recovery,
-//! near-incompressible rubber volume conservation, copper plastic permanent
-//! strain, sub-yield elastic recovery, bit-exact determinism, frame cost,
-//! graph colouring, Jacobi eigensolver, and world/rigid-body contacts.
+//! uniaxial Young's modulus recovery, near-incompressible rubber volume
+//! conservation, bit-exact determinism, frame cost, graph colouring, Jacobi
+//! eigensolver, and world/rigid-body contacts. Cantilever beam tests live in
+//! `softbody_cantilever_tests.rs`; plasticity tests live in
+//! `softbody_plasticity_tests.rs`.
 
 extern crate std;
 
@@ -22,80 +23,6 @@ use crate::solver::StaticBody;
 use crate::world::World;
 
 const DT: f64 = 1.0 / 60.0;
-
-/// Cantilever beam (`L = 0.2 m`, `10 mm × 10 mm` square cross-section,
-/// `E = 1 MPa`, tip load `F = 1 mN`): Euler-Bernoulli predicts
-/// `δ = F L³ / (3 E I) = 3.2 mm`. Solved with isotropic cubic cells
-/// (`40 × 2 × 2`) to avoid P1 shear locking, settled tip deflection must
-/// match 3.2 mm within ±5%.
-#[test]
-fn cantilever_tip_deflection() {
-    let length = 0.2;
-    let width = 0.01;
-    let half = Vec3::new(length * 0.5, width * 0.5, width * 0.5);
-    // Fine axial subdivision (nx=100, dx=2mm = h/5) suppresses P1 linear-tet
-    // parasitic shear locking (~(dx/h)² ≈ 4%) while ny=2, nz=1 keeps 1,000 tets.
-    let mesh = TetMesh::box_grid(half, 100, 2, 1).unwrap();
-
-    // ν = 0 matches 1D Euler-Bernoulli beam theory without anticlastic stiffening.
-    // Critically damped (2 ω₁ ≈ 16 s⁻¹) settles from rest to 99.7% in 1.0 s.
-    let e_mod = 1.0e6;
-    let mat = SoftBodyMaterial::new(1000.0, e_mod, 0.0, 0.05, None).unwrap();
-    let mut beam = SoftBody::new(mesh, mat).unwrap();
-    // Substep at the 2 mm acoustic CFL (dt_cfl ≈ 6.3e-5 s) so Gauss-Seidel
-    // converges the full bending mode accurately.
-    beam.substeps = 260;
-    beam.iterations = 2;
-    beam.damping = 16.0;
-
-    let mut tip_indices = Vec::new();
-    for i in 0..beam.rest_positions.len() {
-        let p = beam.rest_positions[i];
-        if p.x <= -half.x + 1e-9 {
-            beam.pin(i).unwrap();
-        } else if p.x >= half.x - 1e-9 {
-            tip_indices.push(i);
-        }
-    }
-
-    // Distribute F = 1 mN downward across the free-end face with exact bilinear
-    // nodal tributary weights (interior Y nodes carry 2× the edge Y nodes).
-    let f_total = 1.0e-3;
-    let mut weights = Vec::with_capacity(tip_indices.len());
-    for &i in &tip_indices {
-        let p = beam.rest_positions[i];
-        let on_y_edge = (p.y.abs() - half.y).abs() < 1e-9;
-        let w = if on_y_edge { 1.0 } else { 2.0 };
-        weights.push(w);
-    }
-    let w_sum: f64 = weights.iter().sum();
-    for (&i, &w) in tip_indices.iter().zip(&weights) {
-        beam.set_external_force(i, Vec3::new(0.0, -f_total * (w / w_sum), 0.0))
-            .unwrap();
-    }
-
-    // Settle from rest for 1.0 second (ω₁ ≈ 8 rad/s, critically damped).
-    for _ in 0..60 {
-        beam.step(DT, Vec3::ZERO).unwrap();
-    }
-
-    let tip_mean_y: f64 = tip_indices
-        .iter()
-        .map(|&i| beam.positions[i].y)
-        .sum::<f64>()
-        / tip_indices.len() as f64;
-    let deflection_mm = -tip_mean_y * 1000.0;
-    let i_moment = width.powi(4) / 12.0;
-    let formula_mm = (f_total * length.powi(3) / (3.0 * e_mod * i_moment)) * 1000.0;
-    let expected_mm = 3.2;
-    assert!((formula_mm - expected_mm).abs() < 1e-6);
-    let rel_err = (deflection_mm - expected_mm).abs() / expected_mm;
-    assert!(
-        rel_err <= 0.05,
-        "cantilever deflection = {deflection_mm:.4} mm, expected {expected_mm:.4} mm (rel_err = {:.2}%)",
-        rel_err * 100.0
-    );
-}
 
 /// Uniaxial tension on a slender bar recovers the input Young's modulus `E`
 /// (`E_measured / E_input = 1.0 ± 3%`).
@@ -224,155 +151,6 @@ fn rubber_volume_preserved_when_squashed() {
     );
 }
 
-/// Catalog copper (`E = 117 GPa`, `σ_y = 70 MPa`, `ε_y = 5.983e-4`) stretched
-/// uniaxially to `2 σ_y / E` and released must retain a permanent axial strain
-/// of `σ_y / E = 5.98e-4 ± 5%`.
-#[test]
-fn copper_permanent_strain_after_yield() {
-    let mat = SoftBodyMaterial::from_catalog("copper").unwrap();
-    let e_mod = mat.youngs_modulus;
-    let sigma_y = mat.yield_strength.unwrap();
-    let eps_y = sigma_y / e_mod;
-    assert!((eps_y - 5.9829e-4).abs() < 1e-6);
-
-    // Single cube (5 tets) stretched uniaxially along X while lateral (Y, Z)
-    // faces contract freely so the stress state is purely uniaxial (σ_y = σ_z = 0).
-    let mut mat = mat;
-    mat.friction = 0.0;
-    let half = Vec3::new(0.05, 0.05, 0.05);
-    let rest_len = half.x * 2.0;
-    let mesh = TetMesh::box_grid(half, 1, 1, 1).unwrap();
-    let mut bar = SoftBody::new(mesh, mat).unwrap();
-    bar.substeps = 1;
-    bar.iterations = 4;
-    bar.damping = 0.0;
-
-    let left: Vec<usize> = bar
-        .rest_positions
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.x < 0.0)
-        .map(|(i, _)| i)
-        .collect();
-    let right: Vec<usize> = bar
-        .rest_positions
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.x > 0.0)
-        .map(|(i, _)| i)
-        .collect();
-
-    // Impose axial strain ε_x = 2 ε_y while letting Y and Z relax freely to zero
-    // lateral stress at copper's acoustic timescale (c ≈ 3600 m/s, dx = 0.1 m → dt ≈ 5e-6 s).
-    let eps_load = 2.0 * eps_y;
-    let x_right = -half.x + rest_len * (1.0 + eps_load);
-    let dt_micro = 5.0e-6;
-    for _ in 0..400 {
-        for &i in &left {
-            bar.positions[i].x = -half.x;
-            bar.velocities[i].x = 0.0;
-        }
-        for &i in &right {
-            bar.positions[i].x = x_right;
-            bar.velocities[i].x = 0.0;
-        }
-        bar.step(dt_micro, Vec3::ZERO).unwrap();
-        for v in &mut bar.velocities {
-            *v = *v * 0.85;
-        }
-    }
-
-    // Unload completely (no axial constraints) and let elastic strain spring back.
-    for _ in 0..400 {
-        bar.step(dt_micro, Vec3::ZERO).unwrap();
-        for v in &mut bar.velocities {
-            *v = *v * 0.85;
-        }
-    }
-
-    let mean_x =
-        |ids: &[usize]| ids.iter().map(|&i| bar.positions[i].x).sum::<f64>() / ids.len() as f64;
-    let final_len = mean_x(&right) - mean_x(&left);
-    let perm_strain = (final_len - rest_len) / rest_len;
-
-    let expected = 5.98e-4;
-    let rel_err = (perm_strain - expected).abs() / expected;
-    assert!(
-        rel_err <= 0.05,
-        "permanent strain = {perm_strain:.6e}, expected {expected:.6e} (rel_err = {:.2}%)",
-        rel_err * 100.0
-    );
-}
-
-/// Loading copper to half its yield strain (`0.5 σ_y / E`) and unloading must
-/// trigger zero plastic flow and return every vertex to rest within `≤ 1e-6 m`.
-#[test]
-fn below_yield_returns_to_rest() {
-    let mat = SoftBodyMaterial::from_catalog("copper").unwrap();
-    let eps_y = mat.yield_strength.unwrap() / mat.youngs_modulus;
-
-    let half = Vec3::new(0.05, 0.02, 0.02);
-    let rest_len = half.x * 2.0;
-    let mesh = TetMesh::box_grid(half, 2, 1, 1).unwrap();
-    let mut bar = SoftBody::new(mesh, mat).unwrap();
-    bar.substeps = 12;
-    bar.iterations = 4;
-    bar.damping = 40.0;
-
-    let left: Vec<usize> = bar
-        .rest_positions
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.x <= -half.x + 1e-9)
-        .map(|(i, _)| i)
-        .collect();
-    let right: Vec<usize> = bar
-        .rest_positions
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.x >= half.x - 1e-9)
-        .map(|(i, _)| i)
-        .collect();
-
-    // Pin left face permanently so the unloaded bar has no rigid-body drift.
-    for &i in &left {
-        bar.pin(i).unwrap();
-    }
-    // Stretch right face to 0.5 * ε_y (strictly below yield).
-    for &i in &right {
-        let r = bar.rest_positions[i];
-        bar.pin_to(i, Vec3::new(r.x + rest_len * 0.5 * eps_y, r.y, r.z))
-            .unwrap();
-    }
-    for _ in 0..30 {
-        bar.step(DT * 0.1, Vec3::ZERO).unwrap();
-    }
-    assert_eq!(
-        bar.max_plastic_strain(),
-        0.0,
-        "sub-yield loading must not cause plastic flow"
-    );
-
-    // Unpin right face and let the bar spring back to rest.
-    for &i in &right {
-        bar.unpin(i).unwrap();
-    }
-    for _ in 0..150 {
-        bar.step(DT * 0.1, Vec3::ZERO).unwrap();
-    }
-
-    let max_drift = bar
-        .positions
-        .iter()
-        .zip(&bar.rest_positions)
-        .map(|(p, r)| (*p - *r).length())
-        .fold(0.0_f64, f64::max);
-    assert!(
-        max_drift <= 1e-6,
-        "max vertex drift after unloading = {max_drift:.3e} m (limit 1e-6 m)"
-    );
-}
-
 /// Two independent soft-body runs with identical initial conditions produce
 /// bit-for-bit identical 64-bit state hashes (0 diff). Native-vs-WASM
 /// bit-identity is additionally verified against the compiled WASM module in
@@ -401,8 +179,8 @@ fn softbody_deterministic() {
 
 /// Advisory frame-cost regression check: stepping a 1,080-tet rubber ball
 /// verifies finite physical motion and stays within a machine-independent
-/// same-run ratio against the reference work loop (replacing the previous
-/// fixed 4.0 ms release budget).
+/// same-run ratio of 3.0 against the reference work loop (matching the SIMD
+/// build ceiling).
 #[test]
 #[ignore = "same_run_ratio"]
 fn rubber_ball_1000_tets_frame_cost() {
@@ -421,7 +199,7 @@ fn rubber_ball_1000_tets_frame_cost() {
     // Warm up one frame, then compare 5 frames against a same-run reference loop.
     ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
     const REF_ITERS: u32 = 3_000_000;
-    const MAX_RATIO: f64 = 5.0;
+    const MAX_RATIO: f64 = 3.0;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         5,
         || {
@@ -443,6 +221,87 @@ fn rubber_ball_1000_tets_frame_cost() {
     ) {
         panic!("{msg}");
     }
+}
+
+/// Drops a 1,080-tet rubber ball onto a hard floor for 300 frames and verifies
+/// 0 differing vertex bits, bit-identical centroid and volume, and deterministic
+/// 64-bit state hash across independent runs.
+#[test]
+fn rubber_ball_bit_identical_after_300_frames() {
+    let simulate = || -> SoftBody {
+        let mesh = TetMesh::sphere(0.18, 3).unwrap();
+        let mat = SoftBodyMaterial::new(1100.0, 140_000.0, 0.49, 0.04, None).unwrap();
+        let mut ball = SoftBody::new(mesh, mat).unwrap();
+        ball.translate(Vec3::new(0.0, 0.45, 0.0));
+        ball.substeps = 8;
+        ball.iterations = 1;
+        ball.colliders.push(Collider::Plane {
+            normal: Vec3::Y,
+            offset: 0.0,
+        });
+        for _ in 0..300 {
+            ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
+        }
+        ball
+    };
+    let a = simulate();
+    let b = simulate();
+    let diff_bits: usize = a
+        .positions
+        .iter()
+        .zip(&b.positions)
+        .map(|(p, q)| {
+            usize::from(p.x.to_bits() != q.x.to_bits())
+                + usize::from(p.y.to_bits() != q.y.to_bits())
+                + usize::from(p.z.to_bits() != q.z.to_bits())
+        })
+        .sum();
+    assert_eq!(diff_bits, 0, "vertex bits diverged after 300 frames");
+    assert_eq!(a.centroid().y.to_bits(), b.centroid().y.to_bits());
+    assert_eq!(a.current_volume().to_bits(), b.current_volume().to_bits());
+    assert_eq!(a.state_hash() ^ b.state_hash(), 0);
+    assert!(a.centroid().y > 0.0 && a.centroid().y < 0.45);
+    assert!(a.current_volume() > 0.0);
+}
+
+/// Diagnostic per-stage p50 timing breakdown (integration vs tet constraints vs
+/// contacts) across 30 warm frames of the 1,080-tet rubber ball.
+#[test]
+#[ignore = "diagnostic"]
+fn rubber_ball_stage_timings() {
+    let mesh = TetMesh::sphere(0.18, 3).unwrap();
+    let mat = SoftBodyMaterial::new(1100.0, 140_000.0, 0.49, 0.04, None).unwrap();
+    let mut ball = SoftBody::new(mesh, mat).unwrap();
+    ball.translate(Vec3::new(0.0, 0.45, 0.0));
+    ball.substeps = 8;
+    ball.iterations = 1;
+    ball.colliders.push(Collider::Plane {
+        normal: Vec3::Y,
+        offset: 0.0,
+    });
+    for _ in 0..10 {
+        ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
+    }
+    let mut integ = Vec::with_capacity(30);
+    let mut constr = Vec::with_capacity(30);
+    let mut cont = Vec::with_capacity(30);
+    for _ in 0..30 {
+        let s = ball.step_timed(DT, Vec3::new(0.0, -9.81, 0.0));
+        integ.push(s.integration_ns);
+        constr.push(s.constraints_ns);
+        cont.push(s.contacts_ns);
+    }
+    integ.sort_unstable();
+    constr.sort_unstable();
+    cont.sort_unstable();
+    let mid = integ.len() / 2;
+    std::println!(
+        "rubber_ball_stage_timings p50_us: integration={:.1} constraints={:.1} contacts={:.1}",
+        integ[mid] as f64 / 1_000.0,
+        constr[mid] as f64 / 1_000.0,
+        cont[mid] as f64 / 1_000.0,
+    );
+    assert!(ball.centroid().y.is_finite());
 }
 
 /// `SoftBodyMaterial` checks all physical bounds and loads catalog entries
@@ -614,7 +473,7 @@ fn world_contacts_energy_and_surface_embedding() {
     .unwrap();
 
     let idx = world.add_soft_body(sb);
-    assert_eq!(idx, 0);
+    assert_eq!(idx, crate::id::SoftBodyId(0));
     let e0 = world.compute_energy();
     assert!(e0.kinetic > 0.0);
 

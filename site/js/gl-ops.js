@@ -69,7 +69,7 @@ export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = 
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, vbo, wearbo, floats: vertices.length, wearBytes };
+  return { vao, vbo, ibo, wearbo, floats: vertices.length, indexCount: indices.length, wearBytes };
 }
 
 /**
@@ -107,6 +107,26 @@ export function updateMeshVertices(gl, mesh, vertices) {
   if (vertices.length !== mesh.floats) return false;
   gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+  return true;
+}
+
+/**
+ * The ReplaceMesh opcode: replaces both the vertex buffer and the triangle
+ * index buffer of an uploaded mesh so variable-topology surfaces (such as
+ * marching-tetrahedra liquid water) can change vertex and triangle counts
+ * every frame.
+ * @returns {boolean} whether the replacement was applied.
+ */
+export function replaceMeshGeometry(gl, mesh, vertices, indices) {
+  if (!mesh || vertices.length % 6 !== 0 || indices.length % 3 !== 0) return false;
+  gl.bindVertexArray(mesh.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(null);
+  mesh.floats = vertices.length;
+  mesh.indexCount = indices.length;
   return true;
 }
 

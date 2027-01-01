@@ -75,6 +75,9 @@ ocean_accessors.rs: impl OceanWorld :: pub fn scene(&self) -> &Scene
 ocean_accessors.rs: impl OceanWorld :: pub fn camera(&self) -> OrbitCamera
 ocean_bridge.rs: pub extern "C" fn waves_ocean_new(wind_speed: f64, depth: f64, fetch: f64, hour: f64, seed: u32) -> u32
 ocean_bridge.rs: pub extern "C" fn waves_ocean_free(h: u32) -> i32
+ocean_bridge.rs: pub extern "C" fn waves_set_threads(n: u32) -> u32
+ocean_bridge.rs: pub extern "C" fn waves_threads() -> u32
+ocean_bridge.rs: pub extern "C" fn waves_ocean_fingerprint(h: u32) -> u64
 ocean_bridge.rs: pub extern "C" fn waves_ocean_set_params(h: u32, wind_speed: f64, depth: f64, fetch: f64, hour: f64) -> i32
 ocean_bridge.rs: pub extern "C" fn waves_ocean_set_weather_wind(h: u32, enabled: u32) -> i32
 ocean_bridge.rs: pub extern "C" fn waves_ocean_set_shore(h: u32, slope: f64, shore_z: f64) -> i32
@@ -131,6 +134,10 @@ ocean_scene.rs: pub struct OceanWorld
 ocean_scene.rs: impl OceanWorld :: pub fn new(wind_speed: f64, depth: f64, fetch: f64, hour: f64, seed: u64) -> Result<OceanWorld, WaveError>
 ocean_scene.rs: impl OceanWorld :: pub fn set_params(&mut self, wind_speed: f64, depth: f64, fetch: f64, hour: f64) -> Result<(), WaveError>
 ocean_scene.rs: impl OceanWorld :: pub fn set_shore(&mut self, slope: f64, shore_z: f64)
+ocean_scene.rs: impl OceanWorld :: pub fn set_executor(&mut self, executor: Arc<dyn Executor>)
+ocean_scene.rs: impl OceanWorld :: pub fn clear_executor(&mut self)
+ocean_scene.rs: impl OceanWorld :: pub fn threads(&self) -> usize
+ocean_scene.rs: impl OceanWorld :: pub fn fingerprint(&self) -> u64
 ocean_scene.rs: impl OceanWorld :: pub fn set_weather_wind(&mut self, enabled: bool)
 ocean_scene.rs: impl OceanWorld :: pub fn set_camera(&mut self, yaw: f64, pitch: f64, distance: f64, target_y: f64)
 ocean_scene.rs: impl OceanWorld :: pub fn step(&mut self, dt: f64)

@@ -49,6 +49,7 @@ use simbiguity_math::float::atan2;
 use simbiguity_math::{Quat, Vec3};
 
 use crate::error::PhysicsError;
+use crate::id::BodyId;
 use crate::rigid::RigidBody;
 
 pub(crate) use crate::joint_rows::{solve_joint, warm_start_joint};
@@ -151,9 +152,9 @@ pub struct Joint {
     /// What the joint lets the bodies do.
     pub kind: JointKind,
     /// The first body, or `None` for the fixed world (a door frame).
-    pub a: Option<usize>,
+    pub a: Option<BodyId>,
     /// The second body (the door).
-    pub b: usize,
+    pub b: BodyId,
     /// The pin, in `a`'s frame (world coordinates if `a` is `None`).
     pub anchor_a: Vec3,
     /// The same pin in `b`'s frame.
@@ -174,8 +175,8 @@ pub struct Joint {
 
 /// Where body `i` is and how it is turned; the world sits at the origin,
 /// unturned.
-pub(crate) fn pose(bodies: &[RigidBody], i: Option<usize>) -> (Vec3, Quat) {
-    match i.and_then(|i| bodies.get(i)) {
+pub(crate) fn pose(bodies: &[RigidBody], i: Option<BodyId>) -> (Vec3, Quat) {
+    match i.and_then(|i| bodies.get(i.index())) {
         Some(b) => (b.position, b.orientation),
         None => (Vec3::ZERO, Quat::IDENTITY),
     }
@@ -185,13 +186,13 @@ impl Joint {
     fn new(
         kind: JointKind,
         bodies: &[RigidBody],
-        a: Option<usize>,
-        b: usize,
+        a: Option<BodyId>,
+        b: BodyId,
         anchor: Vec3,
         axis: Vec3,
     ) -> Result<Joint, PhysicsError> {
-        let a_ok = a.map_or(true, |a| a < bodies.len() && a != b);
-        if b >= bodies.len() || !a_ok {
+        let a_ok = a.map_or(true, |a| a.index() < bodies.len() && a != b);
+        if b.index() >= bodies.len() || !a_ok {
             return Err(PhysicsError::IndexOutOfBounds);
         }
         if !anchor.is_finite() || !axis.is_finite() {
@@ -199,7 +200,7 @@ impl Joint {
         }
         let axis = axis.normalize().ok_or(PhysicsError::InvalidParameter)?;
         let (pa, qa) = pose(bodies, a);
-        let body = &bodies[b];
+        let body = &bodies[b.index()];
         Ok(Joint {
             kind,
             a,
@@ -220,8 +221,8 @@ impl Joint {
     /// hangs on `Joint::hinge(&bodies, None, door, hinge_pin, Vec3::Y)`.
     pub fn hinge(
         bodies: &[RigidBody],
-        a: Option<usize>,
-        b: usize,
+        a: Option<BodyId>,
+        b: BodyId,
         anchor: Vec3,
         axis: Vec3,
     ) -> Result<Joint, PhysicsError> {
@@ -233,8 +234,8 @@ impl Joint {
     /// `Joint::slider(&bodies, None, drawer, front, Vec3::Z)`.
     pub fn slider(
         bodies: &[RigidBody],
-        a: Option<usize>,
-        b: usize,
+        a: Option<BodyId>,
+        b: BodyId,
         anchor: Vec3,
         axis: Vec3,
     ) -> Result<Joint, PhysicsError> {
@@ -244,17 +245,21 @@ impl Joint {
     /// A ball-and-socket at world point `anchor`.
     pub fn ball(
         bodies: &[RigidBody],
-        a: Option<usize>,
-        b: usize,
+        a: Option<BodyId>,
+        b: BodyId,
         anchor: Vec3,
     ) -> Result<Joint, PhysicsError> {
         Joint::new(JointKind::Ball, bodies, a, b, anchor, Vec3::Y)
     }
 
     /// Welds `b` to `a` (or to the world) exactly as they are now.
-    pub fn fixed(bodies: &[RigidBody], a: Option<usize>, b: usize) -> Result<Joint, PhysicsError> {
+    pub fn fixed(
+        bodies: &[RigidBody],
+        a: Option<BodyId>,
+        b: BodyId,
+    ) -> Result<Joint, PhysicsError> {
         let anchor = bodies
-            .get(b)
+            .get(b.index())
             .map(|body| body.position)
             .ok_or(PhysicsError::IndexOutOfBounds)?;
         Joint::new(JointKind::Fixed, bodies, a, b, anchor, Vec3::Y)
@@ -326,7 +331,7 @@ impl Joint {
     pub fn anchors(&self, bodies: &[RigidBody]) -> (Vec3, Vec3) {
         let (pa, qa) = pose(bodies, self.a);
         let pb = bodies
-            .get(self.b)
+            .get(self.b.index())
             .map_or(Vec3::ZERO, |b| b.to_world(self.anchor_b));
         (pa + qa.rotate(self.anchor_a), pb)
     }
@@ -340,7 +345,7 @@ impl Joint {
     /// slider's travel (metres), zero where the joint was made. Ball and
     /// fixed joints report 0.
     pub fn coordinate(&self, bodies: &[RigidBody]) -> f64 {
-        let Some(body) = bodies.get(self.b) else {
+        let Some(body) = bodies.get(self.b.index()) else {
             return 0.0;
         };
         match self.kind {
@@ -358,12 +363,12 @@ impl Joint {
 
     /// How fast the free coordinate is changing (rad/s or m/s).
     pub fn coordinate_speed(&self, bodies: &[RigidBody]) -> f64 {
-        let Some(body) = bodies.get(self.b) else {
+        let Some(body) = bodies.get(self.b.index()) else {
             return 0.0;
         };
         let (va, wa) = self
             .a
-            .and_then(|a| bodies.get(a))
+            .and_then(|a| bodies.get(a.index()))
             .map_or((Vec3::ZERO, Vec3::ZERO), |a| {
                 (a.linear_velocity, a.angular_velocity)
             });

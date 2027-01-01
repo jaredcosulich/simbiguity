@@ -2,6 +2,8 @@
 
 use simbiguity_math::vec::Vec3;
 
+use crate::id::ParticleId;
+
 /// Uniform gravity, the same pull everywhere, as near Earth's surface.
 #[derive(Debug, Clone)]
 pub struct Gravity {
@@ -29,10 +31,10 @@ pub struct Attractor {
 /// damping force proportional to how fast they move apart or together.
 #[derive(Debug, Clone)]
 pub struct Spring {
-    /// Index of the first particle in [`crate::World::particles`].
-    pub p1: usize,
-    /// Index of the second particle in [`crate::World::particles`].
-    pub p2: usize,
+    /// First particle in [`crate::World::particles`].
+    pub p1: ParticleId,
+    /// Second particle in [`crate::World::particles`].
+    pub p2: ParticleId,
     /// Length at which the spring exerts no force, in metres.
     pub rest_length: f64,
     /// Stiffness (spring constant), in newtons per metre of stretch.

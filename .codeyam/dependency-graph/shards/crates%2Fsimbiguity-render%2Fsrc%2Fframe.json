@@ -102,6 +102,7 @@
     "crates/simbiguity-render/src/frame/gi.rs::ensure_auto_probes": {
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/look.rs::Look::apply_core"
       ],
       "imports": [
@@ -341,7 +342,8 @@
         "crates/simbiguity-render/src/frame/mesh_bounds.rs::CachedMeshBounds::matches",
         "crates/simbiguity-render/src/frame/mesh_bounds.rs::EMPTY",
         "crates/simbiguity-render/src/frame/mesh_bounds.rs::encode_frame_shadows",
-        "crates/simbiguity-render/src/frame/mesh_bounds.rs::refresh_mesh_bounds"
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::refresh_mesh_bounds",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::upload_dynamic_meshes"
       ],
       "imports": [],
       "name": "CachedMeshBounds::len"
@@ -505,11 +507,11 @@
       ],
       "name": "refresh_mesh_bounds",
       "namedMethods": [
-        "contains",
         "enumerate",
         "from_mesh",
         "get",
         "get_mut",
+        "is_dynamic_mesh",
         "iter",
         "iter_mut",
         "len",
@@ -519,6 +521,26 @@
         "resize",
         "wrapping_add",
         "zip"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/mesh_bounds.rs::upload_dynamic_meshes": {
+      "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::CachedMeshBounds::len",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "upload_dynamic_meshes",
+      "namedMethods": [
+        "get",
+        "is_enabled",
+        "len",
+        "mesh_version",
+        "push_cmd",
+        "should_upload_dynamic_mesh"
       ]
     },
     "crates/simbiguity-render/src/frame/textures.rs::upload_scene_textures": {
@@ -842,6 +864,7 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/shadow_cache.rs",
         "crates/simbiguity-render/src/shadow_cache.rs",
         "crates/simbiguity-render/src/shadow_instances.rs",
@@ -859,6 +882,7 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/portals.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",

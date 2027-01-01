@@ -176,7 +176,8 @@ impl GroundwaterView {
         }
         self.well_l_s = rate_l_s;
         if !self.aquifer.wells().is_empty() {
-            self.aquifer.set_well_rate(0, rate_l_s * 1e-3)?;
+            self.aquifer
+                .set_well_rate(simbiguity_groundwater::WellId(0), rate_l_s * 1e-3)?;
             self.aquifer.solve_steady()?;
         }
         self.rebuild_visuals();

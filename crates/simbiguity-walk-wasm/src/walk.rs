@@ -114,6 +114,85 @@ pub extern "C" fn walk_step_exposure(h: u32, dt: f64) -> i32 {
     })
 }
 
+/// Address of the reusable `f32` scratch buffer (`16 × 16 × 3` floats) for
+/// passing GPU luminance-reduction RGB samples to [`walk_step_exposure_rgb`].
+#[no_mangle]
+pub extern "C" fn walk_lum_buf_ptr(h: u32) -> *mut f32 {
+    let mut ptr = core::ptr::null_mut();
+    with(h, |v, _| {
+        ptr = v.lum_buf.as_mut_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Advances eye auto-exposure by `dt` seconds from the first `float_len`
+/// interleaved RGB floats written into [`walk_lum_buf_ptr`].
+#[no_mangle]
+pub extern "C" fn walk_step_exposure_rgb(h: u32, float_len: u32, dt: f64) -> i32 {
+    if !dt.is_finite() || dt < 0.0 || float_len < 3 {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        let n = (float_len as usize).min(v.lum_buf.len());
+        let copy = v.lum_buf[..n].to_vec();
+        v.step_exposure_rgb(&copy, dt);
+        OK
+    })
+}
+
+/// Advances the walk view's Rust dynamic-resolution governor from measured
+/// frame timings (`cost_ms`, `interval_ms`, `gpu_ms`; pass `< 0` or `NaN` for
+/// unavailable `interval_ms` / `gpu_ms`) and returns the next internal render
+/// scale (or `NaN` on invalid handle).
+#[no_mangle]
+pub extern "C" fn walk_step_resolution(h: u32, cost_ms: f64, interval_ms: f64, gpu_ms: f64) -> f64 {
+    let mut scale = f64::NAN;
+    let interval = (interval_ms.is_finite() && interval_ms >= 0.0).then_some(interval_ms);
+    let gpu = (gpu_ms.is_finite() && gpu_ms >= 0.0).then_some(gpu_ms);
+    with(h, |v, _| {
+        scale = v.step_resolution(cost_ms, interval, gpu);
+        OK
+    });
+    scale
+}
+
+/// Configures `[min_scale, max_scale]` bounds on the walk view's Rust
+/// dynamic-resolution governor.
+#[no_mangle]
+pub extern "C" fn walk_set_resolution_bounds(h: u32, min_scale: f64, max_scale: f64) -> i32 {
+    if !(min_scale.is_finite() && max_scale.is_finite()) {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.set_resolution_bounds(min_scale, max_scale);
+        OK
+    })
+}
+
+/// Overrides the walk view's active dynamic render scale (clamped to bounds).
+#[no_mangle]
+pub extern "C" fn walk_set_render_scale(h: u32, scale: f64) -> i32 {
+    if !scale.is_finite() {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.set_render_scale(scale);
+        OK
+    })
+}
+
+/// Returns the walk view's current dynamic internal render scale (`NaN` on invalid handle).
+#[no_mangle]
+pub extern "C" fn walk_render_scale(h: u32) -> f64 {
+    let mut scale = f64::NAN;
+    with(h, |v, _| {
+        scale = v.render_scale();
+        OK
+    });
+    scale
+}
+
 /// Turns by `d_yaw_deg` (positive turns left) and tilts by `d_pitch_deg`.
 #[no_mangle]
 pub extern "C" fn walk_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
@@ -526,9 +605,34 @@ mod tests {
 
         assert_eq!(walk_step_exposure(h, -1.0), ERR_PARAM);
         assert_eq!(walk_step_exposure(h, 0.1), OK);
+        let lum_ptr = walk_lum_buf_ptr(h);
+        assert!(!lum_ptr.is_null());
+        unsafe {
+            core::slice::from_raw_parts_mut(lum_ptr, 12).fill(2.0);
+        }
+        assert_eq!(walk_step_exposure_rgb(h, 12, 0.2), OK);
+        assert_eq!(walk_step_exposure_rgb(h, 2, 0.2), ERR_PARAM);
+        assert_eq!(walk_step_exposure_rgb(h, 12, -0.1), ERR_PARAM);
+
+        assert_eq!(walk_set_resolution_bounds(h, 0.5, 0.85), OK);
+        assert!((walk_render_scale(h) - 0.85).abs() < 1e-12);
+        let lowered = walk_step_resolution(h, 30.0, 30.0, -1.0);
+        assert!((0.5..0.85).contains(&lowered), "lowered={lowered}");
+        assert!((walk_render_scale(h) - lowered).abs() < 1e-12);
+        assert_eq!(walk_set_render_scale(h, 0.7), OK);
+        assert!((walk_render_scale(h) - 0.7).abs() < 1e-12);
+        assert_eq!(walk_set_render_scale(h, f64::NAN), ERR_PARAM);
+        assert_eq!(walk_set_resolution_bounds(h, f64::NAN, 1.0), ERR_PARAM);
+
         assert!(walk_acoustic_layout_len(h) > 0);
         assert!(!walk_acoustic_layout_ptr(h).is_null());
         assert_eq!(walk_free(h), OK);
+        assert!(walk_lum_buf_ptr(h).is_null());
+        assert!(walk_render_scale(h).is_nan());
+        assert!(walk_step_resolution(h, 16.0, 16.0, -1.0).is_nan());
+        assert_eq!(walk_set_resolution_bounds(h, 0.5, 1.0), ERR_HANDLE);
+        assert_eq!(walk_set_render_scale(h, 0.75), ERR_HANDLE);
+        assert_eq!(walk_step_exposure_rgb(h, 12, 0.1), ERR_HANDLE);
         assert_eq!(walk_acoustic_layout_len(h), ERR_HANDLE);
         assert!(walk_acoustic_layout_ptr(h).is_null());
         assert_eq!(walk_step_exposure(h, 0.1), ERR_HANDLE);

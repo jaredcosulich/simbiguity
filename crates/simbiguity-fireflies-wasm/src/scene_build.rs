@@ -10,7 +10,7 @@ use simbiguity_render::{
     CameraPost, GrassLayer, InstanceSet, Instances, LensPreset, LightSource, LodLevel, Look, Maps,
     Material, Medium, MeshId, NodeId, Scene, Shadow,
 };
-use simbiguity_rhythms::{LineOccluder, Swarm};
+use simbiguity_rhythms::LineOccluder;
 use simbiguity_sky::night::{NightSky, NIGHT_GLOW_LUX};
 
 use crate::foliage::{
@@ -19,14 +19,11 @@ use crate::foliage::{
     FIREFLY_BLADES_PER_CLUMP,
 };
 use crate::geometry::{build_orb_mesh, build_torch_stake_mesh};
-use crate::glow::{
-    bin_flashes, firelight, BIN_CENTERS, MAX_FIRELIGHTS, NUM_BRIGHTNESS_BINS, PEAK_EMISSIVE,
-};
+use crate::glow::{BIN_CENTERS, NUM_BRIGHTNESS_BINS, PEAK_EMISSIVE};
 use crate::presets::{PresetConfig, FIELD_SIZE};
 use crate::sky::{horizontal_to_dir, MEADOW_MOON_RADIUS, MOON_COLOR, SKY_DOME_RADIUS};
 use crate::terrain::{
     build_stone_wall_mesh, build_stone_wall_texture, build_terrain_mesh, build_terrain_texture,
-    meadow_height,
 };
 
 /// Warm amber torch colour for Ermentrout entrainment beacon.
@@ -253,72 +250,5 @@ pub(crate) fn assemble_meadow_scene(
         firefly_bin_indices,
         sky_dome,
         torch_flame_idx,
-    }
-}
-
-/// Synchronises the 8 firefly brightness bins, up to 7 cluster firelights,
-/// torch flame, and gentle breeze bend texels from `swarm` onto `scene`.
-#[inline]
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn sync_swarm_to_scene(
-    scene: &mut Scene,
-    swarm: &Swarm,
-    firefly_bin_indices: [usize; NUM_BRIGHTNESS_BINS],
-    firefly_color: [f32; 3],
-    torch_flame_idx: usize,
-    torch_pos: Vec3,
-    torch_enabled: bool,
-    manual_torch_glow: f64,
-    time_s: f64,
-) {
-    let bins = bin_flashes(swarm);
-    for (bin_idx, bin_positions) in bins.into_iter().enumerate() {
-        let inst = &mut scene.instances[firefly_bin_indices[bin_idx]];
-        inst.offsets.clear();
-        inst.offsets.extend(
-            bin_positions
-                .into_iter()
-                .map(|p| Vec3::new(p.x, p.y + meadow_height(p.x, p.z), p.z)),
-        );
-    }
-
-    // Slot 0 = moonlight; slots 1..=7 = firefly cluster point lights (<= 7).
-    scene.lights.truncate(1);
-    let mut cluster_lights = firelight(swarm, FIELD_SIZE, firefly_color);
-
-    let led_flash = swarm
-        .leds()
-        .first()
-        .filter(|l| l.enabled)
-        .map_or(0.0, |l| l.flash_intensity);
-    let torch_intensity = led_flash.max(manual_torch_glow);
-    let torch_inst = &mut scene.instances[torch_flame_idx];
-    torch_inst.offsets.clear();
-    if torch_enabled || manual_torch_glow > 0.02 {
-        let em = (1.5 + 22.0 * torch_intensity) as f32;
-        torch_inst.material = Material::unlit(TORCH_COLOR).with_emissive(em);
-        torch_inst.offsets.push(torch_pos);
-        if torch_intensity > 0.05 {
-            if cluster_lights.len() >= MAX_FIRELIGHTS {
-                cluster_lights.pop();
-            }
-            cluster_lights.push(LightSource::sphere(
-                torch_pos,
-                0.04,
-                8.0 * torch_intensity,
-                16.0,
-                TORCH_COLOR,
-            ));
-        }
-    }
-    scene.lights.extend(cluster_lights);
-
-    if let Some(grass) = scene.grass.as_mut() {
-        pack_breeze_texels(
-            time_s,
-            grass.grid_width,
-            grass.grid_height,
-            &mut grass.bend_texels,
-        );
     }
 }

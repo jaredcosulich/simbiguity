@@ -19,6 +19,7 @@
 //! - Ermentrout (1991), *An adaptive model for synchrony in the firefly
 //!   Pteroptyx malaccae*, J. Math. Biol. 29:571–585.
 
+mod sim_impl;
 mod spatial;
 mod types;
 
@@ -26,7 +27,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
-use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
+use simbiguity_core::{Rng, Seconds};
 use simbiguity_math::{float, Vec3};
 
 use crate::error::{check_finite, check_non_negative, check_positive, RhythmsError};
@@ -40,6 +41,30 @@ pub use types::{
     SwarmState,
 };
 
+/// Newtype identifier for an external LED/torch in a [`Swarm`], returned by
+/// [`Swarm::add_led`] and [`Swarm::add_led_at`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LedId(pub usize);
+
+impl LedId {
+    /// The zero-based index into [`Swarm::leds`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// Newtype identifier for a line-of-sight [`LineOccluder`] in a [`Swarm`],
+/// returned by [`Swarm::add_occluder`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OccluderId(pub usize);
+
+impl OccluderId {
+    /// The zero-based index into the swarm's occluder list.
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 pub(crate) const MAX_CASCADE_WAVES: usize = 8;
 pub(crate) const FLASH_EPSILON: f64 = 1e-6;
 
@@ -49,9 +74,10 @@ pub(crate) const FLASH_EPSILON: f64 = 1e-6;
 #[derive(Debug, PartialEq)]
 pub struct Swarm {
     pub(crate) state: SwarmState,
-    rng: Rng,
+    pub(crate) rng: Rng,
     pub(crate) refractory: Vec<f64>,
     pub(crate) spatial: SpatialIndex,
+    pub(crate) exp_b_minus_1: f64,
     // Reusable per-step scratch buffers (zero heap allocations during `step`).
     pub(crate) fired_flag: Vec<bool>,
     pub(crate) all_fired: Vec<usize>,
@@ -131,6 +157,7 @@ impl Swarm {
         }
         let frequencies = natural_frequencies.clone();
         let spatial = SpatialIndex::build(&positions, params.visibility_radius);
+        let exp_b_minus_1 = float::exp(params.concavity) - 1.0;
         Ok(Self {
             state: SwarmState {
                 time: 0.0,
@@ -146,6 +173,7 @@ impl Swarm {
             rng,
             refractory: vec![0.0; n],
             spatial,
+            exp_b_minus_1,
             fired_flag: vec![false; n],
             all_fired: Vec::with_capacity(n),
             wave_firers: Vec::with_capacity(n),
@@ -192,11 +220,11 @@ impl Swarm {
     }
 
     /// Adds a globally visible periodic flashing LED/torch with `period`
-    /// seconds and returns its index.
-    pub fn add_led(&mut self, period: f64) -> Result<usize, RhythmsError> {
+    /// seconds and returns its [`LedId`].
+    pub fn add_led(&mut self, period: f64) -> Result<LedId, RhythmsError> {
         check_positive("period", period)?;
         let strength = self.state.params.epsilon.max(0.08);
-        let idx = self.state.leds.len();
+        let id = LedId(self.state.leds.len());
         self.state.leds.push(LedSource {
             position: None,
             period_s: period,
@@ -205,17 +233,17 @@ impl Swarm {
             flash_intensity: 0.0,
             enabled: true,
         });
-        Ok(idx)
+        Ok(id)
     }
 
     /// Adds a positioned periodic flashing LED/torch obeying visibility radius
-    /// and line-of-sight occluders.
+    /// and line-of-sight occluders, returning its [`LedId`].
     pub fn add_led_at(
         &mut self,
         position: Vec3,
         period: f64,
         strength: f64,
-    ) -> Result<usize, RhythmsError> {
+    ) -> Result<LedId, RhythmsError> {
         if !position.is_finite() {
             return Err(RhythmsError::InvalidParameter {
                 name: "led_position",
@@ -224,7 +252,7 @@ impl Swarm {
         }
         check_positive("period", period)?;
         check_non_negative("strength", strength)?;
-        let idx = self.state.leds.len();
+        let id = LedId(self.state.leds.len());
         self.state.leds.push(LedSource {
             position: Some(position),
             period_s: period,
@@ -233,7 +261,7 @@ impl Swarm {
             flash_intensity: 0.0,
             enabled: true,
         });
-        Ok(idx)
+        Ok(id)
     }
 
     /// Removes all LED/torch sources.
@@ -249,7 +277,7 @@ impl Swarm {
             return;
         }
         let params = self.state.params;
-        let exp_b_minus_1 = float::exp(params.concavity) - 1.0;
+        let exp_b_minus_1 = self.exp_b_minus_1;
         let (alpha, beta) = ms_affine(strength, params.concavity, exp_b_minus_1);
         let r2 = params.visibility_radius * params.visibility_radius;
         let has_box = !self.state.occluders.is_empty();
@@ -286,11 +314,11 @@ impl Swarm {
         }
     }
 
-    /// Adds a line-of-sight box occluder and returns its index.
-    pub fn add_occluder(&mut self, occluder: LineOccluder) -> usize {
-        let idx = self.state.occluders.len();
+    /// Adds a line-of-sight box occluder and returns its [`OccluderId`].
+    pub fn add_occluder(&mut self, occluder: LineOccluder) -> OccluderId {
+        let id = OccluderId(self.state.occluders.len());
         self.state.occluders.push(occluder);
-        idx
+        id
     }
 
     /// Removes all line-of-sight occluders.
@@ -298,11 +326,28 @@ impl Swarm {
         self.state.occluders.clear();
     }
 
-    /// Global Kuramoto [`OrderParameter`] computed over `2π · φᵢ` via
-    /// [`OrderParameter::from_phases`].
+    /// Global Kuramoto [`OrderParameter`] computed over `2π · φᵢ` without
+    /// allocating an intermediate radian buffer (bit-identical to
+    /// [`OrderParameter::from_phases`]).
     pub fn order(&self) -> OrderParameter {
-        let radians: Vec<f64> = self.state.phases.iter().map(|&phi| phi * TAU).collect();
-        OrderParameter::from_phases(&radians)
+        let phases = &self.state.phases;
+        if phases.is_empty() {
+            return OrderParameter::default();
+        }
+        let mut sum_cos = 0.0;
+        let mut sum_sin = 0.0;
+        for &phi in phases {
+            let (s, c) = float::sin_cos(phi * TAU);
+            sum_sin += s;
+            sum_cos += c;
+        }
+        let inv_n = 1.0 / (phases.len() as f64);
+        let re = sum_cos * inv_n;
+        let im = sum_sin * inv_n;
+        OrderParameter {
+            r: float::sqrt(re * re + im * im),
+            psi: float::atan2(im, re),
+        }
     }
 
     /// Mean adaptive firing frequency across the swarm in Hz.
@@ -343,7 +388,7 @@ impl Swarm {
         let n = self.state.phases.len();
         let params = self.state.params;
         let decay = float::exp(-h / params.flash_decay_s);
-        let exp_b_minus_1 = float::exp(params.concavity) - 1.0;
+        let exp_b_minus_1 = self.exp_b_minus_1;
 
         self.all_fired.clear();
         self.wave_firers.clear();
@@ -407,115 +452,10 @@ impl Swarm {
     }
 }
 
-impl Simulation for Swarm {
-    type State = SwarmState;
-    type Input = SwarmInput;
-
-    fn step(&mut self, dt: Seconds) {
-        let _ = self.try_step(dt);
-    }
-
-    fn apply(&mut self, input: Self::Input) {
-        match input {
-            SwarmInput::SetEpsilon(eps) if eps.is_finite() && eps >= 0.0 => {
-                self.state.params.epsilon = eps;
-            }
-            SwarmInput::SetVisibilityRadius(r) if !r.is_nan() && r > 0.0 => {
-                self.state.params.visibility_radius = r;
-                self.spatial = SpatialIndex::build(&self.state.positions, r);
-            }
-            SwarmInput::SetAdaptationRate(rate) if rate.is_finite() && rate >= 0.0 => {
-                self.state.params.adaptation_rate = rate;
-            }
-            SwarmInput::AddLed {
-                period_s,
-                position,
-                strength,
-            } if period_s.is_finite()
-                && period_s > 0.0
-                && strength.is_finite()
-                && strength >= 0.0
-                && match position {
-                    None => true,
-                    Some(p) => p.is_finite(),
-                } =>
-            {
-                self.state.leds.push(LedSource {
-                    position,
-                    period_s,
-                    phase: 0.0,
-                    strength,
-                    flash_intensity: 0.0,
-                    enabled: true,
-                });
-            }
-            SwarmInput::SetLedPeriod { index, period_s }
-                if index < self.state.leds.len() && period_s.is_finite() && period_s > 0.0 =>
-            {
-                self.state.leds[index].period_s = period_s;
-            }
-            SwarmInput::SetLedEnabled { index, enabled } if index < self.state.leds.len() => {
-                self.state.leds[index].enabled = enabled;
-            }
-            SwarmInput::ClearLeds => {
-                self.state.leds.clear();
-            }
-            SwarmInput::AddOccluder(occ) if occ.min.is_finite() && occ.max.is_finite() => {
-                self.state.occluders.push(occ);
-            }
-            SwarmInput::ClearOccluders => {
-                self.state.occluders.clear();
-            }
-            SwarmInput::NudgePhase { index, delta }
-                if index < self.state.phases.len() && delta.is_finite() =>
-            {
-                self.state.phases[index] = wrap_unit(self.state.phases[index] + delta);
-            }
-            _ => {}
-        }
-    }
-
-    fn state(&self) -> &Self::State {
-        &self.state
-    }
-}
-
-impl Clone for Swarm {
-    fn clone(&self) -> Self {
-        let state = self.state.clone();
-        let n = state.positions.len();
-        let spatial = SpatialIndex::build(&state.positions, state.params.visibility_radius);
-        Self {
-            state,
-            rng: self.rng.clone(),
-            refractory: self.refractory.clone(),
-            spatial,
-            fired_flag: vec![false; n],
-            all_fired: Vec::with_capacity(n),
-            wave_firers: Vec::with_capacity(n),
-            next_wave: Vec::with_capacity(n),
-            pending_pulses: vec![0u32; n],
-            touched: Vec::with_capacity(n),
-            trigger_phase: vec![0.0; n],
-        }
-    }
-}
-
-impl Snapshot for Swarm {
-    type Snapshot = Swarm;
-
-    fn snapshot(&self) -> Self::Snapshot {
-        self.clone()
-    }
-
-    fn restore(&mut self, snapshot: &Self::Snapshot) {
-        *self = snapshot.clone();
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use simbiguity_core::{Simulation, Snapshot};
 
     /// Mirollo–Strogatz state function is strictly concave, boundary-exact,
     /// and inverted to machine precision by `inverse_state_function`.
@@ -661,7 +601,7 @@ mod tests {
         let led_idx = swarm
             .add_led_at(Vec3::new(0.0, 1.0, 0.0), 1.1, 0.1)
             .unwrap();
-        assert_eq!(led_idx, 0);
+        assert_eq!(led_idx, LedId(0));
         assert_eq!(swarm.leds().len(), 1);
         swarm.apply(SwarmInput::SetLedPeriod {
             index: 0,
@@ -702,5 +642,70 @@ mod tests {
         assert!(swarm.leds().is_empty());
         swarm.apply(SwarmInput::ClearOccluders);
         assert!(swarm.state().occluders.is_empty());
+    }
+
+    /// Allocation-free `Swarm::order` matches `OrderParameter::from_phases`
+    /// bit-for-bit across random, dispersed, and fully synchronous phases, and
+    /// all-to-all propagation preserves identical results when every fly fires.
+    #[test]
+    fn order_matches_kuramoto_from_phases_bit_identically() {
+        let positions = vec![
+            Vec3::new(0.0, 1.0, 0.0),
+            Vec3::new(2.0, 1.2, 1.0),
+            Vec3::new(-3.0, 0.8, 2.5),
+            Vec3::new(1.5, 1.5, -2.0),
+        ];
+        for phases in [
+            vec![0.0, 0.0, 0.0, 0.0],
+            vec![0.0, 0.25, 0.5, 0.75],
+            vec![0.13, 0.41, 0.77, 0.94],
+        ] {
+            let swarm = Swarm::with_phases(
+                positions.clone(),
+                phases.clone(),
+                FireflyParams::mirollo_strogatz(0.05),
+                9,
+            )
+            .expect("swarm");
+            let radians: Vec<f64> = phases.iter().map(|&p| p * TAU).collect();
+            let expected = OrderParameter::from_phases(&radians);
+            let actual = swarm.order();
+            assert_eq!(actual.r.to_bits(), expected.r.to_bits());
+            assert_eq!(actual.psi.to_bits(), expected.psi.to_bits());
+        }
+
+        // All fireflies firing together exercises the `all_fired.len() == n` short-circuit.
+        let mut sync_swarm = Swarm::with_phases(
+            positions,
+            vec![0.995, 0.996, 0.997, 0.998],
+            FireflyParams::mirollo_strogatz(0.05),
+            11,
+        )
+        .expect("sync swarm");
+        sync_swarm.try_step(Seconds(0.01)).expect("step");
+        assert!(sync_swarm
+            .flashes()
+            .iter()
+            .all(|&f| (f - 1.0).abs() < 1e-12));
+        assert!(sync_swarm.order().r > 0.999);
+    }
+
+    /// `LedId` and `OccluderId` preserve their zero-based indices across
+    /// `add_led`, `add_led_at`, and `add_occluder`.
+    #[test]
+    fn typed_led_and_occluder_ids_preserve_indices() {
+        let mut swarm = Swarm::new(vec![Vec3::ZERO], FireflyParams::default(), 1).expect("swarm");
+        let l0 = swarm.add_led(1.0).expect("led 0");
+        let l1 = swarm.add_led_at(Vec3::X, 1.2, 0.1).expect("led 1");
+        assert_eq!(l0.index(), 0);
+        assert_eq!(l1.index(), 1);
+        assert!(l0 < l1);
+
+        let wall = LineOccluder::new(Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).expect("wall");
+        let o0 = swarm.add_occluder(wall);
+        let o1 = swarm.add_occluder(wall);
+        assert_eq!(o0.index(), 0);
+        assert_eq!(o1.index(), 1);
+        assert!(o0 < o1);
     }
 }

@@ -319,7 +319,7 @@ impl SoftBodies {
                     let cur = self.world.hands[0].target;
                     let ny = cur.y + (target_y - cur.y) * (dt * 7.0).min(1.0);
                     self.world.apply(PhysicsInput::MoveHand {
-                        hand: 0,
+                        hand: simbiguity_physics::HandId(0),
                         eye: Vec3::new(0.0, 1.4, 1.4),
                         wanted: Vec3::new(0.0, ny, 0.0),
                         turn: Quat::IDENTITY,

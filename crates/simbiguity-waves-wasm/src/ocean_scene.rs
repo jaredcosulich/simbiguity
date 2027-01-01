@@ -3,9 +3,11 @@
 //! aerial-perspective atmosphere for the open sea and lakes demo.
 
 use std::boxed::Box;
+use std::sync::Arc;
 use std::vec::Vec;
 
-use simbiguity_core::{Seconds, Simulation};
+use simbiguity_core::parallel::Executor;
+use simbiguity_core::{Fingerprint, Seconds, Simulation};
 use simbiguity_math::Vec3;
 use simbiguity_render::{
     CommandBuffer, FlatHeightfield, FrameBuf, Instances, Look, NodeId, OceanFoamField,
@@ -16,11 +18,10 @@ use simbiguity_weather::{Climate, WeatherSim};
 
 pub use crate::ocean_buoy::FloatingBuoy;
 use crate::ocean_buoy::{add_buoy_meshes, make_catalog_mat, make_sphere, sync_buoy_nodes};
+use crate::ocean_layer::{attach_ocean_layer, build_ocean_cascades, SPRAY_COUNT};
 pub use crate::ocean_lighting::water_body_color;
 use crate::ocean_lighting::{build_sea_sky_ibl, compute_sea_lighting, sea_sky_ibl_key};
-use crate::ocean_pack::{
-    attach_ocean_layer, build_ocean_cascades, pack_ocean_textures, SPRAY_COUNT,
-};
+use crate::ocean_pack::pack_ocean_textures;
 use crate::ocean_shore::{add_shore_beach_node, sync_shore_beach_node};
 
 /// Resolution of each FFT cascade patch used for real-time 3D rendering (`>= 128`).
@@ -79,7 +80,10 @@ fn sample_total_foam_4f32(ocean: &OceanCascades4F32, x: f64, z: f64) -> f64 {
 }
 
 #[cfg_attr(target_arch = "wasm32", inline(never))]
-fn replace_ocean_cascades(dst: &mut Box<OceanCascades4F32>, next: OceanCascades4F32) {
+fn replace_ocean_cascades(dst: &mut Box<OceanCascades4F32>, mut next: OceanCascades4F32) {
+    if let Some(exec) = dst.executor() {
+        next.set_executor(exec);
+    }
     **dst = next;
 }
 
@@ -271,6 +275,43 @@ impl OceanWorld {
         }
     }
 
+    /// Attaches a parallel [`Executor`] to the four ocean wave cascades.
+    pub fn set_executor(&mut self, executor: Arc<dyn Executor>) {
+        self.ocean.set_executor(executor);
+    }
+
+    /// Reverts the four ocean wave cascades back to single-threaded execution.
+    pub fn clear_executor(&mut self) {
+        self.ocean.clear_executor();
+    }
+
+    /// Active thread count configured on the ocean cascades (`1` when serial).
+    pub fn threads(&self) -> usize {
+        self.ocean.threads()
+    }
+
+    /// Deterministic 64-bit FNV-1a fingerprint of the ocean surface cascades
+    /// (displacement, normals, foam) and floating buoy state.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn fingerprint(&self) -> u64 {
+        let mut fp = Fingerprint::new();
+        fp.f64(self.time);
+        for c in self.ocean.cascades().as_slice() {
+            fp.f32s(c.dx())
+                .f32s(c.height())
+                .f32s(c.dz())
+                .f32s(c.norm_x())
+                .f32s(c.norm_y())
+                .f32s(c.norm_z())
+                .f32s(c.foam());
+        }
+        fp.f64(self.buoy.pos.x)
+            .f64(self.buoy.pos.y)
+            .f64(self.buoy.pos.z)
+            .f64(self.buoy.tilt_deg());
+        fp.finish()
+    }
+
     /// Toggles live wind-speed coupling from `simbiguity-weather::WeatherSim`.
     pub fn set_weather_wind(&mut self, enabled: bool) {
         self.use_weather_wind = enabled;
@@ -363,7 +404,8 @@ impl OceanWorld {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ocean_pack::FOAM_TEX_SIZE;
+    use crate::ocean_layer::FOAM_TEX_SIZE;
+    use simbiguity_core::parallel::ThreadPool;
 
     /// Verifies `OceanWorld` parameter updates, camera/weather toggles, texture
     /// buffer dimensions, command encoding, and buoy/wave readouts directly.
@@ -465,5 +507,40 @@ mod tests {
             gale.spray_count() > 0,
             "Force-7 gale must emit wind-driven spray"
         );
+    }
+
+    /// Verifies `OceanWorld` produces bit-identical `fingerprint()`, half-float
+    /// atlas, and detail maps on a 4-thread `ThreadPool` vs serial, and preserves
+    /// its executor across `set_params` cascade rebuilds.
+    #[test]
+    fn ocean_world_parallel_matches_serial_and_preserves_executor_on_rebuild() {
+        let mut serial = OceanWorld::new(9.0, 80.0, 250_000.0, 18.85, 42).expect("serial world");
+        let mut pooled = OceanWorld::new(9.0, 80.0, 250_000.0, 18.85, 42).expect("pooled world");
+        pooled.set_executor(Arc::new(ThreadPool::with_min_work(4, 0)) as Arc<dyn Executor>);
+        assert_eq!(pooled.threads(), 4);
+
+        for _ in 0..6 {
+            serial.step(1.0 / 60.0);
+            pooled.step(1.0 / 60.0);
+        }
+        assert_eq!(serial.fingerprint(), pooled.fingerprint());
+        assert_eq!(serial.atlas_f16(), pooled.atlas_f16());
+        assert_eq!(serial.normal_pixels(), pooled.normal_pixels());
+        assert_eq!(serial.mr_pixels(), pooled.mr_pixels());
+
+        // Rebuilding cascades via set_params must preserve the attached executor.
+        serial
+            .set_params(14.5, 60.0, 200_000.0, 14.0)
+            .expect("serial rebuild");
+        pooled
+            .set_params(14.5, 60.0, 200_000.0, 14.0)
+            .expect("pooled rebuild");
+        assert_eq!(pooled.threads(), 4);
+        serial.step(1.0 / 60.0);
+        pooled.step(1.0 / 60.0);
+        assert_eq!(serial.fingerprint(), pooled.fingerprint());
+
+        pooled.clear_executor();
+        assert_eq!(pooled.threads(), 1);
     }
 }

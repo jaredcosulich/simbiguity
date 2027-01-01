@@ -150,10 +150,30 @@ pub extern "C" fn quakes_mesh_version() -> u32 {
     with_state(|st| st.view3d.as_ref().map_or(0, |v| v.mesh_version()))
 }
 
+/// Per-mesh dynamic version counter for mesh `id` (`0` if out of range).
+#[no_mangle]
+pub extern "C" fn quakes_mesh_item_version(id: u32) -> u32 {
+    with_state(|st| {
+        st.view3d
+            .as_ref()
+            .map_or(0, |v| v.mesh_item_version(id as usize))
+    })
+}
+
 /// Current dynamic 3D texture version counter.
 #[no_mangle]
 pub extern "C" fn quakes_texture_version() -> u32 {
     with_state(|st| st.view3d.as_ref().map_or(0, |v| v.texture_version()))
+}
+
+/// Per-texture dynamic version counter for texture `id` (`0` if out of range).
+#[no_mangle]
+pub extern "C" fn quakes_texture_item_version(id: u32) -> u32 {
+    with_state(|st| {
+        st.view3d
+            .as_ref()
+            .map_or(0, |v| v.texture_item_version(id as usize))
+    })
 }
 
 /// Number of 3D meshes in the scene.

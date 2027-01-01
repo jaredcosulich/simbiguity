@@ -842,6 +842,24 @@ fn sphere_light_irradiance(point: vec3<f32>, normal: vec3<f32>, center: vec3<f32
   return e * range_window(d, range);
 }
 
+fn projector_in_frustum(light: Light, hit_pt: vec3<f32>) -> bool {
+  let axis = light.v2.xyz;
+  let tw = light.v2.w;
+  let th = light.v3.x;
+  if (tw <= 0.0 || th <= 0.0) { return false; }
+  let raw_r = cross(axis, vec3<f32>(0.0, 1.0, 0.0));
+  let r2 = dot(raw_r, raw_r);
+  if (r2 <= 1e-18) { return false; }
+  let right = raw_r * inverseSqrt(r2);
+  let up = cross(right, axis);
+  let q = hit_pt - light.v0.xyz;
+  let z = dot(q, axis);
+  if (z <= 0.0) { return false; }
+  let u = 0.5 + 0.5 * dot(q, right) / (z * tw);
+  let v = 0.5 + 0.5 * dot(q, up) / (z * th);
+  return u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0;
+}
+
 fn eval_direct_analytic(mat: Material, hit_pt: vec3<f32>, origin: vec3<f32>, n: vec3<f32>, v: vec3<f32>, min_r: f32) -> vec3<f32> {
   var out = vec3<f32>(0.0);
   let n_lights = gi.counts.z;
@@ -882,6 +900,10 @@ fn eval_direct_analytic(mat: Material, hit_pt: vec3<f32>, origin: vec3<f32>, n: 
     } else if (kind == 4u) {
       if (dot(light.v0.xyz - hit_pt, n) > -light.v2.w) {
         e = sphere_light_irradiance(hit_pt, n, light.v0.xyz, light.v2.w, intensity, range);
+      }
+    } else if (kind == 6u) {
+      if (projector_in_frustum(light, hit_pt)) {
+        e = intensity * nl / (dist * dist) * range_window(dist, range);
       }
     }
     if (e > 0.0 && light.v4.z > 0.5) {
@@ -934,6 +956,10 @@ fn eval_direct_irradiance_diffuse(hit_pt: vec3<f32>, origin: vec3<f32>, n: vec3<
     } else if (kind == 4u) {
       if (dot(light.v0.xyz - hit_pt, n) > -light.v2.w) {
         e = sphere_light_irradiance(hit_pt, n, light.v0.xyz, light.v2.w, intensity, range);
+      }
+    } else if (kind == 6u) {
+      if (projector_in_frustum(light, hit_pt)) {
+        e = intensity * nl / (dist * dist) * range_window(dist, range);
       }
     }
     if (e > 0.0 && light.v4.z > 0.5) {

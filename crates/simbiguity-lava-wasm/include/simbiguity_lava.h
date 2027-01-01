@@ -120,6 +120,9 @@ const uint8_t* lava_texture_pixels_ptr(uintptr_t handle, uint32_t id);
 /* Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on error. */
 int32_t lava_texture_srgb(uintptr_t handle, uint32_t id);
 
+/* Returns the dynamic texture version counter. */
+uint32_t lava_texture_version(uintptr_t handle);
+
 /* Width of texture `id` in pixels. */
 uint32_t lava_texture_width(uintptr_t handle, uint32_t id);
 

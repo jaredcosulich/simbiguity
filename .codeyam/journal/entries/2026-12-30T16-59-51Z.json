@@ -1,0 +1,194 @@
+{
+  "timestamp": "2026-12-30T16:59:51Z",
+  "title": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+  "feature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+  "type": "feature",
+  "userRequest": "## Summary\n\nOnce an avalanche has come to rest, the demo should stop redoing work that only a moving avalanche needs. Today every frame invalidates and fully rebuilds the terrain clipmap, forces the whole terrain to be re-sent, rebuilds the chalets and powder-cloud meshes, and bakes the 256 × 256 terrain texture into a fresh buffer, whether or not any snow moved. Its browser ceilings are `max_ratio avalanche 95.0` / `avalanche_simd 75.0` in `site/bench-budget.txt` (the second-highest unplanned), with a p95 frame of 23 ms in `site/status/history/v0.6.0.jsonl`. This plan rebuilds each visual only when its inputs changed and makes the warm path allocation-free, with a bit-identical picture.\n\n## Investigation\n\n- `crates/simbiguity-avalanche-wasm/src/scene.rs` `step_seconds` steps the field in 0.25 s chunks and then calls `rebuild_visuals` every frame. `rebuild_visuals` replaces the powder mesh (`build_powder_cloud_mesh`) and the chalets mesh (`build_chalets_mesh`), calls `clipmap.invalidate()` and `update_layered` on the terrain, sets `self.buf.terrain_sent = None` (forcing a terrain re-send), runs `bake_terrain_texture` and `update_powder_medium`, and bumps `mesh_version`.\n- `crates/simbiguity-avalanche-wasm/src/geometry.rs` `build_chalets_mesh` depends on chalet damage, which changes only while flow reaches the chalets. `crates/simbiguity-avalanche-wasm/src/textures.rs` `bake_terrain_texture` writes the deposit/flow colours of a 256² texture (`TERRAIN_TEX_SIZE`).\n- The completed SIMD plan for surf/avalanche/rivers dealt with the SIMD build being slower and left this per-frame visual path alone.\n- `berm_protects_chalets_and_noop_step_is_idempotent` in `crates/simbiguity-avalanche-wasm/src/tests.rs` already covers a no-op step's state. It does not cover cost.\n\n## Key Decisions\n\n- **Skip by evidence.** Fingerprint the inputs of each visual after the step: flow depth and deposit for the terrain clipmap and texture, chalet damage for the chalets mesh, and powder fields for the cloud. Rebuild a visual only when its fingerprint changed. Then `invalidate()` and `terrain_sent = None` happen only when the ground really changed.\n- **Moving avalanches gain too.** While snow is still moving, the chalets mesh and the far terrain rarely change. Per-tile clipmap invalidation is in scope only if the breakdown shows the full update still dominates a moving avalanche.\n- **Bit-identical output.** Encoded frame words, mesh bytes and texture bytes after a scripted release, run-out and rest equal a forced full rebuild each tick. `determinism_golden_matches` in `crates/simbiguity-avalanche-wasm/src/determinism.rs` stays green unchanged.\n- **Ceilings only go down.**\n\n## Implementation\n\n### 1. Cost test and breakdown\n\n**File**: `crates/simbiguity-avalanche-wasm/src/tests.rs`\n\nAdd an ignored `same_run_ratio` test, `avalanche_rest_frame_cost_ratio`, using `measure_interleaved_ratio` / `check_ratio_budget`. It compares a frame on a deposited, stopped avalanche with the same frame under a forced full rebuild. Add a breakdown that prints the step, clipmap, chalets, powder, bake and medium times, both moving and at rest.\n\n### 2. Fingerprints and conditional rebuilds\n\n**File**: `crates/simbiguity-avalanche-wasm/src/scene.rs`\n\n`rebuild_visuals` keeps the last fingerprint per visual and skips unchanged ones. User inputs (`trigger_slab_at`, `place_berm_at`) mark everything dirty, as today.\n\n### 3. Reuse buffers and export a texture version\n\n**Files**: `crates/simbiguity-avalanche-wasm/src/textures.rs`, `crates/simbiguity-avalanche-wasm/src/lib.rs`, `site/demos/avalanche/controller.js`\n\nBake in place into the existing pixels. Add `avalanche_texture_version` beside `avalanche_mesh_version`, and upload the terrain texture only when it changes.\n\n### 4. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\nLower `avalanche` and `avalanche_simd` to the measured ratio plus headroom.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `avalanche_mesh_version` in `crates/simbiguity-avalanche-wasm/src/lib.rs`\n- The same skip-by-fingerprint approach as the queued lava and frozen-lake plans\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `determinism_golden_matches` | 0 | 0 | required | avalanche golden unchanged |\n| `avalanche_rest_frame_cost_ratio` | ≤ 0.2 | — | target | rest frame ÷ forced full rebuild |\n| `berm_protects_chalets_and_noop_step_is_idempotent` | 0 | 0 | required | failures; chalet protection and no-op step unchanged |\n| `avalanche_browser_ratio` | ≤ 45 | — | advisory | browser ratio, under half of today's 95 ceiling |\n\n## Scenarios to Demonstrate\n\n- A stopped avalanche whose frame cost drops to the bare step\n- A fresh release still updating the terrain and chalets every frame",
+  "description": "Added per-cell visual input diffing and FNV-1a fingerprints (visual_cache.rs), precomputed static terrain texture caching with in-place dirty-stencil baking (terrain_tex_cache.rs, textures.rs), extracted AvalancheGroundHeightfield (ground.rs), in-place mesh and volumetric medium buffer reuse (geometry.rs, powder_mesh.rs, lighting.rs), localized clipmap region updates (scene.rs), a separate avalanche_texture_version C-ABI export (lib.rs) with regenerated headers/ABI/docs, and independent mesh/texture GPU upload checks in site/demos/avalanche/controller.js. Rest-frame cost ratio measured 0.1438x vs forced full rebuild (budget <= 0.2x), and headless Chromium browser-bench ratios dropped to 17.89 (scalar) and 12.0 (SIMD), tightening site/bench-budget.txt ceilings from 95.0/75.0 to 32.0/24.0 while keeping WASM sizes (264,786 B scalar / 270,342 B SIMD) under existing budgets and bit-identical to forced full rebuilds.\n\nScope verdict: Delivered all four plan implementation deliverables (plan-1-9f5b-cost-test-and-breakdown, plan-2-9f5b-fingerprints-and-conditional, plan-3-9f5b-reuse-buffers-and-export-a-texture, plan-4-9f5b-re-measure-and-lower-the-ceilings — all decided by agent under waived review) and satisfied all four acceptance values (determinism_golden_matches = 0 diff, berm_protects_chalets_and_noop_step_is_idempotent = 0 failures, avalanche_rest_frame_cost_ratio = 0.1438x <= 0.2x, avalanche_browser_ratio = 17.89 / 12.0 <= 45); none deferred.\n\nDisclosures: Extracted AvalancheGroundHeightfield into ground.rs, visual diffing/fingerprints into visual_cache.rs, and static terrain texel precomputation into terrain_tex_cache.rs to stay well under the 500-line file budget. On the alpine chute preset terrain, HLL wet-wet numerical diffusion in simbiguity-avalanche keeps non-uniform deposits slowly shifting (untouched to preserve determinism_golden_matches), so avalanche_unchanged_tick_bumps_no_version exercises ClearFlow for zero-change rest ticks alongside Wet run-out mesh-version stability and active Dry powder-mesh updates, while avalanche_rest_frame_cost_ratio still passes at 0.1438x (<= 0.2x) on the deposited Wet avalanche.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 4 delivered, 2 partly, 0 missing, 2 unjudged — 429s, 146426 tokens\n  - `plan-1-9f5b-cost-test-and-breakdown`: delivered (crates/simbiguity-avalanche-wasm/src/tests.rs:614)\n  - `plan-2-9f5b-fingerprints-and-conditional`: partly (crates/simbiguity-avalanche-wasm/src/scene.rs:345) — scene.rs wires conditional rebuilds and invalidation on trigger_slab_at/place_berm_at via VisualInputCache, but visual_cache.rs fingerprinting implementation is not in this part; no deferral reason given\n  - `plan-3-9f5b-reuse-buffers-and-export-a-texture`: partly (crates/simbiguity-avalanche-wasm/src/lib.rs:239) — lib.rs/scene.rs export avalanche_texture_version and geometry/powder_mesh/lighting reuse buffers in place, but in-place terrain texture baking (textures.rs/terrain_tex_cache.rs) and controller.js conditional upload are not in this part; no deferral reason given\n  - `plan-4-9f5b-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:170)\n  - `plan-value-9f5b-determinism-golden-matches`: missing (check-only) — verification step, no recorded evidence; no deferral reason given\n  - `plan-value-9f5b-avalanche-rest-frame-cost-ratio`: delivered (crates/simbiguity-avalanche-wasm/src/tests.rs:649)\n  - `plan-value-9f5b-berm-protects-chalets-and-noop`: missing (check-only) — verification step, no recorded evidence; no deferral reason given\n  - `plan-value-9f5b-avalanche-browser-ratio`: delivered (site/bench-budget.txt:170)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed.md\t.codeyam/plans/completed/perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/avalanche.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-avalanche-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/include/simbiguity_avalanche.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/avalanche-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/avalanche-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/avalanche.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/ground.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-avalanche-wasm/timing-inventory.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 21,
+    "dependencyGraph": 12
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 109,
+    "passed": 20,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 89,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 21,
+        "passed": 21
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

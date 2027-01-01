@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-import { parseCliArgs } from "./browser-bench/args.js";
+import { isSubsetBenchRun, parseCliArgs } from "./browser-bench/args.js";
 import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
@@ -22,6 +22,7 @@ import {
   parseMaxRatioBudgets,
 } from "./browser-bench/budget.js";
 import { loadDemoCatalog } from "./browser-bench/catalog.js";
+import { stepCollectionState } from "./browser-bench/collection.js";
 import { buildProbeInitScript } from "./browser-bench/probe.js";
 import { startStaticServer } from "./browser-bench/server.js";
 import { withChromiumLock } from "./browser-bench/chromium-lock.js";
@@ -30,6 +31,7 @@ import {
   computeInterleavedRatio,
   deriveFrameSamples,
   deriveIntervalSamples,
+  formatVariantSplitTable,
   summarizeSamples,
 } from "./browser-bench/stats.js";
 import { runColdLoadBench } from "./browser-bench/load.js";
@@ -86,24 +88,22 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: opts.timeoutMs });
     const deadline = Date.now() + opts.timeoutMs;
-    let lastSamples = 0;
-    let lastActivityAt = null;
+    let collection = { lastSamples: 0, lastActivityAt: null, readySeen: false, samplesAtReady: 0 };
     while (Date.now() < deadline) {
       const progress = await page.evaluate(() => {
         const snap = window.__browserBenchProbe?.readSnapshot();
+        const readyAttr = document.body?.dataset?.ready;
         return snap
-          ? { frames: snap.frames, samples: snap.stepSamples.length + snap.encodeSamples.length }
-          : { frames: 0, samples: 0 };
+          ? {
+              frames: snap.frames,
+              stepCount: snap.stepSamples.length,
+              samples: snap.stepSamples.length + snap.encodeSamples.length,
+              loading: readyAttr === "false",
+            }
+          : { frames: 0, stepCount: 0, samples: 0, loading: readyAttr === "false" };
       });
-      if (progress.frames >= opts.frames) break;
-      if (progress.frames === 0 && progress.samples > 0) {
-        if (progress.samples !== lastSamples) {
-          lastSamples = progress.samples;
-          lastActivityAt = Date.now();
-        } else if (Date.now() - lastActivityAt >= 800) {
-          break;
-        }
-      }
+      collection = stepCollectionState(collection, progress, opts.frames, Date.now());
+      if (collection.done) break;
       await new Promise((r) => setTimeout(r, 50));
     }
 
@@ -125,6 +125,7 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
     const giRefit = summarizeSamples(snapshot.giRefitSamples);
     const ratioStats = computeInterleavedRatio(interleaved.subjSamples, interleaved.refSamples);
 
+    const partial = isSubsetBenchRun(opts);
     return buildDemoEntry({
       slug: demo.slug,
       variant,
@@ -140,6 +141,7 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
       referenceMs: ratioStats.medianReferenceMs,
       browser: env.browser,
       machine: env.machine,
+      partial,
     });
   } finally {
     await page.close();
@@ -179,6 +181,7 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
 }
 
 export {
+  formatVariantSplitTable,
   runColdLoadBench,
   runDemoHealthSweep,
   runFlagshipWalkBench,
@@ -237,7 +240,7 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const allBudgets = !opts.noGate && fs.existsSync(budgetPath)
     ? parseMaxRatioBudgets(fs.readFileSync(budgetPath, "utf8"))
     : new Map();
-  const isSubsetRun = opts.demos.length > 0 || opts.variants.length < 2;
+  const isSubsetRun = isSubsetBenchRun(opts);
   const budgets = isSubsetRun
     ? filterBudgetsForSelection(allBudgets, demos, opts.variants)
     : allBudgets;
@@ -291,8 +294,14 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
 
 const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (isEntrypoint) {
-  runBrowserBench(process.argv.slice(2)).catch((err) => {
-    console.error(err?.message ?? err);
-    process.exit(1);
-  });
+  runBrowserBench(process.argv.slice(2))
+    .then((results) => {
+      if (Array.isArray(results) && results.length > 0 && results[0]?.kind === "browser-demo") {
+        console.log(formatVariantSplitTable(results));
+      }
+    })
+    .catch((err) => {
+      console.error(err?.message ?? err);
+      process.exit(1);
+    });
 }

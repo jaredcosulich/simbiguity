@@ -13,7 +13,7 @@ use simbiguity_anim::Spring;
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_locomotion::{Animal, BodyPlan, Gait, LocomotionError, Species};
 use simbiguity_math::float::floor;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::pipeline::CameraPost;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, Look, MeshId, NodeId, OrbitCamera, Scene,
@@ -22,12 +22,15 @@ use simbiguity_render::{
 use crate::body_meshes::{build_animal_rig, AnimalRig};
 use crate::paddock_assets::bake_coat_texture;
 use crate::paddock_dust::DustSystem;
-use crate::paddock_pose::{camera_focus_point, default_camera_for, pose_animal_rig};
+use crate::paddock_grass::{init_grass_layer, pack_breeze_texels, relocate_grass_instances};
+use crate::paddock_pose::{
+    apply_camera_preset, camera_focus_point, default_camera_for, pose_animal_rig,
+    rig_foot_sole_world_y, rig_leg_segment_endpoints, rig_leg_segment_lengths,
+};
 use crate::paddock_readouts::{compute_fingerprint, format_readouts_json, sample_history_row};
 use crate::paddock_terrain::{
-    build_fence_instances, build_terrain_mesh, init_grass_layer, init_terrain_and_fence,
-    pack_breeze_texels, relocate_grass_instances, sample_drawn_terrain_y, setup_paddock_lighting,
-    TERRAIN_BACK_M, TERRAIN_HALF_Z,
+    init_terrain_and_fence, rebuild_fence_instances, sample_drawn_terrain_y,
+    setup_paddock_lighting, update_terrain_mesh_in_place, TERRAIN_BACK_M, TERRAIN_HALF_Z,
 };
 
 pub use crate::paddock_terrain::paddock_ground_at;
@@ -215,36 +218,16 @@ impl PaddockView {
     /// Selects a curated camera angle (`0` = side 3/4, `1` = low hoof-level, `2` = rear chase).
     pub fn set_camera_preset(&mut self, preset: u32) {
         self.camera_preset = preset;
-        let l0 = self.animal.body_plan().leg_length_m;
-        let base_dist = match self.species {
-            Species::Horse => 4.8,
-            Species::Human => 3.3,
-            Species::Dog => 2.1,
-            Species::Cat => 1.5,
-        };
-        match preset {
-            1 => {
-                self.camera.yaw = 0.28;
-                self.camera.pitch = 0.05;
-                self.camera.distance = base_dist * 1.05;
-                self.cam_y.snap(
-                    paddock_ground_at(self.terrain_kind, self.lateral_on, self.cam_x.value(), 0.0)
-                        + 0.68 * l0,
-                );
-                self.camera.target.y = self.cam_y.value();
-            }
-            2 => {
-                self.camera.yaw = -core::f64::consts::FRAC_PI_2 + 0.14;
-                self.camera.pitch = 0.16;
-                self.camera.distance = base_dist * 0.92;
-            }
-            _ => {
-                let d = default_camera_for(self.species, self.camera.target);
-                self.camera.yaw = d.yaw;
-                self.camera.pitch = d.pitch;
-                self.camera.distance = d.distance;
-            }
-        }
+        apply_camera_preset(
+            self.species,
+            self.animal.body_plan().leg_length_m,
+            self.terrain_kind,
+            self.lateral_on,
+            preset,
+            &mut self.camera,
+            self.cam_x.value(),
+            &mut self.cam_y,
+        );
     }
 
     /// Orbits the camera around its tracked target.
@@ -294,9 +277,9 @@ impl PaddockView {
         }
     }
 
-    /// Advances the simulation by `seconds` using fixed `1/240 s` substeps,
-    /// updates terrain centering, body segment poses, dust, grass breeze, and camera.
-    pub fn advance(&mut self, seconds: f64) {
+    /// Steps only the fixed `1/240 s` locomotion, dust, and chase-camera substeps
+    /// covering `seconds` without running terrain sync, breeze packing, or posing.
+    pub(crate) fn advance_substeps_only(&mut self, seconds: f64) {
         if !seconds.is_finite() || seconds <= 0.0 {
             return;
         }
@@ -309,7 +292,11 @@ impl PaddockView {
         if rem > 1e-9 {
             self.step_fixed(rem);
         }
+    }
 
+    /// Re-centres the terrain strip if the animal moved past the 7.5 m threshold,
+    /// updates floating origin, and refreshes the animated grass breeze texels.
+    pub(crate) fn sync_terrain_and_breeze(&mut self) {
         let com_x = <Animal as Simulation>::state(&self.animal).position.x;
         if (com_x - self.terrain_center_x).abs() > 7.5 {
             self.rebuild_terrain_at(com_x, self.terrain_kind);
@@ -327,7 +314,16 @@ impl PaddockView {
                 &mut grass.bend_texels,
             );
         }
+    }
 
+    /// Advances the simulation by `seconds` using fixed `1/240 s` substeps,
+    /// updates terrain centering, body segment poses, dust, grass breeze, and camera.
+    pub fn advance(&mut self, seconds: f64) {
+        if !seconds.is_finite() || seconds <= 0.0 {
+            return;
+        }
+        self.advance_substeps_only(seconds);
+        self.sync_terrain_and_breeze();
         self.pose();
     }
 
@@ -360,12 +356,16 @@ impl PaddockView {
     fn rebuild_terrain_at(&mut self, center_x: f64, old_kind: u32) {
         let old_center_x = self.terrain_center_x;
         self.terrain_center_x = center_x;
-        let mesh = build_terrain_mesh(center_x, self.terrain_kind, self.lateral_on);
         if let Some(slot) = self.scene.meshes.get_mut(self.terrain_mesh.0 as usize) {
-            *slot = mesh;
+            update_terrain_mesh_in_place(slot, center_x, self.terrain_kind, self.lateral_on);
         }
         if let Some(fence) = self.scene.instance_sets.get_mut(self.fence_set_idx) {
-            fence.transforms = build_fence_instances(center_x, self.terrain_kind, self.lateral_on);
+            rebuild_fence_instances(
+                center_x,
+                self.terrain_kind,
+                self.lateral_on,
+                &mut fence.transforms,
+            );
         }
         if let Some(grass) = self.scene.grass.as_mut() {
             grass.origin_xz = [center_x - TERRAIN_BACK_M, -TERRAIN_HALF_Z];
@@ -396,51 +396,19 @@ impl PaddockView {
     /// Returns the world-space `(top, bottom)` endpoints of the upper-leg and
     /// lower-leg skinned bones for `leg_idx`.
     pub fn leg_segment_endpoints(&self, leg_idx: usize) -> ((Vec3, Vec3), (Vec3, Vec3)) {
-        let i = leg_idx.min(self.rig.leg_count - 1);
-        let com = <Animal as Simulation>::state(&self.animal).position;
-        let offset = Mat4::translation(com);
-        let hu = 0.5 * self.rig.upper_leg_len;
-        let hl = 0.5 * self.rig.lower_leg_len;
-        let ut = offset * self.rig.live_local_transforms[self.rig.leg_upper_bones[i]];
-        let lt = offset * self.rig.live_local_transforms[self.rig.leg_lower_bones[i]];
-        (
-            (
-                ut.transform_point(Vec3::new(0.0, hu, 0.0)),
-                ut.transform_point(Vec3::new(0.0, -hu, 0.0)),
-            ),
-            (
-                lt.transform_point(Vec3::new(0.0, hl, 0.0)),
-                lt.transform_point(Vec3::new(0.0, -hl, 0.0)),
-            ),
-        )
+        rig_leg_segment_endpoints(&self.rig, &self.animal, leg_idx)
     }
 
     /// Returns the `(upper_leg_length, lower_leg_length)` spanned by the
     /// bind-pose leg skeleton matching the skinned mesh joint rings.
     pub fn leg_segment_lengths(&self) -> (f64, f64) {
-        let u_bone = self.rig.bind_transforms[self.rig.leg_upper_bones[0]];
-        let l_bone = self.rig.bind_transforms[self.rig.leg_lower_bones[0]];
-        let f_bone = self.rig.bind_transforms[self.rig.foot_bone_indices[0]];
-        let hip = u_bone.transform_point(Vec3::new(0.0, 0.5 * self.rig.upper_leg_len, 0.0));
-        let knee = u_bone.transform_point(Vec3::new(0.0, -0.5 * self.rig.upper_leg_len, 0.0));
-        let foot = f_bone.transform_point(Vec3::ZERO);
-        let _ = l_bone;
-        ((hip - knee).length(), (knee - foot).length())
+        rig_leg_segment_lengths(&self.rig)
     }
 
     /// Returns the actual world-space Y coordinate of the bottom sole of `leg_idx`'s
     /// skinned foot mesh transformed by the active bone palette and root node.
     pub fn foot_sole_world_y(&self, leg_idx: usize) -> f64 {
-        let i = leg_idx.min(self.rig.leg_count - 1);
-        let foot_bone = self.rig.foot_bone_indices[i];
-        let bind_pt = self.rig.foot_sole_bind_points[i];
-        let com = <Animal as Simulation>::state(&self.animal).position;
-        let live_skin =
-            self.rig.live_local_transforms[foot_bone] * self.rig.inv_bind_transforms[foot_bone];
-        let _ = self.rig.foot_mesh;
-        (Mat4::translation(com) * live_skin)
-            .transform_point(bind_pt)
-            .y
+        rig_foot_sole_world_y(&self.rig, &self.animal, leg_idx)
     }
 
     /// Evaluates the exact drawn terrain triangle surface Y at `(x, z)` by

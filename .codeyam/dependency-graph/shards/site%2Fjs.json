@@ -44,11 +44,10 @@
     "site/js/air-bridge.js::AIR_ROOMS": {
       "filePath": "site/js/air-bridge.js",
       "importedBy": [
-        "site/demos/air/demo.js::main",
-        "site/demos/air/state.js::stateFromHash",
         "site/js/air-bridge.js::airClass",
         "site/js/air-bridge.js::airReadoutsFromArray",
-        "site/js/air-bridge.test.js::__file_root__"
+        "site/js/air-bridge.test.js::__file_root__",
+        "site/js/engines/render.js::__file_root__"
       ],
       "imports": [],
       "name": "AIR_ROOMS"
@@ -174,6 +173,7 @@
       "filePath": "site/js/boot.js",
       "importedBy": [
         "site/demos/air/demo.js::__file_root__",
+        "site/demos/air/demo.js::main",
         "site/demos/analogies/analogies.js::__file_root__",
         "site/demos/ants/demo.js::__file_root__",
         "site/demos/aurora/demo.js::__file_root__",
@@ -377,14 +377,6 @@
       ],
       "name": "FlameScene"
     },
-    "site/js/chemistry-bridge.js::loadChemistry": {
-      "filePath": "site/js/chemistry-bridge.js",
-      "importedBy": [
-        "site/js/chemistry-bridge.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "loadChemistry"
-    },
     "site/js/chemistry-bridge.test.js::__file_root__": {
       "filePath": "site/js/chemistry-bridge.test.js",
       "importedBy": [],
@@ -392,8 +384,7 @@
         "site/js/chemistry-bridge.js::CHARTS",
         "site/js/chemistry-bridge.js::ChemistryScene",
         "site/js/chemistry-bridge.js::FLAME_CHARTS",
-        "site/js/chemistry-bridge.js::FlameScene",
-        "site/js/chemistry-bridge.js::loadChemistry"
+        "site/js/chemistry-bridge.js::FlameScene"
       ],
       "name": "__file_root__"
     },
@@ -450,16 +441,16 @@
         "site/js/command-decode.js::validateCommandAt",
         "site/js/command-decode.js::validateHeader",
         "site/js/command-decode.test.js::__file_root__",
-        "site/js/gl-bindings.js::attachCubeFace",
-        "site/js/gl-bindings.js::attachShadowLayer",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
-        "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
-        "site/js/gl-bindings.js::drawFullscreenPass",
-        "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/gl-draw-bindings.js::attachCubeFace",
+        "site/js/gl-draw-bindings.js::attachShadowLayer",
+        "site/js/gl-draw-bindings.js::bindUploadedMesh",
+        "site/js/gl-draw-bindings.js::drawFullscreenPass",
+        "site/js/gl-draw-bindings.js::setLightsUniform",
         "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-executor-methods.js::installWebGL2ExecutorMethods",
         "site/js/webgl2-executor.test.js::__file_root__",
@@ -534,14 +525,17 @@
       "filePath": "site/js/command-decode.js",
       "importedBy": [
         "site/demos/sea/gpu-compute.test.js::__file_root__",
+        "site/integration/physics.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/device-tier-probe.js::buildProbeCommands",
         "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
         "site/js/engines/worker-protocol.test.js::__file_root__",
+        "site/js/executor-recorder.js::recordExecutor",
+        "site/js/executor-recorder.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
-        "site/js/gl-bindings.js::clearBoundTarget",
         "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/gl-draw-bindings.js::clearBoundTarget",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
         "site/js/gl-uniform-cache.js::__file_root__",
@@ -576,16 +570,26 @@
         "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/integration/analogies.test.js::__file_root__",
         "site/integration/caustics-parity.test.js::__file_root__",
+        "site/integration/physics.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/device-tier.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/command-decode.js::decodeReplaceMesh",
         "site/js/command-decode.js::decodeUploadTexture",
         "site/js/command-decode.js::validateCommandAt",
         "site/js/command-decode.js::validateHeader"
       ],
       "name": "decodeCommands"
+    },
+    "site/js/command-decode.js::decodeReplaceMesh": {
+      "filePath": "site/js/command-decode.js",
+      "importedBy": [
+        "site/js/command-decode.js::decodeCommands"
+      ],
+      "imports": [],
+      "name": "decodeReplaceMesh"
     },
     "site/js/command-decode.js::decodeUploadTexture": {
       "filePath": "site/js/command-decode.js",
@@ -617,6 +621,14 @@
       "imports": [],
       "name": "forEachValidatedCommand"
     },
+    "site/js/command-decode.js::replaceMeshLengthOk": {
+      "filePath": "site/js/command-decode.js",
+      "importedBy": [
+        "site/js/command-decode.js::validateCommandAt"
+      ],
+      "imports": [],
+      "name": "replaceMeshLengthOk"
+    },
     "site/js/command-decode.js::uploadTextureLengthOk": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
@@ -634,6 +646,7 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::FIXED",
+        "site/js/command-decode.js::replaceMeshLengthOk",
         "site/js/command-decode.js::uploadTextureLengthOk",
         "site/js/command-decode.js::variableLengthOk"
       ],
@@ -1378,6 +1391,7 @@
         "site/js/renderer-select.js::pickExecutor"
       ],
       "imports": [
+        "site/js/command-decode.js::__file_root__",
         "site/js/executor-recorder.js::copyMips",
         "site/js/executor-recorder.js::copyTypedArray",
         "site/js/executor-recorder.js::createRecorderState"
@@ -1405,6 +1419,7 @@
       "filePath": "site/js/executor-recorder.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/command-decode.js::__file_root__",
         "site/js/executor-recorder.js::recordExecutor",
         "site/js/executor-recorder.js::replayRecording",
         "site/js/executor-recorder.js::wantsExecutorRecording"
@@ -2008,15 +2023,90 @@
       "imports": [],
       "name": "readForestTextures"
     },
-    "site/js/frame-pacer.js::FrameHistogram": {
-      "filePath": "site/js/frame-pacer.js",
+    "site/js/frame-pacer-metrics.js::FrameHistogram": {
+      "filePath": "site/js/frame-pacer-metrics.js",
       "importedBy": [
         "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/input-latency.js::createInputLatencyTracker"
+        "site/js/frame-pacer.js::__file_root__"
       ],
       "imports": [],
       "name": "FrameHistogram"
+    },
+    "site/js/frame-pacer-metrics.js::__file_root__": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/render-scale.js::stepRenderScale"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/frame-pacer-metrics.js::buildPacerStats": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/frame-pacer-metrics.js::summarizeHistogram"
+      ],
+      "name": "buildPacerStats"
+    },
+    "site/js/frame-pacer-metrics.js::isValidDuration": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isValidDuration"
+    },
+    "site/js/frame-pacer-metrics.js::markReadyAfterFirstFrame": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "markReadyAfterFirstFrame"
+    },
+    "site/js/frame-pacer-metrics.js::publishPacerProbe": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::__file_root__",
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "imports": [],
+      "name": "publishPacerProbe"
+    },
+    "site/js/frame-pacer-metrics.js::readGpuTimerMs": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::__file_root__",
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "imports": [],
+      "name": "readGpuTimerMs"
+    },
+    "site/js/frame-pacer-metrics.js::resolvePacerScale": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/render-scale.js::stepRenderScale"
+      ],
+      "name": "resolvePacerScale"
+    },
+    "site/js/frame-pacer-metrics.js::summarizeHistogram": {
+      "filePath": "site/js/frame-pacer-metrics.js",
+      "importedBy": [
+        "site/js/frame-pacer-metrics.js::buildPacerStats",
+        "site/js/frame-pacer.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "summarizeHistogram"
     },
     "site/js/frame-pacer.js::FramePacer": {
       "filePath": "site/js/frame-pacer.js",
@@ -2041,11 +2131,12 @@
         "site/demos/indirect/demo.js::__file_root__",
         "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
+        "site/demos/moisture/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
         "site/demos/quakes/demo.js::main",
         "site/demos/quakes/worker-live.test.js::__file_root__",
-        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/controller.js::createSeaController",
         "site/demos/sea/worker-loop.test.js::__file_root__",
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::main",
@@ -2055,42 +2146,17 @@
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/frame-pacer.js::FrameHistogram",
-        "site/js/frame-pacer.js::isValidDuration",
-        "site/js/frame-pacer.js::summarizeHistogram",
+        "site/js/frame-pacer-metrics.js::FrameHistogram",
+        "site/js/frame-pacer-metrics.js::buildPacerStats",
+        "site/js/frame-pacer-metrics.js::isValidDuration",
+        "site/js/frame-pacer-metrics.js::resolvePacerScale",
         "site/js/render-scale.js::__file_root__",
         "site/js/render-scale.js::normalizeScaleLock",
-        "site/js/render-scale.js::resolveViewportDimensions",
-        "site/js/render-scale.js::stepRenderScale"
+        "site/js/render-scale.js::resolveViewportDimensions"
       ],
       "name": "FramePacer"
     },
     "site/js/frame-pacer.js::__file_root__": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgpu-executor.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/gpu-timer.js::GpuTimer",
-        "site/js/render-scale.js::__file_root__",
-        "site/js/render-scale.js::normalizeScaleLock",
-        "site/js/render-scale.js::resolveViewportDimensions",
-        "site/js/render-scale.js::stepRenderScale"
-      ],
-      "name": "__file_root__"
-    },
-    "site/js/frame-pacer.js::isValidDuration": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "isValidDuration"
-    },
-    "site/js/frame-pacer.js::markReadyAfterFirstFrame": {
       "filePath": "site/js/frame-pacer.js",
       "importedBy": [
         "site/demos/acoustics/demo.js::main",
@@ -2103,45 +2169,43 @@
         "site/demos/epidemics/demo.js::__file_root__",
         "site/demos/evolution/demo.js::main",
         "site/demos/films/demo.js::main",
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/forest/viewport.js::__file_root__",
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/hello-circuit/demo.js::main",
         "site/demos/hemodynamics/demo.js::main",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/learn/demo.js::init",
         "site/demos/neurons/demo.js::init",
         "site/demos/perception/demo.js::init",
+        "site/demos/quakes/demo.js::main",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/rhythms/demo.js::init",
         "site/demos/sandbox/sandbox.js::main",
+        "site/demos/sea/controller.js::createSeaController",
         "site/demos/signals/demo.js::main",
         "site/demos/turbid/demo.js::boot",
         "site/demos/waves/demo.js::main",
-        "site/js/frame-pacer.test.js::__file_root__"
+        "site/js/frame-pacer.test.js::__file_root__",
+        "site/js/input-latency.js::createInputLatencyTracker",
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgpu-executor.js::__file_root__"
       ],
-      "imports": [],
-      "name": "markReadyAfterFirstFrame"
-    },
-    "site/js/frame-pacer.js::publishPacerProbe": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::__file_root__",
-        "site/demos/forest/viewport.js::__file_root__",
-        "site/demos/gaits/paddock-controller.js::createPaddockController",
-        "site/demos/quakes/demo.js::main",
-        "site/demos/sea/controller.js::__file_root__",
-        "site/js/frame-pacer.js::startFrameLoop",
-        "site/js/frame-pacer.test.js::__file_root__"
+      "imports": [
+        "site/js/frame-pacer-metrics.js::FrameHistogram",
+        "site/js/frame-pacer-metrics.js::__file_root__",
+        "site/js/frame-pacer-metrics.js::isValidDuration",
+        "site/js/frame-pacer-metrics.js::markReadyAfterFirstFrame",
+        "site/js/frame-pacer-metrics.js::publishPacerProbe",
+        "site/js/frame-pacer-metrics.js::readGpuTimerMs",
+        "site/js/frame-pacer-metrics.js::summarizeHistogram",
+        "site/js/gpu-timer.js::GpuTimer",
+        "site/js/render-scale.js::__file_root__",
+        "site/js/render-scale.js::normalizeScaleLock",
+        "site/js/render-scale.js::resolveViewportDimensions",
+        "site/js/render-scale.js::stepRenderScale"
       ],
-      "imports": [],
-      "name": "publishPacerProbe"
-    },
-    "site/js/frame-pacer.js::readGpuTimerMs": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/js/frame-pacer.js::startFrameLoop",
-        "site/js/frame-pacer.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "readGpuTimerMs"
+      "name": "__file_root__"
     },
     "site/js/frame-pacer.js::startFrameLoop": {
       "filePath": "site/js/frame-pacer.js",
@@ -2160,6 +2224,7 @@
         "site/demos/indirect/demo.js::__file_root__",
         "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
+        "site/demos/moisture/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
         "site/demos/quakes/live-loop.js::__file_root__",
@@ -2172,34 +2237,20 @@
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/frame-pacer.js::publishPacerProbe",
-        "site/js/frame-pacer.js::readGpuTimerMs"
+        "site/js/frame-pacer-metrics.js::publishPacerProbe",
+        "site/js/frame-pacer-metrics.js::readGpuTimerMs"
       ],
       "name": "startFrameLoop"
-    },
-    "site/js/frame-pacer.js::summarizeHistogram": {
-      "filePath": "site/js/frame-pacer.js",
-      "importedBy": [
-        "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.test.js::__file_root__",
-        "site/js/input-latency.js::createInputLatencyTracker"
-      ],
-      "imports": [],
-      "name": "summarizeHistogram"
     },
     "site/js/frame-pacer.test.js::__file_root__": {
       "filePath": "site/js/frame-pacer.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/frame-pacer.js::FrameHistogram",
+        "site/js/frame-pacer-metrics.js::buildPacerStats",
+        "site/js/frame-pacer-metrics.js::resolvePacerScale",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/frame-pacer.js::__file_root__",
-        "site/js/frame-pacer.js::isValidDuration",
-        "site/js/frame-pacer.js::markReadyAfterFirstFrame",
-        "site/js/frame-pacer.js::publishPacerProbe",
-        "site/js/frame-pacer.js::readGpuTimerMs",
-        "site/js/frame-pacer.js::startFrameLoop",
-        "site/js/frame-pacer.js::summarizeHistogram"
+        "site/js/frame-pacer.js::startFrameLoop"
       ],
       "name": "__file_root__"
     },
@@ -2296,8 +2347,7 @@
     "site/js/gaits-bridge.js::PaddockScene": {
       "filePath": "site/js/gaits-bridge.js",
       "importedBy": [
-        "site/demos/gaits/paddock-controller.js::__file_root__",
-        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/js/engines/locomotion.js::__file_root__",
         "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd",
         "site/js/gaits-bridge.test.js::__file_root__"
       ],
@@ -2485,7 +2535,7 @@
         "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
-        "site/js/gl-ops.js::updateMeshVertices",
+        "site/js/gl-draw-bindings.js::__file_root__",
         "site/js/gl-ops.js::uploadCloudDetailTexture",
         "site/js/gl-ops.js::uploadGradingLutTexture",
         "site/js/gl-ops.js::uploadGrassTexture",
@@ -2494,30 +2544,6 @@
         "site/js/gl-setup.js::uploadProbeTexture"
       ],
       "name": "__file_root__"
-    },
-    "site/js/gl-bindings.js::attachCubeFace": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError"
-      ],
-      "name": "attachCubeFace"
-    },
-    "site/js/gl-bindings.js::attachShadowLayer": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError"
-      ],
-      "name": "attachShadowLayer"
     },
     "site/js/gl-bindings.js::bindCloudDetailAtlas": {
       "filePath": "site/js/gl-bindings.js",
@@ -2570,7 +2596,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileProgramsParallel"
       ],
       "imports": [
         "site/js/gl-bindings.js::PASS_SLOTS",
@@ -2656,18 +2682,6 @@
       ],
       "name": "bindTexturesSlot"
     },
-    "site/js/gl-bindings.js::bindUploadedMesh": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError"
-      ],
-      "name": "bindUploadedMesh"
-    },
     "site/js/gl-bindings.js::bindUploadedTexture": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
@@ -2690,31 +2704,6 @@
       "imports": [],
       "name": "bindUploadedVolume"
     },
-    "site/js/gl-bindings.js::clearBoundTarget": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
-      ],
-      "imports": [
-        "site/js/command-decode.js::__file_root__",
-        "site/js/gl-setup.js::colorImages"
-      ],
-      "name": "clearBoundTarget"
-    },
-    "site/js/gl-bindings.js::drawFullscreenPass": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError"
-      ],
-      "name": "drawFullscreenPass"
-    },
     "site/js/gl-bindings.js::resetFrameTextures": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
@@ -2726,27 +2715,6 @@
         "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS"
       ],
       "name": "resetFrameTextures"
-    },
-    "site/js/gl-bindings.js::setLightsUniform": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError"
-      ],
-      "name": "setLightsUniform"
-    },
-    "site/js/gl-bindings.js::updateUploadedMesh": {
-      "filePath": "site/js/gl-bindings.js",
-      "importedBy": [
-        "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
-      ],
-      "imports": [],
-      "name": "updateUploadedMesh"
     },
     "site/js/gl-bindings.js::uploadBakedArrayAtlas": {
       "filePath": "site/js/gl-bindings.js",
@@ -2858,8 +2826,6 @@
         "site/js/gl-bindings.js::SHADOW_CUBE_SLOTS",
         "site/js/gl-bindings.js::TEXTURE_SLOTS",
         "site/js/gl-bindings.js::__file_root__",
-        "site/js/gl-bindings.js::attachCubeFace",
-        "site/js/gl-bindings.js::attachShadowLayer",
         "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindGradingLutAtlas",
@@ -2873,14 +2839,9 @@
         "site/js/gl-bindings.js::bindSkyIblAtlas",
         "site/js/gl-bindings.js::bindTerrainAtlas",
         "site/js/gl-bindings.js::bindTexturesSlot",
-        "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
         "site/js/gl-bindings.js::bindUploadedVolume",
-        "site/js/gl-bindings.js::clearBoundTarget",
-        "site/js/gl-bindings.js::drawFullscreenPass",
         "site/js/gl-bindings.js::resetFrameTextures",
-        "site/js/gl-bindings.js::setLightsUniform",
-        "site/js/gl-bindings.js::updateUploadedMesh",
         "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
         "site/js/gl-bindings.js::uploadGrassBendAtlas",
@@ -2889,9 +2850,120 @@
         "site/js/gl-bindings.js::uploadReflProbesAtlas",
         "site/js/gl-bindings.js::uploadSkyIblAtlas",
         "site/js/gl-bindings.js::uploadTerrainAtlas",
-        "site/js/gl-bindings.js::upsertVolume"
+        "site/js/gl-bindings.js::upsertVolume",
+        "site/js/gl-draw-bindings.js::attachCubeFace",
+        "site/js/gl-draw-bindings.js::attachShadowLayer",
+        "site/js/gl-draw-bindings.js::bindUploadedMesh",
+        "site/js/gl-draw-bindings.js::clearBoundTarget",
+        "site/js/gl-draw-bindings.js::drawFullscreenPass",
+        "site/js/gl-draw-bindings.js::replaceUploadedMesh",
+        "site/js/gl-draw-bindings.js::setLightsUniform",
+        "site/js/gl-draw-bindings.js::updateUploadedMesh"
       ],
       "name": "__file_root__"
+    },
+    "site/js/gl-draw-bindings.js::__file_root__": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gl-ops.js::replaceMeshGeometry",
+        "site/js/gl-ops.js::updateMeshVertices"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/gl-draw-bindings.js::attachCubeFace": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "attachCubeFace"
+    },
+    "site/js/gl-draw-bindings.js::attachShadowLayer": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "attachShadowLayer"
+    },
+    "site/js/gl-draw-bindings.js::bindUploadedMesh": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "bindUploadedMesh"
+    },
+    "site/js/gl-draw-bindings.js::clearBoundTarget": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
+      "imports": [
+        "site/js/command-decode.js::__file_root__",
+        "site/js/gl-setup.js::colorImages"
+      ],
+      "name": "clearBoundTarget"
+    },
+    "site/js/gl-draw-bindings.js::drawFullscreenPass": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "drawFullscreenPass"
+    },
+    "site/js/gl-draw-bindings.js::replaceUploadedMesh": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
+      "imports": [],
+      "name": "replaceUploadedMesh"
+    },
+    "site/js/gl-draw-bindings.js::setLightsUniform": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand"
+      ],
+      "imports": [
+        "site/js/command-decode.js::CommandBufferError"
+      ],
+      "name": "setLightsUniform"
+    },
+    "site/js/gl-draw-bindings.js::updateUploadedMesh": {
+      "filePath": "site/js/gl-draw-bindings.js",
+      "importedBy": [
+        "site/js/gl-bindings.test.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
+      ],
+      "imports": [],
+      "name": "updateUploadedMesh"
     },
     "site/js/gl-ops.js::__file_root__": {
       "filePath": "site/js/gl-ops.js",
@@ -2984,6 +3056,15 @@
       "imports": [],
       "name": "probeGlCompressedFormats"
     },
+    "site/js/gl-ops.js::replaceMeshGeometry": {
+      "filePath": "site/js/gl-ops.js",
+      "importedBy": [
+        "site/js/gl-draw-bindings.js::__file_root__",
+        "site/js/gl-ops.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "replaceMeshGeometry"
+    },
     "site/js/gl-ops.js::setBlend": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
@@ -3028,7 +3109,7 @@
     "site/js/gl-ops.js::updateMeshVertices": {
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
-        "site/js/gl-bindings.js::__file_root__",
+        "site/js/gl-draw-bindings.js::__file_root__",
         "site/js/gl-ops.test.js::__file_root__"
       ],
       "imports": [],
@@ -3121,6 +3202,7 @@
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::probeGlCompressedFormats",
+        "site/js/gl-ops.js::replaceMeshGeometry",
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setCull",
         "site/js/gl-ops.js::setDepth",
@@ -3155,6 +3237,7 @@
         "site/demos/physics/loop.js::startPhysicsLoop",
         "site/demos/rivers/step-loop.js::renderRiverViewport",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
+        "site/examples/box-drop/main.js::__file_root__",
         "site/js/gl-pace.js::applyPaceAction",
         "site/js/gl-pace.test.js::__file_root__",
         "site/js/renderer-select.js::__file_root__",
@@ -3214,6 +3297,14 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/gl-readback.js::__file_root__": {
+      "filePath": "site/js/gl-readback.js",
+      "importedBy": [
+        "site/js/webgl2-readback.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
     "site/js/gl-readback.js::readCanvasRgbaFrame": {
       "filePath": "site/js/gl-readback.js",
       "importedBy": [
@@ -3222,6 +3313,15 @@
       ],
       "imports": [],
       "name": "readCanvasRgbaFrame"
+    },
+    "site/js/gl-readback.js::readLuminanceReductionFrame": {
+      "filePath": "site/js/gl-readback.js",
+      "importedBy": [
+        "site/js/webgl2-executor-methods.js::installWebGL2ExecutorMethods",
+        "site/js/webgl2-readback.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readLuminanceReductionFrame"
     },
     "site/js/gl-readback.js::readPreTonemapHdrFrame": {
       "filePath": "site/js/gl-readback.js",
@@ -3258,7 +3358,7 @@
       "importedBy": [
         "site/js/gl-setup.js::compileShader",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileProgramsParallel"
       ],
       "imports": [],
       "name": "checkShader"
@@ -3266,7 +3366,7 @@
     "site/js/gl-setup.js::colorImages": {
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
-        "site/js/gl-bindings.js::clearBoundTarget",
+        "site/js/gl-draw-bindings.js::clearBoundTarget",
         "site/js/gl-setup.test.js::__file_root__"
       ],
       "imports": [],
@@ -3307,7 +3407,7 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileProgramsParallel"
       ],
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
@@ -3319,7 +3419,7 @@
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileProgramsParallel"
       ],
       "imports": [],
       "name": "getOrStartShader"
@@ -3343,7 +3443,7 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileProgramsParallel"
       ],
       "imports": [
         "site/js/gl-setup.js::linkProgram"
@@ -4654,6 +4754,15 @@
       "imports": [],
       "name": "setHouseTextureBudget"
     },
+    "site/js/house-bridge-io.js::stepHouseExposureRgb": {
+      "filePath": "site/js/house-bridge-io.js",
+      "importedBy": [
+        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepHouseExposureRgb"
+    },
     "site/js/house-bridge.js::HOUSE_SCANNED_MODELS": {
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
@@ -4692,7 +4801,6 @@
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
         "site/js/engines/house.js::houseApi",
-        "site/js/house-bridge.js::loadHouse",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -4703,6 +4811,7 @@
         "site/js/house-bridge-io.js::readHousePose",
         "site/js/house-bridge-io.js::readHouseReadouts",
         "site/js/house-bridge-io.js::readHouseTextures",
+        "site/js/house-bridge-io.js::stepHouseExposureRgb",
         "site/js/house-bridge.js::HOUSE_SCANNED_MODELS",
         "site/js/house-bridge.js::buildHouseTraceAndPhotoMethods",
         "site/js/house-bridge.js::houseReadoutsFromArray"
@@ -4717,17 +4826,6 @@
       ],
       "imports": [],
       "name": "houseReadoutsFromArray"
-    },
-    "site/js/house-bridge.js::loadHouse": {
-      "filePath": "site/js/house-bridge.js",
-      "importedBy": [
-        "site/js/house-bridge.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/house-bridge.js::houseClass",
-        "site/js/simbiguity.js::SimbiguityError"
-      ],
-      "name": "loadHouse"
     },
     "site/js/house-bridge.test.js::__file_root__": {
       "filePath": "site/js/house-bridge.test.js",
@@ -4748,19 +4846,17 @@
         "site/js/house-bridge-io.js::readHouseTextures",
         "site/js/house-bridge-io.js::readHouseTraceCamera",
         "site/js/house-bridge-io.js::setHouseTextureBudget",
+        "site/js/house-bridge-io.js::stepHouseExposureRgb",
         "site/js/house-bridge.js::HOUSE_SCANNED_MODELS",
         "site/js/house-bridge.js::__file_root__",
         "site/js/house-bridge.js::houseClass",
-        "site/js/house-bridge.js::houseReadoutsFromArray",
-        "site/js/house-bridge.js::loadHouse",
-        "site/js/simbiguity.js::SimbiguityError"
+        "site/js/house-bridge.js::houseReadoutsFromArray"
       ],
       "name": "__file_root__"
     },
     "site/js/hurricanes-bridge.js::CAMERA_MODES": {
       "filePath": "site/js/hurricanes-bridge.js",
       "importedBy": [
-        "site/demos/hurricanes/controller.js::buildControlHandlers",
         "site/js/engines/hurricanes.js::__file_root__",
         "site/js/engines/hurricanes.js::hurricanesApi",
         "site/js/hurricanes-bridge.test.js::__file_root__"
@@ -4780,7 +4876,6 @@
     "site/js/hurricanes-bridge.js::PRESETS": {
       "filePath": "site/js/hurricanes-bridge.js",
       "importedBy": [
-        "site/demos/hurricanes/controller.js::__file_root__",
         "site/js/engines/hurricanes.js::__file_root__",
         "site/js/engines/hurricanes.js::hurricanesApi",
         "site/js/hurricanes-bridge.test.js::__file_root__"
@@ -4805,7 +4900,8 @@
         "site/js/ice-bridge.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/ice-bridge.js::LOADS"
+        "site/js/ice-bridge.js::LOADS",
+        "site/js/ice-bridge.js::copySceneMeshes"
       ],
       "name": "IceScene"
     },
@@ -4827,6 +4923,14 @@
       ],
       "imports": [],
       "name": "PRESETS"
+    },
+    "site/js/ice-bridge.js::copySceneMeshes": {
+      "filePath": "site/js/ice-bridge.js",
+      "importedBy": [
+        "site/js/ice-bridge.js::IceScene"
+      ],
+      "imports": [],
+      "name": "copySceneMeshes"
     },
     "site/js/ice-bridge.test.js::__file_root__": {
       "filePath": "site/js/ice-bridge.test.js",
@@ -4851,8 +4955,7 @@
     "site/js/indirect-bridge.js::SHOTS": {
       "filePath": "site/js/indirect-bridge.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::__file_root__",
-        "site/demos/indirect/state.js::stateFromHash",
+        "site/js/engines/render.js::__file_root__",
         "site/js/indirect-bridge.js::indirectClass",
         "site/js/indirect-bridge.js::indirectReadoutsFromArray",
         "site/js/indirect-bridge.test.js::__file_root__"
@@ -4938,8 +5041,7 @@
         "site/js/input-latency.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/frame-pacer.js::FrameHistogram",
-        "site/js/frame-pacer.js::summarizeHistogram",
+        "site/js/frame-pacer.js::__file_root__",
         "site/js/input-latency.js::findSnappedVsync",
         "site/js/input-latency.js::isFiniteTime",
         "site/js/input-latency.js::recordVsyncSample",
@@ -5321,8 +5423,7 @@
     "site/js/night-bridge.js::NIGHT_MODES": {
       "filePath": "site/js/night-bridge.js",
       "importedBy": [
-        "site/demos/night/demo.js::main",
-        "site/demos/night/state.js::stateFromHash",
+        "site/js/engines/render.js::__file_root__",
         "site/js/night-bridge.js::nightClass",
         "site/js/night-bridge.js::nightReadoutsFromArray",
         "site/js/night-bridge.test.js::__file_root__"
@@ -5396,8 +5497,7 @@
     "site/js/obscura-bridge.js::OBSCURA_SKIES": {
       "filePath": "site/js/obscura-bridge.js",
       "importedBy": [
-        "site/demos/obscura/demo.js::main",
-        "site/demos/obscura/state.js::stateFromHash",
+        "site/js/engines/render.js::__file_root__",
         "site/js/obscura-bridge.js::obscuraClass",
         "site/js/obscura-bridge.js::obscuraReadoutsFromArray",
         "site/js/obscura-bridge.test.js::__file_root__"
@@ -5987,6 +6087,7 @@
       "imports": [
         "site/js/quakes-bridge.js::SCENES",
         "site/js/quakes-bridge.js::readBuildingSummaries",
+        "site/js/quakes-bridge.js::readMeshDescriptor",
         "site/js/quakes-bridge.js::readMeshDescriptors"
       ],
       "name": "QuakesBridge"
@@ -6009,14 +6110,50 @@
       "imports": [],
       "name": "readBuildingSummaries"
     },
+    "site/js/quakes-bridge.js::readChangedMeshDescriptors": {
+      "filePath": "site/js/quakes-bridge.js",
+      "importedBy": [
+        "site/js/quakes-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readChangedMeshDescriptors"
+    },
+    "site/js/quakes-bridge.js::readChangedTextureDescriptors": {
+      "filePath": "site/js/quakes-bridge.js",
+      "importedBy": [
+        "site/js/quakes-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readChangedTextureDescriptors"
+    },
+    "site/js/quakes-bridge.js::readMeshDescriptor": {
+      "filePath": "site/js/quakes-bridge.js",
+      "importedBy": [
+        "site/js/quakes-bridge.js::QuakesBridge",
+        "site/js/quakes-bridge.js::readMeshDescriptors",
+        "site/js/quakes-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readMeshDescriptor"
+    },
     "site/js/quakes-bridge.js::readMeshDescriptors": {
       "filePath": "site/js/quakes-bridge.js",
       "importedBy": [
         "site/js/quakes-bridge.js::QuakesBridge",
         "site/js/quakes-bridge.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/quakes-bridge.js::readMeshDescriptor"
+      ],
       "name": "readMeshDescriptors"
+    },
+    "site/js/quakes-bridge.js::readTextureDescriptor": {
+      "filePath": "site/js/quakes-bridge.js",
+      "importedBy": [
+        "site/js/quakes-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readTextureDescriptor"
     },
     "site/js/quakes-bridge.js::readTextureDescriptors": {
       "filePath": "site/js/quakes-bridge.js",
@@ -6033,7 +6170,11 @@
         "site/js/quakes-bridge.js::QuakesBridge",
         "site/js/quakes-bridge.js::SCENES",
         "site/js/quakes-bridge.js::readBuildingSummaries",
+        "site/js/quakes-bridge.js::readChangedMeshDescriptors",
+        "site/js/quakes-bridge.js::readChangedTextureDescriptors",
+        "site/js/quakes-bridge.js::readMeshDescriptor",
         "site/js/quakes-bridge.js::readMeshDescriptors",
+        "site/js/quakes-bridge.js::readTextureDescriptor",
         "site/js/quakes-bridge.js::readTextureDescriptors"
       ],
       "name": "__file_root__"
@@ -6071,7 +6212,8 @@
     "site/js/render-scale.js::stepRenderScale": {
       "filePath": "site/js/render-scale.js",
       "importedBy": [
-        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer-metrics.js::__file_root__",
+        "site/js/frame-pacer-metrics.js::resolvePacerScale",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/render-scale.test.js::__file_root__"
       ],
@@ -6150,6 +6292,7 @@
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/smoothness/demo.js::displayDpr",
         "site/demos/world/demo.js::main",
+        "site/examples/box-drop/main.js::__file_root__",
         "site/js/device-tier-ui.js::effectiveDprForTier",
         "site/js/device-tier.js::__file_root__",
         "site/js/renderer-select.js::tryAcquireWebGpuAdapter",
@@ -6384,8 +6527,7 @@
     "site/js/shadows-bridge.js::ROOMS": {
       "filePath": "site/js/shadows-bridge.js",
       "importedBy": [
-        "site/demos/shadows/demo.js::main",
-        "site/demos/shadows/state.js::stateFromHash",
+        "site/js/engines/render.js::__file_root__",
         "site/js/shadows-bridge.js::shadowsClass",
         "site/js/shadows-bridge.js::shadowsReadoutsFromArray",
         "site/js/shadows-bridge.test.js::__file_root__"
@@ -6513,7 +6655,6 @@
       "importedBy": [
         "site/js/engines/audio.js::__file_root__",
         "site/js/engines/audio.js::audioApi",
-        "site/js/simbiguity-audio.js::loadAudio",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
       "imports": [
@@ -6535,7 +6676,6 @@
     "site/js/simbiguity-audio.js::BANDS_HZ": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
-        "site/demos/acoustics/components/band-table.js::BandTable",
         "site/js/engines/audio.js::__file_root__",
         "site/js/simbiguity-audio.test.js::__file_root__"
       ],
@@ -6561,16 +6701,6 @@
       ],
       "name": "__file_root__"
     },
-    "site/js/simbiguity-audio.js::loadAudio": {
-      "filePath": "site/js/simbiguity-audio.js",
-      "importedBy": [
-        "site/js/simbiguity-audio.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/simbiguity-audio.js::AcousticsBridge"
-      ],
-      "name": "loadAudio"
-    },
     "site/js/simbiguity-audio.test.js::__file_root__": {
       "filePath": "site/js/simbiguity-audio.test.js",
       "importedBy": [],
@@ -6580,8 +6710,7 @@
         "site/js/simbiguity-audio.js::AcousticsBridge",
         "site/js/simbiguity-audio.js::AudioBridgeError",
         "site/js/simbiguity-audio.js::BANDS_HZ",
-        "site/js/simbiguity-audio.js::__file_root__",
-        "site/js/simbiguity-audio.js::loadAudio"
+        "site/js/simbiguity-audio.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -6591,7 +6720,6 @@
         "site/js/engines/fluids.js::__file_root__",
         "site/js/engines/fluids.js::fluidsApi",
         "site/js/engines/worker-adapter-fluids.js::__file_root__",
-        "site/js/simbiguity-fluids.js::loadFluids",
         "site/js/simbiguity-fluids.test.js::__file_root__"
       ],
       "imports": [
@@ -6654,16 +6782,6 @@
       "imports": [],
       "name": "__file_root__"
     },
-    "site/js/simbiguity-fluids.js::loadFluids": {
-      "filePath": "site/js/simbiguity-fluids.js",
-      "importedBy": [
-        "site/js/simbiguity-fluids.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/simbiguity-fluids.js::Fluids"
-      ],
-      "name": "loadFluids"
-    },
     "site/js/simbiguity-fluids.js::poolReadoutsFromArray": {
       "filePath": "site/js/simbiguity-fluids.js",
       "importedBy": [
@@ -6702,7 +6820,6 @@
         "site/js/simbiguity-fluids.js::PRECONDITIONERS",
         "site/js/simbiguity-fluids.js::ROOMS",
         "site/js/simbiguity-fluids.js::__file_root__",
-        "site/js/simbiguity-fluids.js::loadFluids",
         "site/js/simbiguity-fluids.js::poolReadoutsFromArray",
         "site/js/simbiguity-fluids.js::preconditionerCode",
         "site/js/simbiguity-fluids.js::readoutsFromArray"
@@ -6712,8 +6829,6 @@
     "site/js/simbiguity-render.js::Pick": {
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
-        "site/demos/circuit-3d/pointer.js::clickAction",
-        "site/demos/circuit-3d/pointer.test.js::__file_root__",
         "site/js/engines/circuits-view.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
         "site/js/simbiguity-render.test.js::__file_root__"
@@ -6725,7 +6840,6 @@
       "filePath": "site/js/simbiguity-render.js",
       "importedBy": [
         "site/js/engines/circuits-view.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/simbiguity-render.test.js::__file_root__"
       ],
       "imports": [],
@@ -6875,7 +6989,9 @@
       "importedBy": [
         "site/js/simbiguity-waves.js::Waves"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/simbiguity-waves.js::unsharedView"
+      ],
       "name": "Ocean"
     },
     "site/js/simbiguity-waves.js::Tank": {
@@ -6892,7 +7008,6 @@
         "site/integration/waves-wasm.test.js::__file_root__",
         "site/js/engines/waves.js::__file_root__",
         "site/js/engines/waves.js::wavesApi",
-        "site/js/simbiguity-waves.js::loadWaves",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
       "imports": [
@@ -6906,24 +7021,12 @@
     "site/js/simbiguity-waves.js::WavesError": {
       "filePath": "site/js/simbiguity-waves.js",
       "importedBy": [
-        "site/demos/waves/components/components.test.js::__file_root__",
-        "site/demos/waves/components/tank-panel.js::TankPanel",
         "site/js/engines/waves.js::__file_root__",
         "site/js/simbiguity-waves.js::Waves",
         "site/js/simbiguity-waves.test.js::__file_root__"
       ],
       "imports": [],
       "name": "WavesError"
-    },
-    "site/js/simbiguity-waves.js::loadWaves": {
-      "filePath": "site/js/simbiguity-waves.js",
-      "importedBy": [
-        "site/js/simbiguity-waves.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/simbiguity-waves.js::Waves"
-      ],
-      "name": "loadWaves"
     },
     "site/js/simbiguity-waves.js::play": {
       "filePath": "site/js/simbiguity-waves.js",
@@ -6934,14 +7037,23 @@
       "imports": [],
       "name": "play"
     },
+    "site/js/simbiguity-waves.js::unsharedView": {
+      "filePath": "site/js/simbiguity-waves.js",
+      "importedBy": [
+        "site/js/simbiguity-waves.js::Ocean",
+        "site/js/simbiguity-waves.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "unsharedView"
+    },
     "site/js/simbiguity-waves.test.js::__file_root__": {
       "filePath": "site/js/simbiguity-waves.test.js",
       "importedBy": [],
       "imports": [
         "site/js/simbiguity-waves.js::Waves",
         "site/js/simbiguity-waves.js::WavesError",
-        "site/js/simbiguity-waves.js::loadWaves",
-        "site/js/simbiguity-waves.js::play"
+        "site/js/simbiguity-waves.js::play",
+        "site/js/simbiguity-waves.js::unsharedView"
       ],
       "name": "__file_root__"
     },
@@ -6958,22 +7070,11 @@
       "importedBy": [
         "site/demos/rc-charging/recharge-preset.test.js::__file_root__",
         "site/js/engines/circuits.js::__file_root__",
-        "site/js/house-bridge.js::loadHouse",
-        "site/js/house-bridge.test.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
-        "site/js/simbiguity.js::checkStatus",
-        "site/js/walk-bridge.js::loadWalk"
+        "site/js/simbiguity.js::checkStatus"
       ],
       "imports": [],
       "name": "SimbiguityError"
-    },
-    "site/js/simbiguity.js::__file_root__": {
-      "filePath": "site/js/simbiguity.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "__file_root__"
     },
     "site/js/simbiguity.js::checkStatus": {
       "filePath": "site/js/simbiguity.js",
@@ -7044,8 +7145,7 @@
     "site/js/sun-bridge.js::DATES": {
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
-        "site/demos/sun/state.js::CHOICES",
-        "site/demos/weather/state.js::CHOICES",
+        "site/js/engines/render.js::__file_root__",
         "site/js/sun-bridge.js::sunArgs",
         "site/js/sun-bridge.test.js::__file_root__",
         "site/js/weather-bridge.js::weatherArgs"
@@ -7056,8 +7156,7 @@
     "site/js/sun-bridge.js::FACINGS": {
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
-        "site/demos/sun/state.js::CHOICES",
-        "site/demos/weather/state.js::CHOICES",
+        "site/js/engines/render.js::__file_root__",
         "site/js/sun-bridge.js::sunArgs",
         "site/js/sun-bridge.test.js::__file_root__",
         "site/js/weather-bridge.js::weatherArgs"
@@ -7068,7 +7167,7 @@
     "site/js/sun-bridge.js::HAZES": {
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
-        "site/demos/sun/state.js::CHOICES",
+        "site/js/engines/render.js::__file_root__",
         "site/js/sun-bridge.js::sunArgs",
         "site/js/sun-bridge.test.js::__file_root__"
       ],
@@ -7087,8 +7186,7 @@
     "site/js/sun-bridge.js::PLACES": {
       "filePath": "site/js/sun-bridge.js",
       "importedBy": [
-        "site/demos/sun/state.js::CHOICES",
-        "site/demos/weather/state.js::CHOICES",
+        "site/js/engines/render.js::__file_root__",
         "site/js/sun-bridge.js::sunArgs",
         "site/js/sun-bridge.test.js::__file_root__",
         "site/js/weather-bridge.js::weatherArgs"
@@ -7172,8 +7270,36 @@
         "site/js/engines/surf.js::surfApi",
         "site/js/engines/surf.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/surf-bridge.js::decodeWasmUtf8",
+        "site/js/surf-bridge.js::readWasmMeshes",
+        "site/js/surf-bridge.js::readWasmTexture"
+      ],
       "name": "SurfScene"
+    },
+    "site/js/surf-bridge.js::decodeWasmUtf8": {
+      "filePath": "site/js/surf-bridge.js",
+      "importedBy": [
+        "site/js/surf-bridge.js::SurfScene"
+      ],
+      "imports": [],
+      "name": "decodeWasmUtf8"
+    },
+    "site/js/surf-bridge.js::readWasmMeshes": {
+      "filePath": "site/js/surf-bridge.js",
+      "importedBy": [
+        "site/js/surf-bridge.js::SurfScene"
+      ],
+      "imports": [],
+      "name": "readWasmMeshes"
+    },
+    "site/js/surf-bridge.js::readWasmTexture": {
+      "filePath": "site/js/surf-bridge.js",
+      "importedBy": [
+        "site/js/surf-bridge.js::SurfScene"
+      ],
+      "imports": [],
+      "name": "readWasmTexture"
     },
     "site/js/surface-controller.js::__file_root__": {
       "filePath": "site/js/surface-controller.js",
@@ -8448,20 +8574,11 @@
       "imports": [],
       "name": "ThermalScene"
     },
-    "site/js/thermal-bridge.js::loadThermal": {
-      "filePath": "site/js/thermal-bridge.js",
-      "importedBy": [
-        "site/js/thermal-bridge.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "loadThermal"
-    },
     "site/js/thermal-bridge.test.js::__file_root__": {
       "filePath": "site/js/thermal-bridge.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/thermal-bridge.js::ThermalScene",
-        "site/js/thermal-bridge.js::loadThermal"
+        "site/js/thermal-bridge.js::ThermalScene"
       ],
       "name": "__file_root__"
     },
@@ -8649,6 +8766,42 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/walk-bridge-io.js::readWalkAcousticLayout": {
+      "filePath": "site/js/walk-bridge-io.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readWalkAcousticLayout"
+    },
+    "site/js/walk-bridge-io.js::readWalkMeshes": {
+      "filePath": "site/js/walk-bridge-io.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readWalkMeshes"
+    },
+    "site/js/walk-bridge-io.js::readWalkTextures": {
+      "filePath": "site/js/walk-bridge-io.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readWalkTextures"
+    },
+    "site/js/walk-bridge-io.js::stepWalkExposureRgb": {
+      "filePath": "site/js/walk-bridge-io.js",
+      "importedBy": [
+        "site/js/walk-bridge.js::walkClass",
+        "site/js/walk-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepWalkExposureRgb"
+    },
     "site/js/walk-bridge.js::__file_root__": {
       "filePath": "site/js/walk-bridge.js",
       "importedBy": [
@@ -8657,25 +8810,17 @@
       "imports": [],
       "name": "__file_root__"
     },
-    "site/js/walk-bridge.js::loadWalk": {
-      "filePath": "site/js/walk-bridge.js",
-      "importedBy": [
-        "site/js/walk-bridge.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/simbiguity.js::SimbiguityError",
-        "site/js/walk-bridge.js::walkClass"
-      ],
-      "name": "loadWalk"
-    },
     "site/js/walk-bridge.js::walkClass": {
       "filePath": "site/js/walk-bridge.js",
       "importedBy": [
         "site/js/engines/walk.js::walkApi",
-        "site/js/walk-bridge.js::loadWalk",
         "site/js/walk-bridge.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/walk-bridge-io.js::readWalkAcousticLayout",
+        "site/js/walk-bridge-io.js::readWalkMeshes",
+        "site/js/walk-bridge-io.js::readWalkTextures",
+        "site/js/walk-bridge-io.js::stepWalkExposureRgb",
         "site/js/walk-bridge.js::walkReadoutsFromArray"
       ],
       "name": "walkClass"
@@ -8693,8 +8838,11 @@
       "filePath": "site/js/walk-bridge.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/walk-bridge-io.js::readWalkAcousticLayout",
+        "site/js/walk-bridge-io.js::readWalkMeshes",
+        "site/js/walk-bridge-io.js::readWalkTextures",
+        "site/js/walk-bridge-io.js::stepWalkExposureRgb",
         "site/js/walk-bridge.js::__file_root__",
-        "site/js/walk-bridge.js::loadWalk",
         "site/js/walk-bridge.js::walkClass",
         "site/js/walk-bridge.js::walkReadoutsFromArray"
       ],
@@ -8712,7 +8860,7 @@
     "site/js/weather-bridge.js::SKIES": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/demos/weather/state.js::CHOICES",
+        "site/js/engines/render.js::__file_root__",
         "site/js/weather-bridge.js::weatherArgs",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
@@ -8722,7 +8870,7 @@
     "site/js/weather-bridge.js::WEATHER_VIEWS": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/demos/weather/state.js::__file_root__",
+        "site/js/engines/render.js::__file_root__",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -8731,7 +8879,7 @@
     "site/js/weather-bridge.js::__file_root__": {
       "filePath": "site/js/weather-bridge.js",
       "importedBy": [
-        "site/demos/weather/state.js::DEFAULTS",
+        "site/js/engines/render.js::__file_root__",
         "site/js/weather-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -8811,19 +8959,12 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/gl-bindings.js::__file_root__",
-        "site/js/gl-bindings.js::attachCubeFace",
-        "site/js/gl-bindings.js::attachShadowLayer",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindTexturesSlot",
-        "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
         "site/js/gl-bindings.js::bindUploadedVolume",
-        "site/js/gl-bindings.js::clearBoundTarget",
-        "site/js/gl-bindings.js::drawFullscreenPass",
-        "site/js/gl-bindings.js::setLightsUniform",
-        "site/js/gl-bindings.js::updateUploadedMesh",
         "site/js/gl-bindings.js::uploadBakedArrayAtlas",
         "site/js/gl-bindings.js::uploadCloudDetailAtlas",
         "site/js/gl-bindings.js::uploadGradingLutAtlas",
@@ -8833,6 +8974,14 @@
         "site/js/gl-bindings.js::uploadReflProbesAtlas",
         "site/js/gl-bindings.js::uploadSkyIblAtlas",
         "site/js/gl-bindings.js::uploadTerrainAtlas",
+        "site/js/gl-draw-bindings.js::attachCubeFace",
+        "site/js/gl-draw-bindings.js::attachShadowLayer",
+        "site/js/gl-draw-bindings.js::bindUploadedMesh",
+        "site/js/gl-draw-bindings.js::clearBoundTarget",
+        "site/js/gl-draw-bindings.js::drawFullscreenPass",
+        "site/js/gl-draw-bindings.js::replaceUploadedMesh",
+        "site/js/gl-draw-bindings.js::setLightsUniform",
+        "site/js/gl-draw-bindings.js::updateUploadedMesh",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::setBlend",
@@ -8872,6 +9021,7 @@
         "site/js/gl-ops.js::probeGlCompressedFormats",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-readback.js::readCanvasRgbaFrame",
+        "site/js/gl-readback.js::readLuminanceReductionFrame",
         "site/js/gl-readback.js::readPreTonemapHdrFrame",
         "site/js/gl-streamed-texture.js::allocateGlStreamedSlot",
         "site/js/gl-streamed-texture.js::releaseGlStreamedSlot",
@@ -8922,7 +9072,7 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
-        "site/examples/box-drop/main.js::main",
+        "site/examples/box-drop/main.js::__file_root__",
         "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-readback.test.js::__file_root__",
@@ -9046,13 +9196,7 @@
         "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/gl-bindings.js::bindOneProgramSamplers",
-        "site/js/gl-setup.js::checkShader",
-        "site/js/gl-setup.js::finishProgram",
-        "site/js/gl-setup.js::getOrStartShader",
-        "site/js/gl-setup.js::startProgram"
-      ],
+      "imports": [],
       "name": "compileEagerPrograms"
     },
     "site/js/webgl2-programs.js::compileProgramAsync": {
@@ -9063,6 +9207,18 @@
       ],
       "imports": [],
       "name": "compileProgramAsync"
+    },
+    "site/js/webgl2-programs.js::compileProgramsParallel": {
+      "filePath": "site/js/webgl2-programs.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
+        "site/js/gl-setup.js::checkShader",
+        "site/js/gl-setup.js::finishProgram",
+        "site/js/gl-setup.js::getOrStartShader",
+        "site/js/gl-setup.js::startProgram"
+      ],
+      "name": "compileProgramsParallel"
     },
     "site/js/webgl2-programs.js::getOrCompileProgram": {
       "filePath": "site/js/webgl2-programs.js",
@@ -9106,7 +9262,9 @@
       "filePath": "site/js/webgl2-readback.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/gl-readback.js::__file_root__",
         "site/js/gl-readback.js::readCanvasRgbaFrame",
+        "site/js/gl-readback.js::readLuminanceReductionFrame",
         "site/js/gl-readback.js::readPreTonemapHdrFrame",
         "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-executor.js::WebGL2Executor"
@@ -9178,13 +9336,13 @@
       "imports": [
         "site/js/command-decode.js::__file_root__",
         "site/js/gl-bindings.js::__file_root__",
-        "site/js/gl-bindings.js::attachCubeFace",
-        "site/js/gl-bindings.js::attachShadowLayer",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
         "site/js/gl-bindings.js::bindPassTexture",
         "site/js/gl-bindings.js::bindShadowTarget",
         "site/js/gl-bindings.js::bindUploadedTexture",
         "site/js/gl-bindings.js::bindUploadedVolume",
+        "site/js/gl-draw-bindings.js::attachCubeFace",
+        "site/js/gl-draw-bindings.js::attachShadowLayer",
         "site/js/gl-ops.js::setCull"
       ],
       "name": "dispatchGlTargetWord"
@@ -9199,10 +9357,11 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
-        "site/js/gl-bindings.js::bindUploadedMesh",
-        "site/js/gl-bindings.js::clearBoundTarget",
-        "site/js/gl-bindings.js::drawFullscreenPass",
-        "site/js/gl-bindings.js::updateUploadedMesh",
+        "site/js/gl-draw-bindings.js::bindUploadedMesh",
+        "site/js/gl-draw-bindings.js::clearBoundTarget",
+        "site/js/gl-draw-bindings.js::drawFullscreenPass",
+        "site/js/gl-draw-bindings.js::replaceUploadedMesh",
+        "site/js/gl-draw-bindings.js::updateUploadedMesh",
         "site/js/gl-ops.js::drawInstanced",
         "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::setBlend",
@@ -9251,6 +9410,7 @@
     "site/js/webgpu-executor.js::WebGPUExecutor": {
       "filePath": "site/js/webgpu-executor.js",
       "importedBy": [
+        "site/demos/air/startup.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-bundles.test.js::__file_root__",
         "site/js/wgpu-gi-verify-page.js::runSingleGiJob",
@@ -9267,12 +9427,12 @@
         "site/js/wgpu-bindgroups.js::invalidateGroup1BindGroupCache",
         "site/js/wgpu-lifecycle.js::destroyExecutorResources",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
+        "site/js/wgpu-mesh-resources.js::updateWgpuMeshWear",
         "site/js/wgpu-pace.js::createWgpuFramePacer",
         "site/js/wgpu-pipeline-prewarm.js::startExecutorPrewarm",
         "site/js/wgpu-resources.js::createWgpuCompressedTexture",
         "site/js/wgpu-resources.js::createWgpuMipChainTexture",
         "site/js/wgpu-resources.js::createWgpuTexture",
-        "site/js/wgpu-resources.js::updateWgpuMeshWear",
         "site/js/wgpu-streamed-texture.js::allocateWgpuStreamedSlot",
         "site/js/wgpu-streamed-texture.js::releaseWgpuStreamedSlot",
         "site/js/wgpu-streamed-texture.js::writeWgpuStreamedSlot"
@@ -9288,13 +9448,13 @@
         "site/js/command-decode.js::__file_root__",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods",
+        "site/js/wgpu-mesh-resources.js::createWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::destroyWgpuMesh",
         "site/js/wgpu-pipeline-prewarm.js::__file_root__",
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
         "site/js/wgpu-pipelines.js::__file_root__",
-        "site/js/wgpu-resources.js::createWgpuMesh",
-        "site/js/wgpu-resources.js::destroyWgpuMesh",
         "site/js/wgpu-resources.js::uploadWgpuHalfFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuVolume"
       ],
@@ -9392,6 +9552,11 @@
         "site/js/wgpu-executor-methods.js::startExecutorTimestampReadback",
         "site/js/wgpu-lifecycle.js::destroyExecutorResources",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
+        "site/js/wgpu-mesh-resources.js::createWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::destroyWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::replaceWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::updateWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::updateWgpuMeshWear",
         "site/js/wgpu-pace.js::createWgpuFramePacer",
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
@@ -9404,14 +9569,10 @@
         "site/js/wgpu-resources.js::createNeutralResources",
         "site/js/wgpu-resources.js::createSharedSamplers",
         "site/js/wgpu-resources.js::createWgpuCompressedTexture",
-        "site/js/wgpu-resources.js::createWgpuMesh",
         "site/js/wgpu-resources.js::createWgpuMipChainTexture",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-resources.js::createWgpuTexture",
         "site/js/wgpu-resources.js::deleteWgpuTarget",
-        "site/js/wgpu-resources.js::destroyWgpuMesh",
-        "site/js/wgpu-resources.js::updateWgpuMesh",
-        "site/js/wgpu-resources.js::updateWgpuMeshWear",
         "site/js/wgpu-resources.js::uploadWgpuFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuFloat2dArray",
         "site/js/wgpu-resources.js::uploadWgpuGradingLut3d",
@@ -10287,9 +10448,7 @@
         "site/js/wgpu-cull.js::resolveCullTimestamps",
         "site/js/wgpu-cull.js::startCullTimestampReadback",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz",
-        "site/js/wgpu-readback.js::isAabbOccludedByDepth",
-        "site/js/wgpu-readback.js::readWgpuSceneDepth"
+        "site/js/wgpu-readback.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -10504,7 +10663,7 @@
         "site/js/wgpu-bundle-record.js::allocateSegmentBuffers",
         "site/js/wgpu-bundle-record.js::recordIndexedSegmentDraw",
         "site/js/wgpu-bundles.test.js::__file_root__",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz"
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -10513,7 +10672,7 @@
       "filePath": "site/js/wgpu-cull.js",
       "importedBy": [
         "site/js/wgpu-bundles.test.js::__file_root__",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz"
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz"
       ],
       "imports": [],
       "name": "cpuPlanesIntersectAabb"
@@ -10558,7 +10717,7 @@
       "importedBy": [
         "site/js/wgpu-bundles.test.js::__file_root__",
         "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz"
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz"
       ],
       "imports": [],
       "name": "readSegmentIndirectArgs"
@@ -10669,6 +10828,7 @@
         "site/js/wgpu-frame.js::flushFrameEncoder",
         "site/js/wgpu-frame.js::openPass",
         "site/js/wgpu-frame.js::resetWgpuFrameState",
+        "site/js/wgpu-mesh-resources.js::replaceWgpuMesh",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
         "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
         "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
@@ -10745,7 +10905,7 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/wgpu-frame.js::flushBeforeMidFrameUpload",
-        "site/js/wgpu-resources.js::updateWgpuMesh"
+        "site/js/wgpu-mesh-resources.js::updateWgpuMesh"
       ],
       "name": "updateWgpuMeshOp"
     },
@@ -10908,8 +11068,9 @@
         "site/js/wgpu-executor-methods.js::ensureExecutorScreenDepth",
         "site/js/wgpu-executor-methods.js::ensureExecutorTarget",
         "site/js/wgpu-executor-methods.js::startExecutorTimestampReadback",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz",
+        "site/js/wgpu-readback.js::__file_root__",
         "site/js/wgpu-readback.js::readWgpuCanvasRgba",
+        "site/js/wgpu-readback.js::readWgpuLuminanceReduction",
         "site/js/wgpu-readback.js::readWgpuPreTonemapHdr",
         "site/js/wgpu-restir-gi.js::ensureExecutorGiEngine",
         "site/js/wgpu-restir-gi.js::setExecutorGiQuality",
@@ -11387,8 +11548,8 @@
       "imports": [
         "site/js/wgpu-bundles.js::destroyAllSegments",
         "site/js/wgpu-cull.js::destroyCullResources",
-        "site/js/wgpu-resources.js::deleteWgpuTarget",
-        "site/js/wgpu-resources.js::destroyWgpuMesh"
+        "site/js/wgpu-mesh-resources.js::destroyWgpuMesh",
+        "site/js/wgpu-resources.js::deleteWgpuTarget"
       ],
       "name": "destroyExecutorResources"
     },
@@ -11410,6 +11571,86 @@
         "site/js/wgpu-uniforms.js::createUniformBank"
       ],
       "name": "initExecutorResources"
+    },
+    "site/js/wgpu-mesh-resources.js::__file_root__": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/wgpu-resources.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/wgpu-mesh-resources.js::createDefaultAuxBuffers": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/wgpu-mesh-resources.js::createWgpuMesh"
+      ],
+      "imports": [
+        "site/js/wgpu-mesh-resources.js::createUploadedBuffer",
+        "site/js/wgpu-texture-pack.js::buildDefaultLightmapUvs",
+        "site/js/wgpu-texture-pack.js::buildDefaultSurface"
+      ],
+      "name": "createDefaultAuxBuffers"
+    },
+    "site/js/wgpu-mesh-resources.js::createUploadedBuffer": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/wgpu-mesh-resources.js::createDefaultAuxBuffers",
+        "site/js/wgpu-mesh-resources.js::createWgpuMesh"
+      ],
+      "imports": [
+        "site/js/wgpu-texture-pack.js::alignBufferBytes"
+      ],
+      "name": "createUploadedBuffer"
+    },
+    "site/js/wgpu-mesh-resources.js::createWgpuMesh": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-mesh-resources.js::createDefaultAuxBuffers",
+        "site/js/wgpu-mesh-resources.js::createUploadedBuffer"
+      ],
+      "name": "createWgpuMesh"
+    },
+    "site/js/wgpu-mesh-resources.js::destroyWgpuMesh": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-lifecycle.js::destroyExecutorResources"
+      ],
+      "imports": [],
+      "name": "destroyWgpuMesh"
+    },
+    "site/js/wgpu-mesh-resources.js::replaceWgpuMesh": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "replaceWgpuMesh"
+    },
+    "site/js/wgpu-mesh-resources.js::updateWgpuMesh": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-dispatch.js::updateWgpuMeshOp"
+      ],
+      "imports": [],
+      "name": "updateWgpuMesh"
+    },
+    "site/js/wgpu-mesh-resources.js::updateWgpuMeshWear": {
+      "filePath": "site/js/wgpu-mesh-resources.js",
+      "importedBy": [
+        "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "updateWgpuMeshWear"
     },
     "site/js/wgpu-pace.js::createWgpuFramePacer": {
       "filePath": "site/js/wgpu-pace.js",
@@ -11468,6 +11709,7 @@
     "site/js/wgpu-pipeline-prewarm.js::parsePipelineKey": {
       "filePath": "site/js/wgpu-pipeline-prewarm.js",
       "importedBy": [
+        "site/demos/air/startup.test.js::__file_root__",
         "site/js/wgpu-pipeline-prewarm.test.js::__file_root__"
       ],
       "imports": [
@@ -11680,6 +11922,62 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/wgpu-readback-hiz.js::align256": {
+      "filePath": "site/js/wgpu-readback-hiz.js",
+      "importedBy": [
+        "site/js/wgpu-readback-hiz.js::readWgpuSceneDepth"
+      ],
+      "imports": [],
+      "name": "align256"
+    },
+    "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz": {
+      "filePath": "site/js/wgpu-readback-hiz.js",
+      "importedBy": [
+        "site/js/wgpu-readback.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-cull.js::__file_root__",
+        "site/js/wgpu-cull.js::cpuPlanesIntersectAabb",
+        "site/js/wgpu-cull.js::readSegmentIndirectArgs",
+        "site/js/wgpu-readback-hiz.js::isAabbOccludedByDepth",
+        "site/js/wgpu-readback-hiz.js::readWgpuSceneDepth"
+      ],
+      "name": "evaluateSegmentCullAndHiz"
+    },
+    "site/js/wgpu-readback-hiz.js::isAabbOccludedByDepth": {
+      "filePath": "site/js/wgpu-readback-hiz.js",
+      "importedBy": [
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz",
+        "site/js/wgpu-readback.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isAabbOccludedByDepth"
+    },
+    "site/js/wgpu-readback-hiz.js::readWgpuSceneDepth": {
+      "filePath": "site/js/wgpu-readback-hiz.js",
+      "importedBy": [
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz",
+        "site/js/wgpu-readback.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-readback-hiz.js::align256"
+      ],
+      "name": "readWgpuSceneDepth"
+    },
+    "site/js/wgpu-readback.js::__file_root__": {
+      "filePath": "site/js/wgpu-readback.js",
+      "importedBy": [
+        "site/js/wgpu-bundles.test.js::__file_root__",
+        "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods",
+        "site/js/wgpu-readback.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-readback-hiz.js::evaluateSegmentCullAndHiz",
+        "site/js/wgpu-readback-hiz.js::isAabbOccludedByDepth",
+        "site/js/wgpu-readback-hiz.js::readWgpuSceneDepth"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/wgpu-readback.js::align256": {
       "filePath": "site/js/wgpu-readback.js",
       "importedBy": [
@@ -11697,20 +11995,6 @@
       "imports": [],
       "name": "ensureCanvasSnapTexture"
     },
-    "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz": {
-      "filePath": "site/js/wgpu-readback.js",
-      "importedBy": [
-        "site/js/wgpu-bundles.test.js::__file_root__",
-        "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods"
-      ],
-      "imports": [
-        "site/js/wgpu-cull.js::__file_root__",
-        "site/js/wgpu-cull.js::cpuPlanesIntersectAabb",
-        "site/js/wgpu-cull.js::readSegmentIndirectArgs",
-        "site/js/wgpu-readback.js::isAabbOccludedByDepth"
-      ],
-      "name": "evaluateSegmentCullAndHiz"
-    },
     "site/js/wgpu-readback.js::f16ToF32": {
       "filePath": "site/js/wgpu-readback.js",
       "importedBy": [
@@ -11718,15 +12002,6 @@
       ],
       "imports": [],
       "name": "f16ToF32"
-    },
-    "site/js/wgpu-readback.js::isAabbOccludedByDepth": {
-      "filePath": "site/js/wgpu-readback.js",
-      "importedBy": [
-        "site/js/wgpu-bundles.test.js::__file_root__",
-        "site/js/wgpu-readback.js::evaluateSegmentCullAndHiz"
-      ],
-      "imports": [],
-      "name": "isAabbOccludedByDepth"
     },
     "site/js/wgpu-readback.js::readWgpuCanvasRgba": {
       "filePath": "site/js/wgpu-readback.js",
@@ -11737,10 +12012,22 @@
       "imports": [],
       "name": "readWgpuCanvasRgba"
     },
+    "site/js/wgpu-readback.js::readWgpuLuminanceReduction": {
+      "filePath": "site/js/wgpu-readback.js",
+      "importedBy": [
+        "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods",
+        "site/js/wgpu-readback.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-readback.js::readWgpuPreTonemapHdr"
+      ],
+      "name": "readWgpuLuminanceReduction"
+    },
     "site/js/wgpu-readback.js::readWgpuPreTonemapHdr": {
       "filePath": "site/js/wgpu-readback.js",
       "importedBy": [
         "site/js/wgpu-executor-methods.js::installWgpuExecutorMethods",
+        "site/js/wgpu-readback.js::readWgpuLuminanceReduction",
         "site/js/wgpu-readback.test.js::__file_root__"
       ],
       "imports": [
@@ -11749,20 +12036,14 @@
       ],
       "name": "readWgpuPreTonemapHdr"
     },
-    "site/js/wgpu-readback.js::readWgpuSceneDepth": {
-      "filePath": "site/js/wgpu-readback.js",
-      "importedBy": [
-        "site/js/wgpu-bundles.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "readWgpuSceneDepth"
-    },
     "site/js/wgpu-readback.test.js::__file_root__": {
       "filePath": "site/js/wgpu-readback.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/wgpu-readback.js::__file_root__",
         "site/js/wgpu-readback.js::ensureCanvasSnapTexture",
         "site/js/wgpu-readback.js::readWgpuCanvasRgba",
+        "site/js/wgpu-readback.js::readWgpuLuminanceReduction",
         "site/js/wgpu-readback.js::readWgpuPreTonemapHdr"
       ],
       "name": "__file_root__"
@@ -11788,6 +12069,7 @@
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [],
       "imports": [
+        "site/js/wgpu-mesh-resources.js::__file_root__",
         "site/js/wgpu-texture-pack.js::packRgba16f"
       ],
       "name": "__file_root__"
@@ -11814,16 +12096,6 @@
       "imports": [],
       "name": "createSharedSamplers"
     },
-    "site/js/wgpu-resources.js::createUploadedBuffer": {
-      "filePath": "site/js/wgpu-resources.js",
-      "importedBy": [
-        "site/js/wgpu-resources.js::createWgpuMesh"
-      ],
-      "imports": [
-        "site/js/wgpu-texture-pack.js::alignBufferBytes"
-      ],
-      "name": "createUploadedBuffer"
-    },
     "site/js/wgpu-resources.js::createWgpuCompressedTexture": {
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [
@@ -11832,19 +12104,6 @@
       ],
       "imports": [],
       "name": "createWgpuCompressedTexture"
-    },
-    "site/js/wgpu-resources.js::createWgpuMesh": {
-      "filePath": "site/js/wgpu-resources.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-resources.js::createUploadedBuffer",
-        "site/js/wgpu-texture-pack.js::buildDefaultLightmapUvs",
-        "site/js/wgpu-texture-pack.js::buildDefaultSurface"
-      ],
-      "name": "createWgpuMesh"
     },
     "site/js/wgpu-resources.js::createWgpuMipChainTexture": {
       "filePath": "site/js/wgpu-resources.js",
@@ -11890,16 +12149,6 @@
       "imports": [],
       "name": "deleteWgpuTarget"
     },
-    "site/js/wgpu-resources.js::destroyWgpuMesh": {
-      "filePath": "site/js/wgpu-resources.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-lifecycle.js::destroyExecutorResources"
-      ],
-      "imports": [],
-      "name": "destroyWgpuMesh"
-    },
     "site/js/wgpu-resources.js::texture": {
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [],
@@ -11908,24 +12157,6 @@
         "site/js/wgpu-streamed-texture.js::wgpuCompressedFormat"
       ],
       "name": "texture"
-    },
-    "site/js/wgpu-resources.js::updateWgpuMesh": {
-      "filePath": "site/js/wgpu-resources.js",
-      "importedBy": [
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::updateWgpuMeshOp"
-      ],
-      "imports": [],
-      "name": "updateWgpuMesh"
-    },
-    "site/js/wgpu-resources.js::updateWgpuMeshWear": {
-      "filePath": "site/js/wgpu-resources.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::WebGPUExecutor",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "updateWgpuMeshWear"
     },
     "site/js/wgpu-resources.js::uploadWgpuFloat2d": {
       "filePath": "site/js/wgpu-resources.js",
@@ -12858,7 +13089,7 @@
     "site/js/wgpu-texture-pack.js::alignBufferBytes": {
       "filePath": "site/js/wgpu-texture-pack.js",
       "importedBy": [
-        "site/js/wgpu-resources.js::createUploadedBuffer",
+        "site/js/wgpu-mesh-resources.js::createUploadedBuffer",
         "site/js/wgpu-texture-pack.test.js::__file_root__"
       ],
       "imports": [],
@@ -12867,7 +13098,7 @@
     "site/js/wgpu-texture-pack.js::buildDefaultLightmapUvs": {
       "filePath": "site/js/wgpu-texture-pack.js",
       "importedBy": [
-        "site/js/wgpu-resources.js::createWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::createDefaultAuxBuffers",
         "site/js/wgpu-texture-pack.test.js::__file_root__"
       ],
       "imports": [],
@@ -12876,7 +13107,7 @@
     "site/js/wgpu-texture-pack.js::buildDefaultSurface": {
       "filePath": "site/js/wgpu-texture-pack.js",
       "importedBy": [
-        "site/js/wgpu-resources.js::createWgpuMesh",
+        "site/js/wgpu-mesh-resources.js::createDefaultAuxBuffers",
         "site/js/wgpu-texture-pack.test.js::__file_root__"
       ],
       "imports": [],
@@ -13463,8 +13694,6 @@
     },
     "site/js/air-bridge.js": {
       "importedBy": [
-        "site/demos/air/demo.js",
-        "site/demos/air/state.js",
         "site/js/air-bridge.test.js",
         "site/js/engines/render.js"
       ],
@@ -13657,13 +13886,17 @@
         "site/demos/sea/gpu-compute.test.js",
         "site/integration/analogies.test.js",
         "site/integration/caustics-parity.test.js",
+        "site/integration/physics.test.js",
         "site/js/command-decode.test.js",
         "site/js/device-tier-probe.js",
         "site/js/device-tier.test.js",
         "site/js/engines/worker-protocol.js",
         "site/js/engines/worker-protocol.test.js",
+        "site/js/executor-recorder.js",
+        "site/js/executor-recorder.test.js",
         "site/js/gl-bindings.js",
         "site/js/gl-bindings.test.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-setup.js",
         "site/js/gl-setup.test.js",
         "site/js/gl-uniform-cache.js",
@@ -13885,11 +14118,14 @@
         "site/js/executor-recorder.test.js",
         "site/js/renderer-select.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/command-decode.js"
+      ]
     },
     "site/js/executor-recorder.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/command-decode.js",
         "site/js/executor-recorder.js"
       ]
     },
@@ -13979,6 +14215,15 @@
       ],
       "imports": []
     },
+    "site/js/frame-pacer-metrics.js": {
+      "importedBy": [
+        "site/js/frame-pacer.js",
+        "site/js/frame-pacer.test.js"
+      ],
+      "imports": [
+        "site/js/render-scale.js"
+      ]
+    },
     "site/js/frame-pacer.js": {
       "importedBy": [
         "site/demos/acoustics/demo.js",
@@ -14020,6 +14265,7 @@
         "site/demos/learn/demo.js",
         "site/demos/lightning/demo.js",
         "site/demos/mechanisms/demo.js",
+        "site/demos/moisture/demo.js",
         "site/demos/neurons/demo.js",
         "site/demos/night/demo.js",
         "site/demos/obscura/demo.js",
@@ -14048,6 +14294,7 @@
         "site/js/webgpu-executor.js"
       ],
       "imports": [
+        "site/js/frame-pacer-metrics.js",
         "site/js/gpu-timer.js",
         "site/js/render-scale.js"
       ]
@@ -14055,6 +14302,7 @@
     "site/js/frame-pacer.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/frame-pacer-metrics.js",
         "site/js/frame-pacer.js"
       ]
     },
@@ -14082,8 +14330,8 @@
     },
     "site/js/gaits-bridge.js": {
       "importedBy": [
-        "site/demos/gaits/paddock-controller.js",
         "site/integration/worker-offload.test.js",
+        "site/js/engines/locomotion.js",
         "site/js/engines/worker-adapter-gaits.js",
         "site/js/gaits-bridge.test.js"
       ],
@@ -14122,6 +14370,7 @@
       ],
       "imports": [
         "site/js/command-decode.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-ops.js",
         "site/js/gl-setup.js"
       ]
@@ -14130,12 +14379,27 @@
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js",
-        "site/js/gl-bindings.js"
+        "site/js/gl-bindings.js",
+        "site/js/gl-draw-bindings.js"
+      ]
+    },
+    "site/js/gl-draw-bindings.js": {
+      "importedBy": [
+        "site/js/gl-bindings.js",
+        "site/js/gl-bindings.test.js",
+        "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-word-dispatch.js"
+      ],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/gl-ops.js",
+        "site/js/gl-setup.js"
       ]
     },
     "site/js/gl-ops.js": {
       "importedBy": [
         "site/js/gl-bindings.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-ops.test.js",
         "site/js/gl-streamed-texture.js",
         "site/js/webgl2-dispatch.js",
@@ -14165,6 +14429,7 @@
         "site/demos/rivers/step-loop.js",
         "site/demos/sandbox/components/board-area.js",
         "site/demos/walk/demo.js",
+        "site/examples/box-drop/main.js",
         "site/js/gl-pace.test.js",
         "site/js/renderer-select.js",
         "site/js/webgl2-dispatch.js",
@@ -14190,6 +14455,7 @@
         "site/demos/camera/unsupported.js",
         "site/demos/camera/unsupported.test.js",
         "site/js/gl-bindings.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-ops.test.js",
         "site/js/gl-setup.test.js",
         "site/js/webgl2-executor.js",
@@ -14516,21 +14782,18 @@
         "site/js/house-bridge.test.js"
       ],
       "imports": [
-        "site/js/house-bridge-io.js",
-        "site/js/simbiguity.js"
+        "site/js/house-bridge-io.js"
       ]
     },
     "site/js/house-bridge.test.js": {
       "importedBy": [],
       "imports": [
         "site/js/house-bridge-io.js",
-        "site/js/house-bridge.js",
-        "site/js/simbiguity.js"
+        "site/js/house-bridge.js"
       ]
     },
     "site/js/hurricanes-bridge.js": {
       "importedBy": [
-        "site/demos/hurricanes/controller.js",
         "site/js/engines/hurricanes.js",
         "site/js/hurricanes-bridge.test.js"
       ],
@@ -14557,8 +14820,6 @@
     },
     "site/js/indirect-bridge.js": {
       "importedBy": [
-        "site/demos/indirect/demo.js",
-        "site/demos/indirect/state.js",
         "site/js/engines/render.js",
         "site/js/indirect-bridge.test.js"
       ],
@@ -14674,8 +14935,6 @@
     },
     "site/js/night-bridge.js": {
       "importedBy": [
-        "site/demos/night/demo.js",
-        "site/demos/night/state.js",
         "site/js/engines/render.js",
         "site/js/night-bridge.test.js"
       ],
@@ -14696,8 +14955,6 @@
     },
     "site/js/obscura-bridge.js": {
       "importedBy": [
-        "site/demos/obscura/demo.js",
-        "site/demos/obscura/state.js",
         "site/js/engines/render.js",
         "site/js/obscura-bridge.test.js"
       ],
@@ -14856,6 +15113,7 @@
     },
     "site/js/render-scale.js": {
       "importedBy": [
+        "site/js/frame-pacer-metrics.js",
         "site/js/frame-pacer.js",
         "site/js/render-scale.test.js"
       ],
@@ -14932,6 +15190,7 @@
         "site/demos/winter/demo.js",
         "site/demos/world/demo.js",
         "site/demos/world/session.js",
+        "site/examples/box-drop/main.js",
         "site/js/chart-canvas.js",
         "site/js/device-tier-probe.js",
         "site/js/device-tier-ui.js",
@@ -15000,8 +15259,6 @@
     },
     "site/js/shadows-bridge.js": {
       "importedBy": [
-        "site/demos/shadows/demo.js",
-        "site/demos/shadows/state.js",
         "site/js/engines/render.js",
         "site/js/shadows-bridge.test.js"
       ],
@@ -15038,7 +15295,6 @@
     },
     "site/js/simbiguity-audio.js": {
       "importedBy": [
-        "site/demos/acoustics/components/band-table.js",
         "site/demos/acoustics/demo.js",
         "site/js/engines/audio.js",
         "site/js/simbiguity-audio.test.js"
@@ -15074,8 +15330,6 @@
         "site/demos/analogies/analogies.js",
         "site/demos/camera/demo.js",
         "site/demos/circuit-3d-parallel/demo.js",
-        "site/demos/circuit-3d/pointer.js",
-        "site/demos/circuit-3d/pointer.test.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/imported-model/demo.js",
@@ -15090,7 +15344,6 @@
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js",
         "site/js/engines/circuits-view.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js",
         "site/js/simbiguity-render.test.js"
       ],
@@ -15134,8 +15387,6 @@
     },
     "site/js/simbiguity-waves.js": {
       "importedBy": [
-        "site/demos/waves/components/components.test.js",
-        "site/demos/waves/components/tank-panel.js",
         "site/demos/waves/demo.js",
         "site/integration/waves-wasm.test.js",
         "site/js/engines/waves.js",
@@ -15166,11 +15417,7 @@
         "site/integration/nonlinear.test.js",
         "site/js/engines/circuits.js",
         "site/js/engines/engines.test.js",
-        "site/js/engines/engines.test.js",
-        "site/js/house-bridge.js",
-        "site/js/house-bridge.test.js",
         "site/js/simbiguity-render.js",
-        "site/js/walk-bridge.js",
         "site/test/ac.test.js"
       ],
       "imports": []
@@ -15191,8 +15438,6 @@
     },
     "site/js/sun-bridge.js": {
       "importedBy": [
-        "site/demos/sun/state.js",
-        "site/demos/weather/state.js",
         "site/js/engines/render.js",
         "site/js/sun-bridge.test.js",
         "site/js/weather-bridge.js"
@@ -15565,6 +15810,13 @@
         "site/js/tour-player.js"
       ]
     },
+    "site/js/walk-bridge-io.js": {
+      "importedBy": [
+        "site/js/walk-bridge.js",
+        "site/js/walk-bridge.test.js"
+      ],
+      "imports": []
+    },
     "site/js/walk-bridge.js": {
       "importedBy": [
         "site/demos/walk/demo.js",
@@ -15572,12 +15824,13 @@
         "site/js/walk-bridge.test.js"
       ],
       "imports": [
-        "site/js/simbiguity.js"
+        "site/js/walk-bridge-io.js"
       ]
     },
     "site/js/walk-bridge.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/walk-bridge-io.js",
         "site/js/walk-bridge.js"
       ]
     },
@@ -15587,7 +15840,6 @@
     },
     "site/js/weather-bridge.js": {
       "importedBy": [
-        "site/demos/weather/state.js",
         "site/js/engines/render.js",
         "site/js/weather-bridge.test.js"
       ],
@@ -15609,6 +15861,7 @@
       "imports": [
         "site/js/command-decode.js",
         "site/js/gl-bindings.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-ops.js",
         "site/js/gl-pace.js",
         "site/js/gl-uniform-cache.js",
@@ -15724,6 +15977,7 @@
       "imports": [
         "site/js/command-decode.js",
         "site/js/gl-bindings.js",
+        "site/js/gl-draw-bindings.js",
         "site/js/gl-ops.js",
         "site/js/gl-pace.js",
         "site/js/gl-uniform-cache.js"
@@ -15740,6 +15994,7 @@
     },
     "site/js/webgpu-executor.js": {
       "importedBy": [
+        "site/demos/air/startup.test.js",
         "site/js/renderer-select.js",
         "site/js/webgpu-executor.test.js",
         "site/js/wgpu-bundles.test.js",
@@ -15757,6 +16012,7 @@
         "site/js/wgpu-executor-methods.js",
         "site/js/wgpu-frame.js",
         "site/js/wgpu-lifecycle.js",
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-pace.js",
         "site/js/wgpu-pipeline-prewarm.js",
         "site/js/wgpu-pipeline-prewarm.js",
@@ -15779,6 +16035,7 @@
         "site/js/wgpu-draw.js",
         "site/js/wgpu-executor-methods.js",
         "site/js/wgpu-lifecycle.js",
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-pace.js",
         "site/js/wgpu-pipelines.js",
         "site/js/wgpu-resources.js",
@@ -15981,7 +16238,7 @@
         "site/js/wgpu-executor-methods.js",
         "site/js/wgpu-frame.js",
         "site/js/wgpu-lifecycle.js",
-        "site/js/wgpu-readback.js"
+        "site/js/wgpu-readback-hiz.js"
       ],
       "imports": []
     },
@@ -16013,8 +16270,8 @@
         "site/js/wgpu-dispatch-resources.js",
         "site/js/wgpu-draw.js",
         "site/js/wgpu-frame.js",
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-pipelines.js",
-        "site/js/wgpu-resources.js",
         "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-uniforms.js"
       ]
@@ -16117,9 +16374,22 @@
       "imports": [
         "site/js/wgpu-bundles.js",
         "site/js/wgpu-cull.js",
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-pipelines.js",
         "site/js/wgpu-resources.js",
         "site/js/wgpu-uniforms.js"
+      ]
+    },
+    "site/js/wgpu-mesh-resources.js": {
+      "importedBy": [
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.test.js",
+        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-lifecycle.js",
+        "site/js/wgpu-resources.js"
+      ],
+      "imports": [
+        "site/js/wgpu-texture-pack.js"
       ]
     },
     "site/js/wgpu-pace.js": {
@@ -16145,6 +16415,7 @@
     },
     "site/js/wgpu-pipeline-prewarm.js": {
       "importedBy": [
+        "site/demos/air/startup.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",
         "site/js/wgpu-pipeline-prewarm.test.js"
@@ -16198,6 +16469,14 @@
         "site/js/wgpu-probe-grid.js"
       ]
     },
+    "site/js/wgpu-readback-hiz.js": {
+      "importedBy": [
+        "site/js/wgpu-readback.js"
+      ],
+      "imports": [
+        "site/js/wgpu-cull.js"
+      ]
+    },
     "site/js/wgpu-readback.js": {
       "importedBy": [
         "site/js/wgpu-bundles.test.js",
@@ -16206,7 +16485,7 @@
         "site/js/wgpu-readback.test.js"
       ],
       "imports": [
-        "site/js/wgpu-cull.js"
+        "site/js/wgpu-readback-hiz.js"
       ]
     },
     "site/js/wgpu-readback.test.js": {
@@ -16220,12 +16499,12 @@
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.test.js",
         "site/js/wgpu-dispatch-resources.js",
-        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-executor-methods.js",
         "site/js/wgpu-lifecycle.js"
       ],
       "imports": [
         "site/js/command-decode.js",
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-streamed-texture.js",
         "site/js/wgpu-streamed-texture.js",
         "site/js/wgpu-texture-pack.js"
@@ -16382,6 +16661,7 @@
     },
     "site/js/wgpu-texture-pack.js": {
       "importedBy": [
+        "site/js/wgpu-mesh-resources.js",
         "site/js/wgpu-resources.js",
         "site/js/wgpu-texture-pack.test.js"
       ],

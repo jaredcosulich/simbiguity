@@ -177,7 +177,8 @@ pub extern "C" fn stigmergy_move_food(x: f64, z: f64) -> i32 {
                 let mut best = network.sink();
                 let mut best_d2 = f64::INFINITY;
                 for (i, node) in network.nodes().iter().enumerate() {
-                    if i == src {
+                    let id = simbiguity_stigmergy::TubeNodeId(i);
+                    if id == src {
                         continue;
                     }
                     let dx = node.x - x;
@@ -185,7 +186,7 @@ pub extern "C" fn stigmergy_move_food(x: f64, z: f64) -> i32 {
                     let d2 = dx * dx + dz * dz;
                     if d2 < best_d2 {
                         best_d2 = d2;
-                        best = i;
+                        best = id;
                     }
                 }
                 network.apply(TubeNetworkInput::SetSourceSink {

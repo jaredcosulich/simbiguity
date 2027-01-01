@@ -7,9 +7,10 @@ use simbiguity_math::Vec2;
 
 use crate::error::MoistureError;
 use crate::evaporation::{AmbientAir, EDGE_EVAPORATION_BOOST};
+use crate::linear::SolverScratch;
 use crate::material::SheetMaterial;
 use crate::solute::JAMMING_CONCENTRATION;
-use crate::solver::Boundary;
+use crate::solver::{Boundary, DiffusionStats};
 
 /// External inputs that can be applied to a [`Sheet`] through the
 /// [`simbiguity_core::Simulation`] trait.
@@ -73,6 +74,7 @@ pub struct Sheet {
     pub(crate) jamming_concentration: f64,
     pub(crate) edge_evaporation_boost: f64,
     pub(crate) state: SheetState,
+    pub(crate) scratch: SolverScratch,
 }
 
 impl Sheet {
@@ -97,6 +99,7 @@ impl Sheet {
         let n = width
             .checked_mul(height)
             .ok_or(MoistureError::InvalidParameter("grid size"))?;
+        let scratch_n = if material.is_porous() { n } else { 0 };
         Ok(Sheet {
             material,
             air: AmbientAir::ROOM,
@@ -115,6 +118,7 @@ impl Sheet {
                 surface_solute: vec![0.0; n],
                 stain: vec![0.0; n],
             },
+            scratch: SolverScratch::new(scratch_n),
         })
     }
 
@@ -199,6 +203,11 @@ impl Sheet {
     /// Elapsed simulated time in seconds.
     pub fn time_s(&self) -> f64 {
         self.state.time_s
+    }
+
+    /// Iteration counts recorded by the most recent implicit diffusion step.
+    pub fn last_diffusion_stats(&self) -> DiffusionStats {
+        self.scratch.last_stats
     }
 
     /// Drips pure liquid water of `volume` (m³) onto the sheet at `point`

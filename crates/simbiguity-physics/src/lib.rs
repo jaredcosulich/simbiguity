@@ -21,7 +21,7 @@
 //! for _ in 0..60 {
 //!     Simulation::step(&mut world, Seconds(1.0 / 60.0));
 //! }
-//! let fallen = 10.0 - world.particles[ball].position.y;
+//! let fallen = 10.0 - world.particle(ball).unwrap().position.y;
 //! assert!((fallen - 4.905).abs() < 1e-9);
 //! ```
 //!
@@ -46,6 +46,8 @@ mod cam;
 pub mod ccd;
 pub mod ccd_scenes;
 pub mod character;
+#[cfg(feature = "granular")]
+mod character_ground_field;
 #[cfg(feature = "cloth")]
 pub mod cloth;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
@@ -67,6 +69,7 @@ pub mod granular;
 #[cfg(feature = "granular")]
 pub mod ground_field;
 pub mod hands;
+pub mod id;
 pub mod impact;
 mod impulse;
 pub mod integrate;
@@ -77,6 +80,7 @@ mod mechanism_rows;
 pub mod mechanism_scenes;
 pub mod mechanisms;
 pub mod mesh_collider;
+mod mesh_geometry;
 mod pairs;
 pub mod rigid;
 pub mod rope;
@@ -85,6 +89,7 @@ mod sleep;
 #[cfg(feature = "softbody")]
 pub mod softbody;
 pub mod solver;
+mod solver_cache;
 pub mod surface;
 pub mod world;
 mod world_builders;
@@ -94,6 +99,7 @@ mod world_hands;
 mod world_integrate;
 mod world_joints;
 mod world_scenes;
+mod world_step;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod xpbd;
 #[cfg(feature = "cloth")]
@@ -126,6 +132,10 @@ pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter};
 #[cfg(feature = "granular")]
 pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
+pub use id::{
+    BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId,
+    SoftBodyId,
+};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
 pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedLock};
@@ -136,7 +146,7 @@ pub use rope::{capstan_ratio, Pulley, Rope, RopeId};
 #[cfg(feature = "softbody")]
 pub use softbody::{SoftBody, SoftBodyMaterial};
 pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
-pub use world::{Particle, PhysicsInput, World};
+pub use world::{Particle, PhysicsInput, Substeps, World};
 
 #[cfg(test)]
 mod ccd_scene_tests;
@@ -152,6 +162,10 @@ mod collide_tests;
 mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
+#[cfg(test)]
+mod double_pendulum_tests;
+#[cfg(test)]
+mod drag_tests;
 #[cfg(all(test, feature = "fracture"))]
 mod fracture_tests;
 #[cfg(test)]
@@ -171,9 +185,19 @@ mod mesh_collider_tests;
 #[cfg(test)]
 mod oscillator_tests;
 #[cfg(test)]
+mod pendulum_tests;
+#[cfg(test)]
+mod phase_fit;
+#[cfg(test)]
+mod rigid_body_tests;
+#[cfg(test)]
 mod rigid_tests;
 #[cfg(test)]
 mod rope_tests;
+#[cfg(all(test, feature = "softbody"))]
+mod softbody_cantilever_tests;
+#[cfg(all(test, feature = "softbody"))]
+mod softbody_plasticity_tests;
 #[cfg(all(test, feature = "softbody"))]
 mod softbody_tests;
 #[cfg(test)]

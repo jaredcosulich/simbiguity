@@ -12,7 +12,9 @@ use simbiguity_math::float::{atan2, sin, sqrt};
 
 use crate::acoustics::Room;
 use crate::error::AudioError;
-use crate::spatial::{db, undb, Heard, Listener, PlacedRoom, Portal, Source, MIN_DISTANCE};
+use crate::spatial::{
+    db, undb, Heard, Listener, PlacedRoom, Portal, PortalId, RoomId, Source, MIN_DISTANCE,
+};
 use crate::BANDS_HZ;
 
 /// Rooms on a plan, the doorways between them, and the sound in them.
@@ -29,21 +31,23 @@ impl Scene {
     }
 
     /// Adds a room covering the rectangle `min..max` on the plan and returns
-    /// its index.
-    pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> usize {
+    /// its [`RoomId`].
+    pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> RoomId {
+        let id = RoomId(self.rooms.len());
         self.rooms.push(PlacedRoom { room, min, max });
-        self.rooms.len() - 1
+        id
     }
 
-    /// Adds a wall-and-doorway between two rooms and returns its index.
-    pub fn add_portal(&mut self, portal: Portal) -> Result<usize, AudioError> {
+    /// Adds a wall-and-doorway between two rooms and returns its [`PortalId`].
+    pub fn add_portal(&mut self, portal: Portal) -> Result<PortalId, AudioError> {
         for r in portal.rooms {
-            if r >= self.rooms.len() {
+            if r.index() >= self.rooms.len() {
                 return Err(AudioError::NoSuchRoom);
             }
         }
+        let id = PortalId(self.portals.len());
         self.portals.push(portal);
-        Ok(self.portals.len() - 1)
+        Ok(id)
     }
 
     /// The rooms, in the order they were added.
@@ -51,19 +55,29 @@ impl Scene {
         &self.rooms
     }
 
+    /// The room with identifier `id`, if it exists.
+    pub fn room(&self, id: RoomId) -> Option<&PlacedRoom> {
+        self.rooms.get(id.index())
+    }
+
     /// The doorways, in the order they were added.
     pub fn portals(&self) -> &[Portal] {
         &self.portals
     }
 
+    /// The doorway with identifier `id`, if it exists.
+    pub fn portal(&self, id: PortalId) -> Option<&Portal> {
+        self.portals.get(id.index())
+    }
+
     /// A doorway, to open or close.
-    pub fn portal_mut(&mut self, index: usize) -> Option<&mut Portal> {
-        self.portals.get_mut(index)
+    pub fn portal_mut(&mut self, id: PortalId) -> Option<&mut Portal> {
+        self.portals.get_mut(id.index())
     }
 
     /// The first room whose rectangle contains `p`.
-    pub fn room_at(&self, p: [f64; 2]) -> Option<usize> {
-        self.rooms.iter().position(|r| r.contains(p))
+    pub fn room_at(&self, p: [f64; 2]) -> Option<RoomId> {
+        self.rooms.iter().position(|r| r.contains(p)).map(RoomId)
     }
 
     /// The reverberant level, per band, in every room, for `source`.
@@ -73,16 +87,18 @@ impl Scene {
     /// longest-path relaxation that only ever lowers levels, so it settles in
     /// at most one pass per room).
     pub fn reverberant_levels(&self, source: &Source) -> Result<Vec<[f64; 6]>, AudioError> {
-        let src = self.rooms.get(source.room).ok_or(AudioError::NoSuchRoom)?;
+        let src_idx = source.room.index();
+        let src = self.rooms.get(src_idx).ok_or(AudioError::NoSuchRoom)?;
         let mut levels = vec![[-400.0; 6]; self.rooms.len()];
         let r = src.room.room_constant();
         for i in 0..6 {
-            levels[source.room][i] = source.power_db[i] + db(4.0 / r[i]);
+            levels[src_idx][i] = source.power_db[i] + db(4.0 / r[i]);
         }
         for _ in 0..self.rooms.len() {
             let mut changed = false;
             for p in &self.portals {
-                for (from, to) in [(p.rooms[0], p.rooms[1]), (p.rooms[1], p.rooms[0])] {
+                let (r0, r1) = (p.rooms[0].index(), p.rooms[1].index());
+                for (from, to) in [(r0, r1), (r1, r0)] {
                     let lw = p.radiated(&levels[from]);
                     let r_to = self.rooms[to].room.room_constant();
                     for i in 0..6 {
@@ -108,7 +124,7 @@ impl Scene {
     pub fn hear(&self, source: &Source, listener: &Listener) -> Result<Heard, AudioError> {
         let here = self
             .rooms
-            .get(listener.room)
+            .get(listener.room.index())
             .ok_or(AudioError::NoSuchRoom)?;
         let levels = self.reverberant_levels(source)?;
         let mut direct = [0.0_f64; 6];
@@ -124,13 +140,14 @@ impl Scene {
                 let Some(from) = p.other(listener.room) else {
                     continue;
                 };
-                let lw = p.radiated(&levels[from]);
+                let from_idx = from.index();
+                let lw = p.radiated(&levels[from_idx]);
                 let r2 = distance_sq(listener.position, p.position);
                 let mut energy = 0.0;
                 for i in 0..6 {
                     let e = undb(lw[i]) * 2.0 / (4.0 * core::f64::consts::PI * r2);
                     // Clamp to the near side's level: never louder than the room it came from.
-                    let e = e.min(undb(levels[from][i]));
+                    let e = e.min(undb(levels[from_idx][i]));
                     direct[i] += e;
                     energy += e;
                 }
@@ -139,7 +156,7 @@ impl Scene {
                 }
             }
         }
-        let reverb = levels[listener.room].map(undb);
+        let reverb = levels[listener.room.index()].map(undb);
         let mut level_db = [0.0; 6];
         let (mut total, mut total_direct) = (0.0, 0.0);
         for i in 0..6 {
@@ -206,16 +223,24 @@ mod tests {
         let mut scene = Scene::new();
         let hall = Room::shoebox(10.0, 8.0, 5.0, "slate", "brick", "oak").unwrap();
         let library = Room::shoebox(8.0, 8.0, 3.0, "wool-carpet", "oak", "lime-plaster").unwrap();
-        scene.add_room(hall, [0.0, 0.0], [10.0, 8.0]);
-        scene.add_room(library, [10.0, 0.0], [18.0, 8.0]);
-        let portal = Portal::new([0, 1], [10.0, 4.0], "brick", 24.0, "oak", 2.0).unwrap();
+        let hall_id = scene.add_room(hall, [0.0, 0.0], [10.0, 8.0]);
+        let library_id = scene.add_room(library, [10.0, 0.0], [18.0, 8.0]);
+        let portal = Portal::new(
+            [hall_id, library_id],
+            [10.0, 4.0],
+            "brick",
+            24.0,
+            "oak",
+            2.0,
+        )
+        .unwrap();
         scene.add_portal(portal).unwrap();
-        (scene, Source::new(0, [1.5, 5.5], 60.0))
+        (scene, Source::new(hall_id, [1.5, 5.5], 60.0))
     }
 
     fn in_library() -> Listener {
         Listener {
-            room: 1,
+            room: RoomId(1),
             position: [13.0, 3.4],
             facing: 0.0,
         }
@@ -229,7 +254,11 @@ mod tests {
     fn closed_door_attenuates_more_than_open() {
         let (mut scene, clock) = house();
         let shut = scene.hear(&clock, &in_library()).unwrap();
-        scene.portal_mut(0).unwrap().set_open(1.0).unwrap();
+        scene
+            .portal_mut(PortalId(0))
+            .unwrap()
+            .set_open(1.0)
+            .unwrap();
         let open = scene.hear(&clock, &in_library()).unwrap();
         assert!(
             open.broadband_db > shut.broadband_db + 10.0,
@@ -249,7 +278,11 @@ mod tests {
     fn a_closed_door_muffles_the_sound() {
         let (mut scene, clock) = house();
         assert!(scene.hear(&clock, &in_library()).unwrap().cutoff_hz < 20_000.0);
-        scene.portal_mut(0).unwrap().set_open(1.0).unwrap();
+        scene
+            .portal_mut(PortalId(0))
+            .unwrap()
+            .set_open(1.0)
+            .unwrap();
         assert_eq!(
             scene.hear(&clock, &in_library()).unwrap().cutoff_hz,
             20_000.0
@@ -263,7 +296,7 @@ mod tests {
     fn sound_comes_from_the_source_or_the_doorway() {
         let (scene, clock) = house();
         let near = Listener {
-            room: 0,
+            room: RoomId(0),
             position: [2.0, 5.5],
             facing: 0.0,
         };
@@ -285,7 +318,7 @@ mod tests {
         let (scene, clock) = house();
         let at = |x: f64| {
             let l = Listener {
-                room: 0,
+                room: RoomId(0),
                 position: [1.5 + x, 5.5],
                 facing: 0.0,
             };
@@ -302,11 +335,16 @@ mod tests {
     fn pan_follows_the_direction_of_the_sound() {
         let (scene, _) = house();
         let ear = Listener {
-            room: 0,
+            room: RoomId(0),
             position: [5.0, 4.0],
             facing: 0.0,
         };
-        let pan = |p: [f64; 2]| scene.hear(&Source::new(0, p, 60.0), &ear).unwrap().pan;
+        let pan = |p: [f64; 2]| {
+            scene
+                .hear(&Source::new(RoomId(0), p, 60.0), &ear)
+                .unwrap()
+                .pan
+        };
         assert!((pan([5.0, 7.0]) + 1.0).abs() < 1e-9);
         assert!((pan([5.0, 1.0]) - 1.0).abs() < 1e-9);
         assert!(pan([8.0, 4.0]).abs() < 1e-9);
@@ -321,7 +359,7 @@ mod tests {
             .hear(
                 &clock,
                 &Listener {
-                    room: 0,
+                    room: RoomId(0),
                     position: [5.0, 4.0],
                     facing: 0.0,
                 },
@@ -343,10 +381,14 @@ mod tests {
             assert!((shut[0][b] - (60.0 + db(4.0 / r[b]))).abs() < 1e-9);
             assert!(shut[1][b] < shut[0][b]);
         }
-        scene.portal_mut(0).unwrap().set_open(1.0).unwrap();
+        scene
+            .portal_mut(PortalId(0))
+            .unwrap()
+            .set_open(1.0)
+            .unwrap();
         let open = scene.reverberant_levels(&clock).unwrap();
         assert!(open[1][2] > shut[1][2]);
-        let lost = Source::new(7, [0.0, 0.0], 60.0);
+        let lost = Source::new(RoomId(7), [0.0, 0.0], 60.0);
         assert_eq!(scene.reverberant_levels(&lost), Err(AudioError::NoSuchRoom));
     }
 
@@ -355,10 +397,18 @@ mod tests {
     #[test]
     fn unknown_rooms_are_refused() {
         let (mut scene, clock) = house();
-        let p = Portal::new([0, 5], [0.0, 0.0], "brick", 10.0, "oak", 2.0).unwrap();
+        let p = Portal::new(
+            [RoomId(0), RoomId(5)],
+            [0.0, 0.0],
+            "brick",
+            10.0,
+            "oak",
+            2.0,
+        )
+        .unwrap();
         assert_eq!(scene.add_portal(p), Err(AudioError::NoSuchRoom));
         let lost = Listener {
-            room: 9,
+            room: RoomId(9),
             position: [0.0, 0.0],
             facing: 0.0,
         };
@@ -369,8 +419,8 @@ mod tests {
     #[test]
     fn room_at_finds_the_room_on_the_plan() {
         let (scene, _) = house();
-        assert_eq!(scene.room_at([3.0, 3.0]), Some(0));
-        assert_eq!(scene.room_at([15.0, 3.0]), Some(1));
+        assert_eq!(scene.room_at([3.0, 3.0]), Some(RoomId(0)));
+        assert_eq!(scene.room_at([15.0, 3.0]), Some(RoomId(1)));
         assert_eq!(scene.room_at([30.0, 3.0]), None);
     }
 
@@ -394,5 +444,20 @@ mod tests {
             MIN_DISTANCE * MIN_DISTANCE
         );
         assert_eq!(distance_sq([0.0, 0.0], [3.0, 4.0]), 25.0);
+    }
+
+    /// Typed `RoomId`/`PortalId` getters look up live rooms and portals and
+    /// return `None` for out-of-bounds handles.
+    #[test]
+    fn typed_room_and_portal_getters_check_bounds() {
+        let (mut scene, _) = house();
+        assert_eq!(RoomId(1).index(), 1);
+        assert_eq!(PortalId(0).index(), 0);
+        assert!(scene.room(RoomId(0)).is_some());
+        assert!(scene.room(RoomId(1)).is_some());
+        assert!(scene.room(RoomId(9)).is_none());
+        assert!(scene.portal(PortalId(0)).is_some());
+        assert!(scene.portal(PortalId(9)).is_none());
+        assert!(scene.portal_mut(PortalId(9)).is_none());
     }
 }

@@ -204,7 +204,7 @@ fn caster_world_aabb(scene: &Scene, mesh_bounds: &[CachedMeshBounds], n: &Node) 
         Some(mb) => (mb.bounds, u64::from(mb.version)),
         None => {
             let mut v = scene.mesh_version(n.mesh);
-            if scene.dynamic_meshes.contains(&n.mesh) {
+            if scene.is_dynamic_mesh(n.mesh) {
                 v ^= hash_f32_slice(&mesh.vertices);
             }
             (mesh.bounds(), v)

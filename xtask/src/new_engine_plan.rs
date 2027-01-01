@@ -141,7 +141,7 @@ fn planned_registry_updates(
 ) -> Result<Vec<PlannedEdit>, String> {
     let name = &spec.name;
     let exports = new_engine_templates_bridge::bridge_export_names(name);
-    Ok(vec![
+    let mut updates = vec![
         update_edit(root, "repo-rules/src/layers.rs", |src| {
             new_engine_edits::insert_layer_row(src, name)
         })?,
@@ -154,10 +154,18 @@ fn planned_registry_updates(
         update_edit(root, "crates/simbiguity/src/lib.rs", |src| {
             new_engine_edits::insert_umbrella_lib(src, name, &spec.title, &spec.blurb)
         })?,
-        update_edit(root, "site/docs/browser-api.md", |src| {
-            new_engine_edits::append_browser_api_section(src, name, &exports)
-        })?,
-    ])
+    ];
+    if root.join("crates/simbiguity/src/prelude.rs").is_file() {
+        updates.push(update_edit(
+            root,
+            "crates/simbiguity/src/prelude.rs",
+            |src| new_engine_edits::insert_umbrella_prelude_file(src, name),
+        )?);
+    }
+    updates.push(update_edit(root, "site/docs/browser-api.md", |src| {
+        new_engine_edits::append_browser_api_section(src, name, &exports)
+    })?);
+    Ok(updates)
 }
 
 fn create_edit(rel: String, after: String) -> PlannedEdit {

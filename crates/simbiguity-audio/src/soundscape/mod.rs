@@ -21,6 +21,7 @@ use crate::binaural::Ears;
 use crate::error::AudioError;
 use crate::impulse::impulse_response;
 use crate::scene::Scene;
+use crate::spatial::PortalId;
 use crate::SAMPLE_RATE;
 
 use scene_build::build_scene;
@@ -135,7 +136,7 @@ pub struct SoundscapeSnapshot {
 pub struct Soundscape {
     pub(super) layout: AcousticLayout,
     pub(super) scene: Scene,
-    pub(super) portal_map: Vec<Option<usize>>,
+    pub(super) portal_map: Vec<Option<PortalId>>,
     pub(super) portal_openings: Vec<f64>,
     pub(super) banks: Vec<Vec<f32>>,
     pub(super) bank_durations_s: Vec<f64>,

@@ -1,5 +1,6 @@
 // locomotion.js — browser API for simbiguity-locomotion-wasm.
 
+import { PaddockScene } from "../gaits-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./locomotion.exports.js";
 import { workerLocomotionApi } from "./locomotion-worker.js";
@@ -18,6 +19,7 @@ export {
   FLIGHT_REGIME_NAMES,
   FLY_MODES,
   FLYER_PRESETS,
+  PaddockScene,
   SWIM_MODE_NAMES,
   SWIMMER_PRESETS,
   decodeFlyerOutput,

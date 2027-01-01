@@ -1,12 +1,13 @@
-//! Dynamic PBR wetness/stain texture baking and sheet diagnostics.
+//! Dynamic PBR wetness/stain texture baking into existing texture buffers.
 
-use std::vec;
 use std::vec::Vec;
 
 use simbiguity_math::float;
 use simbiguity_moisture::Sheet;
 use simbiguity_render::rain::wet_material;
 use simbiguity_render::{Material, Scene, TextureId};
+
+use crate::srgb::linear_to_srgb_u8;
 
 /// One sheet panel in world space plus its dynamic albedo & roughness textures.
 #[derive(Debug, Clone)]
@@ -25,23 +26,47 @@ pub(crate) struct Panel {
     pub(crate) grain: Vec<f64>,
 }
 
-/// Re-renders every panel's albedo and metal/roughness textures from the
-/// current moisture, surface-water, mobile-solute and stain grids using
+/// Re-renders every panel's albedo and metal/roughness textures in place from
+/// the current moisture, surface-water, mobile-solute and stain grids using
 /// [`simbiguity_render::rain::wet_material`].
 pub(crate) fn rebake_panels(scene: &mut Scene, panels: &[Panel], is_glass: bool) {
     for panel in panels {
-        let (albedo_px, rough_px) = bake_panel_pixels(panel, is_glass);
-        if let Some(tex) = scene.textures.get_mut(panel.albedo_tex.0 as usize) {
-            tex.pixels = albedo_px;
+        let a_idx = panel.albedo_tex.0 as usize;
+        let r_idx = panel.rough_tex.0 as usize;
+        if a_idx == r_idx || a_idx >= scene.textures.len() || r_idx >= scene.textures.len() {
+            continue;
         }
-        if let Some(tex) = scene.textures.get_mut(panel.rough_tex.0 as usize) {
-            tex.pixels = rough_px;
-        }
+        let (albedo_tex, rough_tex) = if a_idx < r_idx {
+            let (left, right) = scene.textures.split_at_mut(r_idx);
+            (&mut left[a_idx], &mut right[0])
+        } else {
+            let (left, right) = scene.textures.split_at_mut(a_idx);
+            (&mut right[0], &mut left[r_idx])
+        };
+        bake_panel_pixels(
+            panel,
+            is_glass,
+            &mut albedo_tex.pixels,
+            &mut rough_tex.pixels,
+        );
     }
 }
 
-fn bake_panel_pixels(panel: &Panel, is_glass: bool) -> (Vec<u8>, Vec<u8>) {
+fn bake_panel_pixels(
+    panel: &Panel,
+    is_glass: bool,
+    albedo_px: &mut Vec<u8>,
+    rough_px: &mut Vec<u8>,
+) {
     let (w, h) = panel.sheet.dimensions();
+    let expected = w * h * 4;
+    if albedo_px.len() != expected {
+        albedo_px.resize(expected, 0);
+    }
+    if rough_px.len() != expected {
+        rough_px.resize(expected, 0);
+    }
+
     let dry_mat = panel.dry_material;
     let tint = panel.tint_rgb;
 
@@ -52,66 +77,62 @@ fn bake_panel_pixels(panel: &Panel, is_glass: bool) -> (Vec<u8>, Vec<u8>) {
     let stain = panel.sheet.stain_grid();
     let theta_sat = panel.sheet.material().saturated_moisture;
 
-    let mut albedo_px = vec![0u8; w * h * 4];
-    let mut rough_px = vec![0u8; w * h * 4];
+    for (i, (apx, rpx)) in albedo_px
+        .chunks_exact_mut(4)
+        .zip(rough_px.chunks_exact_mut(4))
+        .enumerate()
+    {
+        let y = i / w;
+        let x = i % w;
+        let m_i = moisture[i];
+        let surf_h = surface[i];
+        let st_i = stain[i];
+        let mob_i = mobile[i];
+        let ss_i = surf_sol[i];
+        let has_bead = surf_h > 1e-8;
+        let g = 1.0 + 0.035 * panel.grain[i];
 
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
+        let wm = if m_i <= 0.0 && !has_bead {
+            dry_mat
+        } else {
             let wetness = if theta_sat > 0.0 {
-                (moisture[i] / theta_sat).clamp(0.0, 1.0)
+                (m_i / theta_sat).clamp(0.0, 1.0)
             } else {
                 0.0
             };
-            let surf_h = surface[i];
-            let has_bead = surf_h > 1e-8;
             let wet_eff = if has_bead { 1.0 } else { wetness * 0.78 };
-            let wm = wet_material(dry_mat, wet_eff);
+            wet_material(dry_mat, wet_eff)
+        };
 
-            let g = 1.0 + 0.035 * panel.grain[i];
-            let mut rgb = [
-                f64::from(wm.color[0]) * g,
-                f64::from(wm.color[1]) * g,
-                f64::from(wm.color[2]) * g,
-            ];
-            let mut rough = f64::from(wm.roughness);
+        let mut rgb = [
+            f64::from(wm.color[0]) * g,
+            f64::from(wm.color[1]) * g,
+            f64::from(wm.color[2]) * g,
+        ];
+        let mut rough = f64::from(wm.roughness);
 
-            let pigment = stain[i] * 2.4 + mobile[i] * 0.75 + surf_sol[i] * 0.65;
-            if pigment > 1e-6 {
-                let absorb = 1.0 - float::exp(-pigment * 2.6);
-                for c in 0..3 {
-                    rgb[c] *= 1.0 - absorb * (1.0 - tint[c]);
-                }
+        let pigment = st_i * 2.4 + mob_i * 0.75 + ss_i * 0.65;
+        if pigment > 1e-6 {
+            let absorb = 1.0 - float::exp(-pigment * 2.6);
+            for c in 0..3 {
+                rgb[c] *= 1.0 - absorb * (1.0 - tint[c]);
             }
-
-            if has_bead {
-                shade_surface_bead(
-                    &mut rgb,
-                    &mut rough,
-                    surface,
-                    surf_sol[i],
-                    w,
-                    h,
-                    x,
-                    y,
-                    is_glass,
-                );
-            }
-
-            let o = i * 4;
-            albedo_px[o] = linear_to_srgb_u8(rgb[0]);
-            albedo_px[o + 1] = linear_to_srgb_u8(rgb[1]);
-            albedo_px[o + 2] = linear_to_srgb_u8(rgb[2]);
-            albedo_px[o + 3] = 255;
-
-            rough_px[o] = 0;
-            rough_px[o + 1] = (rough.clamp(0.02, 1.0) * 255.0) as u8;
-            rough_px[o + 2] = 0;
-            rough_px[o + 3] = 255;
         }
-    }
 
-    (albedo_px, rough_px)
+        if has_bead {
+            shade_surface_bead(&mut rgb, &mut rough, surface, ss_i, w, h, x, y, is_glass);
+        }
+
+        apx[0] = linear_to_srgb_u8(rgb[0]);
+        apx[1] = linear_to_srgb_u8(rgb[1]);
+        apx[2] = linear_to_srgb_u8(rgb[2]);
+        apx[3] = 255;
+
+        rpx[0] = 0;
+        rpx[1] = (rough.clamp(0.02, 1.0) * 255.0) as u8;
+        rpx[2] = 0;
+        rpx[3] = 255;
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -162,16 +183,6 @@ fn shade_surface_bead(
     }
 }
 
-fn linear_to_srgb_u8(linear: f64) -> u8 {
-    let c = linear.clamp(0.0, 1.0);
-    let s = if c <= 0.003_130_8 {
-        12.92 * c
-    } else {
-        1.055 * float::powf(c, 1.0 / 2.4) - 0.055
-    };
-    (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
-}
-
 fn bead_rim_factor(surface: &[f64], w: usize, h: usize, x: usize, y: usize) -> f64 {
     let center = surface[y * w + x];
     if center <= 1e-8 {
@@ -199,69 +210,71 @@ fn bead_rim_factor(surface: &[f64], w: usize, h: usize, x: usize, y: usize) -> f
     }
 }
 
-/// Computes `(ring_ratio, grain_aspect)` for the readouts panel:
-/// - `ring_ratio`: peak stain at the rim divided by stain at the sheet centre;
-/// - `grain_aspect`: horizontal-to-vertical wetted-spread standard-deviation ratio.
-pub(crate) fn sheet_diagnostics(sheet: &Sheet) -> (f64, f64) {
-    let (w, h) = sheet.dimensions();
-    let cx = w / 2;
-    let cy = h / 2;
-    let center_stain = sheet.stain(cx, cy);
-    let mut peak_rim = 0.0f64;
-    for r in 2..(w / 2) {
-        for &(px, py) in &[
-            (cx + r, cy),
-            (cx - r, cy),
-            (cx, cy + r),
-            (cx, cy.saturating_sub(r)),
-        ] {
-            if px < w && py < h {
-                peak_rim = peak_rim.max(sheet.stain(px, py));
-            }
-        }
-    }
-    let ring_ratio = if center_stain > 1e-6 {
-        peak_rim / center_stain
-    } else if peak_rim > 1e-6 {
-        9.99
-    } else {
-        1.0
-    };
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::{build_preset, unit_top_quad, SceneKind};
 
-    let (mut sum_w, mut mx, mut my) = (0.0, 0.0, 0.0);
-    for y in 0..h {
-        for x in 0..w {
-            let wt = sheet.moisture_content(x, y) + sheet.stain(x, y);
-            if wt > 1e-6 {
-                sum_w += wt;
-                mx += wt * x as f64;
-                my += wt * y as f64;
-            }
-        }
-    }
-    let aspect = if sum_w > 1e-9 {
-        mx /= sum_w;
-        my /= sum_w;
-        let (mut vx, mut vy) = (0.0, 0.0);
-        for y in 0..h {
-            for x in 0..w {
-                let wt = sheet.moisture_content(x, y) + sheet.stain(x, y);
-                if wt > 1e-6 {
-                    let dx = x as f64 - mx;
-                    let dy = y as f64 - my;
-                    vx += wt * dx * dx;
-                    vy += wt * dy * dy;
-                }
-            }
-        }
-        if vy > 1e-9 {
-            float::sqrt(vx / vy)
-        } else {
-            1.0
-        }
-    } else {
-        1.0
-    };
+    /// `rebake_panels` writes in place without replacing existing texture pixel
+    /// buffers, keeping the backing pointers identical across rebakes.
+    #[test]
+    fn rebake_panels_reuses_texture_pixel_buffers_in_place() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(unit_top_quad());
+        let (mut panels, _) = build_preset(SceneKind::Cloth, &mut scene, mesh).unwrap();
+        rebake_panels(&mut scene, &panels, false);
 
-    (ring_ratio, aspect)
+        let a_ptr = scene.textures[panels[0].albedo_tex.0 as usize]
+            .pixels
+            .as_ptr();
+        let r_ptr = scene.textures[panels[0].rough_tex.0 as usize]
+            .pixels
+            .as_ptr();
+
+        panels[0].sheet.step_seconds(0.5);
+        rebake_panels(&mut scene, &panels, false);
+
+        assert_eq!(
+            scene.textures[panels[0].albedo_tex.0 as usize]
+                .pixels
+                .as_ptr(),
+            a_ptr
+        );
+        assert_eq!(
+            scene.textures[panels[0].rough_tex.0 as usize]
+                .pixels
+                .as_ptr(),
+            r_ptr
+        );
+    }
+
+    /// Wet and stained cells darken albedo and lower roughness relative to a
+    /// dry sheet baked in place.
+    #[test]
+    fn bake_panel_pixels_darkens_wet_cells_and_handles_dry_cells() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(unit_top_quad());
+        let (mut panels, _) = build_preset(SceneKind::Paper, &mut scene, mesh).unwrap();
+        let (w, h) = panels[0].sheet.dimensions();
+        let (mut wet_a, mut wet_r) = (std::vec![0u8; w * h * 4], std::vec![0u8; w * h * 4]);
+        bake_panel_pixels(&panels[0], false, &mut wet_a, &mut wet_r);
+
+        let center = ((h / 2) * w + (w / 2)) * 4;
+        let corner = 0usize;
+        assert!(
+            wet_a[center] < wet_a[corner],
+            "wet/stained centre should be darker than dry corner"
+        );
+        assert!(
+            wet_r[center + 1] < wet_r[corner + 1],
+            "wet centre should be glossier (lower roughness) than dry corner"
+        );
+
+        // Resizing undersized destination buffers works safely.
+        let (mut small_a, mut small_r) = (Vec::new(), Vec::new());
+        panels[0].sheet = Sheet::from_catalog(w, h, 1.6e-3, 0.12e-3, "paper").unwrap();
+        bake_panel_pixels(&panels[0], false, &mut small_a, &mut small_r);
+        assert_eq!(small_a.len(), w * h * 4);
+        assert_eq!(small_r.len(), w * h * 4);
+    }
 }

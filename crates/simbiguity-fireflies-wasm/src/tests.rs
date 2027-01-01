@@ -6,12 +6,17 @@ use std::slice;
 use std::string::String;
 use std::vec::Vec;
 
+use simbiguity_core::alloc_count::{count_allocations, CountingAllocator};
 use simbiguity_core::{Rng, Seconds, Simulation};
 use simbiguity_math::Vec3;
 use simbiguity_render::blackbody::cie_xyz_bar;
 use simbiguity_render::vision::{perceive, photopic_luminance, saturation};
 use simbiguity_rhythms::{FireflyParams, LineOccluder, Swarm};
 
+#[global_allocator]
+static ALLOC: CountingAllocator = CountingAllocator::new();
+
+use crate::firelight::firelight_into;
 use crate::foliage::{
     build_conifer_canopy_hi, build_conifer_canopy_lo, build_conifer_trunk, build_grass_instances,
     build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H, BREEZE_GRID_W,
@@ -19,15 +24,17 @@ use crate::foliage::{
 };
 use crate::geometry::{build_orb_mesh, build_torch_stake_mesh};
 use crate::glow::{
-    bin_flashes, emissive_ratio_for_flash, firefly_rgb, firelight, flash_bin_index, MAX_FIRELIGHTS,
-    NUM_BRIGHTNESS_BINS,
+    bin_flashes, bin_flashes_into, bin_flashes_with_ground_into, emissive_ratio_for_flash,
+    firefly_rgb, firelight, flash_bin_index, MAX_FIRELIGHTS, NUM_BRIGHTNESS_BINS,
 };
 use crate::presets::{
     build_meadow_positions, build_swarm, default_night_jd, meadow_wall, resolve_visibility_radius,
     smoky_mountains_place, PresetConfig, PresetKind, FIELD_SIZE, FULL_MOON_JD, NEW_MOON_JD,
     QUARTER_MOON_JD, SUBSTEP_S,
 };
+use crate::readouts::{HistoryRing, HISTORY_CAPACITY};
 use crate::scene::{MeadowControls, MeadowScene};
+use crate::scene_sync::{reserve_dynamic_buffers, sync_breeze_to_scene, SwarmVisualScratch};
 use crate::sky::{horizontal_to_dir, meadow_ev100, MEADOW_GRASS_ALBEDO};
 use crate::terrain::{
     build_stone_wall_mesh, build_stone_wall_texture, build_terrain_mesh, build_terrain_texture,
@@ -684,4 +691,501 @@ fn scene_controls_toggle_wall_and_torch() {
     assert!((scene.torch_pos.x - 12.0).abs() < 1e-9);
     assert!((scene.torch_pos.z - (-8.0)).abs() < 1e-9);
     assert!(scene.controls.torch_enabled);
+}
+
+fn fnv1a_words(words: &[u32]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &w in words {
+        for b in w.to_le_bytes() {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// Acceptance test: after 120 live advances (`1/60 s` each) and a `720×450`
+/// encode, every preset's encoded command-buffer hash (including the 54-word
+/// `Look::realistic()` GPU luminance-reduction pass) and swarm fingerprint
+/// match the recorded golden values bit-for-bit (`XOR == 0`).
+#[test]
+fn fireflies_live_frame_hash_unchanged_from_golden() {
+    const GOLDENS: [(PresetKind, u64, u64); 4] = [
+        (
+            PresetKind::Dusk,
+            0x321f_f4d2_6e5d_c016,
+            0x4f9b_5f2a_46e7_3b2a,
+        ),
+        (
+            PresetKind::Waves,
+            0x30ac_f57a_6ed3_bd7f,
+            0x1405_b64e_ead9_08fd,
+        ),
+        (
+            PresetKind::Torch,
+            0x1edf_9151_38ff_21f6,
+            0xd381_bfba_9a29_9a3c,
+        ),
+        (
+            PresetKind::Wall,
+            0x464d_7809_1256_928e,
+            0x10e9_1158_e74c_b171,
+        ),
+    ];
+
+    for (preset, expected_frame_hash, expected_fp) in GOLDENS {
+        let mut scene = MeadowScene::new(preset, 0).expect("preset scene");
+        for _ in 0..120 {
+            scene.advance(1.0 / 60.0).expect("advance");
+        }
+        let len = scene.encode(720, 450);
+        assert!(len > 0);
+        // SAFETY: `commands_ptr` points to `commands_len` valid `u32` words owned by `scene`.
+        let words = unsafe { slice::from_raw_parts(scene.commands_ptr(), scene.commands_len()) };
+        let frame_hash = fnv1a_words(words);
+        let fp = scene.fingerprint();
+        assert_eq!(
+            frame_hash ^ expected_frame_hash,
+            0,
+            "preset {preset:?} encoded frame hash drifted: got {frame_hash:#018x}, expected {expected_frame_hash:#018x}"
+        );
+        assert_eq!(
+            fp ^ expected_fp,
+            0,
+            "preset {preset:?} fingerprint drifted: got {fp:#018x}, expected {expected_fp:#018x}"
+        );
+    }
+}
+
+/// Acceptance test: after warming up buffers and filling the rolling history
+/// ring past capacity, warm `MeadowScene::advance(1/60)` calls perform zero
+/// heap allocations across all four presets.
+#[test]
+fn fireflies_warm_advance_allocates_nothing() {
+    for preset in [
+        PresetKind::Dusk,
+        PresetKind::Waves,
+        PresetKind::Torch,
+        PresetKind::Wall,
+    ] {
+        let mut scene =
+            MeadowScene::from_config(preset, preset.default_config(), 32).expect("scene");
+        // Fill history ring past capacity so wrap-around paths are warmed too.
+        for _ in 0..(HISTORY_CAPACITY + 5) {
+            scene.advance(1.0 / 60.0).expect("warmup");
+        }
+        let (allocs, ()) = count_allocations(|| {
+            for _ in 0..30 {
+                scene.advance(1.0 / 60.0).expect("warm advance");
+            }
+        });
+        assert_eq!(
+            allocs, 0,
+            "preset {preset:?} performed {allocs} heap allocations during 30 warm advances"
+        );
+    }
+}
+
+/// Simulates the pre-optimisation per-advance visual sync work (allocating
+/// fresh bins/lights, per-fly `meadow_height`, 8×8 point-query scans, history
+/// drain, and breeze rebake) so the same-run ratio test compares against the
+/// original cost on the exact same machine and CPU load.
+fn uncached_reference_advance(
+    swarm: &mut Swarm,
+    history: &mut Vec<[f64; 4]>,
+    bend_texels: &mut Vec<u32>,
+    time_s: &mut f64,
+    color: [f32; 3],
+) -> usize {
+    for _ in 0..2 {
+        swarm.try_step(Seconds(SUBSTEP_S)).expect("ref substep");
+        *time_s += SUBSTEP_S;
+    }
+    let order = swarm.order();
+    let lit = swarm.flashes().iter().filter(|&&f| f > 0.25).count();
+    history.push([
+        swarm.state().time,
+        order.r,
+        lit as f64 / swarm.flashes().len().max(1) as f64,
+        swarm.mean_frequency_hz(),
+    ]);
+    if history.len() > HISTORY_CAPACITY {
+        let excess = history.len() - HISTORY_CAPACITY;
+        history.drain(0..excess);
+    }
+    let bins = bin_flashes(swarm);
+    let mut lifted = 0usize;
+    for bin in &bins {
+        let mut out = Vec::with_capacity(bin.len());
+        for &p in bin {
+            out.push(Vec3::new(p.x, p.y + meadow_height(p.x, p.z), p.z));
+        }
+        lifted += out.len();
+    }
+    // Pre-optimisation 64-cell `flash_intensity_at` + `local_order_at` grid pass.
+    let half = 0.5 * FIELD_SIZE;
+    let cell = FIELD_SIZE / 8.0;
+    let query_r = cell * 0.85;
+    let mut active = 0usize;
+    for gz in 0..8 {
+        for gx in 0..8 {
+            let center = Vec3::new(
+                -half + (gx as f64 + 0.5) * cell,
+                1.1,
+                -half + (gz as f64 + 0.5) * cell,
+            );
+            let intensity = swarm.flash_intensity_at(center, query_r);
+            if intensity >= 0.08 {
+                let _ = swarm.local_order_at(center, query_r);
+                active += 1;
+            }
+        }
+    }
+    let lights = firelight(swarm, FIELD_SIZE, color);
+    pack_breeze_texels(*time_s, BREEZE_GRID_W, BREEZE_GRID_H, bend_texels);
+    lifted + active + lights.len()
+}
+
+/// Same-run interleaved ratio regression guard verifying that a warm 240-firefly
+/// live `MeadowScene::advance(1/60)` runs under 2 ms, achieves >= 2.0× speedup
+/// (`median_ratio <= 0.50`) over the uncached reference path in the same run,
+/// and performs zero heap allocations.
+#[test]
+#[ignore = "same_run_ratio"]
+fn fireflies_live_advance_cost() {
+    use simbiguity_core::timing::{check_ratio_budget, measure_interleaved_ratio};
+
+    const ROUNDS: usize = 9;
+    const FRAMES_PER_ROUND: usize = 20;
+    const MAX_RATIO: f64 = 0.50;
+    const TARGET_ADVANCE_MS: f64 = 2.0;
+
+    let cfg = PresetKind::Waves.default_config();
+    let mut scene = MeadowScene::from_config(PresetKind::Waves, cfg, 32).expect("waves scene");
+    let mut ref_swarm = build_swarm(&cfg, FIELD_SIZE).expect("ref swarm");
+    let mut ref_history = Vec::new();
+    let mut ref_breeze = Vec::new();
+    let mut ref_time = 0.0;
+    let color = firefly_rgb();
+
+    // Warm up both paths past history capacity so both run in steady state.
+    for _ in 0..(HISTORY_CAPACITY + 10) {
+        scene.advance(1.0 / 60.0).expect("warm subject");
+        std::hint::black_box(uncached_reference_advance(
+            &mut ref_swarm,
+            &mut ref_history,
+            &mut ref_breeze,
+            &mut ref_time,
+            color,
+        ));
+    }
+
+    let (warm_allocs, ()) = count_allocations(|| {
+        for _ in 0..FRAMES_PER_ROUND {
+            scene.advance(1.0 / 60.0).expect("alloc check");
+        }
+    });
+    assert_eq!(
+        warm_allocs, 0,
+        "expected 0 heap allocations during warm advance, got {warm_allocs}"
+    );
+
+    let measurement = measure_interleaved_ratio(
+        ROUNDS,
+        || {
+            for _ in 0..FRAMES_PER_ROUND {
+                scene.advance(1.0 / 60.0).expect("subject advance");
+            }
+        },
+        || {
+            for _ in 0..FRAMES_PER_ROUND {
+                std::hint::black_box(uncached_reference_advance(
+                    &mut ref_swarm,
+                    &mut ref_history,
+                    &mut ref_breeze,
+                    &mut ref_time,
+                    color,
+                ));
+            }
+        },
+    );
+
+    let per_advance_ms = measurement.median_subject_ms / FRAMES_PER_ROUND as f64;
+    let speedup = 1.0 / measurement.median_ratio.max(1e-9);
+    std::eprintln!(
+        "fireflies_live_advance_cost: median_ratio={:.4}x speedup={:.2}x per_advance={:.4}ms (target <= {:.1}ms) warm_allocs={warm_allocs} (subject={:.3}ms ref={:.3}ms)",
+        measurement.median_ratio,
+        speedup,
+        per_advance_ms,
+        TARGET_ADVANCE_MS,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
+    );
+
+    if let Err(msg) = check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "fireflies_live_advance_cost",
+    ) {
+        panic!("{msg}");
+    }
+    if cfg!(not(coverage)) {
+        assert!(
+            per_advance_ms <= TARGET_ADVANCE_MS,
+            "expected <= {TARGET_ADVANCE_MS} ms per live advance, got {per_advance_ms:.4} ms"
+        );
+    }
+}
+
+/// Diagnostic breakdown printing per-phase wall time across 120 warm live
+/// frames of the 240-firefly `Waves` preset (swarm substeps, history ring,
+/// ground-height cache, flash binning, cluster firelights, breeze bake, encode).
+#[test]
+#[ignore = "profile_breakdown"]
+fn fireflies_advance_phase_breakdown() {
+    use std::time::Instant;
+
+    const FRAMES: usize = 120;
+    let cfg = PresetKind::Waves.default_config();
+    let mut scene = MeadowScene::from_config(PresetKind::Waves, cfg, 32).expect("waves scene");
+    for _ in 0..60 {
+        scene.advance(1.0 / 60.0).expect("warm");
+    }
+
+    let mut scratch = SwarmVisualScratch::with_capacity(scene.swarm.len());
+    let mut history = HistoryRing::new();
+    let color = firefly_rgb();
+    let (mut t_swarm, mut t_hist, mut t_height, mut t_bins, mut t_lights, mut t_breeze, mut t_enc) =
+        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
+    for _ in 0..FRAMES {
+        let t0 = Instant::now();
+        scene.swarm.try_step(Seconds(SUBSTEP_S)).expect("step1");
+        scene.swarm.try_step(Seconds(SUBSTEP_S)).expect("step2");
+        scene.time_s += 2.0 * SUBSTEP_S;
+        t_swarm += t0.elapsed().as_secs_f64() * 1e3;
+
+        let t1 = Instant::now();
+        history.push(crate::readouts::sample_history(&scene.swarm));
+        t_hist += t1.elapsed().as_secs_f64() * 1e3;
+
+        let t2 = Instant::now();
+        scratch.sync_ground_heights(scene.swarm.positions());
+        t_height += t2.elapsed().as_secs_f64() * 1e3;
+
+        let t3 = Instant::now();
+        bin_flashes_with_ground_into(&scene.swarm, &scratch.cached_ground_y, &mut scratch.bins);
+        t_bins += t3.elapsed().as_secs_f64() * 1e3;
+
+        let t4 = Instant::now();
+        firelight_into(&scene.swarm, FIELD_SIZE, color, &mut scratch.lights);
+        t_lights += t4.elapsed().as_secs_f64() * 1e3;
+
+        let t5 = Instant::now();
+        sync_breeze_to_scene(&mut scene.scene, scene.time_s, &mut scratch);
+        t_breeze += t5.elapsed().as_secs_f64() * 1e3;
+
+        let t6 = Instant::now();
+        std::hint::black_box(scene.encode(720, 450));
+        t_enc += t6.elapsed().as_secs_f64() * 1e3;
+    }
+
+    let n = FRAMES as f64;
+    std::eprintln!(
+        "fireflies_advance_phase_breakdown (ms/frame over {FRAMES}): swarm={:.4} hist={:.4} height={:.4} bins={:.4} firelight={:.4} breeze={:.4} encode={:.4}",
+        t_swarm / n,
+        t_hist / n,
+        t_height / n,
+        t_bins / n,
+        t_lights / n,
+        t_breeze / n,
+        t_enc / n
+    );
+}
+
+/// Verifies `HistoryRing` preserves chronological order across empty, partial,
+/// exact-capacity, and wrapped states while never exceeding `HISTORY_CAPACITY`.
+#[test]
+fn history_ring_preserves_chronological_order_and_bounds_capacity() {
+    let mut ring = HistoryRing::new();
+    assert_eq!(ring.as_slices(), (&[][..], &[][..]));
+
+    // Partial fill before wrap-around.
+    for i in 0..5 {
+        ring.push([i as f64, 0.1, 0.2, 1.0]);
+    }
+    let (a, b) = ring.as_slices();
+    assert_eq!(a.len(), 5);
+    assert!(b.is_empty());
+    assert_eq!(a[0][0], 0.0);
+    assert_eq!(a[4][0], 4.0);
+
+    // Fill to exact capacity and verify zero wrap split.
+    for i in 5..HISTORY_CAPACITY {
+        ring.push([i as f64, 0.1, 0.2, 1.0]);
+    }
+    let (a, b) = ring.as_slices();
+    assert_eq!(a.len(), HISTORY_CAPACITY);
+    assert!(b.is_empty());
+
+    // Push past capacity twice; chronological order stays strictly consecutive with zero allocations.
+    let (allocs, ()) = count_allocations(|| {
+        for i in HISTORY_CAPACITY..(HISTORY_CAPACITY * 2 + 17) {
+            ring.push([i as f64, 0.1, 0.2, 1.0]);
+        }
+    });
+    assert_eq!(allocs, 0);
+    let (first, second) = ring.as_slices();
+    assert_eq!(first.len() + second.len(), HISTORY_CAPACITY);
+    let all: Vec<f64> = first.iter().chain(second.iter()).map(|r| r[0]).collect();
+    let expected_start = (HISTORY_CAPACITY + 17) as f64;
+    assert_eq!(all[0], expected_start);
+    assert_eq!(
+        all[HISTORY_CAPACITY - 1],
+        expected_start + (HISTORY_CAPACITY - 1) as f64
+    );
+}
+
+/// Verifies `firelight_into` handles invalid/dark inputs, matches `firelight`
+/// identically on active clusters, and reuses caller-owned light storage with
+/// zero heap allocations.
+#[test]
+fn firelight_into_reuses_buffer_and_matches_firelight() {
+    let color = firefly_rgb();
+    let mut out = Vec::with_capacity(MAX_FIRELIGHTS);
+
+    // Dark swarm and invalid field sizes clear output to empty.
+    let mut swarm = build_swarm(&PresetKind::Waves.default_config(), FIELD_SIZE).expect("swarm");
+    firelight_into(&swarm, 0.0, color, &mut out);
+    assert!(out.is_empty());
+    firelight_into(&swarm, f64::NAN, color, &mut out);
+    assert!(out.is_empty());
+    firelight_into(&swarm, FIELD_SIZE, color, &mut out);
+    assert!(out.is_empty());
+
+    // Advance until active firefly clusters illuminate the meadow.
+    for _ in 0..240 {
+        swarm.try_step(Seconds(SUBSTEP_S)).expect("step");
+    }
+    let expected = firelight(&swarm, FIELD_SIZE, color);
+    let (allocs, ()) = count_allocations(|| {
+        firelight_into(&swarm, FIELD_SIZE, color, &mut out);
+        firelight_into(&swarm, FIELD_SIZE, color, &mut out);
+    });
+    assert_eq!(allocs, 0, "firelight_into allocated {allocs}x on warm Vec");
+    assert_eq!(out.len(), expected.len());
+    assert!(out.len() <= MAX_FIRELIGHTS);
+    assert_eq!(out, expected);
+}
+
+/// Verifies `bin_flashes_into` and `bin_flashes_with_ground_into` partition
+/// every fly accurately, apply exact ground elevation offsets, and reuse bin
+/// capacity across frames with zero allocations.
+#[test]
+fn bin_flashes_into_and_with_ground_into_reuse_bins() {
+    let mut swarm = build_swarm(&PresetKind::Dusk.default_config(), FIELD_SIZE).expect("swarm");
+    for _ in 0..180 {
+        swarm.try_step(Seconds(SUBSTEP_S)).expect("step");
+    }
+    let n = swarm.len();
+    let mut bins: [Vec<Vec3>; NUM_BRIGHTNESS_BINS] =
+        core::array::from_fn(|_| Vec::with_capacity(n));
+    let ground_y: Vec<f64> = swarm
+        .positions()
+        .iter()
+        .map(|p| meadow_height(p.x, p.z))
+        .collect();
+
+    let reference = bin_flashes(&swarm);
+    let (allocs, ()) = count_allocations(|| {
+        bin_flashes_into(&swarm, &mut bins);
+        assert_eq!(bins, reference);
+        bin_flashes_with_ground_into(&swarm, &ground_y, &mut bins);
+    });
+    assert_eq!(allocs, 0);
+
+    let total: usize = bins.iter().map(Vec::len).sum();
+    assert_eq!(total, n);
+    for (bin_with_ground, ref_bin) in bins.iter().zip(reference.iter()) {
+        assert_eq!(bin_with_ground.len(), ref_bin.len());
+        for (&lifted, &raw) in bin_with_ground.iter().zip(ref_bin.iter()) {
+            assert_eq!(lifted.x.to_bits(), raw.x.to_bits());
+            assert_eq!(lifted.z.to_bits(), raw.z.to_bits());
+            assert_eq!(
+                lifted.y.to_bits(),
+                (raw.y + meadow_height(raw.x, raw.z)).to_bits()
+            );
+        }
+    }
+}
+
+/// Verifies `SwarmVisualScratch` caches per-fly `meadow_height` bit-identically,
+/// invalidates moved or resized swarms, pre-reserves dynamic scene buffers, and
+/// skips redundant breeze texel rebakes at unchanged timestamps.
+#[test]
+fn swarm_visual_scratch_caches_ground_heights_and_lazy_breeze() {
+    let mut positions = vec![
+        Vec3::new(-12.0, 1.0, 7.0),
+        Vec3::new(0.2, 1.2, -4.0),
+        Vec3::new(18.5, 0.9, 14.0),
+    ];
+    let mut scratch = SwarmVisualScratch::with_capacity(positions.len());
+    scratch.sync_ground_heights(&positions);
+    for (i, &p) in positions.iter().enumerate() {
+        assert_eq!(
+            scratch.cached_ground_y[i].to_bits(),
+            meadow_height(p.x, p.z).to_bits()
+        );
+    }
+
+    // Stationary hit allocates nothing and preserves heights.
+    let (allocs, ()) = count_allocations(|| {
+        scratch.sync_ground_heights(&positions);
+    });
+    assert_eq!(allocs, 0);
+
+    // Moving one fly refreshes only that entry bit-identically.
+    positions[1] = Vec3::new(9.5, 1.2, -11.0);
+    let (move_allocs, ()) = count_allocations(|| {
+        scratch.sync_ground_heights(&positions);
+    });
+    assert_eq!(move_allocs, 0);
+    assert_eq!(
+        scratch.cached_ground_y[1].to_bits(),
+        meadow_height(9.5, -11.0).to_bits()
+    );
+
+    // Resizing the swarm rebuilds the table cleanly.
+    positions.push(Vec3::new(-28.0, 1.1, 20.0));
+    scratch.sync_ground_heights(&positions);
+    assert_eq!(scratch.cached_ground_y.len(), 4);
+    assert_eq!(
+        scratch.cached_ground_y[3].to_bits(),
+        meadow_height(-28.0, 20.0).to_bits()
+    );
+
+    // Lazy breeze sync updates once per distinct timestamp and skips duplicates.
+    let mut scene =
+        MeadowScene::from_config(PresetKind::Dusk, PresetKind::Dusk.default_config(), 16)
+            .expect("dusk");
+    reserve_dynamic_buffers(&mut scene.scene, [0, 1, 2, 3, 4, 5, 6, 7], 8, 240);
+    assert!(scene.scene.lights.capacity() > MAX_FIRELIGHTS);
+
+    sync_breeze_to_scene(&mut scene.scene, 1.5, &mut scratch);
+    let first_texels = scene.scene.grass.as_ref().unwrap().bend_texels.clone();
+    let (breeze_allocs, ()) = count_allocations(|| {
+        sync_breeze_to_scene(&mut scene.scene, 1.5, &mut scratch);
+    });
+    assert_eq!(breeze_allocs, 0);
+    assert_eq!(
+        scene.scene.grass.as_ref().unwrap().bend_texels,
+        first_texels
+    );
+
+    sync_breeze_to_scene(&mut scene.scene, 2.75, &mut scratch);
+    assert_ne!(
+        scene.scene.grass.as_ref().unwrap().bend_texels,
+        first_texels
+    );
 }

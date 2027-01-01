@@ -264,6 +264,7 @@ fn write_stub_objdump(
          if [ \"$1\" = \"-h\" ]; then\n\
            printf '%s' \"{header_body}\"\n\
          else\n\
+           printf '  memory.atomic.wait32\\n'\n\
            i=0\n\
            while [ \"$i\" -lt {simd_op_count} ]; do\n\
              printf '  f32x4.add\\n'\n\
@@ -306,6 +307,24 @@ fn build_site_check_lto_rejects_unstripped_and_low_simd_fixtures() {
     fs::create_dir_all(&pkg).unwrap();
     fs::write(pkg.join("simbiguity_waves_wasm.wasm"), b"fake").unwrap();
     fs::write(pkg.join("simbiguity_waves_wasm.simd.wasm"), b"fake").unwrap();
+    // Minimal valid Wasm module importing env.memory + wasi.thread-spawn and
+    // exporting wasi_thread_start so `--check-lto` passes its threads-contract
+    // check on the synthetic fixture.
+    #[rustfmt::skip]
+    const MINIMAL_MT_WASM: &[u8] = &[
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
+        0x01, 0x09, 0x02, 0x60, 0x01, 0x7f, 0x01, 0x7f, 0x60, 0x00, 0x00, // types
+        0x02, 0x23, 0x02, // imports (2)
+        0x03, b'e', b'n', b'v', 0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00, 0x01,
+        0x04, b'w', b'a', b's', b'i', 0x0c,
+        b't', b'h', b'r', b'e', b'a', b'd', b'-', b's', b'p', b'a', b'w', b'n', 0x00, 0x00,
+        0x03, 0x02, 0x01, 0x01, // functions (1, type 1)
+        0x07, 0x15, 0x01, 0x11, // exports (1: wasi_thread_start -> func 1)
+        b'w', b'a', b's', b'i', b'_', b't', b'h', b'r', b'e', b'a', b'd', b'_',
+        b's', b't', b'a', b'r', b't', 0x00, 0x01,
+        0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b, // code (1 empty body)
+    ];
+    fs::write(pkg.join("simbiguity_waves_wasm.mt.wasm"), MINIMAL_MT_WASM).unwrap();
 
     // 1. Clean stripped artifact with >= 1000 SIMD ops passes.
     let ok_stub = write_stub_objdump(&tmp, false, 1050);
@@ -515,8 +534,10 @@ fn wasm_size_growth_per_bridge() {
         ("simbiguity_fireflies_wasm.wasm", 240_000),
         ("simbiguity_rhythms_wasm.wasm", 79_000),
         ("simbiguity_weather_wasm.wasm", 169_500),
-        // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B.
-        ("simbiguity_render_wasm.wasm", 952_000),
+        // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B,
+        // the +2,000 B `air-probe-cache.txt` allowance from 91cc6b2bc, and the +3,000 B
+        // `projected-image-light.txt` allowance from 5c74af6af.
+        ("simbiguity_render_wasm.wasm", 957_000),
     ];
     let sim_pairs: Vec<(&str, u64, u64)> = sim_only_bridges
         .iter()

@@ -9,6 +9,7 @@ import {
   EXPORTS,
   loadQuakes,
   quakesFromExports,
+  readQuakesSnapshot,
   SCENE_CODES,
   sceneCodeFor,
 } from "./quakes.js";
@@ -189,6 +190,14 @@ describe("quakesFromExports", () => {
     assert.deepEqual(raw.calls[3], ["drag", 0.2, 1]);
     assert.deepEqual(raw.calls[4], ["trigger", 12, -8, 6.4]);
     assert.deepEqual(raw.calls[5], ["station", 1, 55, 30]);
+
+    const directSnap = readQuakesSnapshot(api.bridge, raw, api.view);
+    assert.equal(directSnap.readouts.steps, 40);
+    assert.equal(directSnap.blocksCount, 1);
+    assert.equal(api.meshItemVersion(0), 0);
+    assert.equal(api.textureItemVersion(0), 0);
+    assert.deepEqual(api.changedMeshes(new Map()), []);
+    assert.deepEqual(api.changedTextures(new Map()), []);
   });
 
   // Refuses mismatched ABI versions before running any calls

@@ -14,23 +14,43 @@ import { withChromiumLock } from "./chromium-lock.js";
 import { startStaticServer } from "./server.js";
 import { summarizeSamples } from "./stats.js";
 
+/** Builds the demo URL and window bench global name for an MT parity leg. */
+export function legConfigFor(slug, port, res, mtDisabled) {
+  const mtParam = mtDisabled ? "&mt=0" : "";
+  if (slug === "sea") {
+    return {
+      url: `http://127.0.0.1:${port}/site/demos/sea/index.html?sim=cpu${mtParam}#sim=cpu`,
+      benchGlobal: "__seaBench",
+    };
+  }
+  return {
+    url: `http://127.0.0.1:${port}/site/demos/${slug}/index.html?sim=cpu&res=${res}${mtParam}#view=candle&res=${res}`,
+    benchGlobal: "__fluidsBench",
+  };
+}
+
 /** Evaluates a single parity leg (single-threaded `?mt=0` or multithreaded). */
 async function measureLeg(browser, port, slug, { mtDisabled, res, steps, timeoutMs }) {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   const errors = [];
   page.on("pageerror", (err) => errors.push(err?.message ?? String(err)));
-  const mtParam = mtDisabled ? "&mt=0" : "";
-  const url = `http://127.0.0.1:${port}/site/demos/${slug}/index.html?sim=cpu&res=${res}${mtParam}#view=candle&res=${res}`;
+  const { url, benchGlobal } = legConfigFor(slug, port, res, mtDisabled);
 
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: timeoutMs });
     await page.waitForFunction(
-      () => Boolean(window.__fluidsBench) && document.body?.dataset?.ready === "true",
+      (name) => Boolean(window[name]) && document.body?.dataset?.ready === "true",
+      benchGlobal,
       { timeout: timeoutMs },
     );
 
     const data = await page.evaluate(
-      async ({ nx, count }) => {
+      async ({ demoSlug, nx, count }) => {
+        if (demoSlug === "sea") {
+          const resObj = await window.__seaBench.runFixedSteps({ steps: count });
+          const readout = document.getElementById("r-sim-path")?.textContent ?? "";
+          return { ...resObj, readout };
+        }
         const resObj = await window.__fluidsBench.runFixedSteps({
           view: "candle",
           nx,
@@ -40,7 +60,7 @@ async function measureLeg(browser, port, slug, { mtDisabled, res, steps, timeout
         const readout = document.getElementById("r-stepMs")?.textContent ?? "";
         return { ...resObj, readout };
       },
-      { nx: res, count: steps },
+      { demoSlug: slug, nx: res, count: steps },
     );
 
     if (errors.length > 0) {
@@ -92,10 +112,10 @@ export function evaluateMtParityResult({ single, mt, isolate }) {
 /** Runs `--mt-parity <slug>` in headless Chromium and returns the structured report. */
 export async function runMtParityBench(opts, rootDir, { loadPlaywright }) {
   const slug = opts.mtParity;
-  if (slug !== "fluids") {
-    throw new Error(`--mt-parity currently supports "fluids", got "${slug}"`);
+  if (slug !== "fluids" && slug !== "sea") {
+    throw new Error(`--mt-parity currently supports "fluids" or "sea", got "${slug}"`);
   }
-  const steps = opts.mtSteps ?? 200;
+  const steps = opts.mtSteps ?? (slug === "sea" ? 30 : 200);
   const res = opts.mtRes ?? 64;
   const isolate = Boolean(opts.isolate);
   const timeoutMs = Math.max(opts.timeoutMs ?? 15000, 120000);

@@ -38,8 +38,11 @@ fn warm_step_allocates_nothing() {
             aq.solve_steady().expect("warm-up steady");
             let (steady_allocs, ()) = count_allocations(|| {
                 for k in 0..4 {
-                    aq.set_well_rate(0, 2.0e-4 + (k as f64) * 1.0e-5)
-                        .expect("well rate");
+                    aq.set_well_rate(
+                        simbiguity_groundwater::WellId(0),
+                        2.0e-4 + (k as f64) * 1.0e-5,
+                    )
+                    .expect("well rate");
                     aq.solve_steady().expect("steady solve");
                 }
             });

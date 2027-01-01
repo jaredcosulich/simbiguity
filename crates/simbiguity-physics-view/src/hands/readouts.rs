@@ -118,9 +118,12 @@ pub(super) fn marble_speed_cm_s(box_floor: &RigidBody, marble: &RigidBody) -> f6
 /// The body `hand` holds (−1 for none) and how far, in millimetres, the
 /// held point hangs from the hand: the grip's stretch.
 pub(super) fn held_sag(hand: &Hand, bodies: &[RigidBody]) -> (f64, f64) {
-    match hand.grip.and_then(|g| Some((g, bodies.get(g.body)?))) {
+    match hand
+        .grip
+        .and_then(|g| Some((g, bodies.get(g.body.index())?)))
+    {
         Some((g, body)) => (
-            g.body as f64,
+            g.body.index() as f64,
             (hand.target - body.to_world(g.local_point)).length() * 1000.0,
         ),
         None => (-1.0, 0.0),
@@ -192,8 +195,13 @@ mod tests {
     fn held_sag_measures_hand_to_held_point() {
         let mut bodies = [box_at(Vec3::ZERO)];
         let mut hand = Hand::new(HandSettings::ONE_HAND, Vec3::ZERO).expect("valid hand");
-        hand.grab(&mut bodies, 0, Vec3::new(0.0, 0.1, 0.0), false)
-            .expect("grabbed");
+        hand.grab(
+            &mut bodies,
+            simbiguity_physics::BodyId(0),
+            Vec3::new(0.0, 0.1, 0.0),
+            false,
+        )
+        .expect("grabbed");
         hand.target = Vec3::new(0.0, 0.105, 0.0);
         let (held, sag) = held_sag(&hand, &bodies);
         assert_eq!(held, 0.0);
@@ -206,8 +214,13 @@ mod tests {
     fn held_sag_of_a_missing_body_reads_empty() {
         let mut bodies = [box_at(Vec3::ZERO)];
         let mut hand = Hand::new(HandSettings::ONE_HAND, Vec3::ZERO).expect("valid hand");
-        hand.grab(&mut bodies, 0, Vec3::ZERO, false)
-            .expect("grabbed");
+        hand.grab(
+            &mut bodies,
+            simbiguity_physics::BodyId(0),
+            Vec3::ZERO,
+            false,
+        )
+        .expect("grabbed");
         assert_eq!(held_sag(&hand, &[]), (-1.0, 0.0));
     }
 
@@ -305,7 +318,7 @@ mod tests {
         let tilt = Quat::from_axis_angle(Vec3::Z, 15f64.to_radians());
         let eye = h.camera.eye();
         h.world.apply(simbiguity_physics::PhysicsInput::MoveHand {
-            hand: 0,
+            hand: simbiguity_physics::HandId(0),
             eye,
             wanted: up,
             turn: tilt,

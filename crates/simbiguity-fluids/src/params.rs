@@ -15,6 +15,21 @@ pub const GRAVITY: f64 = 9.81;
 /// Kinematic viscosity of air at 20 °C, m²/s.
 pub const AIR_VISCOSITY: f64 = 1.5e-5;
 
+/// How velocity, smoke and heat are carried along the flow each step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Advection {
+    /// First-order semi-Lagrangian advection with a midpoint backtrace:
+    /// unconditionally stable and bit-identical to the crate's default, at
+    /// the cost of extra numerical dissipation on swirls and sharp edges.
+    #[default]
+    SemiLagrangian,
+    /// Second-order MacCormack advection with the Selle et al. (2008)
+    /// min/max limiter: cancels leading interpolation error and falls back
+    /// to the semi-Lagrangian sample whenever the correction would create a
+    /// new local extremum.
+    MacCormack,
+}
+
 /// Everything that sets up a fluid simulation.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FluidParams {
@@ -65,6 +80,9 @@ pub struct FluidParams {
     pub max_iterations: u32,
     /// Preconditioner for the pressure solve (`Multigrid` by default).
     pub preconditioner: Preconditioner,
+    /// Advection scheme for velocity, smoke and temperature
+    /// (`Advection::SemiLagrangian` by default).
+    pub advection: Advection,
     /// Seed for the turbulence of emitters.
     pub seed: u64,
 }
@@ -93,6 +111,7 @@ impl FluidParams {
             pressure_tolerance: 1e-6,
             max_iterations: 400,
             preconditioner: Preconditioner::Multigrid,
+            advection: Advection::SemiLagrangian,
             seed: 1,
         }
     }
@@ -189,6 +208,8 @@ mod tests {
         assert_eq!(p.gravity, GRAVITY);
         assert_eq!(p.boundaries, Boundaries::closed());
         assert_eq!(p.viscosity, 0.0);
+        assert_eq!(p.advection, Advection::SemiLagrangian);
+        assert_eq!(Advection::default(), Advection::SemiLagrangian);
         assert!(p.validate().is_ok());
     }
 

@@ -4,6 +4,7 @@ use core::f64::consts::PI;
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
+use crate::id::BodyId;
 use crate::rigid::RigidBody;
 use crate::rope::{capstan_ratio, Pulley, Rope, RopeId};
 use crate::world::World;
@@ -27,7 +28,7 @@ fn pulley_world_anchor_and_capstan_ratio_track_body_and_friction() {
         alloc::vec![
             RigidBody::new_box(2.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(1.0, 2.0, 0.0)).unwrap()
         ];
-    let p_body = Pulley::on_body(&bodies, 0, Vec3::new(1.0, 2.2, 0.0)).unwrap();
+    let p_body = Pulley::on_body(&bodies, BodyId(0), Vec3::new(1.0, 2.2, 0.0)).unwrap();
     bodies[0].position = Vec3::new(1.5, 3.0, 0.0);
     let world_pos = p_body.world_anchor(&bodies);
     assert!((world_pos - Vec3::new(1.5, 3.2, 0.0)).length() < 1e-12);
@@ -50,9 +51,9 @@ fn rope_builder_and_inspection_methods_report_geometry_and_state() {
     let pulley = Pulley::fixed(Vec3::new(0.0, 2.0, 0.0)).unwrap();
     let mut rope = Rope::between(
         &bodies,
-        0,
+        BodyId(0),
         Vec3::new(0.0, 1.0, 0.0),
-        1,
+        BodyId(1),
         Vec3::new(1.0, 1.0, 0.0),
     )
     .unwrap()
@@ -83,12 +84,13 @@ fn rope_builder_and_inspection_methods_report_geometry_and_state() {
 #[test]
 fn world_rope_geometry_queries_and_cutting_wake_bodies() {
     let mut w = World::new();
-    w.bodies
-        .push(RigidBody::new_box(2.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(0.0, 1.0, 0.0)).unwrap());
+    let b = w.add_body(
+        RigidBody::new_box(2.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(0.0, 1.0, 0.0)).unwrap(),
+    );
     let pulley = Pulley::fixed(Vec3::new(0.0, 2.0, 0.0)).unwrap();
     let rope = Rope::new(
         &w.bodies,
-        Some(0),
+        Some(b),
         Vec3::new(0.0, 1.0, 0.0),
         None,
         Vec3::new(1.0, 2.0, 0.0),

@@ -1,0 +1,160 @@
+{
+  "timestamp": "2026-12-30T01:05:54Z",
+  "title": "Swirling air loses energy at the true viscous rate: a Taylor-Green check and an opt-in MacCormack advection for stable fluids",
+  "feature": "Swirling air loses energy at the true viscous rate: a Taylor-Green check and an opt-in MacCormack advection for stable fluids",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA smooth swirl of air should slow down only because of the air's own stickiness (its viscosity), and for one classic swirl pattern, the Taylor–Green vortex, the exact slowdown is known: its energy falls as `exp(−4νk²t)`. The smoke and air engine (`simbiguity-fluids`, \"stable fluids\") moves velocity with first-order semi-Lagrangian advection. That method is known to smear swirls away much faster than real viscosity does, and nothing in the repo measures how much. The nearest checks are `smoke_mass_is_nearly_conserved_by_advection` and `channel_flow_settles_to_a_parabola`, and neither measures energy loss over time. This plan adds the Taylor–Green check, measures the extra numerical decay of the current scheme, and adds an opt-in second-order advection (MacCormack with the Selle et al. 2008 clamp) that meets an error bound against the exact decay.\n\n## Key Decisions\n\n- **Taylor–Green on a periodic box.** `u = U sin(kx) cos(ky)`, `v = −U cos(kx) sin(ky)` with `k = 2π/L` is an exact solution of the incompressible Navier–Stokes equations, and it needs no walls. The grid already supports periodic sides (`Grid::periodic`, `periodic_sides_must_come_in_pairs`). Set gravity, buoyancy and `vorticity` confinement to zero so viscosity is the only physical loss.\n- **Choose ν so that the exact energy halves over the run.** Then a scheme that adds as much numerical viscosity as the physical viscosity misses by a clearly visible factor. The scheme cannot hide inside a nearly-flat curve.\n- **The new scheme is opt-in, and the default stays bit-identical.** Add an `advection` field to `FluidParams` that defaults to the current semi-Lagrangian scheme. `fluids_room_hash_unchanged_from_golden`, `fluids_room_hash_identical_serial_vs_pool` and every demo keep their exact bytes. A later plan can switch demos over once this plan has proven the new scheme.\n- **MacCormack with the min/max clamp, not BFECC.** It costs one extra backward trace per sample and reuses `advect_into`. The clamp keeps it unconditionally stable, which is the property stable fluids exists for. Where the clamp trips, the scheme falls back to the semi-Lagrangian value.\n- **The baseline is measured, not judged.** The semi-Lagrangian error is recorded in the test output and the capability card as an honest number. Only the new scheme has to meet the bound.\n- **No tolerance is loosened.** The 2% smoke-mass bound must also hold under the new scheme.\n\n## Implementation\n\n### 1. Advection selector in params\n\n**File**: `crates/simbiguity-fluids/src/params.rs`\n\nAdd `pub advection: Advection` (`SemiLagrangian` by default, plus `MacCormack`), validated like the other fields. Every constructor keeps the default.\n\n### 2. MacCormack advection kernel\n\n**File**: `crates/simbiguity-fluids/src/advect.rs`\n\nAdd `advect_maccormack_into` for cell fields and the matching face-velocity variant. Each does a forward trace, then a backward trace, then the error-corrected value clamped to the min/max of the stencil it sampled. Reuse the existing scratch buffers so `warm_step_allocates_nothing` stays green. Add unit tests: a uniform field is unchanged, a whole-cell shift is exact, and the clamp never creates a new extreme.\n\n### 3. Wire the selector into the step\n\n**File**: `crates/simbiguity-fluids/src/stable/step.rs`\n\nStage 1 dispatches on `params.advection`. Add the SIMD and pool paths only if the scalar version is bit-identical to them, using the existing `*_matches_scalar_bit_for_bit` pattern. Otherwise the new scheme stays scalar-only in this plan.\n\n### 4. Taylor–Green tests\n\n**File**: `crates/simbiguity-fluids/src/stable.rs`\n\nAdd a test-only (or public, documented) way to set the initial face velocities from a function. Then add `taylor_green_decays_at_the_viscous_rate` (64×64, periodic, MacCormack) and `taylor_green_error_shrinks_with_grid_refinement` (32² vs 64²). Also add `semi_lagrangian_taylor_green_numerical_decay_is_reported`, which only prints the baseline excess decay and asserts nothing beyond it being finite. Each test needs a `///` comment written for a learner.\n\n### 5. Model card\n\n**File**: `crates/simbiguity-fluids/capabilities/incompressible-flow-by-pressure-projection.toml`\n\nRecord the Taylor–Green benchmark, the baseline numerical decay and the MacCormack result in this capability's validation list.\n\n## Reused existing code\n\n- `advect_into`, `advect_pair_into` in `crates/simbiguity-fluids/src/advect.rs`\n- `Fluid::kinetic_energy`, `Fluid::new` in `crates/simbiguity-fluids/src/stable.rs`\n- `Grid::periodic` in `crates/simbiguity-fluids/src/grid.rs`\n- The bit-identity test pattern of `simd_advection_matches_scalar_bit_for_bit`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `taylor_green_decays_at_the_viscous_rate` | 1.0 | 5% | target | E_sim(T)/E_exact(T), MacCormack, 64², exact decay to 0.5 |\n| `taylor_green_error_shrinks_with_grid_refinement` | ≥ 2.0 | — | target | decay error at 32² ÷ error at 64² (MacCormack) |\n| `taylor_green_decays_at_the_viscous_rate` | 0 | 1e-6 | required | max divergence after projection, every step |\n| `smoke_mass_is_nearly_conserved_by_advection` | 1.0 | 2% | required | existing bound, must also hold with MacCormack |\n| `semi_lagrangian_taylor_green_numerical_decay_is_reported` | ≥ 0 | — | advisory | baseline excess decay, recorded only |\n\n## Scenarios to Demonstrate\n\n- Energy over time against the exact exponential for both schemes on one chart\n- 32² vs 64² showing the error shrinking\n- The default scheme: the golden room hash unchanged",
+  "description": "Added opt-in second-order MacCormack advection with the Selle et al. (2008) min/max limiter to simbiguity-fluids while keeping the default semi-Lagrangian path bit-identical, and verified physical viscous kinetic-energy decay on a periodic 2D Taylor-Green vortex.\n\nImplementation: Added Advection::{SemiLagrangian, MacCormack} (default SemiLagrangian) and FluidParams::advection in crates/simbiguity-fluids/src/params.rs; added preallocated maccormack_bwd scratch to FluidScratch in crates/simbiguity-fluids/src/stable/types.rs and dispatched Stage 1 of Fluid::advance in crates/simbiguity-fluids/src/stable/step.rs; added Grid::sample_cell_bounds and Grid::sample_face_bounds sharing scalar_stencil in crates/simbiguity-fluids/src/grid/sample.rs (splitting SIMD F64x2 helpers into grid/sample/x2.rs); split advect.rs into advect/{cells,faces,maccormack}.rs implementing allocation-free advect_maccormack_into and advect_faces_maccormack_into with shared limit_maccormack; added Fluid::set_velocity_field in stable/inputs.rs (and extracted field measurements into stable/measure.rs); updated crates/simbiguity-fluids/capabilities/incompressible-flow-by-pressure-projection.toml with measured Taylor-Green results and proves entries; regenerated api/simbiguity-fluids.txt and added changelog.d/stable-fluids-maccormack-advection.md + CHANGELOG.md; added wasm32 inline(never) guards on cold MacCormack/stencil paths and updated site/pkg-budget/simbiguity_fluids_wasm.txt to 464,000 B scalar / 458,500 B SIMD (measured 459,699 B / 454,202 B, still 14 KB / 24 KB below v0.2.0 baselines).\n\nMeasured Taylor-Green results (2D periodic [0, 2pi]^2, k = 1, U = 1, T = 2 s, nu = ln(2)/8, steps = n^2/16): 64^2 SemiLagrangian baseline E_sim/E_exact = 0.868068 (13.19% excess numerical decay); 64^2 MacCormack E_sim/E_exact = 0.995432 (0.46% error, worst_div <= 9.9e-11 <= 1e-6); MacCormack 32^2 -> 64^2 error ratio = 0.017781 / 0.004568 = 3.893 >= 2.0; smoke mass conserved within 2% under MacCormack; warm_step_allocates_nothing passes for both SemiLagrangian and MacCormack; fluids_room_hash_unchanged_from_golden and fluids_room_hash_identical_serial_vs_pool stay bit-identical.\n\nScope verdict: delivered 10 of 10 deliverables; none deferred. All 10 deliverables are marked decided by agent (independent plan review, no user check-in in this scheduled run): plan-1-97ab-advection-selector-in-params, plan-2-97ab-maccormack-advection-kernel, plan-3-97ab-wire-the-selector-into-the-step, plan-4-97ab-taylor-green-tests, plan-5-97ab-model-card, plan-value-97ab-taylor-green-decays-at-the, plan-value-97ab-taylor-green-error-shrinks-with, plan-value-97ab-taylor-green-decays-at-the-2, plan-value-97ab-smoke-mass-is-nearly-conserved, and plan-value-97ab-semi-lagrangian-taylor-green. Disclosures: during Deconstruct, split grid/sample.rs (into grid/sample/x2.rs), advect.rs (into advect/{cells,faces,maccormack}.rs), and stable.rs (into stable/{inputs,measure}.rs) to stay under the 300/500-line module budgets; during Reconcile, updated api/simbiguity-fluids.txt and CHANGELOG.md for the new public API; during Finalize, added wasm32 inline(never) guards and adjusted site/pkg-budget/simbiguity_fluids_wasm.txt for the new MacCormack code.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/swirling-air-loses-energy-at-the-true-viscous-rate-a-taylor-green-check-and-an-opt-in-maccormack-advection-for-stable.md\t.codeyam/plans/completed/swirling-air-loses-energy-at-the-true-viscous-rate-a-taylor-green-check-and-an-opt-in-maccormack-advection-for-stable.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/capabilities/incompressible-flow-by-pressure-projection.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/advect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/grid/sample.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/params.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/stable.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/stable/step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/stable/types.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/tests/alloc_free.rs",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/stable-fluids-maccormack-advection.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/advect/cells.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/advect/faces.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/grid/sample/x2.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/stable/inputs.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/stable/measure.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 19,
+    "dependencyGraph": 12
+  },
+  "testResults": {
+    "total": 3854,
+    "passed": 3711,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 250,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3476,
+        "passed": 3476
+      },
+      {
+        "name": "node-browser",
+        "total": 252,
+        "passed": 235
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

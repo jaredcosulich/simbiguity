@@ -83,8 +83,7 @@
       "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::bake_panel_pixels",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::sheet_diagnostics"
+        "crates/simbiguity-moisture-wasm/src/bake.rs::bake_panel_pixels"
       ],
       "imports": [
         "crates/simbiguity-moisture/src/sheet.rs::Sheet"
@@ -120,22 +119,27 @@
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::grain",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::sheet",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::tint_rgb",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::linear_to_srgb_u8",
         "crates/simbiguity-moisture-wasm/src/bake.rs::shade_surface_bead",
+        "crates/simbiguity-moisture-wasm/src/srgb.rs::linear_to_srgb_u8",
         "crates/simbiguity-render/src/rain.rs::wet_material"
       ],
       "name": "bake_panel_pixels",
       "namedMethods": [
+        "chunks_exact_mut",
         "clamp",
         "dimensions",
+        "enumerate",
         "exp",
         "from",
+        "len",
         "material",
         "mobile_solute_grid",
         "moisture_grid",
+        "resize",
         "stain_grid",
         "surface_solute_grid",
-        "surface_water_grid"
+        "surface_water_grid",
+        "zip"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/bake.rs::bead_rim_factor": {
@@ -149,23 +153,10 @@
         "wrapping_sub"
       ]
     },
-    "crates/simbiguity-moisture-wasm/src/bake.rs::linear_to_srgb_u8": {
-      "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
-      "importedBy": [
-        "crates/simbiguity-moisture-wasm/src/bake.rs::bake_panel_pixels"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::powf"
-      ],
-      "name": "linear_to_srgb_u8",
-      "namedMethods": [
-        "clamp",
-        "powf"
-      ]
-    },
     "crates/simbiguity-moisture-wasm/src/bake.rs::rebake_panels": {
       "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
       "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::rebake_textures"
       ],
@@ -178,7 +169,8 @@
       ],
       "name": "rebake_panels",
       "namedMethods": [
-        "get_mut"
+        "len",
+        "split_at_mut"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/bake.rs::shade_surface_bead": {
@@ -195,27 +187,6 @@
         "iter_mut",
         "max",
         "min"
-      ]
-    },
-    "crates/simbiguity-moisture-wasm/src/bake.rs::sheet_diagnostics": {
-      "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
-      "importedBy": [
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::sheet",
-        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
-      ],
-      "name": "sheet_diagnostics",
-      "namedMethods": [
-        "dimensions",
-        "max",
-        "moisture_content",
-        "saturating_sub",
-        "sqrt",
-        "stain"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/determinism.rs::DT": {
@@ -328,6 +299,26 @@
         "unwrap_or"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/diagnostics.rs::sheet_diagnostics": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::format_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet"
+      ],
+      "name": "sheet_diagnostics",
+      "namedMethods": [
+        "dimensions",
+        "max",
+        "moisture_content",
+        "saturating_sub",
+        "sqrt",
+        "stain"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/lib.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "importedBy": [
@@ -341,9 +332,7 @@
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_new"
       ],
-      "imports": [
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
-      ],
+      "imports": [],
       "name": "insert",
       "namedMethods": [
         "borrow_mut",
@@ -417,7 +406,6 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-moisture-wasm/src/lib.rs::with_view",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::LiquidKind",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_PARAM",
         "crates/simbiguity-moisture-wasm/src/status.rs::OK",
@@ -435,7 +423,6 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-moisture-wasm/src/lib.rs::with_view",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::LiquidKind",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_PARAM",
         "crates/simbiguity-moisture-wasm/src/status.rs::fail"
@@ -461,23 +448,6 @@
         "encode",
         "len",
         "to_string"
-      ]
-    },
-    "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_fingerprint": {
-      "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
-      ],
-      "name": "moisture_fingerprint",
-      "namedMethods": [
-        "and_then",
-        "as_ref",
-        "borrow",
-        "fingerprint",
-        "get",
-        "map_or",
-        "with"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_free": {
@@ -617,8 +587,6 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-moisture-wasm/src/lib.rs::insert",
-        "crates/simbiguity-moisture-wasm/src/presets.rs::SceneKind",
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_PARAM",
         "crates/simbiguity-moisture-wasm/src/status.rs::fail"
       ],
@@ -803,7 +771,6 @@
         "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_zoom"
       ],
       "imports": [
-        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-moisture-wasm/src/status.rs::fail"
       ],
@@ -815,6 +782,95 @@
         "get_mut",
         "to_string",
         "with"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ADVANCES_PER_ROUND": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost"
+      ],
+      "imports": [],
+      "name": "ADVANCES_PER_ROUND"
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ITERS": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown"
+      ],
+      "imports": [],
+      "name": "ITERS"
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::REF_ITERS": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost"
+      ],
+      "imports": [],
+      "name": "REF_ITERS"
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ROUNDS": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost"
+      ],
+      "imports": [],
+      "name": "ROUNDS"
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-core/src/timing.rs::reference_work_loop",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ADVANCES_PER_ROUND",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::REF_ITERS",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ROUNDS",
+        "crates/simbiguity-moisture-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
+      ],
+      "name": "moisture_advance_cost",
+      "namedMethods": [
+        "advance",
+        "black_box",
+        "eprintln",
+        "expect",
+        "median_ratio",
+        "median_reference_ms",
+        "median_subject_ms",
+        "new"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-moisture-wasm/src/bake.rs::rebake_panels",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::ITERS",
+        "crates/simbiguity-moisture-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-moisture-wasm/src/presets.rs::build_preset",
+        "crates/simbiguity-moisture-wasm/src/presets.rs::unit_top_quad",
+        "crates/simbiguity-render/src/look.rs::Look",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "moisture_phase_breakdown",
+      "namedMethods": [
+        "add_mesh",
+        "apply_to_scene",
+        "as_nanos",
+        "cuboid",
+        "elapsed",
+        "eprintln",
+        "expect",
+        "last_diffusion_stats",
+        "len",
+        "new",
+        "now",
+        "realistic",
+        "slug",
+        "step_seconds"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/presets.rs::GRID_SIZE": {
@@ -832,8 +888,6 @@
     "crates/simbiguity-moisture-wasm/src/presets.rs::LiquidKind": {
       "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_drip",
-        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_drip_screen",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_cloth",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_glass",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_paper",
@@ -987,7 +1041,8 @@
     "crates/simbiguity-moisture-wasm/src/presets.rs::SceneKind": {
       "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_new",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_preset",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::advance",
@@ -995,6 +1050,7 @@
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::kind",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::rebake_textures",
+        "crates/simbiguity-moisture-wasm/tests/alloc_free.rs::warm_advance_allocates_nothing",
         "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
@@ -1309,6 +1365,7 @@
     "crates/simbiguity-moisture-wasm/src/presets.rs::build_preset": {
       "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new"
       ],
@@ -1369,6 +1426,7 @@
     "crates/simbiguity-moisture-wasm/src/presets.rs::unit_top_quad": {
       "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new"
       ],
@@ -1380,11 +1438,9 @@
     "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView": {
       "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-moisture-wasm/src/lib.rs::insert",
-        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_fingerprint",
-        "crates/simbiguity-moisture-wasm/src/lib.rs::moisture_new",
-        "crates/simbiguity-moisture-wasm/src/lib.rs::with_view",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::new",
+        "crates/simbiguity-moisture-wasm/tests/alloc_free.rs::warm_advance_allocates_nothing",
         "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
@@ -1398,7 +1454,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel",
         "crates/simbiguity-moisture-wasm/src/bake.rs::rebake_panels",
-        "crates/simbiguity-moisture-wasm/src/bake.rs::sheet_diagnostics",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs::sheet_diagnostics",
         "crates/simbiguity-moisture-wasm/src/presets.rs::LiquidKind",
         "crates/simbiguity-moisture-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_preset",
@@ -1431,28 +1487,7 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -1643,7 +1678,7 @@
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView"
       ],
       "imports": [
-        "crates/simbiguity-moisture-wasm/src/bake.rs::sheet_diagnostics",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs::sheet_diagnostics",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::kind",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::panels",
         "crates/simbiguity-moisture-wasm/src/scene.rs::MoistureView::scene",
@@ -1721,28 +1756,7 @@
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -1940,6 +1954,21 @@
         "push"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/srgb.rs::linear_to_srgb_u8": {
+      "filePath": "crates/simbiguity-moisture-wasm/src/srgb.rs",
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/bake.rs::bake_panel_pixels"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf"
+      ],
+      "name": "linear_to_srgb_u8",
+      "namedMethods": [
+        "clamp",
+        "is_nan",
+        "powf"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/status.rs::ERR_HANDLE": {
       "filePath": "crates/simbiguity-moisture-wasm/src/status.rs",
       "importedBy": [
@@ -2047,13 +2076,17 @@
       ],
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
-        "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/srgb.rs",
         "crates/simbiguity-moisture/src/sheet.rs",
         "crates/simbiguity-render/src/rain.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -2085,12 +2118,31 @@
         "crates/simbiguity-moisture/src/sheet.rs"
       ]
     },
+    "crates/simbiguity-moisture-wasm/src/diagnostics.rs": {
+      "declaredBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-moisture/src/material.rs",
+        "crates/simbiguity-moisture/src/sheet.rs"
+      ]
+    },
     "crates/simbiguity-moisture-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
+        "crates/simbiguity-moisture-wasm/src/srgb.rs",
         "crates/simbiguity-moisture-wasm/src/status.rs"
       ],
       "importedBy": [],
@@ -2099,6 +2151,8 @@
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
@@ -2108,6 +2162,7 @@
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
+        "crates/simbiguity-moisture-wasm/src/srgb.rs",
         "crates/simbiguity-moisture-wasm/src/status.rs",
         "crates/simbiguity-moisture-wasm/src/status.rs",
         "crates/simbiguity-moisture-wasm/src/status.rs",
@@ -2120,11 +2175,43 @@
         "crates/simbiguity-moisture-wasm/src/status.rs"
       ],
       "namedMethods": [
+        "and_then",
+        "as_ref",
+        "borrow",
         "expect_used",
+        "fingerprint",
+        "get",
+        "map_or",
         "new",
         "panic",
         "unreachable",
-        "unwrap_used"
+        "unwrap_used",
+        "with"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/perf_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/presets.rs",
+        "crates/simbiguity-moisture-wasm/src/scene.rs",
+        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/presets.rs": {
@@ -2132,6 +2219,9 @@
         "crates/simbiguity-moisture-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
@@ -2139,12 +2229,16 @@
         "crates/simbiguity-moisture-wasm/src/lib.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
+        "crates/simbiguity-moisture-wasm/tests/alloc_free.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
@@ -2189,6 +2283,8 @@
       "importedBy": [
         "crates/simbiguity-moisture-wasm/src/lib.rs",
         "crates/simbiguity-moisture-wasm/src/lib.rs",
+        "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+        "crates/simbiguity-moisture-wasm/tests/alloc_free.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
@@ -2200,8 +2296,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/bake.rs",
-        "crates/simbiguity-moisture-wasm/src/bake.rs",
         "crates/simbiguity-moisture-wasm/src/determinism.rs",
+        "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
         "crates/simbiguity-moisture-wasm/src/presets.rs",
@@ -2222,6 +2318,18 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "crates/simbiguity-moisture-wasm/src/srgb.rs": {
+      "declaredBy": [
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-moisture-wasm/src/bake.rs",
+        "crates/simbiguity-moisture-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-moisture-wasm/src/status.rs": {

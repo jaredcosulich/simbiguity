@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-31T02:04:26Z",
+  "title": "Skip multi-line string literals and nested block comments in test_descriptions scanner",
+  "feature": "Follow up: The test_descriptions scanner does not skip multi-line string literals, so other…",
+  "type": "bugfix",
+  "userRequest": "## Summary\n\nThe cycle that built plan `audit--replace-placeholder-test-descriptions-and-reject-them` closed with this follow-up open on a file it changed:\n\n> The test_descriptions scanner does not skip multi-line string literals, so other fixtures in test_descriptions_tests.rs (e.g. the inline `mod tests {` clamp fixture) still appear as phantom tests and shift module paths on the s…\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Replaced the raw-string-only state tracker in `repo-rules/src/test_descriptions.rs` with a unified multi-line Rust lexer extracted into `repo-rules/src/test_descriptions_lex.rs` (`LexState`, `scan_line`, `raw_string_open`, `char_literal_end`, `is_raw_prefix_start`, `find_raw_close`). The scanner now tracks regular multi-line strings (both trailing-backslash continuations and raw newlines, distinguishing `\\\"` from `\\\\\"`), raw strings (`r\"...\"`, `r#\"...\"#`, `br#\"...\"#`, `cr#\"...\"#`), char/byte literals vs lifetimes, and nested block comments (`/* /* */ */`), while preserving brace accounting on opening and closing lines so enclosing inline `mod` blocks close accurately. Self-scanning `repo-rules/src/test_descriptions_tests.rs` now reports only its 13 real tests with zero phantom tests or phantom child modules, proven fault-pinning via `prove-red` across 3 reproduction tests and covered by 11 unit tests in `repo-rules/src/test_descriptions_lex_tests.rs` (3 relocated assertion lines in `test_descriptions_tests.rs` labelled MECHANICAL). Scope verdict: no project deliverables were assigned to this cycle and none deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other.md\t.codeyam/plans/completed/follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other.json",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions_lex.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 9,
+    "dependencyGraph": 7
+  },
+  "testResults": {
+    "total": 127,
+    "passed": 56,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 71,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 56,
+        "passed": 56
+      },
+      {
+        "name": "node-browser",
+        "total": 30,
+        "passed": 30
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

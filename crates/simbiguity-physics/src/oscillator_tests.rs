@@ -1,4 +1,5 @@
 use crate::forces::{Drive, DriveKind};
+use crate::id::ParticleId;
 use crate::world::World;
 use simbiguity_math::vec::Vec3;
 
@@ -10,15 +11,15 @@ use simbiguity_math::vec::Vec3;
 #[test]
 fn test_add_drag() {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+    let p = world.add_particle(1.0, Vec3::ZERO, false).unwrap();
 
-    assert!(world.add_drag(1, 1.0).is_err()); // index out of bounds
-    assert!(world.add_drag(0, -1.0).is_err()); // invalid parameter (negative c)
-    assert!(world.add_drag(0, f64::NAN).is_err()); // invalid parameter (NaN)
+    assert!(world.add_drag(ParticleId(1), 1.0).is_err()); // index out of bounds
+    assert!(world.add_drag(p, -1.0).is_err()); // invalid parameter (negative c)
+    assert!(world.add_drag(p, f64::NAN).is_err()); // invalid parameter (NaN)
 
-    world.add_drag(0, 0.5).unwrap();
+    world.add_drag(p, 0.5).unwrap();
     assert_eq!(world.drags.len(), 1);
-    assert_eq!(world.drags[0], (0, 0.5));
+    assert_eq!(world.drags[0], (p, 0.5));
 }
 
 /// Verifies `apply_drags` correctly adds the damping force `F = -c * v`.
@@ -26,18 +27,21 @@ fn test_add_drag() {
 fn test_apply_drags() {
     let mut world = World::new();
     let p = world.add_particle(1.0, Vec3::ZERO, false).unwrap();
-    world.particles[p].velocity = Vec3::new(2.0, -1.0, 0.5);
+    world.particles[p.index()].velocity = Vec3::new(2.0, -1.0, 0.5);
     world.add_drag(p, 0.5).unwrap();
 
     world.apply_drags();
-    assert_eq!(world.particles[p].force, Vec3::new(-1.0, 0.5, -0.25));
+    assert_eq!(
+        world.particles[p.index()].force,
+        Vec3::new(-1.0, 0.5, -0.25)
+    );
 }
 
 /// Verifies `add_drive` works and handles invalid inputs properly.
 #[test]
 fn test_add_drive() {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+    let p = world.add_particle(1.0, Vec3::ZERO, false).unwrap();
 
     let drive = Drive {
         axis: Vec3::new(1.0, 0.0, 0.0),
@@ -47,9 +51,9 @@ fn test_add_drive() {
         kind: DriveKind::Sine,
     };
 
-    assert!(world.add_drive(1, drive.clone()).is_err()); // index out of bounds
+    assert!(world.add_drive(ParticleId(1), drive.clone()).is_err()); // index out of bounds
 
-    world.add_drive(0, drive).unwrap();
+    world.add_drive(p, drive).unwrap();
     assert_eq!(world.drives.len(), 1);
 }
 
@@ -70,9 +74,9 @@ fn test_apply_drives() {
 
     world.apply_drives(0.5); // sin(PI * 0.5) = 1.0
 
-    assert!((world.particles[p].force.x - 2.0).abs() < 1e-5);
-    assert_eq!(world.particles[p].force.y, 0.0);
-    assert_eq!(world.particles[p].force.z, 0.0);
+    assert!((world.particles[p.index()].force.x - 2.0).abs() < 1e-5);
+    assert_eq!(world.particles[p.index()].force.y, 0.0);
+    assert_eq!(world.particles[p.index()].force.z, 0.0);
 }
 
 /// Verifies closed-form expectations for a damped harmonic oscillator.
@@ -141,7 +145,7 @@ fn free_decay_envelope_after_10s() {
     let period_steps = (0.63 / dt) as usize;
     for _ in 0..period_steps {
         world.step(dt).unwrap();
-        let x = (world.particles[p2].position.x - 1.0).abs();
+        let x = (world.particles[p2.index()].position.x - 1.0).abs();
         if x > max_x {
             max_x = x;
         }
@@ -171,13 +175,13 @@ fn damped_period() {
     world.add_drag(p2, 0.2).unwrap();
 
     let dt = 1e-4;
-    let mut last_x = world.particles[p2].position.x - 1.0;
+    let mut last_x = world.particles[p2.index()].position.x - 1.0;
     let mut cross_times = alloc::vec::Vec::new();
 
     for _ in 0..20000 {
         // 2s
         world.step(dt).unwrap();
-        let x = world.particles[p2].position.x - 1.0;
+        let x = world.particles[p2.index()].position.x - 1.0;
         if last_x <= 0.0 && x > 0.0 {
             let t_cross = world.time - dt + dt * (0.0 - last_x) / (x - last_x);
             cross_times.push(t_cross);
@@ -419,11 +423,11 @@ fn critical_damping_no_overshoot() {
     for _ in 0..10000 {
         // 1.0 s
         world.step(dt).unwrap();
-        let x = world.particles[p2].position.x - 1.0;
+        let x = world.particles[p2.index()].position.x - 1.0;
         assert!(x > -1e-9, "Overshot to {}", x);
     }
 
-    let x_final = (world.particles[p2].position.x - 1.0).abs();
+    let x_final = (world.particles[p2.index()].position.x - 1.0).abs();
     assert!(x_final < 1e-3, "Did not settle: {}", x_final);
 }
 
@@ -458,7 +462,7 @@ fn step_force_settles_at_f_over_k() {
         world.step(dt).unwrap();
     }
 
-    let x = world.particles[p2].position.x - 1.0;
+    let x = world.particles[p2.index()].position.x - 1.0;
     assert!((x - 0.0100).abs() <= 1e-5, "Expected 0.0100, got {}", x);
 }
 
@@ -560,7 +564,7 @@ fn driven_spring_amplitude_scales_linearly_without_saturating() {
         let mut min_x = f64::INFINITY;
         for _ in 0..(period_steps * 4) {
             world.step(dt).unwrap();
-            let x = world.particles[p2].position.x - 1.0;
+            let x = world.particles[p2.index()].position.x - 1.0;
             max_x = max_x.max(x);
             min_x = min_x.min(x);
         }

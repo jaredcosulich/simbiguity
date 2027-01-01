@@ -1482,7 +1482,11 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::kind",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::measure",
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new",
-        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with"
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolView::new_with",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::kind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind::Drain",
@@ -2282,28 +2286,7 @@
         "crates/simbiguity-render/src/commands.rs::Uniform",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Material",
@@ -2666,28 +2649,7 @@
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::for_tier",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::Look",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Material",
@@ -3200,6 +3162,485 @@
         "with"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::advance",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::buf",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::camera",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::kind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::out",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::samples_per_cell",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::triangle_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::vertex_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh_id",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_CELL",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_DT",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_ISO",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NX",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NY",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NZ",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::default_camera",
+        "crates/simbiguity-fluids/src/emitters.rs::Drain",
+        "crates/simbiguity-fluids/src/emitters.rs::Splash",
+        "crates/simbiguity-fluids/src/emitters.rs::Tap",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/flip.rs::Liquid",
+        "crates/simbiguity-fluids/src/flip/types.rs::LiquidInput",
+        "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/look.rs::Look",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "LiquidSurfaceView"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::advance": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::advance",
+      "namedMethods": [
+        "advance"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::buf": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "name": "LiquidSurfaceView::buf"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::camera": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "LiquidSurfaceView::camera"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::buf",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::camera",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::out",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty",
+        "crates/simbiguity-render/src/frame.rs::encode_frame"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::encode",
+      "namedMethods": [
+        "clear",
+        "refresh_surface",
+        "words"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::kind": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind"
+      ],
+      "name": "LiquidSurfaceView::kind"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::advance",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/flip.rs::Liquid"
+      ],
+      "name": "LiquidSurfaceView::liquid"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::default_camera"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::buf",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::camera",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::kind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::out",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::samples_per_cell",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::default_camera",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::new",
+      "namedMethods": [
+        "grid",
+        "new",
+        "refresh_surface",
+        "size"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::out": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer"
+      ],
+      "name": "LiquidSurfaceView::out"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::samples_per_cell",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_ISO"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::refresh_surface",
+      "namedMethods": [
+        "get_mut",
+        "grid",
+        "spacing",
+        "surface_mesh",
+        "write_into"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::samples_per_cell": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface"
+      ],
+      "imports": [],
+      "name": "LiquidSurfaceView::samples_per_cell"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::triangle_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::vertex_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "LiquidSurfaceView::scene"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::surface_dirty": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::advance",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::encode",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface"
+      ],
+      "imports": [],
+      "name": "LiquidSurfaceView::surface_dirty"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::triangle_count": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::triangle_count",
+      "namedMethods": [
+        "get",
+        "map_or",
+        "triangle_count"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::vertex_count": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::vertex_count",
+      "namedMethods": [
+        "get",
+        "map_or",
+        "vertex_count"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::triangle_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::vertex_count",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh_id",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "LiquidSurfaceView::water_mesh"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh_id": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "inherentMethod": true,
+      "name": "LiquidSurfaceView::water_mesh_id"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_CELL": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [],
+      "name": "SURFACE_CELL"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_DT": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [],
+      "name": "SURFACE_DT"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_ISO": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::refresh_surface"
+      ],
+      "imports": [],
+      "name": "SURFACE_ISO"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NX": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [],
+      "name": "SURFACE_NX"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NY": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [],
+      "name": "SURFACE_NY"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NZ": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid"
+      ],
+      "imports": [],
+      "name": "SURFACE_NZ"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::__file_root__": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_liquid": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/pool.rs::PoolKind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::kind",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::liquid",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_CELL",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_DT",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NX",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NY",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::SURFACE_NZ",
+        "crates/simbiguity-fluids/src/emitters.rs::Drain",
+        "crates/simbiguity-fluids/src/emitters.rs::Splash",
+        "crates/simbiguity-fluids/src/emitters.rs::Tap",
+        "crates/simbiguity-fluids/src/error.rs::FluidError",
+        "crates/simbiguity-fluids/src/flip.rs::Liquid",
+        "crates/simbiguity-fluids/src/flip/types.rs::LiquidInput",
+        "crates/simbiguity-fluids/src/flip/types.rs::LiquidParams",
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner"
+      ],
+      "name": "build_liquid",
+      "namedMethods": [
+        "add_solid_box",
+        "apply",
+        "fill_box",
+        "grid",
+        "new",
+        "size",
+        "water"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/look.rs::Look",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "build_scene",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "apply_to_scene",
+        "cuboid",
+        "default",
+        "new",
+        "push",
+        "realistic",
+        "translation"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs::default_camera": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "default_camera",
+      "namedMethods": [
+        "default",
+        "new"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/tank.rs::INK": {
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
       "importedBy": [
@@ -3628,6 +4069,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
@@ -3666,6 +4108,7 @@
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/threads.rs",
@@ -3697,7 +4140,8 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
-        "crates/simbiguity-fluids-wasm/src/lib.rs"
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
@@ -3845,6 +4289,41 @@
       "imports": [],
       "namedMethods": [
         "new"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/surface_view.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids-wasm/src/pool.rs",
+        "crates/simbiguity-fluids/src/emitters.rs",
+        "crates/simbiguity-fluids/src/emitters.rs",
+        "crates/simbiguity-fluids/src/emitters.rs",
+        "crates/simbiguity-fluids/src/error.rs",
+        "crates/simbiguity-fluids/src/flip.rs",
+        "crates/simbiguity-fluids/src/flip/types.rs",
+        "crates/simbiguity-fluids/src/flip/types.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/tank.rs": {

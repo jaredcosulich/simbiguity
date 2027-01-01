@@ -189,3 +189,45 @@ fn seeded_drops_are_bit_identical() {
     };
     assert_eq!(run(), run());
 }
+
+/// Dropping a spinning 45 g key (flagged via `RigidBody::with_ccd(true)`)
+/// 1 m onto 0.4 mm paper never tunnels underneath for any declared fixed
+/// substep choice (`1`, `2`, `4`, or `8`), and repeated runs for each choice
+/// are bit-identical.
+#[test]
+fn fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps() {
+    use crate::world::Substeps;
+
+    let steps = settle_steps(1.0);
+    for substeps in [
+        Substeps::One,
+        Substeps::Two,
+        Substeps::Four,
+        Substeps::Eight,
+    ] {
+        let run = || {
+            let mut rng = Rng::new(19);
+            let (mut w, k) = drop_scene(&ITEMS[0], PAPER, 1.0, &mut rng, false).unwrap();
+            let key = w.bodies[k].clone().with_ccd(true);
+            w.bodies[k] = key;
+            w.set_substeps(substeps);
+            for _ in 0..steps {
+                w.step(DT).unwrap();
+            }
+            (w.bodies[k].position, w.bodies[k].orientation)
+        };
+        let (pos1, ori1) = run();
+        let (pos2, ori2) = run();
+        assert!(
+            !under_sheet(pos1, PAPER),
+            "key tunnelled through 0.4 mm paper at substeps={substeps:?}: pos={pos1:?}"
+        );
+        assert_eq!(pos1.x.to_bits(), pos2.x.to_bits());
+        assert_eq!(pos1.y.to_bits(), pos2.y.to_bits());
+        assert_eq!(pos1.z.to_bits(), pos2.z.to_bits());
+        assert_eq!(ori1.w.to_bits(), ori2.w.to_bits());
+        assert_eq!(ori1.x.to_bits(), ori2.x.to_bits());
+        assert_eq!(ori1.y.to_bits(), ori2.y.to_bits());
+        assert_eq!(ori1.z.to_bits(), ori2.z.to_bits());
+    }
+}

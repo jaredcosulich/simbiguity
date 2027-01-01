@@ -15,23 +15,23 @@ fn elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one() {
         .add_ball(3.0, Vec3::new(0.0, 0.0, 0.0), 0.1, 1.0)
         .unwrap();
 
-    world.particles[p1].velocity.x = 2.0;
+    world.particles[p1.index()].velocity.x = 2.0;
 
     for _ in 0..100 {
         world.step(0.01).unwrap();
     }
 
-    let v1 = world.particles[p1].velocity.x;
-    let v2 = world.particles[p2].velocity.x;
+    let v1 = world.particles[p1.index()].velocity.x;
+    let v2 = world.particles[p2.index()].velocity.x;
 
     assert!((v1 - (-1.0)).abs() < 1e-9);
     assert!((v2 - 1.0).abs() < 1e-9);
 
-    let momentum = world.particles[p1].mass * v1 + world.particles[p2].mass * v2;
+    let momentum = world.particles[p1.index()].mass * v1 + world.particles[p2.index()].mass * v2;
     assert!((momentum - 2.0).abs() < 1e-12);
 
-    let energy =
-        0.5 * world.particles[p1].mass * v1 * v1 + 0.5 * world.particles[p2].mass * v2 * v2;
+    let energy = 0.5 * world.particles[p1.index()].mass * v1 * v1
+        + 0.5 * world.particles[p2.index()].mass * v2 * v2;
     assert!((energy - 2.0).abs() < 1e-9);
 }
 
@@ -47,14 +47,14 @@ fn perfectly_inelastic_collision() {
         .add_ball(3.0, Vec3::new(0.0, 0.0, 0.0), 0.1, 0.0)
         .unwrap();
 
-    world.particles[p1].velocity.x = 2.0;
+    world.particles[p1.index()].velocity.x = 2.0;
 
     for _ in 0..100 {
         world.step(0.01).unwrap();
     }
 
-    let v1 = world.particles[p1].velocity.x;
-    let v2 = world.particles[p2].velocity.x;
+    let v1 = world.particles[p1.index()].velocity.x;
+    let v2 = world.particles[p2.index()].velocity.x;
 
     assert!((v1 - 0.5).abs() < 1e-9);
     assert!((v2 - 0.5).abs() < 1e-9);
@@ -72,15 +72,15 @@ fn equal_masses_elastic_head_on() {
         .add_ball(2.0, Vec3::new(1.0, 0.0, 0.0), 0.1, 1.0)
         .unwrap();
 
-    world.particles[p1].velocity.x = 1.0;
-    world.particles[p2].velocity.x = -1.0;
+    world.particles[p1.index()].velocity.x = 1.0;
+    world.particles[p2.index()].velocity.x = -1.0;
 
     for _ in 0..200 {
         world.step(0.01).unwrap();
     }
 
-    let v1 = world.particles[p1].velocity.x;
-    let v2 = world.particles[p2].velocity.x;
+    let v1 = world.particles[p1.index()].velocity.x;
+    let v2 = world.particles[p2.index()].velocity.x;
 
     assert!((v1 - (-1.0)).abs() < 1e-9);
     assert!((v2 - 1.0).abs() < 1e-9);
@@ -133,11 +133,11 @@ fn bounce_drop() {
 
     for _ in 0..2000 {
         world.step(dt).unwrap();
-        let y = world.particles[p].position.y - world.particles[p].radius;
-        if world.particles[p].velocity.y > 0.0 {
+        let y = world.particles[p.index()].position.y - world.particles[p.index()].radius;
+        if world.particles[p.index()].velocity.y > 0.0 {
             hit_ground = true;
         }
-        if hit_ground && world.particles[p].velocity.y <= 0.0 && max_y == 0.0 {
+        if hit_ground && world.particles[p.index()].velocity.y <= 0.0 && max_y == 0.0 {
             max_y = y;
         }
     }
@@ -158,13 +158,13 @@ fn test_ground_friction_slide_case(dt: f64, mu: f64, expected_dist: f64, tol: f6
     let p = world
         .add_ball(1.0, Vec3::new(0.0, 0.1, 0.0), 0.1, 0.0)
         .unwrap();
-    world.particles[p].velocity.x = 2.0;
+    world.particles[p.index()].velocity.x = 2.0;
 
     for _ in 0..2000 {
         world.step(dt).unwrap();
     }
 
-    let x = world.particles[p].position.x;
+    let x = world.particles[p.index()].position.x;
     assert!(
         (x - expected_dist).abs() < tol,
         "dt={} expected {} got {}",
@@ -172,11 +172,11 @@ fn test_ground_friction_slide_case(dt: f64, mu: f64, expected_dist: f64, tol: f6
         expected_dist,
         x
     );
-    assert_eq!(world.particles[p].velocity.x, 0.0);
+    assert_eq!(world.particles[p.index()].velocity.x, 0.0);
 
     for _ in 0..100 {
         world.step(dt).unwrap();
-        assert_eq!(world.particles[p].velocity.x, 0.0);
+        assert_eq!(world.particles[p.index()].velocity.x, 0.0);
     }
 }
 
@@ -206,13 +206,13 @@ fn stop_distance_matches_v_squared_over_two_mu_g() {
             let p = world
                 .add_ball(1.0, Vec3::new(0.0, 0.1, 0.0), 0.1, 0.0)
                 .unwrap();
-            world.particles[p].velocity.x = v0;
+            world.particles[p.index()].velocity.x = v0;
 
             for _ in 0..10000 {
                 world.step(dt).unwrap();
             }
 
-            let x = world.particles[p].position.x;
+            let x = world.particles[p.index()].position.x;
             assert!(
                 (x - expected).abs() < expected * 0.005,
                 "v0={}, mu={}, expected={}, got={}",
@@ -241,21 +241,21 @@ fn balls_in_box_overlap_and_momentum() {
         let p = world
             .add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, 10.2), 0.1, 0.2)
             .unwrap();
-        world.particles[p].pinned = true;
+        world.particles[p.index()].pinned = true;
         let p = world
             .add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, -10.2), 0.1, 0.2)
             .unwrap();
-        world.particles[p].pinned = true;
+        world.particles[p.index()].pinned = true;
     }
     for z in -10..=10 {
         let p = world
             .add_ball(1.0, Vec3::new(10.2, 0.1, z as f64 * 0.2), 0.1, 0.2)
             .unwrap();
-        world.particles[p].pinned = true;
+        world.particles[p.index()].pinned = true;
         let p = world
             .add_ball(1.0, Vec3::new(-10.2, 0.1, z as f64 * 0.2), 0.1, 0.2)
             .unwrap();
-        world.particles[p].pinned = true;
+        world.particles[p.index()].pinned = true;
     }
 
     // Drop 400 balls
@@ -391,16 +391,16 @@ fn fast_ball_tunnels_through_stationary_ball() {
         let target = world
             .add_ball(1.0, Vec3::new(0.0, 0.0, 0.0), 0.1, 1.0)
             .unwrap();
-        world.particles[striker].velocity.x = speed;
+        world.particles[striker.index()].velocity.x = speed;
         let dt = 1.0 / 60.0;
         let steps = ((0.8 / speed) / dt).ceil().max(2.0) as usize;
         for _ in 0..steps {
             world.step(dt).unwrap();
         }
         (
-            world.particles[striker].position.x,
-            world.particles[target].position.x,
-            world.particles[target].velocity.x,
+            world.particles[striker.index()].position.x,
+            world.particles[target.index()].position.x,
+            world.particles[target.index()].velocity.x,
         )
     };
 
@@ -446,7 +446,10 @@ fn pull_just_above_mu_mg_slides_without_stick_slip() {
             });
             world.step(dt).unwrap();
         }
-        (world.particles[p].position.x, world.particles[p].velocity.x)
+        (
+            world.particles[p.index()].position.x,
+            world.particles[p.index()].velocity.x,
+        )
     };
 
     let (x_below, v_below) = run(0.99 * threshold);
@@ -486,13 +489,13 @@ fn friction_stopping_distance_independent_of_radius_and_speed() {
         let p = world
             .add_ball(1.0, Vec3::new(0.0, radius, 0.0), radius, 0.0)
             .unwrap();
-        world.particles[p].velocity.x = v0;
+        world.particles[p.index()].velocity.x = v0;
         let dt = 1e-3;
         for _ in 0..4000 {
             world.step(dt).unwrap();
         }
-        assert_eq!(world.particles[p].velocity.x, 0.0);
-        world.particles[p].position.x
+        assert_eq!(world.particles[p.index()].velocity.x, 0.0);
+        world.particles[p.index()].position.x
     };
 
     let d_small = slide_distance(0.05, 4.0);
@@ -523,8 +526,8 @@ fn head_on_balls_record_one_impact() {
     let p2 = world
         .add_ball(1.0, Vec3::new(0.105, 0.0, 0.0), 0.1, 1.0)
         .unwrap();
-    world.particles[p1].velocity.x = 0.5;
-    world.particles[p2].velocity.x = -0.5;
+    world.particles[p1.index()].velocity.x = 0.5;
+    world.particles[p2.index()].velocity.x = -0.5;
 
     world.step(0.02).unwrap();
     assert_eq!(world.impacts().len(), 1);
@@ -613,7 +616,7 @@ fn ball_floor_impact_recorded_on_landing() {
     let p = world
         .add_ball(1.0, Vec3::new(0.0, 0.15, 0.0), 0.1, 0.5)
         .unwrap();
-    world.particles[p].velocity.y = -4.0;
+    world.particles[p.index()].velocity.y = -4.0;
 
     world.step(1.0 / 60.0).unwrap();
     assert_eq!(world.impacts().len(), 1);

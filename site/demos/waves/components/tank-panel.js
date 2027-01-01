@@ -1,7 +1,7 @@
 // The two-slit ripple tank panel: the water, the CFL error box, the slit
 // separation and time-step sliders, and Young's predicted vs measured spacing.
 
-import { WavesError } from "../../../js/simbiguity-waves.js";
+import { WavesError } from "../../../js/engines/waves.js";
 import { CflError } from "./cfl-error.js";
 import { RangeControl } from "./range-control.js";
 import { courant, metres, shortMetres } from "../format.js";

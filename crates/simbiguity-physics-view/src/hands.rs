@@ -23,7 +23,7 @@ mod room;
 use simbiguity_core::{FixedClock, Seconds};
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
-use simbiguity_physics::{PhysicsInput, Pick, World};
+use simbiguity_physics::{BodyId, HandId, PhysicsInput, Pick, World};
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Ray, Scene};
 
 pub use controls::Preset;
@@ -227,7 +227,9 @@ impl Hands {
                 index,
                 point,
                 distance,
-            } if !self.world.bodies[index].kinematic => Some((index, point, distance)),
+            } if !self.world.bodies[index.index()].kinematic => {
+                Some((index.index(), point, distance))
+            }
             _ => None,
         }
     }
@@ -237,7 +239,7 @@ impl Hands {
     /// starts from `at`.
     fn take(&mut self, body: usize, at: Vec3) -> Result<(), PhysicsError> {
         self.world.hands[0].turn = Quat::IDENTITY;
-        self.world.grab(0, body, at)
+        self.world.grab(HandId(0), BodyId(body), at)
     }
 
     /// The pointer moved to `(px, py)`: the hand follows it, at the depth
@@ -271,7 +273,7 @@ impl Hands {
     pub fn set_precision(&mut self, on: bool) {
         let wanted = self.wanted();
         self.world.apply(PhysicsInput::SetPrecision {
-            hand: 0,
+            hand: HandId(0),
             on,
             wanted,
         });
@@ -280,7 +282,7 @@ impl Hands {
     /// The pointer came up: the hand lets go.
     pub fn pointer_up(&mut self) {
         self.drag = None;
-        self.world.apply(PhysicsInput::Release { hand: 0 });
+        self.world.apply(PhysicsInput::Release { hand: HandId(0) });
     }
 
     /// Where the pointer asks the hand to be.
@@ -296,7 +298,7 @@ impl Hands {
         let turn = look_turn(&self.camera, self.roll);
         let wanted = self.wanted();
         self.world.apply(PhysicsInput::MoveHand {
-            hand: 0,
+            hand: HandId(0),
             eye: self.camera.eye(),
             wanted,
             turn,
@@ -413,7 +415,7 @@ mod tests {
         let mut h = Hands::new().expect("room");
         let (px, py) = pixel_of(&h, BOOK_AT + Vec3::new(0.0, 0.02, 0.0));
         assert_eq!(h.pointer_down(px, py, W, H), Some(BOOK));
-        assert_eq!(h.world().hands[0].grip.map(|g| g.body), Some(BOOK));
+        assert_eq!(h.world().hands[0].grip.map(|g| g.body), Some(BodyId(BOOK)));
     }
 
     /// Clicking the fixed table top, or empty sky, holds nothing.

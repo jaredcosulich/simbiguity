@@ -34,7 +34,15 @@ Unreal, and C/C++ hosts — see [native-api.md](native-api.md).
     world.step(DT);
     const words = world.encode(canvas.width, canvas.height);
     for (let i = 0; i < world.meshCount; i++) {
-      if (!gpu.hasMesh(i)) gpu.uploadMesh(i, world.meshVertices(i), world.meshIndices(i));
+      if (!gpu.hasMesh(i)) {
+        gpu.uploadMesh(i, world.meshVertices(i), world.meshIndices(i), world.meshSurface(i));
+      }
+    }
+    for (let i = 0; i < world.textureCount; i++) {
+      if (!gpu.hasTexture(i)) {
+        const tex = world.texture(i);
+        gpu.uploadTexture(tex.id, tex.width, tex.height, tex.pixels, tex.srgb);
+      }
     }
     gpu.execute(words);
     requestAnimationFrame(frame);
@@ -57,7 +65,7 @@ What happens, line by line:
    decides what to draw; it only uploads meshes and replays commands.
 
 The page at `site/examples/box-drop/` is this example, runnable, with a
-second engine loaded beside it.
+second engine and the material catalog loaded beside it.
 
 ## Files
 
@@ -86,6 +94,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 |---|---|---|
 | physics | `simbiguity_physics_wasm.wasm` | `engines/physics.js` |
 | render | `simbiguity_render_wasm.wasm` | `engines/render.js` |
+| materials (cited catalog of real materials, finishes and pair friction) | `simbiguity_materials_wasm.wasm` | `engines/materials.js` |
 | circuits | `simbiguity_circuits_wasm.wasm` | `engines/circuits.js` |
 | circuits view (3D circuits, puzzles, sandbox) | `simbiguity_circuits_view_wasm.wasm` | `engines/circuits-view.js` |
 | thermal | `simbiguity_thermal_wasm.wasm` | `engines/thermal.js` |
@@ -228,7 +237,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | status | `physics_abi_version`, `physics_last_error_len`, `physics_last_error_ptr` |
 | determinism | `physics_det_probe`, `physics_det_replay`, `physics_fingerprint` |
 | world | `physics_advance`, `physics_commands_ptr`, `physics_encode`, `physics_free`, `physics_impacts_len`, `physics_impacts_ptr`, `physics_mesh_count`, `physics_mesh_indices_len`, `physics_mesh_indices_ptr`, `physics_mesh_surface_len`, `physics_mesh_surface_ptr`, `physics_mesh_vertices_len`, `physics_mesh_vertices_ptr`, `physics_momentum`, `physics_new_ball_pit`, `physics_new_binary`, `physics_new_box_drop`, `physics_new_chain`, `physics_new_cloth`, `physics_new_cloth_scene`, `physics_new_cradle`, `physics_new_double_pendulum`, `physics_new_driven_oscillator`, `physics_new_figure_eight`, `physics_new_orbit`, `physics_new_pendulum`, `physics_new_projectile`, `physics_new_rolling_ramp`, `physics_new_sliding_block`, `physics_new_spring_mass`, `physics_new_tennis_racket`, `physics_particle_count`, `physics_positions_ptr`, `physics_push`, `physics_results_ptr`, `physics_set_camera`, `physics_set_cradle_speed`, `physics_set_driven_oscillator_c`, `physics_set_driven_oscillator_omega`, `physics_set_friction`, `physics_set_integrator`, `physics_set_pendulum_angle`, `physics_set_restitution`, `physics_set_time_scale`, `physics_set_wind`, `physics_step_time_ms`, `physics_texture_count`, `physics_texture_height`, `physics_texture_pixels_len`, `physics_texture_pixels_ptr`, `physics_texture_srgb`, `physics_texture_width`, `physics_time` |
-| smooth (frame-pacing demo) | `physics_smooth_commands_ptr`, `physics_smooth_encode`, `physics_smooth_frame`, `physics_smooth_free`, `physics_smooth_idle`, `physics_smooth_mesh_count`, `physics_smooth_mesh_indices_len`, `physics_smooth_mesh_indices_ptr`, `physics_smooth_mesh_vertices_len`, `physics_smooth_mesh_vertices_ptr`, `physics_smooth_new`, `physics_smooth_readout`, `physics_smooth_set`, `physics_smooth_set_lens`, `physics_smooth_set_render_scale` |
+| smooth (frame-pacing demo) | `physics_smooth_commands_ptr`, `physics_smooth_encode`, `physics_smooth_frame`, `physics_smooth_free`, `physics_smooth_idle`, `physics_smooth_mesh_count`, `physics_smooth_mesh_indices_len`, `physics_smooth_mesh_indices_ptr`, `physics_smooth_mesh_vertices_len`, `physics_smooth_mesh_vertices_ptr`, `physics_smooth_new`, `physics_smooth_readout`, `physics_smooth_render_scale`, `physics_smooth_set`, `physics_smooth_set_lens`, `physics_smooth_set_render_scale`, `physics_smooth_set_resolution_bounds`, `physics_smooth_step_resolution` |
 | mech (mechanisms demo: door, drawer, lever, lamp on joints) | `physics_mech_act`, `physics_mech_commands_ptr`, `physics_mech_encode`, `physics_mech_frame`, `physics_mech_free`, `physics_mech_idle`, `physics_mech_mesh_count`, `physics_mech_mesh_indices_len`, `physics_mech_mesh_indices_ptr`, `physics_mech_mesh_vertices_len`, `physics_mech_mesh_vertices_ptr`, `physics_mech_new`, `physics_mech_pause`, `physics_mech_preset`, `physics_mech_readout` |
 | hands (hands demo: pick up, carry, tilt and push with human strength) | `physics_hands_commands_ptr`, `physics_hands_encode`, `physics_hands_frame`, `physics_hands_free`, `physics_hands_idle`, `physics_hands_mesh_count`, `physics_hands_mesh_indices_len`, `physics_hands_mesh_indices_ptr`, `physics_hands_mesh_vertices_len`, `physics_hands_mesh_vertices_ptr`, `physics_hands_new`, `physics_hands_pause`, `physics_hands_pointer_down`, `physics_hands_pointer_move`, `physics_hands_pointer_up`, `physics_hands_precision`, `physics_hands_preset`, `physics_hands_push`, `physics_hands_readout`, `physics_hands_tilt` |
 | softbody (soft bodies demo: neo-Hookean XPBD squash, cushion, plastic wire, shelf) | `physics_softbody_commands_ptr`, `physics_softbody_encode`, `physics_softbody_frame`, `physics_softbody_free`, `physics_softbody_hash_hi`, `physics_softbody_hash_lo`, `physics_softbody_idle`, `physics_softbody_mesh_count`, `physics_softbody_mesh_indices_len`, `physics_softbody_mesh_indices_ptr`, `physics_softbody_mesh_vertices_len`, `physics_softbody_mesh_vertices_ptr`, `physics_softbody_new`, `physics_softbody_orbit`, `physics_softbody_pause`, `physics_softbody_preset`, `physics_softbody_press`, `physics_softbody_readout`, `physics_softbody_zoom` |
@@ -322,9 +331,9 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `waves_abi_version`, `waves_last_error_len`, `waves_last_error_ptr` |
 | determinism | `waves_det_probe`, `waves_det_replay`, `waves_fingerprint` |
-| instruments | `waves_advance`, `waves_audio_ptr`, `waves_excite`, `waves_free`, `waves_measured_fundamental`, `waves_pipe_new`, `waves_record`, `waves_resonance`, `waves_sample_rate`, `waves_spectrum`, `waves_string_new` |
+| instruments | `waves_advance`, `waves_audio_ptr`, `waves_excite`, `waves_free`, `waves_measured_fundamental`, `waves_pipe_new`, `waves_record`, `waves_resonance`, `waves_sample_rate`, `waves_set_threads`, `waves_spectrum`, `waves_string_new`, `waves_threads` |
 | ripple tank | `waves_tank_advance`, `waves_tank_double_slit`, `waves_tank_measured_spacing`, `waves_tank_predicted_spacing`, `waves_tank_reset_intensity`, `waves_tank_settle_time`, `waves_tank_time` |
-| ocean | `waves_ocean_atlas_f16_ptr`, `waves_ocean_atlas_height`, `waves_ocean_atlas_ptr`, `waves_ocean_atlas_tex_id`, `waves_ocean_atlas_width`, `waves_ocean_buoy_height`, `waves_ocean_buoy_tilt_deg`, `waves_ocean_cmd_ptr`, `waves_ocean_detail_size`, `waves_ocean_dominant_wavelength`, `waves_ocean_encode`, `waves_ocean_foam_coverage`, `waves_ocean_foam_tex_id`, `waves_ocean_foam_tex_ptr`, `waves_ocean_foam_tex_size`, `waves_ocean_free`, `waves_ocean_height_at`, `waves_ocean_is_float_atlas`, `waves_ocean_mesh_count`, `waves_ocean_mesh_indices_len`, `waves_ocean_mesh_indices_ptr`, `waves_ocean_mesh_vertices_len`, `waves_ocean_mesh_vertices_ptr`, `waves_ocean_new`, `waves_ocean_normal_map_ptr`, `waves_ocean_normal_tex_id`, `waves_ocean_phase_speed`, `waves_ocean_roughness_map_ptr`, `waves_ocean_roughness_tex_id`, `waves_ocean_set_camera`, `waves_ocean_set_params`, `waves_ocean_set_shore`, `waves_ocean_set_weather_wind`, `waves_ocean_significant_height`, `waves_ocean_step`, `waves_ocean_velocity_y_at`, `waves_ocean_wind_speed` |
+| ocean | `waves_ocean_atlas_f16_ptr`, `waves_ocean_atlas_height`, `waves_ocean_atlas_ptr`, `waves_ocean_atlas_tex_id`, `waves_ocean_atlas_width`, `waves_ocean_buoy_height`, `waves_ocean_buoy_tilt_deg`, `waves_ocean_cmd_ptr`, `waves_ocean_detail_size`, `waves_ocean_dominant_wavelength`, `waves_ocean_encode`, `waves_ocean_fingerprint`, `waves_ocean_foam_coverage`, `waves_ocean_foam_tex_id`, `waves_ocean_foam_tex_ptr`, `waves_ocean_foam_tex_size`, `waves_ocean_free`, `waves_ocean_height_at`, `waves_ocean_is_float_atlas`, `waves_ocean_mesh_count`, `waves_ocean_mesh_indices_len`, `waves_ocean_mesh_indices_ptr`, `waves_ocean_mesh_vertices_len`, `waves_ocean_mesh_vertices_ptr`, `waves_ocean_new`, `waves_ocean_normal_map_ptr`, `waves_ocean_normal_tex_id`, `waves_ocean_phase_speed`, `waves_ocean_roughness_map_ptr`, `waves_ocean_roughness_tex_id`, `waves_ocean_set_camera`, `waves_ocean_set_params`, `waves_ocean_set_shore`, `waves_ocean_set_weather_wind`, `waves_ocean_significant_height`, `waves_ocean_step`, `waves_ocean_velocity_y_at`, `waves_ocean_wind_speed` |
 | pictures | `waves_image_height`, `waves_image_ptr`, `waves_image_width`, `waves_render_line`, `waves_render_spectrum`, `waves_render_tank` |
 
 ### audio: `simbiguity_audio_wasm.wasm`, `engines/audio.js`
@@ -346,7 +355,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `house_abi_version`, `house_last_error_len`, `house_last_error_ptr` |
 | determinism | `house_det_probe`, `house_det_replay`, `house_fingerprint` |
 | memory | `house_mem_alloc`, `house_mem_free` |
-| walk-through | `house_acoustic_layout_len`, `house_acoustic_layout_ptr`, `house_door_count`, `house_focus_m`, `house_free`, `house_invalidate_segments`, `house_load_scanned_model`, `house_look`, `house_new`, `house_new_with_seed`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_autofocus`, `house_set_door`, `house_set_gpu_driven`, `house_set_head_bob`, `house_set_lived_in`, `house_set_pose`, `house_set_surface_detail`, `house_set_texture_budget`, `house_set_view`, `house_step_exposure`, `house_walk` |
+| walk-through | `house_acoustic_layout_len`, `house_acoustic_layout_ptr`, `house_door_count`, `house_focus_m`, `house_free`, `house_invalidate_segments`, `house_load_scanned_model`, `house_look`, `house_new`, `house_new_with_seed`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_render_scale`, `house_set_autofocus`, `house_set_door`, `house_set_gpu_driven`, `house_set_head_bob`, `house_set_lived_in`, `house_set_pose`, `house_set_render_scale`, `house_set_resolution_bounds`, `house_set_surface_detail`, `house_set_texture_budget`, `house_set_view`, `house_step_exposure`, `house_step_exposure_rgb`, `house_step_resolution`, `house_walk` |
 | drawing | `house_commands_ptr`, `house_encode`, `house_mesh_count`, `house_mesh_indices_len`, `house_mesh_indices_ptr`, `house_mesh_surface_len`, `house_mesh_surface_ptr`, `house_mesh_vertices_len`, `house_mesh_vertices_ptr`, `house_mesh_wear_len`, `house_mesh_wear_ptr`, `house_photo_max_spp`, `house_photo_noise_estimate`, `house_photo_noise_target`, `house_photo_still`, `house_texture_bindings_len`, `house_texture_bindings_ptr`, `house_texture_count`, `house_texture_height`, `house_texture_needs_len`, `house_texture_needs_ptr`, `house_texture_pixels_len`, `house_texture_pixels_ptr`, `house_texture_srgb`, `house_texture_width`, `house_trace_camera`, `house_trace_camera_ptr`, `house_trace_scene_pack`, `house_trace_scene_pack_len`, `house_trace_scene_pack_ptr`, `house_trace_scene_refit` |
 
 ### walk: `simbiguity_walk_wasm.wasm`, `engines/walk.js`
@@ -355,7 +364,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
 | determinism | `walk_det_probe`, `walk_det_replay`, `walk_fingerprint` |
-| walking | `walk_acoustic_layout_len`, `walk_acoustic_layout_ptr`, `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_step_exposure`, `walk_target_label_len`, `walk_target_label_ptr` |
+| walking | `walk_acoustic_layout_len`, `walk_acoustic_layout_ptr`, `walk_advance`, `walk_free`, `walk_look`, `walk_lum_buf_ptr`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_render_scale`, `walk_set_input`, `walk_set_pose`, `walk_set_render_scale`, `walk_set_resolution_bounds`, `walk_step_exposure`, `walk_step_exposure_rgb`, `walk_step_resolution`, `walk_target_label_len`, `walk_target_label_ptr` |
 | props | `walk_push`, `walk_reset_props`, `walk_set_ramp_wetness` |
 | drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_surface_len`, `walk_mesh_surface_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr`, `walk_texture_count`, `walk_texture_height`, `walk_texture_pixels_len`, `walk_texture_pixels_ptr`, `walk_texture_srgb`, `walk_texture_width` |
 
@@ -583,7 +592,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `lava_abi_version`, `lava_last_error_len`, `lava_last_error_ptr` |
 | determinism | `lava_det_probe`, `lava_det_replay` |
 | simulation | `lava_advance`, `lava_fingerprint`, `lava_free`, `lava_new`, `lava_orbit`, `lava_readouts`, `lava_set_kind`, `lava_set_vent`, `lava_text_ptr`, `lava_zoom` |
-| drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_width` |
+| drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_version`, `lava_texture_width` |
 
 ### morphogenesis: `simbiguity_morphogenesis_wasm.wasm`, `engines/morphogenesis.js`
 
@@ -631,7 +640,7 @@ kelvin, or `0` for CIE daylight (D65).
 | determinism | `quakes_det_probe`, `quakes_det_replay` |
 | simulation | `quakes_drag_driver`, `quakes_fingerprint`, `quakes_new`, `quakes_orbit`, `quakes_pick`, `quakes_pick_x`, `quakes_pick_y`, `quakes_set_camera`, `quakes_set_params`, `quakes_set_station`, `quakes_set_time_scale`, `quakes_set_visual_gain`, `quakes_step`, `quakes_trigger_quake`, `quakes_zoom` |
 | buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_buildings_len`, `quakes_buildings_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
-| drawing | `quakes_commands_len`, `quakes_commands_ptr`, `quakes_encode`, `quakes_mesh_count`, `quakes_mesh_indices_len`, `quakes_mesh_indices_ptr`, `quakes_mesh_surface_len`, `quakes_mesh_surface_ptr`, `quakes_mesh_version`, `quakes_mesh_vertices_len`, `quakes_mesh_vertices_ptr`, `quakes_texture_count`, `quakes_texture_height`, `quakes_texture_pixels_len`, `quakes_texture_pixels_ptr`, `quakes_texture_srgb`, `quakes_texture_version`, `quakes_texture_width` |
+| drawing | `quakes_commands_len`, `quakes_commands_ptr`, `quakes_encode`, `quakes_mesh_count`, `quakes_mesh_indices_len`, `quakes_mesh_indices_ptr`, `quakes_mesh_item_version`, `quakes_mesh_surface_len`, `quakes_mesh_surface_ptr`, `quakes_mesh_version`, `quakes_mesh_vertices_len`, `quakes_mesh_vertices_ptr`, `quakes_texture_count`, `quakes_texture_height`, `quakes_texture_item_version`, `quakes_texture_pixels_len`, `quakes_texture_pixels_ptr`, `quakes_texture_srgb`, `quakes_texture_version`, `quakes_texture_width` |
 
 ### frame: `simbiguity_frame_wasm.wasm`, `engines/frame.js`
 
@@ -668,7 +677,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `avalanche_abi_version`, `avalanche_last_error_len`, `avalanche_last_error_ptr` |
 | determinism | `avalanche_det_probe`, `avalanche_det_replay` |
 | simulation | `avalanche_click`, `avalanche_fingerprint`, `avalanche_free`, `avalanche_new`, `avalanche_new_custom`, `avalanche_orbit`, `avalanche_place_berm`, `avalanche_readouts`, `avalanche_set_camera`, `avalanche_set_params`, `avalanche_step`, `avalanche_text_ptr`, `avalanche_trigger_slab`, `avalanche_zoom` |
-| drawing | `avalanche_commands_ptr`, `avalanche_encode`, `avalanche_mesh_count`, `avalanche_mesh_indices_len`, `avalanche_mesh_indices_ptr`, `avalanche_mesh_surface_len`, `avalanche_mesh_surface_ptr`, `avalanche_mesh_version`, `avalanche_mesh_vertices_len`, `avalanche_mesh_vertices_ptr`, `avalanche_texture_count`, `avalanche_texture_height`, `avalanche_texture_pixels_len`, `avalanche_texture_pixels_ptr`, `avalanche_texture_srgb`, `avalanche_texture_width` |
+| drawing | `avalanche_commands_ptr`, `avalanche_encode`, `avalanche_mesh_count`, `avalanche_mesh_indices_len`, `avalanche_mesh_indices_ptr`, `avalanche_mesh_surface_len`, `avalanche_mesh_surface_ptr`, `avalanche_mesh_version`, `avalanche_mesh_vertices_len`, `avalanche_mesh_vertices_ptr`, `avalanche_texture_count`, `avalanche_texture_height`, `avalanche_texture_pixels_len`, `avalanche_texture_pixels_ptr`, `avalanche_texture_srgb`, `avalanche_texture_version`, `avalanche_texture_width` |
 
 ### surf: `simbiguity_surf_wasm.wasm`, `engines/surf.js`
 
@@ -677,7 +686,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `surf_abi_version`, `surf_last_error_len`, `surf_last_error_ptr` |
 | determinism | `surf_det_probe`, `surf_det_replay` |
 | simulation | `surf_clear_dye`, `surf_drop_dye_at_pixel`, `surf_drop_dye_default`, `surf_fingerprint`, `surf_free`, `surf_new`, `surf_orbit`, `surf_readouts`, `surf_set_camera`, `surf_set_params`, `surf_step`, `surf_text_ptr`, `surf_zoom` |
-| drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_width` |
+| drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_version`, `surf_texture_width` |
 
 ### fireflies: `simbiguity_fireflies_wasm.wasm`, `engines/fireflies.js`
 
@@ -704,7 +713,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `ice_abi_version`, `ice_last_error_len`, `ice_last_error_ptr` |
 | determinism | `ice_det_probe`, `ice_det_replay` |
 | simulation | `ice_advance`, `ice_fingerprint`, `ice_free`, `ice_new`, `ice_orbit`, `ice_profile_len`, `ice_profile_ptr`, `ice_readouts`, `ice_set_load`, `ice_set_salinity`, `ice_set_snow_depth`, `ice_set_thickness`, `ice_set_weather`, `ice_text_ptr`, `ice_zoom` |
-| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_skin_len`, `ice_mesh_skin_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_width` |
+| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_skin_len`, `ice_mesh_skin_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_version`, `ice_texture_width` |
 
 ### groundwater: `simbiguity_groundwater_wasm.wasm`, `engines/groundwater.js`
 
@@ -742,3 +751,14 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | determinism | `hurricanes_det_probe`, `hurricanes_det_replay` |
 | simulation | `hurricanes_fingerprint`, `hurricanes_free`, `hurricanes_landfall`, `hurricanes_new`, `hurricanes_preset`, `hurricanes_readouts`, `hurricanes_set_camera_mode`, `hurricanes_set_latitude`, `hurricanes_set_outflow`, `hurricanes_set_sst`, `hurricanes_set_track`, `hurricanes_step`, `hurricanes_text_ptr` |
 | drawing & camera | `hurricanes_cloud_volume_len`, `hurricanes_cloud_volume_ptr`, `hurricanes_cloud_volume_size`, `hurricanes_commands_ptr`, `hurricanes_encode`, `hurricanes_mesh_count`, `hurricanes_mesh_indices_len`, `hurricanes_mesh_indices_ptr`, `hurricanes_mesh_surface_len`, `hurricanes_mesh_surface_ptr`, `hurricanes_mesh_version`, `hurricanes_mesh_vertices_len`, `hurricanes_mesh_vertices_ptr`, `hurricanes_orbit`, `hurricanes_texture_count`, `hurricanes_texture_height`, `hurricanes_texture_pixels_len`, `hurricanes_texture_pixels_ptr`, `hurricanes_texture_srgb`, `hurricanes_texture_version`, `hurricanes_texture_width`, `hurricanes_zoom` |
+
+### materials: `simbiguity_materials_wasm.wasm`, `engines/materials.js`
+
+Each query writes a JSON answer into the shared text buffer and returns its
+length in bytes (negative on error).
+
+| Group | Exports |
+|---|---|
+| status | `materials_abi_version`, `materials_last_error_len`, `materials_last_error_ptr` |
+| determinism | `materials_det_probe`, `materials_det_replay`, `materials_fingerprint` |
+| catalog | `materials_count`, `materials_entry`, `materials_friction`, `materials_list`, `materials_surface`, `materials_text_ptr` |

@@ -195,6 +195,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_sst",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes/src/balance.rs::hydrostatic_warm_core_pressure_drop",
         "crates/simbiguity-hurricanes/src/intensity.rs::potential_intensity",
         "crates/simbiguity-hurricanes/src/lib.rs::__file_root__",
@@ -645,9 +646,9 @@
       "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands.rs::build_radial_lut",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
@@ -664,8 +665,8 @@
       "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands.rs::build_radial_lut",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
@@ -1212,20 +1213,20 @@
         "clamp"
       ]
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::INV_SPIRAL_SPAN": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::INV_SPIRAL_SPAN": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row"
       ],
       "imports": [],
       "name": "INV_SPIRAL_SPAN"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row"
       ],
@@ -1234,150 +1235,252 @@
       ],
       "name": "MAX_LUT_IDX"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
       ],
       "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::band_coh",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cell_dx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cos_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::has_coriolis",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::one_minus_coh_03",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::spin",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::band_coh",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::cos_in",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::has_coriolis",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::inv_dr",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::one_minus_coh_03",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::sin_in",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::spin"
       ],
       "name": "RowEvalCtx"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::band_coh": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::band_coh": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::band_coh"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cell_dx": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::cos_in": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
-      ],
-      "imports": [],
-      "name": "RowEvalCtx::cell_dx"
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cos_in": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::cos_in"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::has_coriolis": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::has_coriolis": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx"
       ],
       "imports": [],
       "name": "RowEvalCtx::has_coriolis"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::inv_dr": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::inv_dr"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::one_minus_coh_03": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::one_minus_coh_03": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::one_minus_coh_03"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::sin_in": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::sin_in"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::spin": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::spin": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell"
       ],
       "imports": [],
       "name": "RowEvalCtx::spin"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32_x4",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::new",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::eq",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_cell_dx_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_x0_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx2",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::valid"
+      ],
+      "name": "StormGridScratch"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx2",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::valid"
+      ],
+      "inherentMethod": true,
+      "name": "StormGridScratch::ensure_row_width",
+      "namedMethods": [
+        "len",
+        "resize"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::eq": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch"
       ],
       "imports": [],
-      "name": "RowEvalCtx::x0"
+      "name": "StormGridScratch::eq"
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_cell_dx_bits": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [],
+      "name": "StormGridScratch::last_cell_dx_bits"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_x0_bits": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [],
+      "name": "StormGridScratch::last_x0_bits"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32_x4"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_cell_dx_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_x0_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx2",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::valid"
+      ],
+      "inherentMethod": true,
+      "name": "StormGridScratch::new",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_cell_dx_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::last_x0_bits",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx2",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::valid"
+      ],
+      "inherentMethod": true,
+      "name": "StormGridScratch::populate_row_dx",
+      "namedMethods": [
+        "ensure_row_width",
+        "iter_mut",
+        "to_bits",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [],
+      "name": "StormGridScratch::row_dx"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::row_dx2": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [],
+      "name": "StormGridScratch::row_dx2"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::valid": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::ensure_row_width",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::populate_row_dx"
+      ],
+      "imports": [],
+      "name": "StormGridScratch::valid"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row"
       ],
       "imports": [
         "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
         "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::INV_SPIRAL_SPAN",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::band_coh",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cos_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::one_minus_coh_03",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::spin",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::INV_SPIRAL_SPAN",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::band_coh",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::cos_in",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::inv_dr",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::one_minus_coh_03",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::sin_in",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::spin",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32",
         "crates/simbiguity-math/src/float.rs::clamp_f32"
       ],
       "name": "eval_coriolis_cell",
@@ -1388,19 +1491,19 @@
         "min"
       ]
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row"
       ],
       "imports": [
         "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
         "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::inv_dr",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx::sin_in",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32",
         "crates/simbiguity-math/src/float.rs::clamp_f32"
       ],
       "name": "eval_equator_cell",
@@ -1411,11 +1514,11 @@
         "min"
       ]
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell"
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell"
       ],
       "imports": [],
       "name": "fast_inv_sqrt_f32",
@@ -1424,14 +1527,14 @@
         "to_bits"
       ]
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32_x4": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32_x4": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row"
       ],
       "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch::new",
         "crates/simbiguity-math/src/simd.rs::F32x4::abs",
         "crates/simbiguity-math/src/simd.rs::F32x4::add",
         "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
@@ -1473,210 +1576,8 @@
         "to_bits"
       ]
     },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::INV_SPIRAL_SPAN",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::band_coh",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cell_dx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cos_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::one_minus_coh_03",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::spin",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_coriolis_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32_x4",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::store_f32x4_to_f64",
-        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
-        "crates/simbiguity-math/src/simd.rs::F32x4::default",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
-        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
-        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
-        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
-        "crates/simbiguity-math/src/simd.rs::F32x4::le",
-        "crates/simbiguity-math/src/simd.rs::F32x4::load",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::max",
-        "crates/simbiguity-math/src/simd.rs::F32x4::min",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
-        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
-        "crates/simbiguity-math/src/simd.rs::F32x4::new",
-        "crates/simbiguity-math/src/simd.rs::F32x4::select",
-        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::store",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
-      ],
-      "name": "fill_coriolis_row",
-      "namedMethods": [
-        "clamp",
-        "from",
-        "max",
-        "min",
-        "new",
-        "splat",
-        "to_array"
-      ]
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::MAX_LUT_IDX",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cell_dx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::eval_equator_cell",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fast_inv_sqrt_f32_x4",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::store_f32x4_to_f64",
-        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
-        "crates/simbiguity-math/src/simd.rs::F32x4::default",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
-        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
-        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
-        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
-        "crates/simbiguity-math/src/simd.rs::F32x4::le",
-        "crates/simbiguity-math/src/simd.rs::F32x4::load",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::max",
-        "crates/simbiguity-math/src/simd.rs::F32x4::min",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
-        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
-        "crates/simbiguity-math/src/simd.rs::F32x4::new",
-        "crates/simbiguity-math/src/simd.rs::F32x4::select",
-        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::store",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
-      ],
-      "name": "fill_equator_row",
-      "namedMethods": [
-        "clamp",
-        "from",
-        "max",
-        "min",
-        "new",
-        "splat",
-        "to_array"
-      ]
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::__file_root__",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids_impl",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
-        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex"
-      ],
-      "name": "fill_storm_grids"
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::band_coh",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cell_dx",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::cos_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::has_coriolis",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::one_minus_coh_03",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::sin_in",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::spin",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::x0",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
-        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex",
-        "crates/simbiguity-math/src/float.rs::sin_cos"
-      ],
-      "name": "fill_storm_grids_impl",
-      "namedMethods": [
-        "sin_cos"
-      ]
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::__file_root__",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids_impl",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
-        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::RowEvalCtx::inv_dr",
-        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
-        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex"
-      ],
-      "name": "fill_storm_grids_scalar"
-    },
-    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::store_f32x4_to_f64": {
-      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs::store_f32x4_to_chunk": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row"
@@ -1714,11 +1615,202 @@
         "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
         "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
       ],
-      "name": "store_f32x4_to_f64",
+      "name": "store_f32x4_to_chunk",
       "namedMethods": [
         "from",
         "to_array"
       ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::INV_SPIRAL_SPAN",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_coriolis_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32_x4",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::store_f32x4_to_chunk",
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
+      ],
+      "name": "fill_coriolis_row",
+      "namedMethods": [
+        "chunks_exact",
+        "chunks_exact_mut",
+        "clamp",
+        "from",
+        "load",
+        "max",
+        "min",
+        "new",
+        "splat",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::MAX_LUT_IDX",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::eval_equator_cell",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::fast_inv_sqrt_f32_x4",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::store_f32x4_to_chunk",
+        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add",
+        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
+        "crates/simbiguity-math/src/simd.rs::F32x4::default",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div",
+        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
+        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
+        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
+        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
+        "crates/simbiguity-math/src/simd.rs::F32x4::le",
+        "crates/simbiguity-math/src/simd.rs::F32x4::load",
+        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::max",
+        "crates/simbiguity-math/src/simd.rs::F32x4::min",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
+        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
+        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
+        "crates/simbiguity-math/src/simd.rs::F32x4::new",
+        "crates/simbiguity-math/src/simd.rs::F32x4::select",
+        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F32x4::store",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
+        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
+        "crates/simbiguity-math/src/simd.rs::F32x4::to_array"
+      ],
+      "name": "fill_equator_row",
+      "namedMethods": [
+        "chunks_exact",
+        "chunks_exact_mut",
+        "clamp",
+        "from",
+        "load",
+        "max",
+        "min",
+        "new",
+        "splat",
+        "to_array",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::__file_root__",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids_impl",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
+        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex"
+      ],
+      "name": "fill_storm_grids"
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::RowEvalCtx",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_coriolis_row",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_equator_row",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
+        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex",
+        "crates/simbiguity-math/src/float.rs::sin_cos"
+      ],
+      "name": "fill_storm_grids_impl",
+      "namedMethods": [
+        "populate_row_dx",
+        "sin_cos"
+      ]
+    },
+    "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar": {
+      "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::__file_root__",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids_impl",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RADIAL_LUT_LEN",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RadialLutEntry",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
+        "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_impl",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormConfig",
+        "crates/simbiguity-hurricanes/src/storm_types.rs::StormState",
+        "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex"
+      ],
+      "name": "fill_storm_grids_scalar"
     },
     "crates/simbiguity-hurricanes/src/storm.rs::Input": {
       "filePath": "crates/simbiguity-hurricanes/src/storm.rs",
@@ -1760,15 +1852,16 @@
     "crates/simbiguity-hurricanes/src/storm.rs::Storm": {
       "filePath": "crates/simbiguity-hurricanes/src/storm.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs::build_and_step",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs::fingerprint_storm",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_surge_node",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs::main",
         "crates/simbiguity-hurricanes/src/lib.rs::__file_root__",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::state",
@@ -1776,6 +1869,7 @@
         "crates/simbiguity-hurricanes/src/tests.rs::intensity_scales_and_edge_cases",
         "crates/simbiguity-hurricanes/src/tests.rs::storm_lifecycle_inputs_and_point_queries",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_256x256_step",
+        "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_fields_bit_identical_after_600_steps",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_intensifies_toward_pi_over_warm_sea",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_snapshot_bit_exact",
         "crates/simbiguity/src/lib.rs::__file_root__",
@@ -1797,6 +1891,7 @@
         "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
         "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
         "crates/simbiguity-hurricanes/src/rainbands.rs::build_radial_lut",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar",
         "crates/simbiguity-hurricanes/src/storm.rs::Input",
@@ -1807,6 +1902,7 @@
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::cloud_coverage",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::config",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::env",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::new",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::pressure_hpa",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::rain_rate_mm_h",
@@ -1936,6 +2032,20 @@
       ],
       "name": "Storm::env"
     },
+    "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch": {
+      "filePath": "crates/simbiguity-hurricanes/src/storm.rs",
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::new",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids_impl",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::restore",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::state"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch"
+      ],
+      "name": "Storm::grid_scratch"
+    },
     "crates/simbiguity-hurricanes/src/storm.rs::Storm::new": {
       "filePath": "crates/simbiguity-hurricanes/src/storm.rs",
       "importedBy": [
@@ -1949,10 +2059,12 @@
         "crates/simbiguity-hurricanes/src/balance.rs::coriolis_parameter",
         "crates/simbiguity-hurricanes/src/error.rs::HurricaneError",
         "crates/simbiguity-hurricanes/src/intensity.rs::M_S_TO_KNOTS",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::band_phases",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::cloud_coverage",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::config",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::env",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::pressure_hpa",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::rain_rate_mm_h",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids",
@@ -2045,6 +2157,7 @@
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::band_phases",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::cloud_coverage",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::config",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::pressure_hpa",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::rain_rate_mm_h",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::state",
@@ -2092,6 +2205,7 @@
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::cloud_coverage",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::config",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::env",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::pressure_hpa",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::rain_rate_mm_h",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::refresh_grids",
@@ -2106,6 +2220,7 @@
       "name": "Storm::restore",
       "namedMethods": [
         "clone",
+        "ensure_row_width",
         "len",
         "refresh_grids",
         "resize"
@@ -2191,6 +2306,7 @@
         "crates/simbiguity-hurricanes/src/rainbands.rs::RainbandParams",
         "crates/simbiguity-hurricanes/src/rainbands.rs::StormGridBuffers",
         "crates/simbiguity-hurricanes/src/rainbands.rs::build_radial_lut",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs::StormGridScratch",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs::fill_storm_grids_scalar",
         "crates/simbiguity-hurricanes/src/storm.rs::Input",
@@ -2201,6 +2317,7 @@
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::cloud_coverage",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::config",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::env",
+        "crates/simbiguity-hurricanes/src/storm.rs::Storm::grid_scratch",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::new",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::pressure_hpa",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm::rain_rate_mm_h",
@@ -2789,6 +2906,7 @@
         "crates/simbiguity-hurricanes/src/storm_types.rs::center_cell_index",
         "crates/simbiguity-hurricanes/src/tests.rs::storm_lifecycle_inputs_and_point_queries",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_256x256_step",
+        "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_fields_bit_identical_after_600_steps",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_intensifies_toward_pi_over_warm_sea",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_snapshot_bit_exact",
         "crates/simbiguity/src/lib.rs::__file_root__",
@@ -3109,6 +3227,7 @@
         "crates/simbiguity-hurricanes/src/storm_types.rs::validate_environment",
         "crates/simbiguity-hurricanes/src/tests.rs::storm_lifecycle_inputs_and_point_queries",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_256x256_step",
+        "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_fields_bit_identical_after_600_steps",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_intensifies_toward_pi_over_warm_sea",
         "crates/simbiguity-hurricanes/tests/acceptance.rs::storm_snapshot_bit_exact",
         "crates/simbiguity/src/lib.rs::__file_root__",
@@ -3217,7 +3336,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_landfall",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_latitude",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes/src/lib.rs::__file_root__",
         "crates/simbiguity-hurricanes/src/storm.rs::Input",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm",
@@ -4206,6 +4325,7 @@
     "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex": {
       "filePath": "crates/simbiguity-hurricanes/src/vortex.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/readouts.rs::eval_radial_profile_sample",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs::main",
         "crates/simbiguity-hurricanes/src/lib.rs::__file_root__",
         "crates/simbiguity-hurricanes/src/rainbands.rs::build_radial_lut",
@@ -4730,6 +4850,7 @@
         "crates/simbiguity-hurricanes/src/error.rs",
         "crates/simbiguity-hurricanes/src/intensity.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/storm.rs",
         "crates/simbiguity-hurricanes/src/storm_queries.rs",
@@ -4769,6 +4890,7 @@
         "crates/simbiguity-hurricanes/src/intensity.rs",
         "crates/simbiguity-hurricanes/src/intensity.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/storm.rs",
         "crates/simbiguity-hurricanes/src/storm.rs",
@@ -4818,6 +4940,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-hurricanes/src/lib.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
@@ -4841,6 +4965,29 @@
         "crates/simbiguity-math/src/vec.rs"
       ]
     },
+    "crates/simbiguity-hurricanes/src/rainbands_cell.rs": {
+      "declaredBy": [
+        "crates/simbiguity-hurricanes/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-hurricanes/src/lib.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+        "crates/simbiguity-hurricanes/src/storm.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ]
+    },
     "crates/simbiguity-hurricanes/src/rainbands_grid.rs": {
       "declaredBy": [
         "crates/simbiguity-hurricanes/src/lib.rs"
@@ -4857,6 +5004,14 @@
         "crates/simbiguity-hurricanes/src/rainbands.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
         "crates/simbiguity-hurricanes/src/storm_types.rs",
         "crates/simbiguity-hurricanes/src/storm_types.rs",
         "crates/simbiguity-hurricanes/src/vortex.rs",
@@ -4872,10 +5027,13 @@
         "crates/simbiguity-hurricanes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
         "crates/simbiguity-hurricanes/src/lib.rs",
         "crates/simbiguity-hurricanes/src/lib.rs",
@@ -4901,6 +5059,7 @@
         "crates/simbiguity-hurricanes/src/rainbands.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
         "crates/simbiguity-hurricanes/src/rainbands.rs",
+        "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
         "crates/simbiguity-hurricanes/src/storm_types.rs",
@@ -4955,11 +5114,15 @@
         "crates/simbiguity-hurricanes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
         "crates/simbiguity-hurricanes/src/lib.rs",
@@ -5107,6 +5270,7 @@
         "crates/simbiguity-hurricanes/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
         "crates/simbiguity-hurricanes/examples/hurricanes_quickstart.rs",
         "crates/simbiguity-hurricanes/src/lib.rs",
         "crates/simbiguity-hurricanes/src/lib.rs",

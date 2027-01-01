@@ -16,7 +16,9 @@
 #
 # Usage:
 #   sh scripts/coverage-workspace.sh               # run tests + export LCOV
+#   sh scripts/coverage-workspace.sh -p <pkg> ...  # narrowed coverage run + export LCOV
 #   sh scripts/coverage-workspace.sh --export-only # re-export from profraw/profdata
+#   sh scripts/coverage-workspace.sh -p <crate>    # run scoped crate coverage + export LCOV
 set -eu
 
 export_only=0
@@ -48,8 +50,24 @@ else
 fi
 
 rc=0
+export_paths=""
 if [ "$export_only" -eq 0 ]; then
-  cargo llvm-cov --workspace --no-fail-fast --no-report || rc=$?
+  if [ "$#" -gt 0 ]; then
+    cargo llvm-cov "$@" --no-fail-fast --no-report || rc=$?
+    prev=""
+    for arg in "$@"; do
+      if [ "$prev" = "-p" ] || [ "$prev" = "--package" ]; then
+        if [ -d "$workspace_root/crates/$arg" ]; then
+          export_paths="$export_paths $workspace_root/crates/$arg"
+        elif [ -d "$workspace_root/$arg" ]; then
+          export_paths="$export_paths $workspace_root/$arg"
+        fi
+      fi
+      prev="$arg"
+    done
+  else
+    cargo llvm-cov --workspace --no-fail-fast --no-report || rc=$?
+  fi
 fi
 
 mkdir -p "$lcov_dir"
@@ -112,12 +130,22 @@ if [ "$first" -eq 1 ]; then
   exit 1
 fi
 
-"$LLVM_COV" export \
-  -format=lcov \
-  --instr-profile="$profdata" \
-  --ignore-filename-regex='(/\.cargo/(registry|git)/|/rustc/|/target/)' \
-  "$@" \
-  -- "$workspace_root" > "$lcov_out.tmp"
+if [ -n "$export_paths" ]; then
+  # shellcheck disable=SC2086
+  "$LLVM_COV" export \
+    -format=lcov \
+    --instr-profile="$profdata" \
+    --ignore-filename-regex='(/\.cargo/(registry|git)/|/rustc/|/target/)' \
+    "$@" \
+    -- $export_paths > "$lcov_out.tmp"
+else
+  "$LLVM_COV" export \
+    -format=lcov \
+    --instr-profile="$profdata" \
+    --ignore-filename-regex='(/\.cargo/(registry|git)/|/rustc/|/target/)' \
+    "$@" \
+    -- "$workspace_root" > "$lcov_out.tmp"
+fi
 
 mv "$lcov_out.tmp" "$lcov_out"
 exit "$rc"

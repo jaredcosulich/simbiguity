@@ -75,3 +75,15 @@ file = "src/flagship_scene/mod.rs"
 test = "flagship_wear_bake_cost"
 kind = "RealtimeBudget"
 guards = "Flagship room one-time bake_wear_geometry native release budget <= 60 ms"
+
+[[entry]]
+file = "src/air.rs"
+test = "air_view_build_and_first_encode_cost"
+kind = "SameRunRatio"
+guards = "AirView::new(Sunbeam, true) + first 640x400 encode cost relative to reference_work_loop (target <= 50 ms)"
+
+[[entry]]
+file = "src/weather_view.rs"
+test = "weather_tick_and_encode_stage_timings"
+kind = "PrintOnly"
+guards = "prints WeatherView::tick per-stage and encode timings without asserting a wall limit"

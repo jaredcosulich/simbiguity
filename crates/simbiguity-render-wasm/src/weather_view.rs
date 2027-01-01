@@ -418,3 +418,64 @@ impl WeatherView {
         ]
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+    use crate::weather_coupling::TICK_SCHEDULE;
+
+    /// Diagnostic per-stage timing breakdown for `WeatherView::tick_with_probe`
+    /// across `TICK_SCHEDULE` plus `WeatherView::encode`, used to verify where
+    /// weather frame time goes.
+    #[test]
+    #[ignore = "diagnostic"]
+    fn weather_tick_and_encode_stage_timings() {
+        let mut view = WeatherView::new(WeatherSettings {
+            sky: 3,
+            hour: 21.0,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        for _ in 0..10 {
+            view.tick(CLOTH_DT);
+            let _ = view.encode(960, 600);
+        }
+        let mut stage_ns = [0u128; 5];
+        let mut stage_hits = [0usize; 5];
+        let mut encode_ns = 0u128;
+        let ticks = 60usize;
+        for _ in 0..ticks {
+            let mut active: Option<(usize, Instant)> = None;
+            view.tick_with_probe(CLOTH_DT, |stage| {
+                let now = Instant::now();
+                if let Some((idx, start)) = active.take() {
+                    stage_ns[idx] += now.duration_since(start).as_nanos();
+                }
+                if let Some(idx) = TICK_SCHEDULE.iter().position(|&s| s == stage) {
+                    stage_hits[idx] += 1;
+                    active = Some((idx, now));
+                }
+            });
+            if let Some((idx, start)) = active.take() {
+                stage_ns[idx] += start.elapsed().as_nanos();
+            }
+            let t0 = Instant::now();
+            let words = view.encode(960, 600);
+            encode_ns += t0.elapsed().as_nanos();
+            assert!(!words.is_empty());
+        }
+        let total_tick_ns: u128 = stage_ns.iter().sum();
+        for (i, stage) in TICK_SCHEDULE.iter().enumerate() {
+            assert_eq!(stage_hits[i], ticks);
+            let us = stage_ns[i] as f64 / (ticks as f64 * 1_000.0);
+            let pct = 100.0 * stage_ns[i] as f64 / total_tick_ns.max(1) as f64;
+            std::eprintln!("weather stage {stage:?}: {us:.1} us/tick ({pct:.1}%)");
+        }
+        std::eprintln!(
+            "weather encode(960x600): {:.1} us/frame",
+            encode_ns as f64 / (ticks as f64 * 1_000.0)
+        );
+    }
+}

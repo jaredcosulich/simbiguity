@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseCliArgs } from "../../scripts/browser-bench/args.js";
+import {
+  DEFAULT_PARTIAL_BENCH_OUT,
+  isSubsetBenchRun,
+  parseCliArgs,
+} from "../../scripts/browser-bench/args.js";
 import {
   DEFAULT_LATENCY_SEED,
   LATENCY_TARGETS,
@@ -24,10 +28,12 @@ import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
   filterBudgetsForSelection,
+  hasFullCatalogBrowserRows,
   mergeBenchEntries,
   parseMaxRatioBudgets,
 } from "../../scripts/browser-bench/budget.js";
 import { loadDemoCatalog, parseFeaturedHashes } from "../../scripts/browser-bench/catalog.js";
+import { stepCollectionState } from "../../scripts/browser-bench/collection.js";
 import { buildProbeInitScript, classifyWasmExport } from "../../scripts/browser-bench/probe.js";
 import {
   buildReferenceWasmBytes,
@@ -47,6 +53,7 @@ import {
   computeRepeatabilitySpreadPct,
   deriveFrameSamples,
   deriveIntervalSamples,
+  formatVariantSplitTable,
   median,
   nearestRankQuantile,
   summarizeSamples,
@@ -143,6 +150,44 @@ describe("browser-bench args", () => {
     assert.equal(custom.refIters, 250000);
   });
 
+  // Routes subset bench runs to DEFAULT_PARTIAL_BENCH_OUT unless --out is explicit while keeping full runs and other modes unchanged.
+  it("routes partial subset runs to default partial output path unless out is explicit", () => {
+    const full = parseCliArgs([]);
+    assert.equal(full.out, "site/status/bench.json");
+    assert.equal(isSubsetBenchRun(full), false);
+    assert.equal(isSubsetBenchRun(null), false);
+
+    const singleDemo = parseCliArgs(["--demo", "sea"]);
+    assert.equal(singleDemo.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(singleDemo), true);
+
+    const multiDemos = parseCliArgs(["--demos", "sea,caustics"]);
+    assert.equal(multiDemos.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(multiDemos), true);
+
+    const scalarOnly = parseCliArgs(["--variants", "scalar"]);
+    assert.equal(scalarOnly.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(scalarOnly), true);
+
+    const simdOnly = parseCliArgs(["--variants", "simd"]);
+    assert.equal(simdOnly.out, DEFAULT_PARTIAL_BENCH_OUT);
+
+    const explicitOverride = parseCliArgs(["--demo", "sea", "--out", "custom/partial.json"]);
+    assert.equal(explicitOverride.out, "custom/partial.json");
+
+    const loadSubset = parseCliArgs(["--mode", "load", "--demo", "glaciers"]);
+    assert.equal(loadSubset.out, "target/browser-bench/load.json");
+
+    const mtSubset = parseCliArgs(["--mt-parity", "fluids"]);
+    assert.equal(mtSubset.out, null);
+
+    const walkSubset = parseCliArgs(["--walk", "5", "--demo", "flagship-room"]);
+    assert.equal(walkSubset.out, "site/status/bench.json");
+
+    const healthSubset = parseCliArgs(["--demo-health", "--demo", "sea"]);
+    assert.equal(healthSubset.out, "site/status/bench.json");
+  });
+
   // Rejects unknown flags, zero counts, negative slowdowns, and invalid variant names.
   it("rejects malformed flags and invalid numeric values", () => {
     assert.throws(() => parseCliArgs(["--unknown"]));
@@ -195,7 +240,7 @@ describe("browser-bench catalog", () => {
     if (fs.existsSync(benchPath)) {
       const benchData = JSON.parse(fs.readFileSync(benchPath, "utf8"));
       const browserRows = benchData.filter((row) => row && row.kind === "browser-demo");
-      if (browserRows.length > 0) {
+      if (hasFullCatalogBrowserRows(browserRows)) {
         const scalarSlugs = new Set(browserRows.filter((r) => r.variant === "scalar").map((r) => r.slug));
         const simdSlugs = new Set(browserRows.filter((r) => r.variant === "simd").map((r) => r.slug));
         const missingScalar = manifest.map((d) => d.slug).filter((slug) => !scalarSlugs.has(slug));
@@ -374,6 +419,23 @@ describe("browser-bench stats", () => {
       totalMs: 2.35,
     });
     assert.equal(giEntry.giRefitP50, 0.85);
+    assert.equal("partial" in entry, false);
+    assert.equal("partial" in giEntry, false);
+
+    const partialEntry = buildDemoEntry({
+      slug: "sea",
+      variant: "scalar",
+      step: { count: 5, p50: 1.0, p95: 1.1, p99: 1.2, max: 1.3 },
+      encode: { count: 5, p50: 0.2, p95: 0.3, p99: 0.4, max: 0.5 },
+      frame: { count: 5, p50: 2.0, p95: 2.2, p99: 2.4, max: 2.5 },
+      ratio: 0.9,
+      referenceMs: 1.0,
+      browser: "Chromium 130",
+      machine: "Linux x64",
+      partial: true,
+      recordedAt: "2026-12-30T00:00:00.000Z",
+    });
+    assert.equal(partialEntry.partial, true);
   });
 
   // Derives frame cost and total frame-interval samples independently for animated and static demos.
@@ -390,6 +452,66 @@ describe("browser-bench stats", () => {
     const staticSnap = { frameCosts: [], frameIntervals: [], stepSamples: [2.5, 3.0], encodeSamples: [1.0] };
     assert.deepEqual(deriveFrameSamples(staticSnap), [3.5, 3.0]);
     assert.deepEqual(deriveIntervalSamples(staticSnap), [3.5, 3.0]);
+  });
+
+  // Formats per-variant step/encode split lines and scalar-vs-SIMD ratios while ignoring empty, malformed, or unpaired rows.
+  it("formats per-variant step encode split table and simd ratios", () => {
+    assert.equal(formatVariantSplitTable([]), "");
+    assert.equal(formatVariantSplitTable(null), "");
+
+    const text = formatVariantSplitTable([
+      null,
+      { slug: "surf", variant: "scalar", stepP50: 90.0, encodeP50: 0.4, frameP50: 90.4, ratio: 62.0, referenceMs: 1.45 },
+      { slug: "surf", variant: "simd", stepP50: 72.0, encodeP50: 0.35, frameP50: 72.35, ratio: 50.0, referenceMs: 1.44 },
+      { slug: "rivers", variant: "scalar", stepP50: 0, encodeP50: 0.2, frameP50: 0.2, ratio: 0.1, referenceMs: 1.4 },
+      { slug: "rivers", variant: "simd", stepP50: 10.0, encodeP50: 0.2, frameP50: 10.2, ratio: 7.0, referenceMs: 1.4 },
+      { slug: "avalanche", variant: "scalar", stepP50: 50.0, encodeP50: 0.25, frameP50: 50.25, ratio: 35.0, referenceMs: 1.43 },
+    ]);
+    const lines = text.split("\n");
+    assert.equal(lines.length, 6);
+    assert.match(lines[0], /^surf \[scalar\]: step=90\.00ms encode=0\.40ms frame=90\.40ms ratio=62\.00 ref=1\.45ms$/);
+    assert.match(lines[1], /^surf \[simd\]: step=72\.00ms encode=0\.35ms frame=72\.35ms ratio=50\.00 ref=1\.44ms$/);
+    assert.match(lines[5], /^surf \[simd\/scalar step\]: 0\.800x \(72\.00ms \/ 90\.00ms\)$/);
+    assert.equal(lines.some((l) => l.startsWith("rivers [simd/scalar step]:")), false);
+    assert.equal(lines.some((l) => l.startsWith("avalanche [simd/scalar step]:")), false);
+  });
+
+  // Exercises sample collection polling across rAF completion, loading deferral, async setTimeout steppers, and static idle cutoffs.
+  it("advances sample collection state for raf loading async and static demos", () => {
+    const rafWait = stepCollectionState(null, { frames: 3, stepCount: 3, samples: 6, loading: false }, 8, 100);
+    assert.equal(rafWait.done, false);
+    const rafDone = stepCollectionState(rafWait, { frames: 8, stepCount: 8, samples: 16, loading: false }, 8, 200);
+    assert.equal(rafDone.done, true);
+
+    // Loading pages never trip the idle cutoff even across long pauses.
+    let loadingState = stepCollectionState(null, { frames: 0, stepCount: 0, samples: 1, loading: true }, 8, 1000);
+    assert.equal(loadingState.done, false);
+    assert.equal(loadingState.lastActivityAt, null);
+    loadingState = stepCollectionState(loadingState, { frames: 0, stepCount: 0, samples: 1, loading: true }, 8, 9000);
+    assert.equal(loadingState.done, false);
+    assert.equal(loadingState.readySeen, false);
+
+    // Async setTimeout stepper (like rivers) uses 3000ms idle grace once post-ready samples arrive and stops at target stepCount.
+    let asyncState = stepCollectionState(loadingState, { frames: 0, stepCount: 1, samples: 2, loading: false }, 4, 10000);
+    assert.equal(asyncState.done, false);
+    assert.equal(asyncState.readySeen, true);
+    assert.equal(asyncState.samplesAtReady, 2);
+    asyncState = stepCollectionState(asyncState, { frames: 0, stepCount: 2, samples: 4, loading: false }, 4, 10500);
+    assert.equal(asyncState.done, false);
+    asyncState = stepCollectionState(asyncState, { frames: 0, stepCount: 2, samples: 4, loading: false }, 4, 12000);
+    assert.equal(asyncState.done, false, "active async stepper must not exit after 1500ms (< 3000ms grace)");
+    const asyncTarget = stepCollectionState(asyncState, { frames: 0, stepCount: 4, samples: 8, loading: false }, 4, 12200);
+    assert.equal(asyncTarget.done, true);
+    const asyncStalled = stepCollectionState(asyncState, { frames: 0, stepCount: 2, samples: 4, loading: false }, 4, 13500);
+    assert.equal(asyncStalled.done, true);
+
+    // Static demos (no post-ready sample growth) settle after 800ms idle.
+    let staticState = stepCollectionState(null, { frames: 0, stepCount: 1, samples: 2, loading: false }, 8, 500);
+    assert.equal(staticState.done, false);
+    staticState = stepCollectionState(staticState, { frames: 0, stepCount: 1, samples: 2, loading: false }, 8, 1299);
+    assert.equal(staticState.done, false);
+    staticState = stepCollectionState(staticState, { frames: 0, stepCount: 1, samples: 2, loading: false }, 8, 1300);
+    assert.equal(staticState.done, true);
   });
 });
 
@@ -479,6 +601,42 @@ describe("browser-bench budgets and history merge", () => {
     assert.equal(merged[1].history.length, 2);
     assert.equal(merged[1].history[0].recordedAt, "t1");
     assert.equal(merged[1].history[1].recordedAt, "t2");
+  });
+
+  // Distinguishes full-catalog browser-demo snapshots from partial-only, native-only, empty, or invalid arrays.
+  it("detects full catalog browser rows while ignoring partial only snapshots", () => {
+    assert.equal(hasFullCatalogBrowserRows(null), false);
+    assert.equal(hasFullCatalogBrowserRows([]), false);
+    assert.equal(
+      hasFullCatalogBrowserRows([{ name: "hello circuit solve", medianUs: 2.5 }]),
+      false,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: true },
+        { kind: "browser-demo", slug: "sea", variant: "simd", partial: true },
+      ]),
+      false,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar" },
+      ]),
+      true,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: false },
+      ]),
+      true,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: true },
+        { kind: "browser-demo", slug: "caustics", variant: "scalar" },
+      ]),
+      true,
+    );
   });
 });
 
@@ -796,6 +954,71 @@ describe("browser-bench live Chromium harness", () => {
         afterNet < beforeNet,
         `walk 40ms RTT network critical path did not improve (${afterNet} ms vs ${beforeNet} ms on ${report.env.glRenderer})`,
       );
+    }
+  });
+
+  // Acceptance invariant simd_builds_step_no_slower_than_plain_builds: verifies SIMD builds of surf, avalanche, and rivers step no slower than their plain scalar builds in headless Chromium and that bench-budget.txt ceilings are not inverted.
+  // Two full attempts of 3 demos x 2 variants x 5 rounds take ~200s on software WebGL, so allow 300s for a retry to finish cleanly.
+  it("simd_builds_step_no_slower_than_plain_builds", { timeout: 300_000 }, async () => {
+    const slugs = ["surf", "avalanche", "rivers"];
+    const budgets = parseMaxRatioBudgets(
+      fs.readFileSync(path.join(REPO_ROOT, "site/bench-budget.txt"), "utf8"),
+    );
+    for (const slug of slugs) {
+      const scalarCeiling = budgets.get(slug);
+      const simdCeiling = budgets.get(`${slug}_simd`);
+      assert.ok(Number.isFinite(scalarCeiling) && Number.isFinite(simdCeiling), `missing budgets for ${slug}`);
+      assert.ok(
+        simdCeiling <= scalarCeiling,
+        `${slug}_simd ceiling (${simdCeiling}) must not exceed scalar ceiling (${scalarCeiling})`,
+      );
+    }
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "browser-bench-simd-parity-"));
+    try {
+      let lastReport = "";
+      let passed = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const outPath = path.join(dir, `run-${attempt}.json`);
+        const rows = await runBrowserBench(
+          [
+            "--demo", "surf",
+            "--demo", "avalanche",
+            "--demo", "rivers",
+            "--frames", "8",
+            "--rounds", "5",
+            "--variants", "scalar,simd",
+            "--concurrency", "1",
+            "--no-gate",
+            "--out", outPath,
+          ],
+          REPO_ROOT,
+        );
+        assert.equal(rows.length, 6, `expected 6 scalar/simd rows, got ${rows.length}`);
+        const splitTable = formatVariantSplitTable(rows);
+        assert.ok(splitTable.includes("surf [simd/scalar step]:"), "expected surf split ratio line");
+        assert.ok(splitTable.includes("avalanche [simd/scalar step]:"), "expected avalanche split ratio line");
+        assert.ok(splitTable.includes("rivers [simd/scalar step]:"), "expected rivers split ratio line");
+
+        const byKey = new Map(rows.map((r) => [`${r.slug}:${r.variant}`, r]));
+        const checks = slugs.map((slug) => {
+          const scalar = byKey.get(`${slug}:scalar`);
+          const simd = byKey.get(`${slug}:simd`);
+          assert.ok(scalar && scalar.stepP50 > 0, `expected positive scalar stepP50 for ${slug}`);
+          assert.ok(simd && simd.stepP50 > 0, `expected positive simd stepP50 for ${slug}`);
+          return { slug, scalar: scalar.stepP50, simd: simd.stepP50, ratio: simd.stepP50 / scalar.stepP50 };
+        });
+        lastReport = checks
+          .map((c) => `${c.slug}=${c.ratio.toFixed(3)}x (${c.simd.toFixed(2)}ms/${c.scalar.toFixed(2)}ms)`)
+          .join(", ");
+        if (checks.every((c) => c.ratio <= 1.0)) {
+          passed = true;
+          break;
+        }
+      }
+      assert.ok(passed, `expected SIMD stepP50 <= scalar stepP50 for surf/avalanche/rivers: ${lastReport}`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 

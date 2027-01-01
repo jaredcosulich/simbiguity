@@ -68,7 +68,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(50, 0)])), /unknown opcode 50 at word 2/);
+    assert.throws(() => decodeCommands(words([head(51, 0)])), /unknown opcode 51 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -1825,6 +1825,144 @@ describe("WebGL2Executor face culling", () => {
     const proto = {};
     installWebGL2ExecutorMethods(proto, [], () => {}, () => {});
     assert.equal(typeof proto.uploadTexture, "function");
+    assert.equal(typeof proto.hasTexture, "function");
     assert.equal(typeof proto.getTarget, "function");
+
+    assert.equal(exec.hasTexture(7), false);
+    exec.uploadTexture(7, 1, 1, new Uint8Array([255, 128, 64, 255]), true);
+    assert.equal(exec.hasTexture(7), true);
+    assert.equal(exec.hasTexture(8), false);
+  });
+
+  // Batches KHR_parallel_shader_compile links before polling and allows empty glShaderNames and eagerPrograms for noFloat startup.
+  it("batches parallel eager shader compilation and supports empty shader and program subsets", async () => {
+    const events = [];
+    let pollCount = 0;
+    const parallelExt = { COMPLETION_STATUS_KHR: 0x91b1 };
+    const makeFakeGl = (withParallel) => {
+      const noop = () => {};
+      return new Proxy({
+        VERTEX_SHADER: 3, FRAGMENT_SHADER: 4, LINK_STATUS: 5, COMPILE_STATUS: 6,
+        CULL_FACE: 1, BACK: 2, TEXTURE0: 0x84c0,
+        getExtension: (name) => (withParallel && name === "KHR_parallel_shader_compile" ? parallelExt : null),
+        createShader: (type) => ({ type }),
+        createProgram: () => ({ id: events.length }),
+        linkProgram: () => { events.push("link"); },
+        getShaderParameter: () => true,
+        getProgramParameter: (_prog, pname) => {
+          if (pname === parallelExt.COMPLETION_STATUS_KHR) {
+            events.push("poll");
+            pollCount += 1;
+            return pollCount > 3;
+          }
+          return true;
+        },
+        getUniformLocation: () => null,
+        createTexture: () => ({}),
+        createBuffer: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+    };
+
+    const specs = [
+      ["a.vert", "a.frag"],
+      ["b.vert", "b.frag"],
+      ["c.vert", "c.frag"],
+    ];
+    const sources = {
+      "a.vert": "v", "a.frag": "f",
+      "b.vert": "v", "b.frag": "f",
+      "c.vert": "v", "c.frag": "f",
+    };
+
+    const parRes = await compileEagerPrograms(makeFakeGl(true), specs, sources, [0, 1, 2, 99]);
+    assert.equal(parRes.programs.filter(Boolean).length, 3);
+    // All 3 linkProgram calls must be submitted before the first COMPLETION_STATUS_KHR poll.
+    assert.deepEqual(events.slice(0, 4), ["link", "link", "link", "poll"]);
+
+    const seqEvents = [];
+    const seqGl = makeFakeGl(false);
+    const seqRes = await compileEagerPrograms(seqGl, specs, sources, [0, 2]);
+    assert.equal(seqRes.programs[0] !== null, true);
+    assert.equal(seqRes.programs[1], null);
+    assert.equal(seqRes.programs[2] !== null, true);
+    assert.equal(seqEvents.length, 0);
+
+    const emptyRes = await compileEagerPrograms(seqGl, specs, sources, []);
+    assert.equal(emptyRes.programs.every((p) => p === null), true);
+
+    const originalFetch = global.fetch;
+    let fetches = 0;
+    global.fetch = async () => {
+      fetches += 1;
+      return new Response("shader");
+    };
+    try {
+      const exec = await WebGL2Executor.create(makeFakeGl(false), {
+        floatTargets: false,
+        glShaderNames: [],
+        eagerPrograms: [],
+      });
+      assert.equal(fetches, 0);
+      assert.equal(exec.supportsHdr, false);
+      assert.equal(exec.programs.every((p) => p === null), true);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Opcode 50 ReplaceMesh updates both vertex and index buffers across both word-stream and decoded-object dispatch paths.
+  it("replaces variable-topology mesh geometry via opcode 50 in word and decoded dispatch", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const makeUploadGl = () => {
+        const log = [];
+        let nextId = 1;
+        const noop = () => {};
+        const gl = new Proxy({
+          ARRAY_BUFFER: "AB",
+          ELEMENT_ARRAY_BUFFER: "EB",
+          STATIC_DRAW: "STATIC",
+          DYNAMIC_DRAW: "DYNAMIC",
+          FLOAT: "FLOAT",
+          TEXTURE0: 33984,
+          createVertexArray: () => ({ vao: nextId++ }),
+          createBuffer: () => ({ buf: nextId++ }),
+          bufferData: (target, data, usage) => log.push([target, data.length, usage]),
+          getShaderParameter: () => true,
+          getProgramParameter: () => true,
+          createShader: () => ({}),
+          createProgram: () => ({}),
+        }, { get: (t, k) => (k in t ? t[k] : noop) });
+        return { gl, clearLog: () => { log.length = 0; }, readLog: () => log.slice() };
+      };
+      const { gl, clearLog, readLog } = makeUploadGl();
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      exec.uploadMesh(5, new Float32Array(18), Uint32Array.of(0, 1, 2));
+      clearLog();
+
+      const verts = Array(24).fill(0).map((_, i) => i * 0.25);
+      const indices = [0, 1, 2, 1, 3, 2];
+      exec.execute(words(
+        [head(50, 2 + verts.length + indices.length), 5, verts.length, ...verts.map(f), ...indices],
+      ));
+      const m = exec.meshes.get(5);
+      assert.equal(m.floats, 24);
+      assert.equal(m.indexCount, 6);
+      assert.deepEqual(readLog(), [["AB", 24, "DYNAMIC"], ["EB", 6, "DYNAMIC"]]);
+
+      clearLog();
+      dispatchCommand(exec, PASS_PROGRAMS, {
+        op: "replaceMesh",
+        id: 5,
+        vertices: new Float32Array(18),
+        indices: Uint32Array.of(0, 1, 2),
+      });
+      assert.equal(m.floats, 18);
+      assert.equal(m.indexCount, 3);
+      assert.deepEqual(readLog(), [["AB", 18, "DYNAMIC"], ["EB", 3, "DYNAMIC"]]);
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });

@@ -25,6 +25,10 @@ use simbiguity_render::{
     TextureResidency, Visibility,
 };
 
+pub use crate::exposure_res::{
+    house_render_scale, house_set_render_scale, house_set_resolution_bounds,
+    house_step_exposure_rgb, house_step_resolution,
+};
 pub use crate::house_scene::{
     apply_scanned_model, house_scene, house_scene_with_seed, HouseLayout, ScannedSlot,
     DEFAULT_HOUSE_SEED,
@@ -65,11 +69,14 @@ pub struct HouseView {
     pub autofocus: bool,
     /// Deferred autofocus raycast flag set when pose or doors change.
     autofocus_dirty: bool,
+    /// Tracks whether map-only overlay nodes are currently shown so walk-mode
+    /// encodes skip redundant visibility loops and heap allocations.
+    map_extras_shown: bool,
     /// What the player could see at the last [`Self::encode`].
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
     pub(crate) size: (u32, u32),
-    look: Look,
+    pub(crate) look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
     materials: MaterialCache,
@@ -130,6 +137,7 @@ impl HouseView {
             mode: ViewMode::Walk,
             autofocus: true,
             autofocus_dirty: false,
+            map_extras_shown: true,
             visible: Visibility::default(),
             size: (16, 10),
             look: Look::realistic()
@@ -321,25 +329,37 @@ impl HouseView {
     /// the map view and hides them while walking.
     #[inline(never)]
     pub(crate) fn set_map_extras(&mut self, map: bool) {
+        if !map && !self.map_extras_shown {
+            return;
+        }
+        self.map_extras_shown = map;
         for &n in &self.layout.tiles {
             self.scene.node_mut(n).visible = map;
         }
-        let traversed: Vec<usize> = self.visible.visits.iter().filter_map(|v| v.via).collect();
-        for d in &self.layout.doors {
-            self.scene.node_mut(d.marker).visible = map && traversed.contains(&d.portal);
+        if map {
+            let traversed: Vec<usize> = self.visible.visits.iter().filter_map(|v| v.via).collect();
+            for d in &self.layout.doors {
+                self.scene.node_mut(d.marker).visible = traversed.contains(&d.portal);
+            }
+        } else {
+            for d in &self.layout.doors {
+                self.scene.node_mut(d.marker).visible = false;
+            }
         }
         let [dot, gaze] = self.layout.player;
-        let eye = self.player.eye();
-        let ahead = self.player.heading();
         self.scene.node_mut(dot).visible = map;
-        self.scene.node_mut(dot).transform =
-            Mat4::translation(Vec3::new(eye.x, 0.3, eye.z)) * Mat4::scale(Vec3::new(3.0, 3.0, 3.0));
         self.scene.node_mut(gaze).visible = map;
-        let mid = Vec3::new(eye.x, 0.3, eye.z) + ahead * 0.6;
-        let yaw = float::atan2(-ahead.x, -ahead.z);
-        self.scene.node_mut(gaze).transform = Mat4::translation(mid)
-            * Mat4::rotation(simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw))
-            * Mat4::scale(Vec3::new(0.08, 0.08, 1.2));
+        if map {
+            let eye = self.player.eye();
+            let ahead = self.player.heading();
+            self.scene.node_mut(dot).transform = Mat4::translation(Vec3::new(eye.x, 0.3, eye.z))
+                * Mat4::scale(Vec3::new(3.0, 3.0, 3.0));
+            let mid = Vec3::new(eye.x, 0.3, eye.z) + ahead * 0.6;
+            let yaw = float::atan2(-ahead.x, -ahead.z);
+            self.scene.node_mut(gaze).transform = Mat4::translation(mid)
+                * Mat4::rotation(simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw))
+                * Mat4::scale(Vec3::new(0.08, 0.08, 1.2));
+        }
     }
 
     /// Enables or disables GPU-driven per-cell static segments and frustum culling.
@@ -692,7 +712,7 @@ fn with_u32_2(h: u32, a: u32, b: u32, f: fn(&mut HouseView, u32, u32) -> i32) ->
 }
 
 #[inline(never)]
-fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
+pub(crate) fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
     VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
         Ok((v, _)) => f(v, a, b),
         Err(e) => e,

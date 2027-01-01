@@ -1,7 +1,6 @@
 import { boot } from "../../js/boot.js";
-import { OBSCURA_SKIES } from "../../js/obscura-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadRender } from "../../js/engines/render.js";
+import { OBSCURA_SKIES, loadRender } from "../../js/engines/render.js";
 import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";

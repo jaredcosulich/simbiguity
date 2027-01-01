@@ -10,6 +10,7 @@ lib.rs: pub mod pool
 lib.rs: pub mod room
 lib.rs: pub mod room_gpu
 lib.rs: pub mod status
+lib.rs: pub mod surface_view
 lib.rs: pub mod tank
 lib.rs: pub const ERR_INDEX: i32 = -3
 lib.rs: pub const READOUT_COUNT: usize = 6
@@ -124,6 +125,24 @@ status.rs: pub extern "C" fn fluids_abi_version() -> u32
 status.rs: pub extern "C" fn fluids_last_error_ptr() -> *const u8
 status.rs: pub extern "C" fn fluids_last_error_len() -> u32
 status.rs: pub fn last_error() -> String
+surface_view.rs: pub const SURFACE_NX: usize = 12
+surface_view.rs: pub const SURFACE_NY: usize = 10
+surface_view.rs: pub const SURFACE_NZ: usize = 12
+surface_view.rs: pub const SURFACE_CELL: f64 = 0.04
+surface_view.rs: pub const SURFACE_DT: f64 = 1.0 / 120.0
+surface_view.rs: pub const SURFACE_ISO: f64 = 0.5
+surface_view.rs: pub struct LiquidSurfaceView
+surface_view.rs: struct LiquidSurfaceView :: pub kind: PoolKind
+surface_view.rs: struct LiquidSurfaceView :: pub liquid: Liquid
+surface_view.rs: struct LiquidSurfaceView :: pub scene: Scene
+surface_view.rs: struct LiquidSurfaceView :: pub camera: OrbitCamera
+surface_view.rs: impl LiquidSurfaceView :: pub fn new(kind: PoolKind) -> Result<LiquidSurfaceView, FluidError>
+surface_view.rs: impl LiquidSurfaceView :: pub fn water_mesh_id(&self) -> MeshId
+surface_view.rs: impl LiquidSurfaceView :: pub fn triangle_count(&self) -> usize
+surface_view.rs: impl LiquidSurfaceView :: pub fn vertex_count(&self) -> usize
+surface_view.rs: impl LiquidSurfaceView :: pub fn advance(&mut self, steps: u32)
+surface_view.rs: impl LiquidSurfaceView :: pub fn refresh_surface(&mut self)
+surface_view.rs: impl LiquidSurfaceView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 tank.rs: pub const TANK_NX: usize = 120
 tank.rs: pub const TANK_NY: usize = 80
 tank.rs: pub const TANK_CELL: f64 = 0.005

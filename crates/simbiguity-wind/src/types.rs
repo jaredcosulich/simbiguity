@@ -1,15 +1,40 @@
 //! State, input, and snapshot types for [`crate::WindField`].
 
 use alloc::vec::Vec;
-use simbiguity_math::Vec2;
+use simbiguity_math::{Vec2, Vec3};
 
 use crate::error::{check_finite, check_non_negative, check_positive, WindError};
 use crate::mass_consistent::MassConsistentField;
 use crate::roughness::estimate_displacement_from_z0;
 
+/// Precomputed steady-field terms for a fixed sample position in a [`crate::WindField`].
+///
+/// Captures the bilinearly interpolated terrain height, aerodynamic roughness
+/// length, local friction velocity, near-ground damping factor, and solved
+/// steady base velocity at a point. Valid until the wind field is re-solved via
+/// [`crate::WindField::set_mean_wind`], [`crate::WindField::set_roughness_map`],
+/// [`simbiguity_core::Snapshot::restore`], or a dirty
+/// [`simbiguity_core::Simulation::step`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CachedWindSample {
+    /// Steady mass-consistent base wind velocity `(vx, vy, vz)` (m/s).
+    pub base_velocity: Vec3,
+    /// Bilinearly interpolated terrain elevation `h(x, z)` (m).
+    pub terrain_height: f64,
+    /// Bilinearly interpolated aerodynamic roughness length `z₀(x, z)` (m).
+    pub roughness: f64,
+    /// Bilinearly interpolated local friction velocity `u*(x, z)` (m/s).
+    pub friction_velocity: f64,
+    /// Cached height above ground `pos.y - terrain_height` (m).
+    pub(crate) agl: f64,
+    /// Cached near-ground turbulence damping factor `((agl - z0) / max(4*z0, 0.5)).clamp(0, 1)`.
+    pub(crate) near_ground: f64,
+}
+
 /// Validates terrain, roughness, and displacement inputs for [`crate::WindField::with_layers`]
 /// and returns the resolved displacement vector.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 pub(crate) fn validate_layer_inputs(
     nx: usize,
     nz: usize,

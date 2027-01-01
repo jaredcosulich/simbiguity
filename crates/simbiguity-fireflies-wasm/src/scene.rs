@@ -2,7 +2,6 @@
 //! `simbiguity-sky`, `simbiguity-colour`, and `simbiguity-render`.
 
 use std::string::String;
-use std::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::float::floor;
@@ -24,8 +23,11 @@ use crate::presets::{
     build_swarm, default_night_jd, meadow_wall, resolve_visibility_radius, smoky_mountains_place,
     PresetConfig, PresetKind, FIELD_SIZE, SUBSTEP_S,
 };
-use crate::readouts::{sample_history, swarm_fingerprint, write_readouts_json};
-use crate::scene_build::{assemble_meadow_scene, sync_swarm_to_scene};
+use crate::readouts::{sample_history, swarm_fingerprint, write_readouts_json, HistoryRing};
+use crate::scene_build::assemble_meadow_scene;
+use crate::scene_sync::{
+    reserve_dynamic_buffers, sync_breeze_to_scene, sync_swarm_to_scene, SwarmVisualScratch,
+};
 use crate::sky::sync_night_sky_to_scene;
 use crate::terrain::{clamp_f64, meadow_height};
 
@@ -76,7 +78,7 @@ pub struct MeadowScene {
     /// Accumulated simulation time, seconds.
     pub time_s: f64,
     /// Rolling history rows `[t, r, flash_frac, mean_freq_hz]` for the 2D order chart.
-    history: Vec<[f64; 4]>,
+    history: HistoryRing,
     /// Render scene graph.
     pub scene: Scene,
     /// Hillside overview orbit camera.
@@ -101,6 +103,8 @@ pub struct MeadowScene {
     torch_flame_idx: usize,
     /// Monotonic counter incremented if static meshes change.
     mesh_version: u32,
+    /// Reusable per-frame visual sync scratch storage.
+    visual_scratch: SwarmVisualScratch,
     /// Reusable frame compiler scratch buffer.
     buf: FrameBuf,
     /// Reusable encoded draw-command stream.
@@ -140,13 +144,20 @@ impl MeadowScene {
         let stake_base = Vec3::new(torch_x, meadow_height(torch_x, torch_z), torch_z);
         let torch_pos = Vec3::new(torch_x, stake_base.y + 1.32, torch_z);
 
-        let handles = assemble_meadow_scene(
+        let mut handles = assemble_meadow_scene(
             &night,
             &wall_occluder,
             &cfg,
             stake_base,
             grass_tufts,
             firefly_color,
+        );
+        let n = swarm.len();
+        reserve_dynamic_buffers(
+            &mut handles.scene,
+            handles.firefly_bin_indices,
+            handles.torch_flame_idx,
+            n,
         );
         let (orbit_cam, eye_cam) = default_cameras();
 
@@ -173,7 +184,7 @@ impl MeadowScene {
             torch_pos,
             manual_torch_glow: 0.0,
             time_s: 0.0,
-            history: Vec::with_capacity(240),
+            history: HistoryRing::new(),
             scene: handles.scene,
             orbit_cam,
             eye_cam,
@@ -186,6 +197,7 @@ impl MeadowScene {
             sky_dome: handles.sky_dome,
             torch_flame_idx: handles.torch_flame_idx,
             mesh_version: 1,
+            visual_scratch: SwarmVisualScratch::with_capacity(n),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
             text: String::new(),
@@ -221,11 +233,7 @@ impl MeadowScene {
             self.manual_torch_glow = (self.manual_torch_glow - dt * 2.5).max(0.0);
         }
         self.history.push(sample_history(&self.swarm));
-        if self.history.len() > 240 {
-            let excess = self.history.len() - 240;
-            self.history.drain(0..excess);
-        }
-        self.sync_swarm_visuals();
+        self.sync_swarm_instances_and_lights();
         Ok(())
     }
 
@@ -290,11 +298,7 @@ impl MeadowScene {
         self.swarm.try_step(Seconds(SUBSTEP_S))?;
         self.time_s += SUBSTEP_S;
         self.history.push(sample_history(&self.swarm));
-        if self.history.len() > 240 {
-            let excess = self.history.len() - 240;
-            self.history.drain(0..excess);
-        }
-        self.sync_swarm_visuals();
+        self.sync_swarm_instances_and_lights();
         Ok(())
     }
 
@@ -389,6 +393,24 @@ impl MeadowScene {
         );
     }
 
+    /// Synchronises firefly brightness bins, cluster firelights, and torch flame
+    /// without rebaking grass breeze texels (which are synced lazily in [`Self::encode`]).
+    fn sync_swarm_instances_and_lights(&mut self) {
+        sync_swarm_to_scene(
+            &mut self.scene,
+            &self.swarm,
+            self.firefly_bin_indices,
+            self.firefly_color,
+            self.torch_flame_idx,
+            self.torch_pos,
+            self.controls.torch_enabled,
+            self.manual_torch_glow,
+            self.time_s,
+            false,
+            &mut self.visual_scratch,
+        );
+    }
+
     /// Synchronises the 8 firefly brightness bins, up to 7 cluster firelights,
     /// torch flame, and gentle breeze bend texels from `self.swarm`.
     pub fn sync_swarm_visuals(&mut self) {
@@ -402,11 +424,14 @@ impl MeadowScene {
             self.controls.torch_enabled,
             self.manual_torch_glow,
             self.time_s,
+            true,
+            &mut self.visual_scratch,
         );
     }
 
     /// Encodes one 3D frame for `width × height` pixels into the reusable command buffer.
     pub fn encode(&mut self, width: u32, height: u32) -> usize {
+        sync_breeze_to_scene(&mut self.scene, self.time_s, &mut self.visual_scratch);
         let w = width.max(1);
         let h = height.max(1);
         let cam = ActiveCamera {

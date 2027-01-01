@@ -32,6 +32,7 @@ export const EXPORTS = Object.freeze([
   "lava_texture_pixels_len",
   "lava_texture_pixels_ptr",
   "lava_texture_srgb",
+  "lava_texture_version",
   "lava_texture_width",
   "lava_zoom",
 ]);

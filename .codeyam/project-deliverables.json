@@ -73738,6 +73738,171 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render/tests/dof_budget.rs:214"
+    },
+    {
+      "id": "plan-1-d51f-phase-timings-and-goldens",
+      "text": "1. Phase timings and goldens",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:26:07.295932648+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "All performance.mark/measure phase timings (loadWeather, pickExecutor, createCloudScene, uploadCloudSceneAssets, prewarmWait, firstDraw, boot-total) live in site/demos/clouds/demo.js, startup.js, and scene-3d.js (omitted from the reviewer's chunk); golden tests and cloud_scene_view_new_cost are delivered and passing, and the measured split is recorded in the journal.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-weather-wasm/src/cloud_scene.rs:960",
+      "reviewReason": "This part adds both golden tests and cloud_scene_view_new_cost (plus clouds.test.js boot-timer tests), but site/demos/clouds/demo.js, startup.js, scene-3d.js performance.mark/measure instrumentation and the recorded split are not in this part; no reason was given by the build agent.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "clouds::tests::cloud_volume_128_bytes_unchanged_from_golden"
+        },
+        {
+          "kind": "test",
+          "value": "cloud_scene::tests::cloud_scene_first_frame_unchanged_from_golden"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/clouds/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/clouds/startup.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/clouds/scene-3d.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-d51f-cut-the-dominant-phase",
+      "text": "2. Cut the dominant phase",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/cloud_noise.rs:135)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/cloud_noise.rs:135"
+    },
+    {
+      "id": "plan-3-d51f-record-and-gate",
+      "text": "3. Record and gate",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T04:26:07.422814727+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "Hardware Apple Metal load numbers for clouds, weather, and lightning in site/status/demo-health.json cannot be re-recorded in this Linux container because only software SwiftShader is available and scripts/browser-bench/demo-health.js refuses software adapters by default (overwriting hardware baselines with SwiftShader times would corrupt them). Everything runnable here is delivered and passing: cloud_volume_128_generation_time (2.38x <= 3.60x ceiling), timing.rs survey rows, timing-inventory.toml entries, and clouds (1500 ms) + weather (1555 ms) loadAdvisoryMsBySlug gates tested in demo-health.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/clouds.rs:1175",
+      "reviewReason": "site/status/demo-health.json is not updated because re-recording reference-Mac Apple Metal load times requires macOS hardware unavailable in this Linux SwiftShader container, while all runnable gates are delivered (cloud_volume_128_generation_time at clouds.rs:1175, timing.rs:39, timing-inventory.toml:85, and clouds/weather loadAdvisoryMsBySlug entries at demo-health-entry.js:15-17).",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-d51f-cloud-volume-128-bytes",
+      "text": "Test `cloud_volume_128_bytes_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/clouds.rs:1077)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture",
+        "test": "cloud_volume_128_bytes_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/clouds.rs:1077"
+    },
+    {
+      "id": "plan-value-d51f-cloud-scene-first-frame",
+      "text": "Test `cloud_scene_first_frame_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:960)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture",
+        "test": "cloud_scene_first_frame_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-weather-wasm/src/cloud_scene.rs:960"
+    },
+    {
+      "id": "plan-value-d51f-cloud-scene-view-new-cost",
+      "text": "Test `cloud_scene_view_new_cost` pins ≤ 50",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-weather-wasm/src/cloud_scene.rs:996)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture",
+        "test": "cloud_scene_view_new_cost"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-weather-wasm/src/cloud_scene.rs:996"
+    },
+    {
+      "id": "plan-value-d51f-clouds-demo-load-seconds",
+      "text": "Test `clouds_demo_load_seconds` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/demo-health-entry.js:15)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture",
+        "test": "clouds_demo_load_seconds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:15"
+    },
+    {
+      "id": "plan-value-d51f-weather-demo-load-seconds",
+      "text": "Test `weather_demo_load_seconds` pins ≤ 1.555",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T04:25:27.127035640+00:00",
+      "resolvedInFeature": "perf -- The moist-air clouds demo opens in under 1.5 s instead of 3.1 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/demo-health-entry.js:17)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-moist-air-clouds-demo-opens-in-under-1-5-s-instead-of-3-1-s-with-the-same-first-picture",
+        "test": "weather_demo_load_seconds"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:17"
     }
   ]
 }

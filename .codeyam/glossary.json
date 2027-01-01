@@ -2891,7 +2891,7 @@
   },
   {
     "description": "Accumulates a tileable 3D periodic Worley cellular distance octave into an f32 voxel buffer.",
-    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "filePath": "crates/simbiguity-render/src/cloud_noise_worley.rs",
     "name": "accumulate_worley_grid",
     "tags": [
       "clouds"
@@ -4023,6 +4023,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Cold helper that accumulates 1 to 3 trailing f32 SIMD lanes back into dst.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "add_x4_rem",
+    "tags": [
+      "clouds",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Adds up to four contiguous f32 SIMD lanes from delta into dst.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "add_x4_tail",
+    "tags": [
+      "clouds",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Advances 2D linear hillslope diffusion using O(N) Peaceman-Rachford Crank-Nicolson ADI sweeps for moderate-to-stiff Fourier numbers.",
@@ -8038,6 +8058,21 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+  },
+  {
+    "description": "Binds orbit/zoom pointer controls and ResizeObserver redraws to the 3D volumetric cloud canvas.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "attach3dListeners",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Attaches a cube-map shadow render target face to COLOR_ATTACHMENT0 after validating the target is a cube.",
@@ -12161,7 +12196,7 @@
   },
   {
     "description": "Binds panel tabs, preset buttons, sliders, skew-T dragging, hashchange and resize listeners for the clouds demo.",
-    "filePath": "site/demos/clouds/demo.js",
+    "filePath": "site/demos/clouds/controls.js",
     "name": "bindEvents",
     "scenarios": [
       "clouds-parcel-fair-weather-cumulus",
@@ -12173,7 +12208,8 @@
       "weather",
       "clouds",
       "demo"
-    ]
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Binds preset tabs, timeline click handler, arterial sliders, deconvolution checkbox and hashchange listeners.",
@@ -12473,7 +12509,7 @@
   },
   {
     "description": "Wires pointer drag interaction for the surface T and T_d handles along the base of the skew-T canvas.",
-    "filePath": "site/demos/clouds/demo.js",
+    "filePath": "site/demos/clouds/controls.js",
     "name": "bindSkewTDrag",
     "scenarios": [
       "clouds-parcel-fair-weather-cumulus",
@@ -12483,7 +12519,8 @@
       "weather",
       "clouds",
       "demo"
-    ]
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Binds the uploaded prefiltered sky IBL atlas onto SKY_IBL_UNIT for the screen-space reflection pass.",
@@ -26788,6 +26825,66 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Returns the deferred WebGL2 shader program IDs compiled asynchronously after frame 0 lands.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "cloudsDeferredGlPrograms",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Returns the remaining WebGPU pipeline keys to warm after frame 0 so switching panels does not stall.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "cloudsDeferredPrewarmKeys",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Builds scoped pickExecutor options with clouds shader lists, verifyShaders disabled, and initial pipeline prewarm keys.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "cloudsExecutorOptions",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Returns the initial WebGL2 shader program IDs needed to draw frame 0 of the active clouds demo state.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "cloudsInitialGlPrograms",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Returns the exact WebGPU pipeline keys required for frame 0 of the active clouds demo state.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "cloudsPrewarmKeys",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Computes clustering purity in [0, 1] by summing the dominant ground-truth label count per cluster.",
     "filePath": "crates/simbiguity-learn/src/cluster.rs",
     "name": "cluster_purity",
@@ -31108,6 +31205,18 @@
       "perf"
     ],
     "testFile": "site/demos/air/startup.test.js"
+  },
+  {
+    "description": "Creates a fault-tolerant startup phase timer backed by performance.mark and performance.measure.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "createBootTimer",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Creates an empty browser-side stage timing accumulator (ms).",
@@ -42431,6 +42540,16 @@
     "testFile": "site/demos/signals/readouts.test.js"
   },
   {
+    "description": "Fuses Perlin-Worley cauliflower carving with sequential (z, y, x) binning and per-y-slice monotonic histogram equalisation.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "equalize_slice_histograms",
+    "tags": [
+      "clouds",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Where a right ascension and declination stand in the sky over a place, as altitude and compass bearing, given Greenwich sidereal time.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "equatorial_to_horizontal",
@@ -43378,6 +43497,22 @@
       "kinematics"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Syncs DOM controls, evaluates the active weather WASM model, and draws the 2D panel charts and readouts.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "evaluate2d",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Calls the active weather WASM evaluator and redraws the panel's two canvases and readout strip.",
@@ -48750,6 +48885,23 @@
       "hud"
     ],
     "testFile": "site/demos/flagship-room/draw-queue.test.js"
+  },
+  {
+    "description": "Awaits pipeline prewarm, draws the first 3D cloud frame, publishes boot timings and dataset.ready, and kicks off deferred prewarm.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "finishInitial3dFrame",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ]
   },
   {
     "description": "Executes the first-picture draw, emits flagship:first-picture and flagship:ready performance marks, replays optional governor hashes, settles RT GI, and starts surface streaming.",
@@ -54877,7 +55029,7 @@
   },
   {
     "description": "Generates the tileable 32-cubed RGBA8 high-frequency Worley erosion and divergence-free 3D curl-noise detail volume.",
-    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "filePath": "crates/simbiguity-render/src/cloud_noise_worley.rs",
     "name": "generate_detail_curl_volume",
     "tags": [
       "clouds"
@@ -55939,11 +56091,12 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
   },
   {
-    "description": "Evaluates the 3D Perlin gradient dot product for a hashed lattice corner in f32.",
+    "description": "Evaluates the (x_coeff, yz_const) linear form of the 3D Perlin gradient dot product so y and z terms are hoisted across each x-cell run.",
     "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
-    "name": "grad3_f32",
+    "name": "grad3_yz_coeff",
     "tags": [
-      "clouds"
+      "clouds",
+      "perf"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
@@ -62933,6 +63086,18 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Checks whether the active clouds demo state already matches CloudSceneView::new defaults so duplicate setParcel can be skipped.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "isDefaultCloudSceneState",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Reports whether a non-skipped demo health entry failed readiness, picture, error, or readout checks.",
     "filePath": "scripts/browser-bench/pr-gallery-issues.js",
     "name": "isDemoFailing",
@@ -66324,6 +66489,16 @@
     "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
+    "description": "Linearly interpolates four f32 lanes in SIMD between a and b by t.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "lerp_x4",
+    "tags": [
+      "clouds",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Inverts a set of blinded visual-field points onto V1 and fits enclosing cortical lesions per affected hemisphere.",
     "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
     "name": "lesions_from_scotoma",
@@ -69298,6 +69473,26 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Cold helper that loads 1 to 3 trailing f32 lanes into an F32x4 padded with pad.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "load_x4_rem",
+    "tags": [
+      "clouds",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Loads up to four contiguous f32 lanes from a slice into an F32x4, padding unused trailing lanes.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "name": "load_x4_tail",
+    "tags": [
+      "clouds",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Piecewise Gaussian lobe with separate widths either side of its peak, the building block of the CIE fit.",
@@ -79430,6 +79625,16 @@
     "testFile": "crates/simbiguity-texture/src/maps/derive.rs"
   },
   {
+    "description": "Packs contrast-stretched Worley erosion and periodic central-difference divergence-free 3D curl into RGBA8 u32 texels.",
+    "filePath": "crates/simbiguity-render/src/cloud_noise_worley.rs",
+    "name": "pack_detail_curl_texels",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Packs the energy-conserving multi-scattering ESS lookup table for the WebGPU path tracer.",
     "filePath": "xtask/src/webgpu_pack_lights.rs",
     "name": "pack_ess_lut",
@@ -79755,7 +79960,7 @@
   },
   {
     "description": "Packs four normalized [0, 1] float channels into a little-endian RGBA8 u32 texel word.",
-    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "filePath": "crates/simbiguity-render/src/cloud_noise_worley.rs",
     "name": "pack_rgba8",
     "tags": [
       "clouds"
@@ -109807,6 +110012,18 @@
     "testFile": "site/demos/air/startup.test.js"
   },
   {
+    "description": "Asynchronously warms non-initial WebGPU pipelines or WebGL2 programs after the first clouds frame is ready.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "scheduleDeferredPrewarm",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Schedules a low-priority prefetch of `simbiguity_frame_wasm` (selecting the `.simd.wasm` variant when WebAssembly SIMD is supported) once the page is idle. @param {{ fetchFn?: typeof fetch, scheduleFn?: (cb: () => void) => void, baseUrl?: URL | string, simd?: boolean, }} [options] @returns {boolean} `true` if a prefetch callback was scheduled, `false` otherwise.",
     "filePath": "site/js/home/prefetch-frame.js",
     "name": "scheduleFrameHostPrefetch",
@@ -117409,6 +117626,23 @@
     ]
   },
   {
+    "description": "Starts weather WASM loading and scoped GPU executor initialization in parallel with startup performance marks.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "startParallelBoot",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ]
+  },
+  {
     "description": "Reads noise target and max spp from WASM and creates a cpuless WebGPU photo session sized to capped CSS dimensions.",
     "filePath": "site/js/photo-mode-runner.js",
     "name": "startPhotoSession",
@@ -121606,7 +121840,7 @@
   },
   {
     "description": "Synchronizes panel tabs, preset buttons, slider values and numeric readouts with the current clouds demo state.",
-    "filePath": "site/demos/clouds/demo.js",
+    "filePath": "site/demos/clouds/controls.js",
     "name": "syncControls",
     "scenarios": [
       "clouds-parcel-fair-weather-cumulus",
@@ -121618,7 +121852,8 @@
       "weather",
       "clouds",
       "demo"
-    ]
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Synchronizes scene heading, blurb, caption, tab aria-selected states, and Play or Pause button label.",
@@ -127986,6 +128221,30 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Determines whether the initial clouds demo state renders the Rayleigh sky and froxel valley fog passes on frame 0.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "usesAirFirst",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Determines whether the initial clouds demo state renders the volumetric cloud passes on frame 0.",
+    "filePath": "site/demos/clouds/startup.js",
+    "name": "usesCloudsFirst",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Computes the V1 vertical-meridian boundary |v_max(u)| in millimetres for canvas plotting.",
@@ -134906,7 +135165,7 @@
   },
   {
     "description": "Generates seeded random feature points inside each periodic 3D Worley cell.",
-    "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
+    "filePath": "crates/simbiguity-render/src/cloud_noise_worley.rs",
     "name": "worley_points",
     "tags": [
       "clouds",

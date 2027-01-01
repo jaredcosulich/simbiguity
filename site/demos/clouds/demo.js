@@ -2,36 +2,30 @@ import { loadWeather } from "../../js/engines/weather.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
+import { parseHash, serializeHash } from "./state.js";
 import {
-  PRESETS,
-  applyPreset,
-  defaultPresetForPanel,
-  parseHash,
-  serializeHash,
-} from "./state.js";
-import {
-  formatControlLabels,
   formatJarReadouts,
   formatNightReadouts,
   formatParcelReadouts,
   renderReadoutsHtml,
   sampleNightAtHour,
 } from "./readouts.js";
-import {
-  clientXToSurfaceTemp,
-  drawCumulusColumn,
-  drawSkewT,
-  hitTestSurfaceHandle,
-} from "./render-parcel.js";
+import { drawCumulusColumn, drawSkewT } from "./render-parcel.js";
 import { drawNightChart, drawNightScene } from "./render-night.js";
 import { drawJarChart, drawJarVessel } from "./render-jar.js";
+import { bindEvents, syncControls } from "./controls.js";
 import { createCloudSceneController } from "./scene-3d.js";
+import {
+  cloudsExecutorOptions,
+  createBootTimer,
+  isDefaultCloudSceneState,
+  scheduleDeferredPrewarm,
+} from "./startup.js";
 
 let engine = null;
 let scene3d = null;
 let scene3dSoftware = false;
 let state = parseHash(window.location.hash);
-let activeDrag = null;
 let rafId = 0;
 
 const $ = (id) => document.getElementById(id);
@@ -56,100 +50,59 @@ function renderReadouts(containerId, pairs) {
   el.innerHTML = renderReadoutsHtml(pairs);
 }
 
-function syncControls() {
-  document.querySelectorAll("[data-panel]").forEach((btn) => {
-    btn.setAttribute("aria-selected", String(btn.dataset.panel === state.panel));
-  });
-  document.querySelectorAll("[data-panel-section]").forEach((sec) => {
-    sec.hidden = sec.dataset.panelSection !== state.panel;
-  });
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.setAttribute("aria-selected", String(btn.dataset.preset === state.preset));
-  });
-
-  const preset = PRESETS[state.preset];
-  const sumEl = $("preset-summary");
-  if (sumEl) {
-    sumEl.textContent = preset ? preset.summary : "Explore moist air thermodynamics.";
+function evaluate2d() {
+  if (!engine) return { nightSample: null };
+  syncControls(state);
+  let nightSample = null;
+  if (state.panel === "parcel") {
+    const data = engine.evalParcel({
+      surfaceTempC: state.surfaceTempC,
+      surfaceDewPointC: state.surfaceDewPointC,
+      envLapseKPerKm: state.envLapseKPerKm,
+      capAltitudeM: state.capStrengthC > 0.05 ? Math.max(1800, state.capAltitudeM || 2600) : 0,
+      capStrengthC: state.capStrengthC,
+      tropopauseM: state.tropopauseM,
+    });
+    drawSkewT($("parcel-skewt-canvas"), data, state);
+    drawCumulusColumn($("parcel-cloud-canvas"), data);
+    renderReadouts("parcel-readouts", formatParcelReadouts(data.summary));
+  } else if (state.panel === "night") {
+    const data = engine.evalNight({
+      initialSurfaceC: state.initialSurfaceC,
+      initialAirC: state.initialAirC,
+      dewPointC: Math.min(state.nightDewPointC, state.initialAirC),
+      netLongwave: state.netLongwave,
+      cloudCover: state.cloudCover,
+      windSpeed: state.windSpeed,
+      hours: state.nightHours,
+      seed: 42,
+    });
+    drawNightScene($("night-scene-canvas"), data, state);
+    drawNightChart($("night-chart-canvas"), data, state);
+    nightSample = sampleNightAtHour(data.series, state.inspectHour);
+    renderReadouts("night-readouts", formatNightReadouts(data.summary, nightSample));
+  } else {
+    const data = engine.evalJar({
+      waterTempC: state.jarWaterTempC,
+      airTempC: state.jarAirTempC,
+      lidTempC: state.jarLidTempC,
+      initialRh: state.jarInitialRh,
+      minutes: state.jarMinutes,
+      seed: 42,
+    });
+    drawJarVessel($("jar-vessel-canvas"), data, state);
+    drawJarChart($("jar-chart-canvas"), data);
+    renderReadouts("jar-readouts", formatJarReadouts(data.summary));
   }
-
-  const panel3d = $("clouds-3d-panel");
-  if (panel3d) {
-    panel3d.hidden = state.panel === "jar";
-    const title3d = $("clouds-3d-title");
-    if (title3d) {
-      title3d.textContent =
-        state.panel === "night"
-          ? "3D Nocturnal Valley & Radiation Fog"
-          : "3D Volumetric Cumulus & Valley Atmosphere";
-    }
-  }
-
-  $("parcel-temp").value = String(state.surfaceTempC);
-  $("parcel-dew").value = String(state.surfaceDewPointC);
-  $("parcel-lapse").value = String(state.envLapseKPerKm);
-  $("parcel-cap").value = String(state.capStrengthC);
-  $("night-lw").value = String(state.netLongwave);
-  $("night-cloud").value = String(Math.round(state.cloudCover * 100));
-  $("night-wind").value = String(state.windSpeed);
-  $("night-td").value = String(state.nightDewPointC);
-  $("night-hour").value = String(state.inspectHour);
-  $("jar-water").value = String(state.jarWaterTempC);
-  $("jar-air").value = String(state.jarAirTempC);
-  $("jar-lid").value = String(state.jarLidTempC);
-  $("jar-rh").value = String(Math.round(state.jarInitialRh * 100));
-
-  for (const [id, text] of Object.entries(formatControlLabels(state))) {
-    const el = $(id);
-    if (el) el.textContent = text;
-  }
+  return { nightSample };
 }
 
 function evaluateAndRender() {
   if (!engine) return;
-  syncControls();
   try {
-    if (state.panel === "parcel") {
-      const data = engine.evalParcel({
-        surfaceTempC: state.surfaceTempC,
-        surfaceDewPointC: state.surfaceDewPointC,
-        envLapseKPerKm: state.envLapseKPerKm,
-        capAltitudeM: state.capStrengthC > 0.05 ? Math.max(1800, state.capAltitudeM || 2600) : 0,
-        capStrengthC: state.capStrengthC,
-        tropopauseM: state.tropopauseM,
-      });
-      drawSkewT($("parcel-skewt-canvas"), data, state);
-      drawCumulusColumn($("parcel-cloud-canvas"), data);
-      renderReadouts("parcel-readouts", formatParcelReadouts(data.summary));
-      if (scene3d) scene3d.sync(state, null);
-    } else if (state.panel === "night") {
-      const data = engine.evalNight({
-        initialSurfaceC: state.initialSurfaceC,
-        initialAirC: state.initialAirC,
-        dewPointC: Math.min(state.nightDewPointC, state.initialAirC),
-        netLongwave: state.netLongwave,
-        cloudCover: state.cloudCover,
-        windSpeed: state.windSpeed,
-        hours: state.nightHours,
-        seed: 42,
-      });
-      drawNightScene($("night-scene-canvas"), data, state);
-      drawNightChart($("night-chart-canvas"), data, state);
-      const pt = sampleNightAtHour(data.series, state.inspectHour);
-      renderReadouts("night-readouts", formatNightReadouts(data.summary, pt));
-      if (scene3d) scene3d.sync(state, pt);
-    } else {
-      const data = engine.evalJar({
-        waterTempC: state.jarWaterTempC,
-        airTempC: state.jarAirTempC,
-        lidTempC: state.jarLidTempC,
-        initialRh: state.jarInitialRh,
-        minutes: state.jarMinutes,
-        seed: 42,
-      });
-      drawJarVessel($("jar-vessel-canvas"), data, state);
-      drawJarChart($("jar-chart-canvas"), data);
-      renderReadouts("jar-readouts", formatJarReadouts(data.summary));
+    const { nightSample } = evaluate2d();
+    if (scene3d && state.panel !== "jar") {
+      scene3d.sync(state, nightSample);
     }
     setStatus("");
   } catch (err) {
@@ -164,127 +117,38 @@ function updateUrl() {
   }
 }
 
-function bindSkewTDrag() {
-  const canvas = $("parcel-skewt-canvas");
-  if (!canvas) return;
-  canvas.addEventListener("pointerdown", (e) => {
-    const hit = hitTestSurfaceHandle(canvas, e.clientX, e.clientY, state);
-    if (!hit) return;
-    activeDrag = hit;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!activeDrag) return;
-    const raw = clientXToSurfaceTemp(canvas, e.clientX);
-    const snapped = Math.round(raw * 2) / 2;
-    if (activeDrag === "temp") {
-      state.surfaceTempC = Math.min(40, Math.max(0, snapped));
-      if (state.surfaceDewPointC > state.surfaceTempC) {
-        state.surfaceDewPointC = state.surfaceTempC;
-      }
-    } else {
-      state.surfaceDewPointC = Math.min(state.surfaceTempC, Math.max(-10, snapped));
-    }
-    updateUrl();
-    evaluateAndRender();
-  });
-  const endDrag = () => {
-    activeDrag = null;
-  };
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
+function attach3dListeners(canvas) {
+  bindOrbitZoom(
+    canvas,
+    () => ({
+      orbit: (dYawDeg, dPitchDeg) => scene3d?.orbit(dYawDeg, dPitchDeg),
+      zoom: (factor) => scene3d?.zoom(factor),
+    }),
+    () => scene3d?.draw(),
+  );
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      if (!scene3d || state.panel === "jar") return;
+      const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+      if (canvas.width !== w || canvas.height !== h) scene3d.draw();
+    }).observe(canvas);
+  }
 }
 
-function bindEvents() {
-  document.querySelectorAll("[data-panel]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state = applyPreset(state, defaultPresetForPanel(btn.dataset.panel));
-      updateUrl();
-      evaluateAndRender();
-    });
-  });
-
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state = applyPreset(state, btn.dataset.preset);
-      updateUrl();
-      evaluateAndRender();
-    });
-  });
-
-  const bindRange = (id, key, scale = 1, after) => {
-    $(id).addEventListener("input", (e) => {
-      state[key] = Number(e.target.value) * scale;
-      if (after) after();
-      updateUrl();
-      evaluateAndRender();
-    });
-  };
-
-  bindRange("parcel-temp", "surfaceTempC", 1, () => {
-    if (state.surfaceDewPointC > state.surfaceTempC) {
-      state.surfaceDewPointC = state.surfaceTempC;
-    }
-  });
-  bindRange("parcel-dew", "surfaceDewPointC", 1, () => {
-    if (state.surfaceDewPointC > state.surfaceTempC) {
-      state.surfaceTempC = state.surfaceDewPointC;
-    }
-  });
-  bindRange("parcel-lapse", "envLapseKPerKm");
-  bindRange("parcel-cap", "capStrengthC", 1, () => {
-    if (state.capStrengthC > 0 && state.capAltitudeM <= 0) {
-      state.capAltitudeM = 2600.0;
-    }
-  });
-  bindRange("night-lw", "netLongwave");
-  bindRange("night-cloud", "cloudCover", 0.01);
-  bindRange("night-wind", "windSpeed");
-  bindRange("night-td", "nightDewPointC");
-  bindRange("night-hour", "inspectHour");
-  bindRange("jar-water", "jarWaterTempC");
-  bindRange("jar-air", "jarAirTempC");
-  bindRange("jar-lid", "jarLidTempC");
-  bindRange("jar-rh", "jarInitialRh", 0.01);
-
-  bindSkewTDrag();
-
-  window.addEventListener("hashchange", () => {
-    state = parseHash(window.location.hash);
-    evaluateAndRender();
-  });
-  window.addEventListener("resize", () => evaluateAndRender());
-}
-
-async function init3dViewport() {
+async function init3dViewport(execPromise, cloudScene, timer) {
   const canvas = $("clouds-3d-canvas");
-  if (!canvas || !engine || typeof engine.createCloudScene !== "function") return;
+  if (!canvas || !cloudScene) return null;
   try {
-    const exec = await pickExecutor(canvas, {
-      webglAttributes: { antialias: false, preserveDrawingBuffer: true },
-    });
+    const exec = await execPromise;
+    if (!exec) return null;
     scene3dSoftware = isSoftwareExecutor(exec);
-    const cloudScene = engine.createCloudScene();
-    scene3d = createCloudSceneController({ canvas, cloudScene, exec });
-
-    bindOrbitZoom(
-      canvas,
-      () => ({
-        orbit: (dYawDeg, dPitchDeg) => scene3d?.orbit(dYawDeg, dPitchDeg),
-        zoom: (factor) => scene3d?.zoom(factor),
-      }),
-      () => scene3d?.draw(),
-    );
-
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => {
-        if (!scene3d || state.panel === "jar") return;
-        const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
-        if (canvas.width !== w || canvas.height !== h) scene3d.draw();
-      }).observe(canvas);
-    }
+    scene3d = createCloudSceneController({ canvas, cloudScene, exec, timer });
+    attach3dListeners(canvas);
+    return exec;
   } catch (err) {
     setStatus(`3D sky viewport unavailable (${err.message}); showing 2D charts.`, false);
+    return null;
   }
 }
 
@@ -306,18 +170,100 @@ function startCloudDriftLoop() {
   schedule(1200);
 }
 
+function startParallelBoot(canvas, currentState, timer) {
+  timer.mark("clouds:loadWeather-start");
+  const weatherPromise = loadWeather().then((api) => {
+    timer.mark("clouds:loadWeather-end");
+    timer.measure("clouds:loadWeather", "clouds:loadWeather-start", "clouds:loadWeather-end");
+    return api;
+  });
+
+  const execPromise = canvas
+    ? (() => {
+        timer.mark("clouds:pickExecutor-start");
+        return pickExecutor(canvas, cloudsExecutorOptions(currentState)).then((ex) => {
+          timer.mark("clouds:pickExecutor-end");
+          timer.measure("clouds:pickExecutor", "clouds:pickExecutor-start", "clouds:pickExecutor-end");
+          return ex;
+        });
+      })()
+    : Promise.resolve(null);
+
+  return { weatherPromise, execPromise };
+}
+
+async function finishInitial3dFrame(exec, currentState, nightSample, timer) {
+  if (exec && typeof exec.waitForPrewarm === "function") {
+    timer.mark("clouds:prewarm-wait-start");
+    await exec.waitForPrewarm();
+    timer.mark("clouds:prewarm-wait-end");
+    timer.measure("clouds:prewarmWait", "clouds:prewarm-wait-start", "clouds:prewarm-wait-end");
+  }
+
+  if (scene3d && currentState.panel !== "jar") {
+    timer.mark("clouds:firstDraw-start");
+    if (isDefaultCloudSceneState(currentState)) {
+      scene3d.draw();
+    } else {
+      scene3d.sync(currentState, nightSample);
+    }
+    timer.mark("clouds:firstDraw-end");
+    timer.measure("clouds:firstDraw", "clouds:firstDraw-start", "clouds:firstDraw-end");
+  }
+  setStatus("");
+
+  timer.mark("clouds:ready");
+  timer.measure("clouds:boot-total", "clouds:boot-start", "clouds:ready");
+  if (typeof globalThis.window === "object" && globalThis.window) {
+    globalThis.window.__cloudsBootTimings = timer.timings;
+  }
+  document.body.dataset.ready = "true";
+
+  // Quietly warm night-fog and clear-sky pipelines after the first frame lands
+  // so switching panels never stalls on shader compilation.
+  if (exec) void scheduleDeferredPrewarm(exec, currentState);
+  startCloudDriftLoop();
+}
+
 async function init() {
+  const timer = createBootTimer();
+  timer.mark("clouds:boot-start");
   setStatus("Loading simbiguity-weather WebAssembly engine…");
   try {
-    const yieldTask = () => new Promise((r) => setTimeout(r, 0));
-    engine = await loadWeather();
-    bindEvents();
-    await yieldTask();
-    await init3dViewport();
-    await yieldTask();
-    evaluateAndRender();
-    document.body.dataset.ready = "true";
-    startCloudDriftLoop();
+    const canvas = $("clouds-3d-canvas");
+    const { weatherPromise, execPromise } = startParallelBoot(canvas, state, timer);
+
+    engine = await weatherPromise;
+    bindEvents({
+      getState: () => state,
+      setState: (next) => {
+        state = next;
+      },
+      updateUrl,
+      evaluateAndRender,
+    });
+
+    let nightSample = null;
+    try {
+      ({ nightSample } = evaluate2d());
+    } catch (err) {
+      setStatus(`Simulation error: ${err.message}`, true);
+    }
+
+    let cloudScene = null;
+    if (canvas && typeof engine.createCloudScene === "function") {
+      timer.mark("clouds:createCloudScene-start");
+      cloudScene = engine.createCloudScene();
+      timer.mark("clouds:createCloudScene-end");
+      timer.measure(
+        "clouds:createCloudScene",
+        "clouds:createCloudScene-start",
+        "clouds:createCloudScene-end",
+      );
+    }
+
+    const exec = await init3dViewport(execPromise, cloudScene, timer);
+    await finishInitial3dFrame(exec, state, nightSample, timer);
   } catch (err) {
     setStatus(`Failed to load simbiguity-weather WASM: ${err.message}`, true);
   }

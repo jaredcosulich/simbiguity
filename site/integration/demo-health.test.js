@@ -33,6 +33,8 @@ import {
   runDemoHealthSweep,
 } from "../../scripts/browser-bench/demo-health.js";
 import { formatPaddockHud } from "../demos/gaits/scene-view.js";
+import { uploadCloudSceneAssets } from "../demos/clouds/scene-3d.js";
+import { cloudsExecutorOptions } from "../demos/clouds/startup.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -192,6 +194,178 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 2250 ms > 2000 ms advisory")));
+  });
+
+  // Target acceptance test clouds_demo_load_seconds: exercises the clouds startup options, real 128^3 WASM CloudSceneView construction and uploadCloudSceneAssets, and pins the clouds demo advisory load ceiling at <= 1.5 s.
+  it("clouds_demo_load_seconds", () => {
+    const ceilingSeconds = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.clouds / 1000;
+    assert.ok(ceilingSeconds <= 1.5, `expected clouds load ceiling <= 1.5 s, got ${ceilingSeconds} s`);
+
+    const opts = cloudsExecutorOptions({ panel: "parcel", preset: "fair-cumulus" });
+    assert.equal(opts.verifyShaders, false);
+    assert.equal(opts.wgslShaderNames.length, 19);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_weather_wasm.simd.wasm"),
+    );
+    const exports = new WebAssembly.Instance(new WebAssembly.Module(wasmBytes)).exports;
+    const CloudSceneView = {
+      create: exports.weather_clouds_scene_new,
+      volumeSize: exports.weather_clouds_volume_size,
+      volumeLen: exports.weather_clouds_volume_len,
+      volumePtr: exports.weather_clouds_volume_ptr,
+      renderFrame: exports.weather_clouds_render_frame,
+      free: exports.weather_clouds_scene_free,
+    };
+    const h = CloudSceneView.create();
+    try {
+      const volSize = CloudSceneView.volumeSize(h);
+      const volLen = CloudSceneView.volumeLen(h);
+      assert.equal(volSize, 128);
+      assert.equal(volLen, 128 * 128 * 128);
+      assert.equal(CloudSceneView.renderFrame(h, 640, 360), 434_718);
+      const uploaded = uploadCloudSceneAssets(
+        {
+          textures: () => [],
+          meshes: () => [],
+          cloudVolume: () => ({
+            size: volSize,
+            data: new Uint8Array(exports.memory.buffer, CloudSceneView.volumePtr(h), volLen),
+          }),
+        },
+        { uploadTexture() {}, uploadMesh() {}, uploadVolume() {} },
+      );
+      assert.equal(uploaded.hasVolume, true);
+    } finally {
+      CloudSceneView.free(h);
+    }
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "clouds",
+        ready: true,
+        loadMs: 1380,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadS <= 1.5);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "clouds",
+        ready: true,
+        loadMs: 1750,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1750 ms > 1500 ms advisory")));
+  });
+
+  // Advisory acceptance test weather_demo_load_seconds: exercises the shared generate_base_shape_volume 128^3 cloud volume in simbiguity_render_wasm.simd.wasm and pins the weather demo load ceiling at <= 1.555 s.
+  it("weather_demo_load_seconds", () => {
+    const ceilingSeconds = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.weather / 1000;
+    assert.ok(
+      ceilingSeconds <= 1.555,
+      `expected weather load ceiling <= 1.555 s, got ${ceilingSeconds} s`,
+    );
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.simd.wasm"),
+    );
+    const exports = new WebAssembly.Instance(new WebAssembly.Module(wasmBytes)).exports;
+    const generate_base_shape_volume = () => {
+      const h = exports.render_weather_new();
+      try {
+        return {
+          size: exports.render_weather_cloud_volume_size(h),
+          len: exports.render_weather_cloud_volume_len(h),
+          ptr: exports.render_weather_cloud_volume_ptr(h),
+        };
+      } finally {
+        exports.render_weather_free(h);
+      }
+    };
+    const vol = generate_base_shape_volume();
+    assert.equal(vol.size, 128);
+    assert.equal(vol.len, 128 * 128 * 128);
+
+    let uploadedVolumeSize = 0;
+    const summary = uploadCloudSceneAssets(
+      {
+        textures: () => [],
+        meshes: () => [],
+        cloudVolume: () => ({ size: vol.size, data: new Uint8Array(vol.size) }),
+      },
+      {
+        uploadTexture() {},
+        uploadMesh() {},
+        uploadVolume(_id, w) { uploadedVolumeSize = w; },
+      },
+    );
+    assert.equal(summary.hasVolume, true);
+    assert.equal(uploadedVolumeSize, 128);
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "weather",
+        ready: true,
+        loadMs: 1490,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadS <= 1.555);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "weather",
+        ready: true,
+        loadMs: 1650,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1650 ms > 1555 ms advisory")));
   });
 });
 

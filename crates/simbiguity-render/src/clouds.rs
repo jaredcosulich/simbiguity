@@ -1067,4 +1067,141 @@ mod tests {
         assert_eq!(hist.frame(), 0);
         assert_eq!(hist.begin(&vp0, 640, 360).checker_phase, 0.0);
     }
+
+    /// Required acceptance test (`cloud_volume_128_bytes_unchanged_from_golden`):
+    /// verifies the 128³ Perlin–Worley volume for `CLOUD_NOISE_SEED` matches
+    /// the pre-change golden FNV-1a 64-bit digest with 0 differing bytes (both
+    /// 64-bit native and 32-bit wasm32, which differ only by `build_perm`'s
+    /// pre-existing `usize` truncation).
+    #[test]
+    fn cloud_volume_128_bytes_unchanged_from_golden() {
+        const CLOUD_NOISE_SEED: u64 = 0x51A8_C10D_0042;
+        #[cfg(target_pointer_width = "64")]
+        const GOLDEN_FNV1A_64: u64 = 0x859a_2ce9_7ebb_4336;
+        #[cfg(target_pointer_width = "32")]
+        const GOLDEN_FNV1A_64: u64 = 0x6036_c8cc_c8ed_9846;
+        let vol = CloudNoiseVolume::generate(CLOUD_NOISE_SEED, CLOUD_VOLUME_SIZE);
+        assert_eq!(vol.size, 128);
+        assert_eq!(vol.data.len(), 128 * 128 * 128);
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for &b in &vol.data {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        assert_eq!(
+            h, GOLDEN_FNV1A_64,
+            "128^3 cloud volume bytes diverged from golden hash {GOLDEN_FNV1A_64:#018x}, got {h:#018x}"
+        );
+    }
+
+    /// Covers extracted `cloud_noise` and `cloud_noise_worley` helpers: all 16
+    /// gradient hash buckets in `grad3_yz_coeff`, 4-lane and remainder tail
+    /// paths in `load_x4_tail` / `add_x4_tail`, per-y-slice monotonicity in
+    /// `equalize_slice_histograms`, and curl packing in `pack_detail_curl_texels`.
+    #[test]
+    fn cloud_noise_helpers_cover_gradients_equalization_and_curl_packing() {
+        use crate::cloud_noise::{
+            add_x4_tail, equalize_slice_histograms, grad3_yz_coeff, load_x4_tail,
+        };
+        use crate::cloud_noise_worley::{pack_detail_curl_texels, pack_rgba8};
+
+        let (x, y, z) = (0.37f32, -0.41f32, 0.29f32);
+        let expected_dots = [
+            x + y,
+            -x + y,
+            x - y,
+            -x - y,
+            x + z,
+            -x + z,
+            x - z,
+            -x - z,
+            y + z,
+            -y + z,
+            y - z,
+            -y - z,
+            x + y,
+            -y + z,
+            -x + y,
+            -y - z,
+        ];
+        for (h, &expected) in expected_dots.iter().enumerate() {
+            let (cx, cyz) = grad3_yz_coeff(h as u8, y, z);
+            let got = cx * x + cyz;
+            assert!(
+                (got - expected).abs() < 1e-6,
+                "hash {h}: got {got}, expected {expected}"
+            );
+        }
+
+        let src = [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let full = load_x4_tail(&src, 0, 4, -1.0);
+        assert_eq!(full.to_array(), [1.0, 2.0, 3.0, 4.0]);
+        let tail = load_x4_tail(&src, 4, 2, -1.0);
+        assert_eq!(tail.to_array(), [5.0, 6.0, -1.0, -1.0]);
+        let mut dst = [10.0f32; 6];
+        add_x4_tail(&mut dst, 0, 4, full);
+        add_x4_tail(&mut dst, 4, 2, tail);
+        assert_eq!(dst, [11.0, 12.0, 13.0, 14.0, 15.0, 16.0]);
+
+        // Equalising a ramp per y-slice preserves rank order and handles NaNs cleanly.
+        let s = 4usize;
+        let total = s * s * s;
+        let mut perlin = vec![0.0f32; total];
+        let mut worley = vec![0.5f32; total];
+        for i in 0..total {
+            perlin[i] = (i as f32 / total as f32) * 2.0 - 1.0;
+            worley[i] = (i % 16) as f32 / 15.0;
+        }
+        perlin[0] = f32::NAN;
+        let eq = equalize_slice_histograms(s, &perlin, &worley);
+        assert_eq!(eq.len(), total);
+        let mean: f64 = eq.iter().map(|&b| f64::from(b)).sum::<f64>() / total as f64;
+        assert!((mean - 127.5).abs() < 12.0, "equalised mean={mean}");
+
+        // Constant vector potential has zero curl -> G=B=A=128; R tracks erosion.
+        let worley_const = vec![0.75f32; total];
+        let zeros = vec![0.0f32; total];
+        let packed = pack_detail_curl_texels(s, &worley_const, 0.25, 2.0, &zeros, &zeros, &zeros);
+        assert_eq!(packed.len(), total);
+        assert_eq!(packed[0], pack_rgba8(255, 128, 128, 128));
+    }
+
+    /// Same-run timing guard (`crates/simbiguity-render/timing-inventory.toml`):
+    /// verifies `CloudNoiseVolume::generate(0x51A8_C10D_0042, 128)` stays within
+    /// its throughput-reference ratio budget (~2.38× median under
+    /// `check-realtime-budgets.sh` on x86_64; 3.60× ceiling gives ~1.5× headroom).
+    #[test]
+    #[ignore = "same_run_ratio"]
+    fn cloud_volume_128_generation_time() {
+        const CLOUD_NOISE_SEED: u64 = 0x51A8_C10D_0042;
+        const REF_ITERS: u32 = 10_000_000;
+        const MAX_RATIO: f64 = 3.60;
+        let mut last_len = 0usize;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            5,
+            || {
+                let vol = CloudNoiseVolume::generate(CLOUD_NOISE_SEED, CLOUD_VOLUME_SIZE);
+                last_len = core::hint::black_box(vol.data.len());
+            },
+            || {
+                let _ = simbiguity_core::timing::throughput_reference_work_loop(REF_ITERS);
+            },
+        );
+        std::println!(
+            "cloud_volume_128_generation_time: median={:.3}x ({:.2} ms / {:.2} ms), ratios={:?}",
+            measurement.median_ratio,
+            measurement.median_subject_ms,
+            measurement.median_reference_ms,
+            measurement.ratios,
+        );
+        assert_eq!(last_len, 128 * 128 * 128);
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "cloud_volume_128_generation_time",
+        ) {
+            panic!("{msg}");
+        }
+    }
 }

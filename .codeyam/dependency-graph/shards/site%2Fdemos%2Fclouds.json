@@ -4,6 +4,9 @@
       "filePath": "site/demos/clouds/clouds.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/clouds/controls.js::bindEvents",
+        "site/demos/clouds/controls.js::bindSkewTDrag",
+        "site/demos/clouds/controls.js::syncControls",
         "site/demos/clouds/draw-utils.js::drawGridBox",
         "site/demos/clouds/draw-utils.js::setupCanvas",
         "site/demos/clouds/readouts.js::formatClockHour",
@@ -25,6 +28,16 @@
         "site/demos/clouds/scene-3d.js::resolveParcelCapAltitude",
         "site/demos/clouds/scene-3d.js::syncCloudSceneState",
         "site/demos/clouds/scene-3d.js::uploadCloudSceneAssets",
+        "site/demos/clouds/startup.js::CLOUDS_GL_SHADERS",
+        "site/demos/clouds/startup.js::CLOUDS_WGSL_SHADERS",
+        "site/demos/clouds/startup.js::cloudsDeferredGlPrograms",
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions",
+        "site/demos/clouds/startup.js::cloudsInitialGlPrograms",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys",
+        "site/demos/clouds/startup.js::createBootTimer",
+        "site/demos/clouds/startup.js::isDefaultCloudSceneState",
+        "site/demos/clouds/startup.js::scheduleDeferredPrewarm",
         "site/demos/clouds/state.js::DEFAULT_STATE",
         "site/demos/clouds/state.js::PRESETS",
         "site/demos/clouds/state.js::applyPreset",
@@ -34,12 +47,53 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/clouds/controls.js::__file_root__": {
+      "filePath": "site/demos/clouds/controls.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/clouds/render-parcel.js::clientXToSurfaceTemp",
+        "site/demos/clouds/render-parcel.js::hitTestSurfaceHandle",
+        "site/demos/clouds/state.js::applyPreset",
+        "site/demos/clouds/state.js::defaultPresetForPanel",
+        "site/demos/clouds/state.js::parseHash"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/clouds/controls.js::bindEvents": {
+      "filePath": "site/demos/clouds/controls.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindEvents"
+    },
+    "site/demos/clouds/controls.js::bindSkewTDrag": {
+      "filePath": "site/demos/clouds/controls.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindSkewTDrag"
+    },
+    "site/demos/clouds/controls.js::syncControls": {
+      "filePath": "site/demos/clouds/controls.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::evaluate2d"
+      ],
+      "imports": [
+        "site/demos/clouds/readouts.js::formatControlLabels",
+        "site/demos/clouds/state.js::PRESETS"
+      ],
+      "name": "syncControls"
+    },
     "site/demos/clouds/demo.js::$": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindSkewTDrag",
+        "site/demos/clouds/demo.js::evaluate2d",
         "site/demos/clouds/demo.js::evaluateAndRender",
-        "site/demos/clouds/demo.js::init",
+        "site/demos/clouds/demo.js::init3dViewport",
         "site/demos/clouds/demo.js::setStatus"
       ],
       "imports": [],
@@ -51,41 +105,37 @@
         "site/demos/clouds/index.html::__file_root__"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/demos/clouds/readouts.js::formatControlLabels",
+        "site/demos/clouds/controls.js::bindEvents",
         "site/demos/clouds/readouts.js::renderReadoutsHtml",
-        "site/demos/clouds/scene-3d.js::createCloudSceneController",
-        "site/demos/clouds/state.js::PRESETS",
-        "site/demos/clouds/state.js::applyPreset",
-        "site/demos/clouds/state.js::defaultPresetForPanel",
-        "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/renderer-select.js::isSoftwareExecutor",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions",
+        "site/demos/clouds/startup.js::createBootTimer",
+        "site/demos/clouds/startup.js::isDefaultCloudSceneState",
+        "site/demos/clouds/startup.js::scheduleDeferredPrewarm",
+        "site/js/engines/weather.js::loadWeather",
         "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "__file_root__"
     },
-    "site/demos/clouds/demo.js::bindSkewTDrag": {
-      "filePath": "site/demos/clouds/demo.js",
-      "importedBy": [],
-      "imports": [
-        "site/demos/clouds/demo.js::$",
-        "site/demos/clouds/demo.js::evaluateAndRender",
-        "site/demos/clouds/demo.js::state",
-        "site/demos/clouds/demo.js::updateUrl",
-        "site/demos/clouds/render-parcel.js::clientXToSurfaceTemp",
-        "site/demos/clouds/render-parcel.js::hitTestSurfaceHandle"
-      ],
-      "name": "bindSkewTDrag"
-    },
-    "site/demos/clouds/demo.js::evaluateAndRender": {
+    "site/demos/clouds/demo.js::attach3dListeners": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindSkewTDrag",
-        "site/demos/clouds/demo.js::init"
+        "site/demos/clouds/demo.js::init3dViewport"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/clouds/demo.js::state",
+        "site/js/orbit-input.js::bindOrbitZoom"
+      ],
+      "name": "attach3dListeners"
+    },
+    "site/demos/clouds/demo.js::evaluate2d": {
+      "filePath": "site/demos/clouds/demo.js",
+      "importedBy": [
+        "site/demos/clouds/demo.js::evaluateAndRender"
+      ],
+      "imports": [
+        "site/demos/clouds/controls.js::syncControls",
         "site/demos/clouds/demo.js::$",
-        "site/demos/clouds/demo.js::setStatus",
         "site/demos/clouds/demo.js::state",
         "site/demos/clouds/readouts.js::formatJarReadouts",
         "site/demos/clouds/readouts.js::formatNightReadouts",
@@ -98,47 +148,48 @@
         "site/demos/clouds/render-parcel.js::drawCumulusColumn",
         "site/demos/clouds/render-parcel.js::drawSkewT"
       ],
-      "name": "evaluateAndRender"
+      "name": "evaluate2d"
     },
-    "site/demos/clouds/demo.js::init": {
+    "site/demos/clouds/demo.js::evaluateAndRender": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [],
       "imports": [
         "site/demos/clouds/demo.js::$",
-        "site/demos/clouds/demo.js::evaluateAndRender",
+        "site/demos/clouds/demo.js::evaluate2d",
         "site/demos/clouds/demo.js::setStatus",
-        "site/demos/clouds/demo.js::startCloudDriftLoop",
-        "site/js/engines/weather.js::loadWeather"
+        "site/demos/clouds/demo.js::state"
       ],
-      "name": "init"
+      "name": "evaluateAndRender"
+    },
+    "site/demos/clouds/demo.js::init3dViewport": {
+      "filePath": "site/demos/clouds/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/clouds/demo.js::$",
+        "site/demos/clouds/demo.js::attach3dListeners",
+        "site/demos/clouds/demo.js::setStatus",
+        "site/demos/clouds/scene-3d.js::createCloudSceneController",
+        "site/js/renderer-select.js::isSoftwareExecutor"
+      ],
+      "name": "init3dViewport"
     },
     "site/demos/clouds/demo.js::setStatus": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
         "site/demos/clouds/demo.js::evaluateAndRender",
-        "site/demos/clouds/demo.js::init"
+        "site/demos/clouds/demo.js::init3dViewport"
       ],
       "imports": [
         "site/demos/clouds/demo.js::$"
       ],
       "name": "setStatus"
     },
-    "site/demos/clouds/demo.js::startCloudDriftLoop": {
-      "filePath": "site/demos/clouds/demo.js",
-      "importedBy": [
-        "site/demos/clouds/demo.js::init"
-      ],
-      "imports": [
-        "site/demos/clouds/demo.js::state"
-      ],
-      "name": "startCloudDriftLoop"
-    },
     "site/demos/clouds/demo.js::state": {
       "filePath": "site/demos/clouds/demo.js",
       "importedBy": [
-        "site/demos/clouds/demo.js::bindSkewTDrag",
+        "site/demos/clouds/demo.js::attach3dListeners",
+        "site/demos/clouds/demo.js::evaluate2d",
         "site/demos/clouds/demo.js::evaluateAndRender",
-        "site/demos/clouds/demo.js::startCloudDriftLoop",
         "site/demos/clouds/demo.js::updateUrl"
       ],
       "imports": [
@@ -148,9 +199,7 @@
     },
     "site/demos/clouds/demo.js::updateUrl": {
       "filePath": "site/demos/clouds/demo.js",
-      "importedBy": [
-        "site/demos/clouds/demo.js::bindSkewTDrag"
-      ],
+      "importedBy": [],
       "imports": [
         "site/demos/clouds/demo.js::state",
         "site/demos/clouds/state.js::serializeHash"
@@ -204,7 +253,7 @@
       "filePath": "site/demos/clouds/readouts.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__"
+        "site/demos/clouds/controls.js::syncControls"
       ],
       "imports": [
         "site/demos/clouds/readouts.js::formatClockHour"
@@ -215,7 +264,7 @@
       "filePath": "site/demos/clouds/readouts.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "formatJarReadouts"
@@ -224,7 +273,7 @@
       "filePath": "site/demos/clouds/readouts.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [
         "site/demos/clouds/readouts.js::formatClockHour"
@@ -235,7 +284,7 @@
       "filePath": "site/demos/clouds/readouts.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "formatParcelReadouts"
@@ -253,7 +302,7 @@
       "filePath": "site/demos/clouds/readouts.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender",
+        "site/demos/clouds/demo.js::evaluate2d",
         "site/demos/clouds/render-night.js::drawNightScene"
       ],
       "imports": [],
@@ -271,7 +320,7 @@
       "filePath": "site/demos/clouds/render-jar.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "drawJarChart"
@@ -280,7 +329,7 @@
       "filePath": "site/demos/clouds/render-jar.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [
         "site/demos/clouds/draw-utils.js::setupCanvas"
@@ -307,7 +356,7 @@
       "filePath": "site/demos/clouds/render-night.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "drawNightChart"
@@ -316,7 +365,7 @@
       "filePath": "site/demos/clouds/render-night.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [
         "site/demos/clouds/draw-utils.js::setupCanvas",
@@ -358,7 +407,7 @@
       "filePath": "site/demos/clouds/render-parcel.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::bindSkewTDrag"
+        "site/demos/clouds/controls.js::__file_root__"
       ],
       "imports": [],
       "name": "clientXToSurfaceTemp"
@@ -367,7 +416,7 @@
       "filePath": "site/demos/clouds/render-parcel.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "drawCumulusColumn"
@@ -376,7 +425,7 @@
       "filePath": "site/demos/clouds/render-parcel.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::evaluateAndRender"
+        "site/demos/clouds/demo.js::evaluate2d"
       ],
       "imports": [],
       "name": "drawSkewT"
@@ -385,7 +434,7 @@
       "filePath": "site/demos/clouds/render-parcel.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::bindSkewTDrag"
+        "site/demos/clouds/controls.js::__file_root__"
       ],
       "imports": [],
       "name": "hitTestSurfaceHandle"
@@ -394,7 +443,7 @@
       "filePath": "site/demos/clouds/scene-3d.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__"
+        "site/demos/clouds/demo.js::init3dViewport"
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
@@ -427,10 +476,166 @@
       "filePath": "site/demos/clouds/scene-3d.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/scene-3d.js::createCloudSceneController"
+        "site/demos/clouds/scene-3d.js::createCloudSceneController",
+        "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
       "name": "uploadCloudSceneAssets"
+    },
+    "site/demos/clouds/startup.js::AIR_FOG_KEYS": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys"
+      ],
+      "imports": [],
+      "name": "AIR_FOG_KEYS"
+    },
+    "site/demos/clouds/startup.js::CLOUDS_GL_SHADERS": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions"
+      ],
+      "imports": [],
+      "name": "CLOUDS_GL_SHADERS"
+    },
+    "site/demos/clouds/startup.js::CLOUDS_WGSL_SHADERS": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions"
+      ],
+      "imports": [],
+      "name": "CLOUDS_WGSL_SHADERS"
+    },
+    "site/demos/clouds/startup.js::CLOUD_PASS_KEYS": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys"
+      ],
+      "imports": [],
+      "name": "CLOUD_PASS_KEYS"
+    },
+    "site/demos/clouds/startup.js::cloudsDeferredGlPrograms": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::scheduleDeferredPrewarm"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::usesAirFirst",
+        "site/demos/clouds/startup.js::usesCloudsFirst"
+      ],
+      "name": "cloudsDeferredGlPrograms"
+    },
+    "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::scheduleDeferredPrewarm"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::AIR_FOG_KEYS",
+        "site/demos/clouds/startup.js::CLOUD_PASS_KEYS",
+        "site/demos/clouds/startup.js::usesAirFirst",
+        "site/demos/clouds/startup.js::usesCloudsFirst"
+      ],
+      "name": "cloudsDeferredPrewarmKeys"
+    },
+    "site/demos/clouds/startup.js::cloudsExecutorOptions": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::CLOUDS_GL_SHADERS",
+        "site/demos/clouds/startup.js::CLOUDS_WGSL_SHADERS",
+        "site/demos/clouds/startup.js::cloudsInitialGlPrograms",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys"
+      ],
+      "name": "cloudsExecutorOptions"
+    },
+    "site/demos/clouds/startup.js::cloudsInitialGlPrograms": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::usesAirFirst",
+        "site/demos/clouds/startup.js::usesCloudsFirst"
+      ],
+      "name": "cloudsInitialGlPrograms"
+    },
+    "site/demos/clouds/startup.js::cloudsPrewarmKeys": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/startup.js::cloudsExecutorOptions"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::AIR_FOG_KEYS",
+        "site/demos/clouds/startup.js::CLOUD_PASS_KEYS",
+        "site/demos/clouds/startup.js::usesAirFirst",
+        "site/demos/clouds/startup.js::usesCloudsFirst"
+      ],
+      "name": "cloudsPrewarmKeys"
+    },
+    "site/demos/clouds/startup.js::createBootTimer": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createBootTimer"
+    },
+    "site/demos/clouds/startup.js::isDefaultCloudSceneState": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isDefaultCloudSceneState"
+    },
+    "site/demos/clouds/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/demo.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/clouds/startup.js::cloudsDeferredGlPrograms",
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/clouds/startup.js::usesAirFirst": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/startup.js::cloudsDeferredGlPrograms",
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/demos/clouds/startup.js::cloudsInitialGlPrograms",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys"
+      ],
+      "imports": [],
+      "name": "usesAirFirst"
+    },
+    "site/demos/clouds/startup.js::usesCloudsFirst": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [
+        "site/demos/clouds/startup.js::cloudsDeferredGlPrograms",
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/demos/clouds/startup.js::cloudsInitialGlPrograms",
+        "site/demos/clouds/startup.js::cloudsPrewarmKeys"
+      ],
+      "imports": [],
+      "name": "usesCloudsFirst"
     },
     "site/demos/clouds/state.js::DEFAULT_STATE": {
       "filePath": "site/demos/clouds/state.js",
@@ -445,7 +650,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__",
+        "site/demos/clouds/controls.js::syncControls",
         "site/demos/clouds/state.js::applyPreset",
         "site/demos/clouds/state.js::parseHash"
       ],
@@ -456,7 +661,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__",
+        "site/demos/clouds/controls.js::__file_root__",
         "site/demos/clouds/state.js::parseHash"
       ],
       "imports": [
@@ -476,7 +681,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__",
+        "site/demos/clouds/controls.js::__file_root__",
         "site/demos/clouds/state.js::parseHash"
       ],
       "imports": [],
@@ -486,6 +691,7 @@
       "filePath": "site/demos/clouds/state.js",
       "importedBy": [
         "site/demos/clouds/clouds.test.js::__file_root__",
+        "site/demos/clouds/controls.js::__file_root__",
         "site/demos/clouds/demo.js::state"
       ],
       "imports": [
@@ -511,12 +717,25 @@
     "site/demos/clouds/clouds.test.js": {
       "importedBy": [],
       "imports": [
+        "site/demos/clouds/controls.js",
         "site/demos/clouds/draw-utils.js",
         "site/demos/clouds/readouts.js",
         "site/demos/clouds/render-jar.js",
         "site/demos/clouds/render-night.js",
         "site/demos/clouds/render-parcel.js",
         "site/demos/clouds/scene-3d.js",
+        "site/demos/clouds/startup.js",
+        "site/demos/clouds/state.js"
+      ]
+    },
+    "site/demos/clouds/controls.js": {
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/demo.js"
+      ],
+      "imports": [
+        "site/demos/clouds/readouts.js",
+        "site/demos/clouds/render-parcel.js",
         "site/demos/clouds/state.js"
       ]
     },
@@ -526,11 +745,13 @@
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js",
+        "site/demos/clouds/controls.js",
         "site/demos/clouds/readouts.js",
         "site/demos/clouds/render-jar.js",
         "site/demos/clouds/render-night.js",
         "site/demos/clouds/render-parcel.js",
         "site/demos/clouds/scene-3d.js",
+        "site/demos/clouds/startup.js",
         "site/demos/clouds/state.js",
         "site/js/engines/weather.js",
         "site/js/orbit-input.js",
@@ -557,6 +778,7 @@
     "site/demos/clouds/readouts.js": {
       "importedBy": [
         "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/controls.js",
         "site/demos/clouds/demo.js",
         "site/demos/clouds/render-night.js"
       ],
@@ -584,6 +806,7 @@
     "site/demos/clouds/render-parcel.js": {
       "importedBy": [
         "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/controls.js",
         "site/demos/clouds/demo.js"
       ],
       "imports": [
@@ -593,15 +816,25 @@
     "site/demos/clouds/scene-3d.js": {
       "importedBy": [
         "site/demos/clouds/clouds.test.js",
-        "site/demos/clouds/demo.js"
+        "site/demos/clouds/demo.js",
+        "site/integration/demo-health.test.js"
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js"
       ]
     },
+    "site/demos/clouds/startup.js": {
+      "importedBy": [
+        "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/demo.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": []
+    },
     "site/demos/clouds/state.js": {
       "importedBy": [
         "site/demos/clouds/clouds.test.js",
+        "site/demos/clouds/controls.js",
         "site/demos/clouds/demo.js"
       ],
       "imports": []

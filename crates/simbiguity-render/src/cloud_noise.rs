@@ -1,21 +1,17 @@
-//! Fast deterministic tileable 3D Perlin–Worley base noise (`128³`) and
-//! high-frequency Worley + divergence-free 3D curl detail noise (`32³`) for
-//! volumetric clouds ([`crate::clouds`]).
+//! Fast deterministic tileable 3D Perlin lattice noise and Perlin–Worley base
+//! shape volume generation (`128³`) for volumetric clouds ([`crate::clouds`]).
 
 use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::Rng;
-use simbiguity_math::float;
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use simbiguity_math::F32x4;
 
-/// Packs an RGBA8 texel into one little-endian `u32` (`R | G<<8 | B<<16 | A<<24`).
-#[inline]
-pub(crate) fn pack_rgba8(r: u8, g: u8, b: u8, a: u8) -> u32 {
-    u32::from(r) | (u32::from(g) << 8) | (u32::from(b) << 16) | (u32::from(a) << 24)
-}
+use crate::cloud_noise_worley::{accumulate_worley_grid, worley_points};
 
 #[inline]
-fn clamp01_f32(x: f32) -> f32 {
+pub(crate) fn clamp01_f32(x: f32) -> f32 {
     if x.is_nan() {
         0.0
     } else {
@@ -42,30 +38,81 @@ fn fade_f32(t: f32) -> f32 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
-#[inline]
+#[inline(always)]
+#[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
 fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
-#[inline]
-fn grad3_f32(hash: u8, x: f32, y: f32, z: f32) -> f32 {
+/// Evaluates the `(x_coeff, yz_const)` linear form of the 3D Perlin gradient
+/// dot product `g · (x, y, z) = x_coeff * x + yz_const` so `y` and `z` terms
+/// are hoisted across an entire `x`-cell run.
+#[inline(never)]
+pub(crate) fn grad3_yz_coeff(hash: u8, y: f32, z: f32) -> (f32, f32) {
     match hash & 15 {
-        0 => x + y,
-        1 => -x + y,
-        2 => x - y,
-        3 => -x - y,
-        4 => x + z,
-        5 => -x + z,
-        6 => x - z,
-        7 => -x - z,
-        8 => y + z,
-        9 => -y + z,
-        10 => y - z,
-        11 => -y - z,
-        12 => y + x,
-        13 => -y + z,
-        14 => y - x,
-        _ => -y - z,
+        0 | 12 => (1.0, y),
+        1 | 14 => (-1.0, y),
+        2 => (1.0, -y),
+        3 => (-1.0, -y),
+        4 => (1.0, z),
+        5 => (-1.0, z),
+        6 => (1.0, -z),
+        7 => (-1.0, -z),
+        8 => (0.0, y + z),
+        9 | 13 => (0.0, -y + z),
+        10 => (0.0, y - z),
+        _ => (0.0, -y - z),
+    }
+}
+
+#[inline(always)]
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+fn lerp_x4(a: F32x4, b: F32x4, t: F32x4) -> F32x4 {
+    a + (b - a) * t
+}
+
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+#[cold]
+#[inline(never)]
+fn load_x4_rem(src: &[f32], start: usize, rem: usize, pad: f32) -> F32x4 {
+    let mut a = [pad; 4];
+    for (j, slot) in a.iter_mut().enumerate().take(rem) {
+        *slot = src[start + j];
+    }
+    F32x4::from_array(a)
+}
+
+/// Loads up to 4 contiguous `f32` lanes from `src[start..]` into an [`F32x4`],
+/// padding unused trailing lanes with `pad`.
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+#[inline(always)]
+pub(crate) fn load_x4_tail(src: &[f32], start: usize, rem: usize, pad: f32) -> F32x4 {
+    if rem == 4 {
+        F32x4::load(&src[start..start + 4])
+    } else {
+        load_x4_rem(src, start, rem, pad)
+    }
+}
+
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+#[cold]
+#[inline(never)]
+fn add_x4_rem(dst: &mut [f32], start: usize, rem: usize, delta: F32x4) {
+    let arr = delta.to_array();
+    for (j, &v) in arr.iter().enumerate().take(rem) {
+        dst[start + j] += v;
+    }
+}
+
+/// Adds up to 4 contiguous `f32` lanes from `delta` into `dst[start..]`.
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+#[inline(always)]
+pub(crate) fn add_x4_tail(dst: &mut [f32], start: usize, rem: usize, delta: F32x4) {
+    if rem == 4 {
+        let slot = &mut dst[start..start + 4];
+        (F32x4::load(slot) + delta).store(slot);
+    } else {
+        add_x4_rem(dst, start, rem, delta);
     }
 }
 
@@ -81,19 +128,17 @@ pub(crate) fn build_perm(rng: &mut Rng) -> [u8; 256] {
     p
 }
 
-fn worley_points(cells: usize, rng: &mut Rng) -> Vec<[f32; 3]> {
-    let mut pts = vec![[0.0f32; 3]; cells * cells * cells];
-    for p in &mut pts {
-        p[0] = rng.next_f64() as f32;
-        p[1] = rng.next_f64() as f32;
-        p[2] = rng.next_f64() as f32;
-    }
-    pts
-}
-
 /// Evaluates one periodic tileable 3D Perlin octave across a full `s³` grid
-/// using precomputed `(x, y, z)` coordinates, accumulating `weight * sample`.
-fn accumulate_perlin_grid(s: usize, period: usize, perm: &[u8; 256], weight: f32, dst: &mut [f32]) {
+/// using cell-hoisted lattice lookups (and 4-wide [`F32x4`] SIMD on SIMD
+/// targets), accumulating `weight * sample`.
+#[inline(never)]
+pub(crate) fn accumulate_perlin_grid(
+    s: usize,
+    period: usize,
+    perm: &[u8; 256],
+    weight: f32,
+    dst: &mut [f32],
+) {
     let pf = period as f32 / s as f32;
     let mut xs0 = vec![0usize; s];
     let mut xs1 = vec![0usize; s];
@@ -109,120 +154,145 @@ fn accumulate_perlin_grid(s: usize, period: usize, perm: &[u8; 256], weight: f32
         sxs[i] = fade_f32(f);
     }
 
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+    let (one, w_v) = (F32x4::splat(1.0), F32x4::splat(weight));
+
     for z in 0..s {
-        let z0 = xs0[z];
-        let z1 = xs1[z];
-        let fz = fxs[z];
-        let sz = sxs[z];
+        let (z0, z1, fz, sz) = (xs0[z], xs1[z], fxs[z], sxs[z]);
         let fz1 = fz - 1.0;
+        #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+        let sz_v = F32x4::splat(sz);
         let z_base = z * s;
         for y in 0..s {
-            let y0 = xs0[y];
-            let y1 = xs1[y];
-            let fy = fxs[y];
-            let sy = sxs[y];
+            let (y0, y1, fy, sy) = (xs0[y], xs1[y], fxs[y], sxs[y]);
             let fy1 = fy - 1.0;
+            #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+            let sy_v = F32x4::splat(sy);
             let row_base = (y + z_base) * s;
-            for x in 0..s {
-                let x0 = xs0[x];
-                let x1 = xs1[x];
-                let fx = fxs[x];
-                let sx = sxs[x];
-                let fx1 = fx - 1.0;
+
+            let mut x_start = 0usize;
+            while x_start < s {
+                let (x0, x1) = (xs0[x_start], xs1[x_start]);
+                let mut x_end = x_start + 1;
+                while x_end < s && xs0[x_end] == x0 {
+                    x_end += 1;
+                }
 
                 let a0 = perm[x0 & 255] as usize;
                 let a1 = perm[x1 & 255] as usize;
-                let b00 = perm[(a0 + y0) & 255] as usize;
-                let b10 = perm[(a1 + y0) & 255] as usize;
-                let b01 = perm[(a0 + y1) & 255] as usize;
-                let b11 = perm[(a1 + y1) & 255] as usize;
+                let bs = [
+                    perm[(a0 + y0) & 255] as usize,
+                    perm[(a1 + y0) & 255] as usize,
+                    perm[(a0 + y1) & 255] as usize,
+                    perm[(a1 + y1) & 255] as usize,
+                ];
+                let mut cx = [0.0f32; 8];
+                let mut cyz = [0.0f32; 8];
+                for k in 0..4 {
+                    let y_off = if k < 2 { fy } else { fy1 };
+                    (cx[k], cyz[k]) = grad3_yz_coeff(perm[(bs[k] + z0) & 255], y_off, fz);
+                    (cx[k + 4], cyz[k + 4]) = grad3_yz_coeff(perm[(bs[k] + z1) & 255], y_off, fz1);
+                }
 
-                let n000 = grad3_f32(perm[(b00 + z0) & 255], fx, fy, fz);
-                let n100 = grad3_f32(perm[(b10 + z0) & 255], fx1, fy, fz);
-                let n010 = grad3_f32(perm[(b01 + z0) & 255], fx, fy1, fz);
-                let n110 = grad3_f32(perm[(b11 + z0) & 255], fx1, fy1, fz);
-                let n001 = grad3_f32(perm[(b00 + z1) & 255], fx, fy, fz1);
-                let n101 = grad3_f32(perm[(b10 + z1) & 255], fx1, fy, fz1);
-                let n011 = grad3_f32(perm[(b01 + z1) & 255], fx, fy1, fz1);
-                let n111 = grad3_f32(perm[(b11 + z1) & 255], fx1, fy1, fz1);
+                #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+                {
+                    let (v_cx0, v_c0) = (F32x4::splat(cx[0]), F32x4::splat(cyz[0]));
+                    let (v_cx1, v_c1) = (F32x4::splat(cx[1]), F32x4::splat(cyz[1]));
+                    let (v_cx2, v_c2) = (F32x4::splat(cx[2]), F32x4::splat(cyz[2]));
+                    let (v_cx3, v_c3) = (F32x4::splat(cx[3]), F32x4::splat(cyz[3]));
+                    let (v_cx4, v_c4) = (F32x4::splat(cx[4]), F32x4::splat(cyz[4]));
+                    let (v_cx5, v_c5) = (F32x4::splat(cx[5]), F32x4::splat(cyz[5]));
+                    let (v_cx6, v_c6) = (F32x4::splat(cx[6]), F32x4::splat(cyz[6]));
+                    let (v_cx7, v_c7) = (F32x4::splat(cx[7]), F32x4::splat(cyz[7]));
 
-                let nx00 = lerp_f32(n000, n100, sx);
-                let nx10 = lerp_f32(n010, n110, sx);
-                let nx01 = lerp_f32(n001, n101, sx);
-                let nx11 = lerp_f32(n011, n111, sx);
-                let val = lerp_f32(lerp_f32(nx00, nx10, sy), lerp_f32(nx01, nx11, sy), sz);
-                dst[row_base + x] += weight * val;
+                    let mut xi = x_start;
+                    while xi < x_end {
+                        let rem = (x_end - xi).min(4);
+                        let fx = load_x4_tail(&fxs, xi, rem, 0.0);
+                        let fx1 = fx - one;
+                        let sx = load_x4_tail(&sxs, xi, rem, 0.0);
+                        let nx00 = lerp_x4(v_cx0 * fx + v_c0, v_cx1 * fx1 + v_c1, sx);
+                        let nx10 = lerp_x4(v_cx2 * fx + v_c2, v_cx3 * fx1 + v_c3, sx);
+                        let nx01 = lerp_x4(v_cx4 * fx + v_c4, v_cx5 * fx1 + v_c5, sx);
+                        let nx11 = lerp_x4(v_cx6 * fx + v_c6, v_cx7 * fx1 + v_c7, sx);
+                        let val =
+                            lerp_x4(lerp_x4(nx00, nx10, sy_v), lerp_x4(nx01, nx11, sy_v), sz_v);
+                        add_x4_tail(dst, row_base + xi, rem, w_v * val);
+                        xi += rem;
+                    }
+                }
+
+                #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+                for xi in x_start..x_end {
+                    let (fx, sx) = (fxs[xi], sxs[xi]);
+                    let fx1 = fx - 1.0;
+                    let nx00 = lerp_f32(cx[0] * fx + cyz[0], cx[1] * fx1 + cyz[1], sx);
+                    let nx10 = lerp_f32(cx[2] * fx + cyz[2], cx[3] * fx1 + cyz[3], sx);
+                    let nx01 = lerp_f32(cx[4] * fx + cyz[4], cx[5] * fx1 + cyz[5], sx);
+                    let nx11 = lerp_f32(cx[6] * fx + cyz[6], cx[7] * fx1 + cyz[7], sx);
+                    let val = lerp_f32(lerp_f32(nx00, nx10, sy), lerp_f32(nx01, nx11, sy), sz);
+                    dst[row_base + xi] += weight * val;
+                }
+
+                x_start = x_end;
             }
         }
     }
 }
 
-/// Evaluates one periodic tileable inverted Worley cellular octave (`1 - d`)
-/// across a full `s³` grid, caching the 27 neighbour feature offsets per cell
-/// along each row so `128³` builds in milliseconds.
-fn accumulate_worley_grid(s: usize, cells: usize, pts: &[[f32; 3]], weight: f32, dst: &mut [f32]) {
-    let cf = cells as f32 / s as f32;
-    let mut cell_idx = vec![0usize; s];
-    let mut frac = vec![0.0f32; s];
-    for i in 0..s {
-        let v = (i as f32 + 0.5) * cf;
-        let iv = v as usize;
-        cell_idx[i] = iv % cells;
-        frac[i] = v - iv as f32;
-    }
-
+/// Combines Perlin and Worley fBm buffers with the Schneider–Vos cauliflower
+/// carve and applies monotonic per-y-slice histogram equalisation in sequential
+/// `(z, y, x)` memory order.
+#[inline]
+pub(crate) fn equalize_slice_histograms(
+    s: usize,
+    perlin_buf: &[f32],
+    worley_buf: &[f32],
+) -> Vec<u8> {
+    let total = s * s * s;
+    let mut data = vec![0u8; total];
+    let mut hists = vec![0u32; s * 256];
     for z in 0..s {
-        let iz = cell_idx[z];
-        let fz = frac[z];
-        let zs = [(iz + cells - 1) % cells, iz, (iz + 1) % cells];
         let z_base = z * s;
         for y in 0..s {
-            let iy = cell_idx[y];
-            let fy = frac[y];
-            let ys = [(iy + cells - 1) % cells, iy, (iy + 1) % cells];
-            let row_base = (y + z_base) * s;
-
-            let mut cached_ix = usize::MAX;
-            let mut px = [0.0f32; 27];
-            let mut dyz2 = [0.0f32; 27];
-
+            let row = (y + z_base) * s;
+            let hist_base = y * 256;
             for x in 0..s {
-                let ix = cell_idx[x];
-                let fx = frac[x];
-                if ix != cached_ix {
-                    cached_ix = ix;
-                    let xs = [(ix + cells - 1) % cells, ix, (ix + 1) % cells];
-                    let mut k = 0usize;
-                    for (kz, &cz) in zs.iter().enumerate() {
-                        let dz = (kz as i32 - 1) as f32 - fz;
-                        let z_off = cz * cells;
-                        for (ky, &cy) in ys.iter().enumerate() {
-                            let dy = (ky as i32 - 1) as f32 - fy;
-                            let yz_off = (cy + z_off) * cells;
-                            for (kx, &cx) in xs.iter().enumerate() {
-                                let p = pts[cx + yz_off];
-                                let ry = dy + p[1];
-                                let rz = dz + p[2];
-                                px[k] = (kx as i32 - 1) as f32 + p[0];
-                                dyz2[k] = ry * ry + rz * rz;
-                                k += 1;
-                            }
-                        }
-                    }
-                }
-                let mut min_d2 = 1e9f32;
-                for k in 0..27 {
-                    let rx = px[k] - fx;
-                    let d2 = rx * rx + dyz2[k];
-                    if d2 < min_d2 {
-                        min_d2 = d2;
-                    }
-                }
-                let d = (float::sqrt(f64::from(min_d2)) as f32).min(1.0);
-                dst[row_base + x] += weight * (1.0 - d);
+                let i = row + x;
+                let perlin = clamp01_f32(0.5 + 0.55 * perlin_buf[i]);
+                let worley = clamp01_f32(worley_buf[i]);
+                let pw = remap_clamped_f32(perlin, 1.0 - worley, 1.0);
+                let raw = clamp01_f32(0.52 * pw + 0.48 * worley);
+                let b = (raw * 255.0).clamp(0.0, 255.0) as usize;
+                hists[hist_base + b] += 1;
+                data[i] = b as u8;
             }
         }
     }
+
+    let denom = ((s * s) as f64).max(1.0);
+    let mut luts = vec![0u8; s * 256];
+    for y in 0..s {
+        let base = y * 256;
+        let mut acc = 0u32;
+        for i in 0..256 {
+            let count = hists[base + i];
+            acc += count;
+            let cdf = (f64::from(acc) - 0.5 * f64::from(count)) / denom;
+            luts[base + i] = (cdf.clamp(0.0, 1.0) * 255.0 + 0.5).min(255.0) as u8;
+        }
+    }
+    for z in 0..s {
+        let z_base = z * s;
+        for y in 0..s {
+            let row = (y + z_base) * s;
+            let base = y * 256;
+            for cell in &mut data[row..row + s] {
+                *cell = luts[base + *cell as usize];
+            }
+        }
+    }
+    data
 }
 
 /// Generates the deterministic, tileable, per-y-slice histogram-equalised
@@ -250,138 +320,5 @@ pub(crate) fn generate_base_shape_volume(seed: u64, size: u32) -> Vec<u8> {
     accumulate_worley_grid(s, 6, &w6, 0.27, &mut worley_buf);
     accumulate_worley_grid(s, 12, &w12, 0.15, &mut worley_buf);
 
-    let mut raw = vec![0.0f32; total];
-    for i in 0..total {
-        let perlin = clamp01_f32(0.5 + 0.55 * perlin_buf[i]);
-        let worley = clamp01_f32(worley_buf[i]);
-        // Schneider & Vos (2015) Perlin–Worley cauliflower carve.
-        let pw = remap_clamped_f32(perlin, 1.0 - worley, 1.0);
-        raw[i] = clamp01_f32(0.52 * pw + 0.48 * worley);
-    }
-
-    // Per-y-slice monotonic histogram equalisation preserves the exact 3D
-    // billowing topology while ensuring each horizontal slice is uniform on
-    // [0, 1] so coverage threshold `1 - cover` matches `cover` accurately.
-    let slice_len = s * s;
-    let mut data = vec![0u8; total];
-    let mut bins = vec![0u8; slice_len];
-    for y in 0..s {
-        let mut hist = [0u32; 256];
-        let mut idx = 0usize;
-        for z in 0..s {
-            let row = (y + z * s) * s;
-            for x in 0..s {
-                let b = (raw[row + x] * 255.0).clamp(0.0, 255.0) as usize;
-                hist[b] += 1;
-                bins[idx] = b as u8;
-                idx += 1;
-            }
-        }
-        let mut lut = [0u8; 256];
-        let mut acc = 0u32;
-        let denom = (slice_len as f64).max(1.0);
-        for (i, &count) in hist.iter().enumerate() {
-            acc += count;
-            let cdf = (f64::from(acc) - 0.5 * f64::from(count)) / denom;
-            lut[i] = (cdf.clamp(0.0, 1.0) * 255.0 + 0.5).min(255.0) as u8;
-        }
-        let mut out_idx = 0usize;
-        for z in 0..s {
-            let row = (y + z * s) * s;
-            for x in 0..s {
-                data[row + x] = lut[bins[out_idx] as usize];
-                out_idx += 1;
-            }
-        }
-    }
-    data
-}
-
-/// Generates the deterministic, tileable `size³` RGBA8 high-frequency cloud
-/// detail volume (`R` = 3-octave inverted Worley fBm erosion, `G, B, A` =
-/// divergence-free 3D curl noise `∇ × ψ` encoded to `0..=255`).
-pub(crate) fn generate_detail_curl_volume(seed: u64, size: u32) -> Vec<u32> {
-    let s = size.max(4) as usize;
-    let total = s * s * s;
-    let mut rng = Rng::new(seed);
-
-    let w4 = worley_points(4, &mut rng);
-    let w8 = worley_points(8, &mut rng);
-    let w16 = worley_points(16, &mut rng);
-    let perm_x = build_perm(&mut rng);
-    let perm_y = build_perm(&mut rng);
-    let perm_z = build_perm(&mut rng);
-
-    let mut worley_buf = vec![0.0f32; total];
-    accumulate_worley_grid(s, 4, &w4, 0.625, &mut worley_buf);
-    accumulate_worley_grid(s, 8, &w8, 0.25, &mut worley_buf);
-    accumulate_worley_grid(s, 16, &w16, 0.125, &mut worley_buf);
-
-    // Contrast-stretch the high-frequency Worley fBm to span [0, 1] crisply.
-    let (mut lo, mut hi) = (1.0f32, 0.0f32);
-    for &v in &worley_buf {
-        if v < lo {
-            lo = v;
-        }
-        if v > hi {
-            hi = v;
-        }
-    }
-    let inv_span = 1.0 / (hi - lo).max(1e-4);
-
-    // Build periodic vector potential ψ = (ψ_x, ψ_y, ψ_z) on the s³ grid and
-    // take periodic central differences so ∇ · (∇ × ψ) = 0 identically.
-    let mut psi_x = vec![0.0f32; total];
-    let mut psi_y = vec![0.0f32; total];
-    let mut psi_z = vec![0.0f32; total];
-    for (buf, perm) in [
-        (&mut psi_x, &perm_x),
-        (&mut psi_y, &perm_y),
-        (&mut psi_z, &perm_z),
-    ] {
-        accumulate_perlin_grid(s, 4, perm, 0.72, buf);
-        accumulate_perlin_grid(s, 8, perm, 0.28, buf);
-    }
-
-    // Scale central-difference derivatives (`0.5 * s`) so curl fills [-1, 1].
-    let diff_scale = 0.5 * s as f32 * 0.12;
-    let mut texels = vec![0u32; total];
-    for z in 0..s {
-        let zp = (z + 1) % s;
-        let zm = (z + s - 1) % s;
-        let z_base = z * s;
-        for y in 0..s {
-            let yp = (y + 1) % s;
-            let ym = (y + s - 1) % s;
-            let row_base = (y + z_base) * s;
-            let row_yp = (yp + z_base) * s;
-            let row_ym = (ym + z_base) * s;
-            let row_zp = (y + zp * s) * s;
-            let row_zm = (y + zm * s) * s;
-            for x in 0..s {
-                let xp = (x + 1) % s;
-                let xm = (x + s - 1) % s;
-                let idx = row_base + x;
-                let erode = clamp01_f32((worley_buf[idx] - lo) * inv_span);
-
-                let dpsi_z_dy = psi_z[row_yp + x] - psi_z[row_ym + x];
-                let dpsi_y_dz = psi_y[row_zp + x] - psi_y[row_zm + x];
-                let dpsi_x_dz = psi_x[row_zp + x] - psi_x[row_zm + x];
-                let dpsi_z_dx = psi_z[row_base + xp] - psi_z[row_base + xm];
-                let dpsi_y_dx = psi_y[row_base + xp] - psi_y[row_base + xm];
-                let dpsi_x_dy = psi_x[row_yp + x] - psi_x[row_ym + x];
-
-                let cx = ((dpsi_z_dy - dpsi_y_dz) * diff_scale).clamp(-1.0, 1.0);
-                let cy = ((dpsi_x_dz - dpsi_z_dx) * diff_scale).clamp(-1.0, 1.0);
-                let cz = ((dpsi_y_dx - dpsi_x_dy) * diff_scale).clamp(-1.0, 1.0);
-
-                let r = (erode * 255.0 + 0.5).min(255.0) as u8;
-                let g = ((cx * 0.5 + 0.5) * 255.0 + 0.5).min(255.0) as u8;
-                let b = ((cy * 0.5 + 0.5) * 255.0 + 0.5).min(255.0) as u8;
-                let a = ((cz * 0.5 + 0.5) * 255.0 + 0.5).min(255.0) as u8;
-                texels[idx] = pack_rgba8(r, g, b, a);
-            }
-        }
-    }
-    texels
+    equalize_slice_histograms(s, &perlin_buf, &worley_buf)
 }

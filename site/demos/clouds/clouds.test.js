@@ -33,6 +33,19 @@ import {
   syncCloudSceneState,
   uploadCloudSceneAssets,
 } from "./scene-3d.js";
+import { bindEvents, bindSkewTDrag, syncControls } from "./controls.js";
+import {
+  CLOUDS_GL_SHADERS,
+  CLOUDS_WGSL_SHADERS,
+  cloudsDeferredGlPrograms,
+  cloudsDeferredPrewarmKeys,
+  cloudsExecutorOptions,
+  cloudsInitialGlPrograms,
+  cloudsPrewarmKeys,
+  createBootTimer,
+  isDefaultCloudSceneState,
+  scheduleDeferredPrewarm,
+} from "./startup.js";
 
 function makeStubCanvas(width = 520, height = 310) {
   const ops = [];
@@ -420,5 +433,317 @@ describe("3D volumetric cloud scene controller", () => {
     assert.ok(recorded.some((r) => r[0] === "tick" && r[1] === 0.05));
     assert.ok(recorded.some((r) => r[0] === "exec" && r[1] === 3));
     assert.ok(recorded.some((r) => r[0] === "free"));
+  });
+
+  // Records uploadCloudSceneAssets timing on createBootTimer when an optional timer is provided.
+  test("createCloudSceneController emits upload timing marks when timer is provided", () => {
+    const fakePerf = {
+      seenMarks: [],
+      mark(name) { this.seenMarks.push(name); },
+      measure(name, start, end) {
+        return { name, duration: start === "clouds:upload-start" && end === "clouds:upload-end" ? 14.256 : 0 };
+      },
+    };
+    const timer = createBootTimer(fakePerf);
+    const cloudScene = { textures: () => [], meshes: () => [], cloudVolume: () => null };
+    const exec = { uploadTexture() {}, uploadMesh() {}, uploadVolume() {}, execute() {} };
+    const ctrl = createCloudSceneController({
+      canvas: { clientWidth: 0, clientHeight: 0 },
+      cloudScene,
+      exec,
+      timer,
+    });
+    assert.equal(typeof ctrl.draw, "function");
+    assert.equal(timer.timings["clouds:uploadCloudSceneAssets"], 14.26);
+    assert.equal(fakePerf.seenMarks.length, 2);
+  });
+});
+
+describe("clouds startup configuration and prewarm helpers", () => {
+  // Partitions frame-0 vs deferred WebGPU pipelines and WebGL2 programs cleanly by panel and preset.
+  test("cloudsPrewarmKeys cloudsDeferredPrewarmKeys and GL program lists partition initial vs deferred passes", () => {
+    assert.equal(CLOUDS_WGSL_SHADERS.length, 19);
+    assert.equal(CLOUDS_GL_SHADERS.length, 19);
+
+    const parcelInitial = cloudsPrewarmKeys("rgba8unorm", DEFAULT_STATE);
+    const parcelDeferred = cloudsDeferredPrewarmKeys(DEFAULT_STATE);
+    assert.ok(parcelInitial.includes("20:rgba16float:1:0:0:0:0:0"));
+    assert.ok(parcelInitial.includes("7:rgba8unorm:1:1:0:0:0:0"));
+    assert.ok(!parcelInitial.includes("33:rgba16float:1:0:0:0:0:0"));
+    assert.ok(parcelDeferred.includes("33:rgba16float:1:0:0:0:0:0"));
+    assert.ok(!parcelDeferred.includes("20:rgba16float:1:0:0:0:0:0"));
+
+    const nightState = applyPreset(DEFAULT_STATE, "clear-night");
+    const nightInitial = cloudsPrewarmKeys(undefined, nightState);
+    const nightDeferred = cloudsDeferredPrewarmKeys(nightState);
+    assert.ok(nightInitial.includes("7:bgra8unorm:1:1:0:0:0:0"));
+    assert.ok(nightInitial.includes("33:rgba16float:1:0:0:0:0:0"));
+    assert.ok(!nightInitial.includes("20:rgba16float:1:0:0:0:0:0"));
+    assert.ok(nightDeferred.includes("20:rgba16float:1:0:0:0:0:0"));
+
+    const overcastNight = { ...nightState, cloudCover: 0.7 };
+    assert.equal(cloudsDeferredPrewarmKeys(overcastNight).length, 0);
+    assert.equal(cloudsDeferredGlPrograms(overcastNight).length, 0);
+
+    const parcelGlInit = cloudsInitialGlPrograms(DEFAULT_STATE);
+    const parcelGlDef = cloudsDeferredGlPrograms(DEFAULT_STATE);
+    assert.ok(parcelGlInit.includes(20) && !parcelGlInit.includes(33));
+    assert.ok(parcelGlDef.includes(33) && !parcelGlDef.includes(20));
+
+    const dryParcel = applyPreset(DEFAULT_STATE, "dry-afternoon");
+    assert.ok(cloudsInitialGlPrograms(dryParcel).includes(33));
+    assert.ok(cloudsDeferredGlPrograms(dryParcel).includes(20));
+    assert.ok(cloudsPrewarmKeys("bgra8unorm", null).includes("20:rgba16float:1:0:0:0:0:0"));
+  });
+
+  // Builds scoped pickExecutor options disabling eager verifyShaders and wiring prewarm callbacks.
+  test("cloudsExecutorOptions scopes shader lists and prewarm hooks", () => {
+    const opts = cloudsExecutorOptions(DEFAULT_STATE);
+    assert.equal(opts.verifyShaders, false);
+    assert.equal(opts.wgslShaderNames, CLOUDS_WGSL_SHADERS);
+    assert.equal(opts.glShaderNames, CLOUDS_GL_SHADERS);
+    assert.deepEqual(opts.eagerPrograms, cloudsInitialGlPrograms(DEFAULT_STATE));
+    assert.deepEqual(opts.prewarmKeys("bgra8unorm"), cloudsPrewarmKeys("bgra8unorm", DEFAULT_STATE));
+  });
+
+  // Detects when initial state matches CloudSceneView::new defaults so duplicate setParcel can be skipped.
+  test("isDefaultCloudSceneState matches only fair-weather cumulus parcel defaults", () => {
+    assert.equal(isDefaultCloudSceneState(DEFAULT_STATE), true);
+    assert.equal(isDefaultCloudSceneState(null), false);
+    assert.equal(isDefaultCloudSceneState(applyPreset(DEFAULT_STATE, "clear-night")), false);
+    assert.equal(isDefaultCloudSceneState(applyPreset(DEFAULT_STATE, "thunderhead")), false);
+    assert.equal(isDefaultCloudSceneState({ ...DEFAULT_STATE, surfaceTempC: 26 }), false);
+    assert.equal(isDefaultCloudSceneState({ ...DEFAULT_STATE, capStrengthC: 0 }), false);
+  });
+
+  // Records rounded performance durations and tolerates missing or throwing Performance APIs.
+  test("createBootTimer records measures and tolerates missing or failing performance objects", () => {
+    const fakePerf = {
+      count: 0,
+      mark() { this.count += 1; },
+      measure: (name) => ({ name, duration: 12.3456 }),
+    };
+    const timer = createBootTimer(fakePerf);
+    timer.mark("a");
+    timer.mark("b");
+    timer.measure("boot", "a", "b");
+    assert.equal(fakePerf.count, 2);
+    assert.equal(timer.timings.boot, 12.35);
+
+    const broken = createBootTimer({
+      mark() { throw new Error("nope"); },
+      measure() { throw new Error("nope"); },
+    });
+    assert.doesNotThrow(() => {
+      broken.mark("x");
+      broken.measure("y", "x", "z");
+    });
+    assert.equal(Object.keys(broken.timings).length, 0);
+
+    const absent = createBootTimer(null);
+    absent.mark("x");
+    absent.measure("y", "x", "z");
+    assert.equal(Object.keys(absent.timings).length, 0);
+  });
+
+  // Schedules deferred WebGPU pipeline prewarm and WebGL2 async program compilation cleanly.
+  test("scheduleDeferredPrewarm warms deferred pipelines for webgpu and webgl2 executors", async () => {
+    assert.equal(await scheduleDeferredPrewarm(null, DEFAULT_STATE), false);
+
+    let warmedKeys = null;
+    const wgpuExec = {
+      backend: "webgpu",
+      prewarmPipelines: async (keys) => { warmedKeys = keys; },
+    };
+    assert.equal(await scheduleDeferredPrewarm(wgpuExec, DEFAULT_STATE), true);
+    assert.deepEqual(warmedKeys, cloudsDeferredPrewarmKeys(DEFAULT_STATE));
+    assert.equal(
+      await scheduleDeferredPrewarm(wgpuExec, { ...applyPreset(DEFAULT_STATE, "clear-night"), cloudCover: 0.8 }),
+      false,
+    );
+
+    const compiled = [];
+    const glExec = {
+      backend: "webgl2",
+      programs: { 10: {} },
+      ensureProgramAsync: async (id) => { compiled.push(id); },
+    };
+    assert.equal(await scheduleDeferredPrewarm(glExec, DEFAULT_STATE), true);
+    assert.ok(!compiled.includes(10));
+    assert.ok(compiled.includes(33));
+
+    const failingGl = {
+      backend: "webgl2",
+      programs: {},
+      ensureProgramAsync: async () => { throw new Error("link failed"); },
+    };
+    assert.equal(await scheduleDeferredPrewarm(failingGl, DEFAULT_STATE), false);
+    assert.equal(await scheduleDeferredPrewarm({ backend: "other" }, DEFAULT_STATE), false);
+  });
+});
+
+describe("clouds DOM control syncing and event binding", () => {
+  // Synchronizes tab selection, section visibility, slider values, and labels across panels.
+  test("syncControls updates aria-selected tabs 3D header slider values and labels", () => {
+    const makeEl = (extra = {}) => {
+      const attrs = {};
+      return {
+        ...extra,
+        value: "",
+        textContent: "",
+        hidden: false,
+        attrs,
+        setAttribute(k, v) { attrs[k] = v; },
+      };
+    };
+    const elements = new Map([
+      ["preset-summary", makeEl()],
+      ["clouds-3d-panel", makeEl()],
+      ["clouds-3d-title", makeEl()],
+      ["parcel-temp", makeEl()],
+      ["parcel-temp-val", makeEl()],
+      ["parcel-dew", makeEl()],
+      ["parcel-lapse", makeEl()],
+      ["parcel-cap", makeEl()],
+      ["night-lw", makeEl()],
+      ["night-cloud", makeEl()],
+      ["night-wind", makeEl()],
+      ["night-td", makeEl()],
+      ["night-hour", makeEl()],
+      ["jar-water", makeEl()],
+      ["jar-air", makeEl()],
+      ["jar-lid", makeEl()],
+      ["jar-rh", makeEl()],
+    ]);
+    const panelBtns = [makeEl({ dataset: { panel: "parcel" } }), makeEl({ dataset: { panel: "night" } })];
+    const sections = [makeEl({ dataset: { panelSection: "parcel" } }), makeEl({ dataset: { panelSection: "night" } })];
+    const presetBtns = [makeEl({ dataset: { preset: "clear-night" } })];
+    const doc = {
+      getElementById: (id) => elements.get(id) ?? null,
+      querySelectorAll: (sel) => {
+        if (sel === "[data-panel]") return panelBtns;
+        if (sel === "[data-panel-section]") return sections;
+        if (sel === "[data-preset]") return presetBtns;
+        return [];
+      },
+    };
+
+    const night = applyPreset(DEFAULT_STATE, "clear-night");
+    syncControls(night, doc);
+    assert.equal(panelBtns[1].attrs["aria-selected"], "true");
+    assert.equal(sections[0].hidden, true);
+    assert.equal(sections[1].hidden, false);
+    assert.equal(elements.get("clouds-3d-panel").hidden, false);
+    assert.match(elements.get("clouds-3d-title").textContent, /Nocturnal/);
+    assert.equal(elements.get("parcel-temp-val").textContent, "25.0 °C");
+
+    const jar = applyPreset(DEFAULT_STATE, "warm-cool-lid");
+    syncControls(jar, doc);
+    assert.equal(elements.get("clouds-3d-panel").hidden, true);
+  });
+
+  // Wires tab clicks, preset clicks, range inputs, Skew-T pointer dragging, and window listeners cleanly.
+  test("bindEvents updates state enforces dew point bounds and handles Skew-T drag", () => {
+    const makeEmitter = (extra = {}) => {
+      const listeners = {};
+      return {
+        ...extra,
+        listeners,
+        addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
+        emit(type, ev = {}) { for (const fn of listeners[type] ?? []) fn(ev); },
+      };
+    };
+    const tempInput = makeEmitter();
+    const dewInput = makeEmitter();
+    const capInput = makeEmitter();
+    const skewCanvas = makeEmitter({
+      captured: [],
+      setPointerCapture(id) { this.captured.push(id); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 520, height: 310 }),
+    });
+    const panelBtn = makeEmitter({ dataset: { panel: "night" } });
+    const presetBtn = makeEmitter({ dataset: { preset: "fair-cumulus" } });
+    const win = makeEmitter({ location: { hash: "#panel=jar&preset=warm-cool-lid" } });
+    const doc = {
+      getElementById: (id) => ({
+        "parcel-temp": tempInput,
+        "parcel-dew": dewInput,
+        "parcel-cap": capInput,
+        "parcel-skewt-canvas": skewCanvas,
+      }[id] ?? null),
+      querySelectorAll: (sel) => {
+        if (sel === "[data-panel]") return [panelBtn];
+        if (sel === "[data-preset]") return [presetBtn];
+        return [];
+      },
+    };
+
+    let state = { ...DEFAULT_STATE, capAltitudeM: 0 };
+    let urlUpdates = 0;
+    let renders = 0;
+    bindEvents({
+      doc,
+      win,
+      getState: () => state,
+      setState: (next) => { state = next; },
+      updateUrl: () => { urlUpdates += 1; },
+      evaluateAndRender: () => { renders += 1; },
+    });
+
+    tempInput.emit("input", { target: { value: "10" } });
+    assert.equal(state.surfaceTempC, 10);
+    assert.equal(state.surfaceDewPointC, 10);
+
+    dewInput.emit("input", { target: { value: "18" } });
+    assert.equal(state.surfaceTempC, 18);
+    assert.equal(state.surfaceDewPointC, 18);
+
+    capInput.emit("input", { target: { value: "2.5" } });
+    assert.equal(state.capStrengthC, 2.5);
+    assert.equal(state.capAltitudeM, 2600);
+
+    const baseY = 310 - 36;
+    const pw = 520 - 48 - 50;
+    const tempX = 48 + ((state.surfaceTempC - -30) / 72) * pw;
+    skewCanvas.emit("pointerdown", { clientX: tempX, clientY: baseY, pointerId: 7 });
+    assert.deepEqual(skewCanvas.captured, [7]);
+    skewCanvas.emit("pointermove", { clientX: 48 + ((22 - -30) / 72) * pw });
+    assert.equal(state.surfaceTempC, 22);
+    skewCanvas.emit("pointerup");
+
+    panelBtn.emit("click");
+    assert.equal(state.panel, "night");
+    presetBtn.emit("click");
+    assert.equal(state.preset, "fair-cumulus");
+
+    win.emit("hashchange");
+    assert.equal(state.panel, "jar");
+    win.emit("resize");
+    assert.ok(urlUpdates >= 5 && renders >= 7);
+  });
+
+  // Directly exercises bindSkewTDrag for both surface temperature and dew-point handles plus null canvas safety.
+  test("bindSkewTDrag updates dew point handle clamps bounds and tolerates null canvas", () => {
+    assert.doesNotThrow(() => bindSkewTDrag(null, () => DEFAULT_STATE, () => {}));
+    const listeners = {};
+    const canvas = {
+      addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
+      emit(type, ev = {}) { for (const fn of listeners[type] ?? []) fn(ev); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 520, height: 310 }),
+    };
+    const state = { ...DEFAULT_STATE };
+    let changes = 0;
+    bindSkewTDrag(canvas, () => state, () => { changes += 1; });
+
+    const baseY = 310 - 36;
+    const pw = 520 - 48 - 50;
+    const dewX = 48 + ((state.surfaceDewPointC - -30) / 72) * pw;
+    canvas.emit("pointerdown", { clientX: dewX, clientY: baseY, pointerId: 3 });
+    canvas.emit("pointermove", { clientX: 48 + ((30 - -30) / 72) * pw });
+    assert.equal(state.surfaceDewPointC, state.surfaceTempC);
+    assert.equal(changes, 1);
+    canvas.emit("pointercancel");
+    canvas.emit("pointermove", { clientX: 48 + ((5 - -30) / 72) * pw });
+    assert.equal(changes, 1);
   });
 });

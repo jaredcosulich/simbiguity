@@ -104,6 +104,7 @@ mod cloud_coverage;
 mod cloud_lighting;
 mod cloud_march;
 mod cloud_noise;
+mod cloud_noise_worley;
 mod cloud_temporal;
 mod cloud_volumes;
 pub mod clouds;

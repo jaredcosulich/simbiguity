@@ -7,7 +7,8 @@ use alloc::vec::Vec;
 use simbiguity_math::{float, Vec3};
 
 use crate::cloud_lighting::lerp;
-use crate::cloud_noise::{generate_base_shape_volume, generate_detail_curl_volume};
+use crate::cloud_noise::generate_base_shape_volume;
+use crate::cloud_noise_worley::generate_detail_curl_volume;
 
 fn wrap01(x: f64) -> f64 {
     x - float::floor(x)

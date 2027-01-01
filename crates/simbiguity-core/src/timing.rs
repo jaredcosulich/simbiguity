@@ -36,6 +36,8 @@
 //! | `dof_and_blur_cost_1080p_ratio` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |
 //! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.02× (26 ms / 26 ms) | 1.5× |
 //! | `ocean_256_step_cost` | `throughput_reference_work_loop(500_000)` | 5 | ~1.51× (6.33 ms / 4.18 ms; native 4.95 ms) | 2.5× |
+//! | `cloud_volume_128_generation_time` | `throughput_reference_work_loop(10_000_000)` | 5 | ~2.38× (201 ms / 84 ms) | 3.60× |
+//! | `cloud_scene_view_new_cost` | `reference_work_loop(60_000_000)` | 5 | ~2.08× (354 ms / 170 ms) | 3.20× |
 
 use simbiguity_math::F64x2;
 use std::format;

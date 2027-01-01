@@ -78,9 +78,12 @@ test("demo.js history.replaceState hash write", async () => {
 
     try {
         await import("../demos/circuit-3d/demo.js");
-        // Wait for main() async calls to resolve
-        await new Promise(r => setTimeout(r, 100));
-        
+        // Wait for main() async WASM + shader initialization to wire the toggle handler.
+        const deadline = Date.now() + 5000;
+        while (typeof elements["toggle"]?.onclick !== "function" && Date.now() < deadline) {
+            await new Promise(r => setTimeout(r, 20));
+        }
+
         elements["toggle"].onclick();
         
         assert.strictEqual(global.history.replaceState.mock.callCount(), 1, "history.replaceState was called");

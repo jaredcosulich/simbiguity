@@ -941,4 +941,97 @@ mod tests {
         assert!(floor_ext >= 0.005);
         assert!(ridge_ext < floor_ext * 0.25);
     }
+
+    fn fnv1a_u32_words(words: &[u32]) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for &w in words {
+            for b in w.to_le_bytes() {
+                h ^= u64::from(b);
+                h = h.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        }
+        h
+    }
+
+    /// Required acceptance test (`cloud_scene_first_frame_unchanged_from_golden`):
+    /// verifies the first encoded command buffer from `CloudSceneView::new()` matches
+    /// the pre-change golden digest at both 640×360 and 1140×400 with 0 differing words.
+    #[test]
+    fn cloud_scene_first_frame_unchanged_from_golden() {
+        const GOLDEN_WORDS: usize = 434_718;
+        #[cfg(target_pointer_width = "64")]
+        const GOLDEN_640_360: u64 = 0x3dc5_d371_fbc0_258f;
+        #[cfg(target_pointer_width = "32")]
+        const GOLDEN_640_360: u64 = 0x9784_971d_0b4b_7209;
+        #[cfg(target_pointer_width = "64")]
+        const GOLDEN_1140_400: u64 = 0xe560_cb19_3092_fda0;
+        #[cfg(target_pointer_width = "32")]
+        const GOLDEN_1140_400: u64 = 0x1630_11b8_531e_2626;
+
+        let mut view_a = CloudSceneView::new().expect("cloud scene 640x360");
+        let len_a = view_a.render_frame(640, 360);
+        assert_eq!(len_a, GOLDEN_WORDS);
+        let hash_a = fnv1a_u32_words(view_a.out.words());
+        assert_eq!(
+            hash_a, GOLDEN_640_360,
+            "first 640x360 frame command buffer diverged from golden {GOLDEN_640_360:#018x}, got {hash_a:#018x}"
+        );
+
+        let mut view_b = CloudSceneView::new().expect("cloud scene 1140x400");
+        let len_b = view_b.render_frame(1140, 400);
+        assert_eq!(len_b, GOLDEN_WORDS);
+        let hash_b = fnv1a_u32_words(view_b.out.words());
+        assert_eq!(
+            hash_b, GOLDEN_1140_400,
+            "first 1140x400 frame command buffer diverged from golden {GOLDEN_1140_400:#018x}, got {hash_b:#018x}"
+        );
+    }
+
+    /// Target acceptance test (`cloud_scene_view_new_cost`): verifies native
+    /// `CloudSceneView::new()` stays <= 50% of its pre-change baseline cost
+    /// relative to `reference_work_loop` (~2.08× median vs ~7.5× pre-change;
+    /// 3.20× ceiling gives ~1.5× headroom while enforcing <= 50% of baseline).
+    #[test]
+    #[ignore = "same_run_ratio"]
+    fn cloud_scene_view_new_cost() {
+        const REF_ITERS: u32 = 60_000_000;
+        const PRE_CHANGE_BASELINE_RATIO: f64 = 7.5;
+        const MAX_PERCENT_OF_BASELINE: f64 = 50.0;
+        const MAX_RATIO: f64 = 3.20;
+        let mut last_size = 0u32;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            5,
+            || {
+                let view = CloudSceneView::new().expect("cloud scene");
+                last_size = core::hint::black_box(view.cloud_volume.size);
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
+        );
+        let percent_of_baseline = (measurement.median_ratio / PRE_CHANGE_BASELINE_RATIO) * 100.0;
+        std::println!(
+            "cloud_scene_view_new_cost: {:.1}% of baseline (median={:.3}x, {:.2} ms / {:.2} ms), ratios={:?}",
+            percent_of_baseline,
+            measurement.median_ratio,
+            measurement.median_subject_ms,
+            measurement.median_reference_ms,
+            measurement.ratios,
+        );
+        assert_eq!(last_size, CLOUD_VOLUME_SIZE);
+        if cfg!(not(coverage)) {
+            assert!(
+                percent_of_baseline <= MAX_PERCENT_OF_BASELINE,
+                "cloud_scene_view_new_cost: {percent_of_baseline:.1}% > {MAX_PERCENT_OF_BASELINE:.1}% of baseline"
+            );
+        }
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "cloud_scene_view_new_cost",
+        ) {
+            panic!("{msg}");
+        }
+    }
 }

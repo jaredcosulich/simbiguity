@@ -72,8 +72,11 @@ export function syncCloudSceneState(cloudScene, state, nightSample = null) {
  * Creates a 3D volumetric cloud viewport controller wrapping `cloudScene` and
  * `exec`, exposing orbit/zoom, state sync, animation ticking, and drawing.
  */
-export function createCloudSceneController({ canvas, cloudScene, exec }) {
+export function createCloudSceneController({ canvas, cloudScene, exec, timer = null }) {
+  timer?.mark("clouds:upload-start");
   uploadCloudSceneAssets(cloudScene, exec);
+  timer?.mark("clouds:upload-end");
+  timer?.measure("clouds:uploadCloudSceneAssets", "clouds:upload-start", "clouds:upload-end");
 
   function draw() {
     if (!canvas || canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return false;

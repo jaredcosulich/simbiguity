@@ -14,7 +14,10 @@ mod presets;
 mod readouts;
 mod scene;
 mod status;
+mod tex_cache;
 mod textures;
+mod water_bake_prep;
+mod water_kernels;
 mod water_textures;
 
 use std::boxed::Box;

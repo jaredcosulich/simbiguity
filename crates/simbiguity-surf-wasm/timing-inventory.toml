@@ -5,4 +5,10 @@
 file = "src/scene.rs"
 test = "surf_live_frame_cost_ratio"
 kind = "SameRunRatio"
-guards = "median interleaved ratio of buffer-reusing incremental SurfView frame vs forced full rebuild on Rip preset (<= 0.5x)"
+guards = "median interleaved ratio of buffer-reusing incremental SurfView frame vs forced full rebuild on Rip preset (<= 0.25x)"
+
+[[entry]]
+file = "src/water_textures.rs"
+test = "surf_water_bake_cost_ratio"
+kind = "SameRunRatio"
+guards = "median interleaved ratio of fast-path water texture bake vs previous scanline-cached bake on Rip preset (<= 0.35x)"

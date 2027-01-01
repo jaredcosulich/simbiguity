@@ -300,6 +300,12 @@ opt-level = 3
 [profile.dev.package.simbiguity-optics-wasm]
 opt-level = 3
 
+# The 3D surf bridge bakes 256x256 water albedo/normal/material textures and
+# updates the water mesh each frame; optimise in dev/test builds so native
+# same-run ratio tests reflect optimised code (release WASM also uses 3).
+[profile.dev.package.simbiguity-surf-wasm]
+opt-level = 3
+
 # The 3D hurricanes bridge bakes the 128x128 cloud coverage map and 96x64 ocean
 # wave atlas each step; optimise in dev/test builds so native stage-timing tests
 # reflect optimised code (release WASM keeps "z").

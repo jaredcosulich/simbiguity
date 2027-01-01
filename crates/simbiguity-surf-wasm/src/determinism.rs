@@ -27,6 +27,7 @@ fn build_probe_surf(scenario: u32, seed: u32) -> Option<SurfZone> {
     SurfZone::new(params, bed).ok()
 }
 
+#[inline(never)]
 fn fingerprint_surf(sim: &SurfZone) -> u64 {
     let mut fp = Fingerprint::new();
     fp.f64s(sim.surface_elevation());

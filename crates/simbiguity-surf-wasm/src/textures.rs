@@ -4,9 +4,10 @@
 //! gleams with low roughness, skipped completely when sand inputs are unchanged.
 
 use std::vec;
-use std::vec::Vec;
 
+#[cfg(test)]
 use simbiguity_math::float::sin;
+#[cfg(test)]
 use simbiguity_render::catalog_material::{catalog_material, Finish};
 use simbiguity_render::rain::wet_material;
 use simbiguity_render::{Material, Scene, Texture, TextureId};
@@ -14,8 +15,12 @@ use simbiguity_surf::SurfZone;
 
 #[cfg(test)]
 use crate::noise::linear_to_srgb_u8;
-use crate::noise::{lin_u8, srgb_lut, value_noise, SrgbLut};
+#[cfg(test)]
+use crate::noise::value_noise;
+use crate::noise::{lin_u8, srgb_lut, SrgbLut};
+#[cfg(test)]
 use crate::presets::{DOMAIN_X_M, DOMAIN_Z_M};
+pub(crate) use crate::tex_cache::SurfTexCache;
 
 /// Resolution of baked coastal albedo, roughness, and normal maps (`256 × 256`).
 pub const SURF_TEX_SIZE: u32 = 256;
@@ -33,33 +38,6 @@ pub struct SurfTextures {
     pub water_mr: TextureId,
     /// Ocean surf tangent-space normal map (linear: organic capillary ripples & foam).
     pub water_normal: TextureId,
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct AxisLut {
-    pub(crate) world: f64,
-    pub(crate) grid: usize,
-    pub(crate) i0: usize,
-    pub(crate) i1: usize,
-    pub(crate) t: f64,
-}
-
-/// Reusable precomputed tables and scratch buffers for allocation-free,
-/// incremental coastal texture baking.
-pub(crate) struct SurfTexCache {
-    pub(crate) x_lut: Vec<AxisLut>,
-    pub(crate) z_lut: Vec<AxisLut>,
-    dry_base: Material,
-    beach_dry_color: Vec<[f32; 3]>,
-    pub(crate) bed_texel: Vec<f64>,
-    pub(crate) brk_texel: Vec<f64>,
-    last_wetness: Vec<f64>,
-    beach_fingerprint: u64,
-    beach_baked: bool,
-    dirty_wet_cells: Vec<u8>,
-    dirty_wet_rows: Vec<u8>,
-    pub(crate) cell_crest: Vec<f64>,
-    pub(crate) cell_face_glow: Vec<f64>,
 }
 
 /// Bilinearly samples a row-major simulation grid slice using precomputed axis indices.
@@ -95,121 +73,6 @@ pub(crate) fn beach_inputs_fingerprint(bed: &[f64], wetness: &[f64]) -> u64 {
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
     h
-}
-
-impl SurfTexCache {
-    /// Allocates and precomputes static texel-to-grid lookup tables, dry-sand
-    /// procedural albedo, and reusable per-frame scratch buffers.
-    pub(crate) fn new(sim: &SurfZone) -> Self {
-        let res = SURF_TEX_SIZE as usize;
-        let inv = 1.0 / (res - 1) as f64;
-        let w = sim.params().width;
-        let h = sim.params().height;
-        let inv_dx = 1.0 / sim.params().cell_size;
-        let hf = h as f64;
-
-        let mut x_lut = Vec::with_capacity(res);
-        for ix in 0..res {
-            let wx = (ix as f64 * inv) * DOMAIN_X_M;
-            let gx_f = (wx * inv_dx - 0.5).clamp(0.0, (w - 1) as f64);
-            let grid = (gx_f as usize).min(w - 1);
-            let i0 = grid;
-            let i1 = (i0 + 1).min(w - 1);
-            let t = gx_f - i0 as f64;
-            x_lut.push(AxisLut {
-                world: wx,
-                grid,
-                i0,
-                i1,
-                t,
-            });
-        }
-
-        let mut z_lut = Vec::with_capacity(res);
-        for iy in 0..res {
-            let wz = (iy as f64 * inv) * DOMAIN_Z_M;
-            let grid = ((wz * inv_dx - 0.5).clamp(0.0, (h - 1) as f64) as usize).min(h - 1);
-            let gz_raw = wz * inv_dx - 0.5;
-            let gz = ((gz_raw % hf) + hf) % hf;
-            let i0 = (gz as usize) % h;
-            let i1 = (i0 + 1) % h;
-            let t = gz - (gz as usize) as f64;
-            z_lut.push(AxisLut {
-                world: wz,
-                grid,
-                i0,
-                i1,
-                t,
-            });
-        }
-
-        let mut dry_base = catalog_material("dry-sand", Finish::Raw, 0.0, 0);
-        dry_base.roughness = 0.89;
-
-        let total_texels = res * res;
-        let mut beach_dry_color = Vec::with_capacity(total_texels);
-        for z in &z_lut {
-            let wz = z.world;
-            for x in &x_lut {
-                let wx = x.world;
-                let grain = value_noise(wx * 2.6, wz * 2.6) * 0.08 - 0.04;
-                let ripple = sin(wx * 1.8 + value_noise(wx * 0.35, wz * 0.35) * 2.8) * 0.02;
-                beach_dry_color.push([
-                    (0.76 + (grain + ripple) as f32).clamp(0.1, 0.95),
-                    (0.63 + (grain * 0.9 + ripple) as f32).clamp(0.1, 0.92),
-                    (0.44 + (grain * 0.8 + ripple * 0.8) as f32).clamp(0.08, 0.85),
-                ]);
-            }
-        }
-
-        // Prime the process-wide sRGB threshold table before any warm frame runs.
-        let _ = srgb_lut();
-
-        let cells = w * h;
-        let mut cache = Self {
-            x_lut,
-            z_lut,
-            dry_base,
-            beach_dry_color,
-            bed_texel: vec![0.0; total_texels],
-            brk_texel: vec![0.0; total_texels],
-            last_wetness: vec![0.0; cells],
-            beach_fingerprint: 0,
-            beach_baked: false,
-            dirty_wet_cells: vec![0u8; cells],
-            dirty_wet_rows: vec![0u8; h],
-            cell_crest: vec![0.0; cells],
-            cell_face_glow: vec![0.0; cells],
-        };
-        cache.refresh_static_fields(sim, true);
-        cache
-    }
-
-    /// Re-samples bathymetry (`bed`) and/or wave-breaking intensity (`brk`)
-    /// onto texel centers in place when bathymetry or swell parameters change.
-    pub(crate) fn refresh_static_fields(&mut self, sim: &SurfZone, bed_changed: bool) {
-        let res = SURF_TEX_SIZE as usize;
-        let w = sim.params().width;
-        let bed = sim.bed();
-        let brk = sim.breaker_intensity();
-        if bed_changed {
-            self.beach_baked = false;
-        }
-        for iy in 0..res {
-            let z = self.z_lut[iy];
-            let r0 = z.i0 * w;
-            let r1 = z.i1 * w;
-            let row_off = iy * res;
-            for ix in 0..res {
-                let x = self.x_lut[ix];
-                let tidx = row_off + ix;
-                if bed_changed {
-                    self.bed_texel[tidx] = bilerp(bed, r0, r1, x.i0, x.i1, x.t, z.t);
-                }
-                self.brk_texel[tidx] = bilerp(brk, r0, r1, x.i0, x.i1, x.t, z.t);
-            }
-        }
-    }
 }
 
 /// Registers blank `SURF_TEX_SIZE × SURF_TEX_SIZE` textures on `scene`.

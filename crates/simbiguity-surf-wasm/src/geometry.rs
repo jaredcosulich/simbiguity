@@ -14,7 +14,7 @@ use crate::presets::{world_to_render, CELL_SIZE_M, DOMAIN_X_M, DOMAIN_Z_M, GRID_
 /// Shared visual beach elevation (including gentle dry-sand berm undulation)
 /// so `build_beach_mesh` and `build_water_mesh` agree exactly on the sand
 /// surface and water never pokes through dry dunes.
-#[inline]
+#[inline(never)]
 fn beach_surface_y(bed_y: f64, wx: f64, wz: f64) -> f64 {
     if bed_y > 0.28 {
         let dry = ((bed_y - 0.28) / 1.2).clamp(0.0, 1.0);
@@ -64,7 +64,16 @@ pub(crate) fn build_horizon_ocean_mesh() -> Mesh {
     }
 }
 
+#[inline(never)]
+fn beach_vertex_pos(bed: &[f64], ix: usize, iz: usize) -> Vec3 {
+    let wx = (ix as f64 + 0.5) * CELL_SIZE_M;
+    let wz = (iz as f64 + 0.5) * CELL_SIZE_M;
+    let y = beach_surface_y(bed[iz * GRID_W + ix], wx, wz);
+    world_to_render(wx, y, wz)
+}
+
 /// Builds the 3D sloped sandy beach and submerged seabed/sandbar heightfield mesh.
+#[inline(never)]
 pub(crate) fn build_beach_mesh(sim: &SurfZone) -> Mesh {
     let w = GRID_W;
     let h = GRID_H;
@@ -74,20 +83,13 @@ pub(crate) fn build_beach_mesh(sim: &SurfZone) -> Mesh {
     let mut surface = Vec::with_capacity(w * h * 6);
     let mut indices = Vec::with_capacity((w - 1) * (h - 1) * 6);
 
-    let sample_pos = |ix: usize, iz: usize| -> Vec3 {
-        let wx = (ix as f64 + 0.5) * CELL_SIZE_M;
-        let wz = (iz as f64 + 0.5) * CELL_SIZE_M;
-        let y = beach_surface_y(bed[iz * w + ix], wx, wz);
-        world_to_render(wx, y, wz)
-    };
-
     for iz in 0..h {
         for ix in 0..w {
-            let p = sample_pos(ix, iz);
-            let pl = sample_pos(ix.saturating_sub(1), iz);
-            let pr = sample_pos((ix + 1).min(w - 1), iz);
-            let pb = sample_pos(ix, iz.saturating_sub(1));
-            let pf = sample_pos(ix, (iz + 1).min(h - 1));
+            let p = beach_vertex_pos(bed, ix, iz);
+            let pl = beach_vertex_pos(bed, ix.saturating_sub(1), iz);
+            let pr = beach_vertex_pos(bed, (ix + 1).min(w - 1), iz);
+            let pb = beach_vertex_pos(bed, ix, iz.saturating_sub(1));
+            let pf = beach_vertex_pos(bed, ix, (iz + 1).min(h - 1));
             let tx = pr - pl;
             let tz = pf - pb;
             let norm = tz.cross(tx).normalize().unwrap_or(Vec3::Y);

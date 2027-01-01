@@ -129,6 +129,51 @@ describe("uploadSceneTextures and syncSceneMeshes", () => {
     assert.deepEqual(sim.copiedIds, [2, 3, 4]);
     assert.equal(uploadedVersions.get(2), 2);
   });
+
+  // Verifies a paused frame uploads no water texture and a running frame uploads only textures whose version moved
+  test("uploads no water texture when paused and only version-moved textures when running", () => {
+    const versions = [1, 1, 1, 1, 1];
+    const sim = {
+      copiedIds: [],
+      textureCount: () => versions.length,
+      textureVersion: (id) => versions[id],
+      texture(id) {
+        this.copiedIds.push(id);
+        return { id, width: 2, height: 2, pixels: new Uint8Array(16), srgb: id === 0 || id === 2 };
+      },
+      textures: () => {
+        throw new Error("should read only revised textures via texture(id)");
+      },
+    };
+    const exec = {
+      uploadedIds: [],
+      uploadTexture(id) {
+        this.uploadedIds.push(id);
+      },
+    };
+    const uploadedVersions = new Map();
+
+    // Initial frame uploads all 5 textures.
+    uploadSceneTextures(sim, exec, uploadedVersions);
+    assert.deepEqual(exec.uploadedIds, [0, 1, 2, 3, 4]);
+
+    // Paused frame: no texture version moves -> zero uploads.
+    exec.uploadedIds.length = 0;
+    sim.copiedIds.length = 0;
+    uploadSceneTextures(sim, exec, uploadedVersions);
+    assert.deepEqual(exec.uploadedIds, []);
+    assert.deepEqual(sim.copiedIds, []);
+
+    // Running frame where only water albedo and normal changed (water_mr stayed identical).
+    versions[2] += 1;
+    versions[4] += 1;
+    uploadSceneTextures(sim, exec, uploadedVersions);
+    assert.deepEqual(exec.uploadedIds, [2, 4]);
+    assert.deepEqual(sim.copiedIds, [2, 4]);
+    assert.equal(uploadedVersions.get(2), 2);
+    assert.equal(uploadedVersions.get(3), 1);
+    assert.equal(uploadedVersions.get(4), 2);
+  });
 });
 
 describe("paramsDifferFromBase and configureSceneFromState", () => {

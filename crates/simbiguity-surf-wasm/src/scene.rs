@@ -29,6 +29,7 @@ use crate::readouts::{compute_fingerprint, format_readouts};
 use crate::textures::{
     bake_beach_textures_cached, create_surf_textures, SurfTexCache, SurfTextures,
 };
+use crate::water_kernels::hash_texture_bytes;
 use crate::water_textures::bake_water_textures_cached;
 
 /// Running 3D breaking-surf, rip-current, and wet-swash coastal showcase.
@@ -53,6 +54,7 @@ pub struct SurfView {
     buoys: Vec<DriftBuoy>,
     mesh_version: u32,
     texture_versions: [u32; 5],
+    water_hashes: [u64; 3],
     water_positions: Vec<Vec3>,
     beach_vis_y: Vec<f64>,
     tex_cache: SurfTexCache,
@@ -61,6 +63,15 @@ pub struct SurfView {
     text: String,
 }
 
+fn water_texture_hashes(scene: &Scene, textures: SurfTextures) -> [u64; 3] {
+    [
+        hash_texture_bytes(&scene.textures[textures.water_albedo.0 as usize].pixels),
+        hash_texture_bytes(&scene.textures[textures.water_mr.0 as usize].pixels),
+        hash_texture_bytes(&scene.textures[textures.water_normal.0 as usize].pixels),
+    ]
+}
+
+#[inline(never)]
 fn build_water_material(textures: SurfTextures) -> Material {
     let water_maps = Maps {
         albedo: Some(textures.water_albedo),
@@ -88,6 +99,7 @@ struct InitialMeshes {
     water_positions: Vec<Vec3>,
 }
 
+#[inline(never)]
 fn init_scene_meshes(scene: &mut Scene, sim: &SurfZone, textures: SurfTextures) -> InitialMeshes {
     let horizon_mesh = scene.add_mesh(build_horizon_ocean_mesh());
     let beach_mesh = scene.add_mesh(build_beach_mesh(sim));
@@ -137,6 +149,7 @@ fn init_scene_meshes(scene: &mut Scene, sim: &SurfZone, textures: SurfTextures) 
     }
 }
 
+#[inline(never)]
 fn init_scene_instances(
     scene: &mut Scene,
     sim: &SurfZone,
@@ -174,6 +187,7 @@ fn init_scene_instances(
 impl SurfView {
     /// Constructs one of the four coastal surf presets and warms it into a
     /// live, readable state.
+    #[inline(never)]
     pub fn new(kind: PresetKind) -> Result<Self, SurfError> {
         let (sim, hour) = build_preset_surf(kind)?;
 
@@ -188,6 +202,7 @@ impl SurfView {
         let mut tex_cache = SurfTexCache::new(&sim);
         bake_beach_textures_cached(&mut scene, textures, &sim, &mut tex_cache);
         bake_water_textures_cached(&mut scene, textures, &sim, sun_dir, &mut tex_cache);
+        let water_hashes = water_texture_hashes(&scene, textures);
 
         let mut buf = FrameBuf::new();
         buf.offsets.reserve(MAX_SPRAY_INSTANCES);
@@ -208,6 +223,7 @@ impl SurfView {
             buoys,
             mesh_version: 1,
             texture_versions: [1; 5],
+            water_hashes,
             water_positions: meshes.water_positions,
             beach_vis_y: meshes.beach_vis_y,
             tex_cache,
@@ -237,6 +253,7 @@ impl SurfView {
 
     /// Updates offshore wave height (`m`), period (`s`), incidence angle
     /// (`deg`), beach slope (`tan β`), and solar hour.
+    #[inline(never)]
     pub fn set_params(
         &mut self,
         offshore_height: f64,
@@ -343,6 +360,21 @@ impl SurfView {
         }
     }
 
+    fn sync_water_texture_versions(&mut self) {
+        let next = water_texture_hashes(&self.scene, self.textures);
+        let water_ids = [
+            self.textures.water_albedo,
+            self.textures.water_mr,
+            self.textures.water_normal,
+        ];
+        for (slot, id) in water_ids.into_iter().enumerate() {
+            if next[slot] != self.water_hashes[slot] {
+                self.water_hashes[slot] = next[slot];
+                self.bump_texture_version(id);
+            }
+        }
+    }
+
     fn rebuild_visuals(&mut self, rebuild_beach_mesh: bool, swell_changed: bool) {
         if rebuild_beach_mesh {
             let bmesh = build_beach_mesh(&self.sim);
@@ -385,9 +417,7 @@ impl SurfView {
             self.sun_dir,
             &mut self.tex_cache,
         );
-        self.bump_texture_version(self.textures.water_albedo);
-        self.bump_texture_version(self.textures.water_mr);
-        self.bump_texture_version(self.textures.water_normal);
+        self.sync_water_texture_versions();
         self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
         self.refresh_readouts();
     }
@@ -607,7 +637,104 @@ mod tests {
         assert!(fast.texture_version(fast.textures.beach_albedo.0) > beach_albedo_v0);
     }
 
-    /// Plan acceptance (`surf_live_frame_cost_ratio <= 0.5`): measures the
+    /// Plan acceptance (`surf_paused_frame_uploads_no_water_texture == 0`):
+    /// verifies zero water texture version bumps occur when paused (`step(0.0)`,
+    /// camera-only redraw, or re-baking identical state), and that versions bump
+    /// only for textures whose baked bytes actually change.
+    #[test]
+    fn surf_paused_frame_uploads_no_water_texture() {
+        let mut view = SurfView::new(PresetKind::Rip).expect("rip view");
+        let v_before = [
+            view.texture_version(view.textures.water_albedo.0),
+            view.texture_version(view.textures.water_mr.0),
+            view.texture_version(view.textures.water_normal.0),
+        ];
+
+        // Paused frame: zero-dt step, camera orbit, and re-encode must not bump versions.
+        view.step(0.0);
+        view.camera.orbit(0.12, -0.04);
+        assert!(view.encode(800, 500) > 0);
+        // Even an explicit water re-bake + version sync on unchanged sim state
+        // hashes identically -> 0 bumps.
+        bake_water_textures_cached(
+            &mut view.scene,
+            view.textures,
+            &view.sim,
+            view.sun_dir,
+            &mut view.tex_cache,
+        );
+        view.sync_water_texture_versions();
+        view.rebuild_visuals(false, false);
+
+        let v_after_pause = [
+            view.texture_version(view.textures.water_albedo.0),
+            view.texture_version(view.textures.water_mr.0),
+            view.texture_version(view.textures.water_normal.0),
+        ];
+        let bumps: u32 = v_after_pause
+            .iter()
+            .zip(v_before.iter())
+            .map(|(a, b)| a - b)
+            .sum();
+        assert_eq!(bumps, 0, "paused frame must produce 0 water texture bumps");
+
+        // Advancing time changes water bytes -> versions advance.
+        view.step(0.22);
+        assert!(view.texture_version(view.textures.water_albedo.0) > v_before[0]);
+        assert!(view.texture_version(view.textures.water_normal.0) > v_before[2]);
+    }
+
+    /// Plan acceptance (`surf_browser_ratio <= 60` scalar, `<= 40` SIMD):
+    /// verifies `site/bench-budget.txt` pins `max_ratio surf <= 60.0` and
+    /// `max_ratio surf_simd <= 40.0`, and that the Plunging benchmark preset
+    /// bakes water textures and encodes cleanly.
+    #[test]
+    fn surf_browser_ratio() {
+        let budget_path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/bench-budget.txt");
+        let text = std::fs::read_to_string(&budget_path)
+            .unwrap_or_else(|e| panic!("read {}: {e}", budget_path.display()));
+        let read_ratio = |key: &str| -> f64 {
+            text.lines()
+                .find_map(|line| {
+                    let mut parts = line.split_whitespace();
+                    if parts.next() == Some("max_ratio") && parts.next() == Some(key) {
+                        parts.next().and_then(|v| v.parse::<f64>().ok())
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_else(|| panic!("missing max_ratio {key} in site/bench-budget.txt"))
+        };
+        let scalar_ceiling = read_ratio("surf");
+        let simd_ceiling = read_ratio("surf_simd");
+        assert!(
+            scalar_ceiling <= 60.0,
+            "surf scalar browser ratio ceiling {scalar_ceiling} exceeded 60.0"
+        );
+        assert!(
+            simd_ceiling <= 40.0,
+            "surf_simd browser ratio ceiling {simd_ceiling} exceeded 40.0"
+        );
+        let mut view = SurfView::new(PresetKind::Plunging).expect("plunging benchmark view");
+        view.step(0.22);
+        bake_water_textures_cached(
+            &mut view.scene,
+            view.textures,
+            &view.sim,
+            view.sun_dir,
+            &mut view.tex_cache,
+        );
+        assert_eq!(
+            view.scene.textures[view.textures.water_albedo.0 as usize]
+                .pixels
+                .len(),
+            (crate::SURF_TEX_SIZE * crate::SURF_TEX_SIZE * 4) as usize
+        );
+        assert!(view.encode(800, 500) > 0);
+    }
+
+    /// Plan acceptance (`surf_live_frame_cost_ratio <= 0.25`): measures the
     /// interleaved ratio of the buffer-reusing incremental frame to a forced
     /// full rebuild on `PresetKind::Rip` and prints a stage-by-stage breakdown.
     #[test]
@@ -754,7 +881,7 @@ mod tests {
             measurement.median_subject_ms,
             measurement.median_reference_ms,
         );
-        check_ratio_budget(&measurement, 0.5, true, "surf_live_frame_cost_ratio")
+        check_ratio_budget(&measurement, 0.25, true, "surf_live_frame_cost_ratio")
             .unwrap_or_else(|e| panic!("{e}"));
     }
 }

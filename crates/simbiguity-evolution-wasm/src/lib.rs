@@ -6,6 +6,7 @@
 //! bit-exact native-vs-WASM determinism checks (`evolution_fingerprint`).
 #![deny(missing_docs)]
 
+mod cline_exports;
 mod determinism;
 mod moths;
 mod presets;
@@ -23,6 +24,7 @@ use std::cell::RefCell;
 use std::format;
 use std::vec::Vec;
 
+pub use cline_exports::{evolution_step_cline_frequency, evolution_step_cline_width};
 pub use determinism::{evolution_det_probe, evolution_det_replay};
 pub use moths::MOTH_COUNT;
 pub use presets::{HistoricalMarker, PresetKind, MANCHESTER_MARKERS};
@@ -108,7 +110,7 @@ pub extern "C" fn evolution_new(preset_code: u32) -> usize {
             }
         }),
         Err(e) => {
-            status::set_error(&format!("{e}"));
+            status::set_display_error(&e);
             0
         }
     }
@@ -133,96 +135,42 @@ pub extern "C" fn evolution_free(handle: usize) {
 #[no_mangle]
 pub extern "C" fn evolution_set_soot(handle: usize, soot: f64) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_soot(soot)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_soot(soot)))
 }
 
 /// Scrubs the historical Manchester timeline (`1800..=2020`).
 #[no_mangle]
 pub extern "C" fn evolution_set_year(handle: usize, year: f64) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_year(year)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_year(year)))
 }
 
 /// Sets maximum avian predation mortality `m_max ∈ [0, 0.95]`.
 #[no_mangle]
 pub extern "C" fn evolution_set_predation(handle: usize, max_mortality: f64) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_predation(max_mortality)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_predation(max_mortality)))
 }
 
 /// Sets diploid population size `N` (`2..=2000`).
 #[no_mangle]
 pub extern "C" fn evolution_set_population(handle: usize, n: u32) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_population(n)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_population(n)))
 }
 
 /// Sets dominance `h ∈ [0, 1]` of *carbonaria*.
 #[no_mangle]
 pub extern "C" fn evolution_set_dominance(handle: usize, dominance: f64) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_dominance(dominance)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_dominance(dominance)))
 }
 
 /// Sets nearest-neighbour migration rate `m ∈ [0, 0.5]` for spatial clines.
 #[no_mangle]
 pub extern "C" fn evolution_set_migration(handle: usize, migration: f64) -> i32 {
     status::clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_migration(migration)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            status::set_error(&format!("{e}"));
-            -1
-        }
-    }
+    status::map_unit_result(with_view_mut(handle, |v| v.set_migration(migration)))
 }
 
 /// Advances the active population simulation by `generations` generations.

@@ -57,6 +57,14 @@ function makeFakeWasm(overrides = {}) {
     evolution_series_len: () => 3,
     evolution_readouts: () => payload.length,
     evolution_text_ptr: () => 256,
+    evolution_step_cline_width: (m, s) => {
+      calls.push(["stepClineWidth", m, s]);
+      return Math.sqrt((3 * m) / s);
+    },
+    evolution_step_cline_frequency: (m, s, x) => {
+      calls.push(["stepClineFrequency", m, s, x]);
+      return x === 0 ? 0.5 : 0.464891;
+    },
   };
   return { w: Object.assign(w, overrides), calls };
 }
@@ -123,5 +131,23 @@ describe("EvolutionScene", () => {
     assert.equal(textures.length, 1);
     assert.equal(textures[0].width, 1);
     assert.equal(textures[0].srgb, true);
+  });
+
+  // Forwards stepClineWidth and stepClineFrequency to the underlying WASM exports.
+  it("forwards stepClineWidth and stepClineFrequency bridge calls", () => {
+    const { w, calls } = makeFakeWasm();
+    const s = new EvolutionScene(w, PRESETS.cline);
+    const width = s.stepClineWidth(0.32, 0.005);
+    const mid = s.stepClineFrequency(0.32, 0.005, 0);
+    const centre = s.stepClineFrequency(0.32, 0.005, 0.5);
+    assert.ok(Math.abs(width - Math.sqrt(192)) < 1e-12);
+    assert.equal(mid, 0.5);
+    assert.equal(centre, 0.464891);
+    assert.deepEqual(calls.filter((c) => c[0].startsWith("stepCline")), [
+      ["stepClineWidth", 0.32, 0.005],
+      ["stepClineFrequency", 0.32, 0.005, 0],
+      ["stepClineFrequency", 0.32, 0.005, 0.5],
+    ]);
+    s.free();
   });
 });

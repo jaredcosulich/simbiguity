@@ -13,6 +13,7 @@ use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::float::{floor, sqrt};
 
 use crate::binomial::sample_binomial;
+pub use crate::cline_theory::{step_cline_frequency, step_cline_width};
 use crate::error::EvolutionError;
 use crate::selection::{deterministic_step, Fitness, Mutation};
 

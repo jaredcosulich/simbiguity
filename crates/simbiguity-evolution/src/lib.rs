@@ -45,6 +45,7 @@ pub mod balance;
 pub mod binomial;
 pub mod camouflage;
 pub mod cline;
+mod cline_theory;
 pub mod error;
 pub mod hardy_weinberg;
 mod moth_sim;
@@ -59,7 +60,9 @@ pub use camouflage::{
     selection_against_typica, MothMorph, PepperedMoth, PepperedMothInput, PepperedMothSnapshot,
     PepperedMothState, PredatorModel,
 };
-pub use cline::{Cline, ClineInput, ClineSnapshot, ClineState};
+pub use cline::{
+    step_cline_frequency, step_cline_width, Cline, ClineInput, ClineSnapshot, ClineState,
+};
 pub use error::EvolutionError;
 pub use hardy_weinberg::{
     allele_frequency, chi_squared_hw, expected_genotypes, heterozygote_deficit, random_mating,

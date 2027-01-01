@@ -23,6 +23,7 @@ camouflage.rs: pub fn selection_against_carbonaria(bark_lightness: f64, predator
 camouflage.rs: pub fn bark_lightness_from_soot(soot: f64) -> f64
 camouflage.rs: pub fn manchester_soot_for_year(year: f64) -> f64
 camouflage.rs: pub fn haldane_sweep_generations(start_melanic: f64, target_melanic: f64, s_against_typica: f64) -> Result<u32, EvolutionError>
+cline.rs: pub use crate::cline_theory::{step_cline_frequency, step_cline_width}
 cline.rs: pub struct ClineState
 cline.rs: struct ClineState :: pub generation: u64
 cline.rs: struct ClineState :: pub deme_count: usize
@@ -47,6 +48,8 @@ cline.rs: impl Cline :: pub fn set_migration(&mut self, migration: f64) -> Resul
 cline.rs: impl Cline :: pub fn set_fitness_per_deme(&mut self, fitness: Vec<Fitness>) -> Result<(), EvolutionError>
 cline.rs: impl Cline :: pub fn generation(&self) -> u64
 cline.rs: impl Cline :: pub fn fingerprint(&self) -> u64
+cline_theory.rs: pub fn step_cline_width(migration: f64, s: f64) -> Result<f64, EvolutionError>
+cline_theory.rs: pub fn step_cline_frequency(migration: f64, s: f64, x: f64) -> Result<f64, EvolutionError>
 error.rs: pub enum EvolutionError
 error.rs: EvolutionError :: InvalidPopulationSize
 error.rs: EvolutionError :: InvalidLineCount
@@ -85,7 +88,7 @@ lib.rs: pub mod wright_fisher
 lib.rs: pub use balance::{iterate_balance, partially_dominant_equilibrium, recessive_equilibrium}
 lib.rs: pub use binomial::sample_binomial
 lib.rs: pub use camouflage::{bark_lightness_from_soot, camouflage_fitness, haldane_sweep_generations, manchester_soot_for_year, predation_survival, selection_against_carbonaria, selection_against_typica, MothMorph, PepperedMoth, PepperedMothInput, PepperedMothSnapshot, PepperedMothState, PredatorModel}
-lib.rs: pub use cline::{Cline, ClineInput, ClineSnapshot, ClineState}
+lib.rs: pub use cline::{step_cline_frequency, step_cline_width, Cline, ClineInput, ClineSnapshot, ClineState}
 lib.rs: pub use error::EvolutionError
 lib.rs: pub use hardy_weinberg::{allele_frequency, chi_squared_hw, expected_genotypes, heterozygote_deficit, random_mating, GenotypeFreqs, HwTest}
 lib.rs: pub use selection::{delta_p, deterministic_step, fixation_probability, mean_fixation_time_neutral, selection_step, Fitness, Mutation}

@@ -56,10 +56,11 @@ pub use simbiguity_epidemics::{
 pub use simbiguity_evolution::{
     bark_lightness_from_soot, camouflage_fitness, chi_squared_hw, expected_genotypes,
     fixation_probability, haldane_sweep_generations, mean_fixation_time_neutral,
-    predation_survival, random_mating, recessive_equilibrium, sample_binomial, Cline, ClineInput,
-    ClineSnapshot, ClineState, EvolutionError, Fitness, GenotypeFreqs, HwTest, MothMorph, Mutation,
-    PepperedMoth, PepperedMothInput, PepperedMothSnapshot, PepperedMothState, Population,
-    PopulationInput, PopulationSnapshot, PopulationState, PredatorModel,
+    predation_survival, random_mating, recessive_equilibrium, sample_binomial,
+    step_cline_frequency, step_cline_width, Cline, ClineInput, ClineSnapshot, ClineState,
+    EvolutionError, Fitness, GenotypeFreqs, HwTest, MothMorph, Mutation, PepperedMoth,
+    PepperedMothInput, PepperedMothSnapshot, PepperedMothState, Population, PopulationInput,
+    PopulationSnapshot, PopulationState, PredatorModel,
 };
 #[cfg(feature = "films")]
 pub use simbiguity_films::{

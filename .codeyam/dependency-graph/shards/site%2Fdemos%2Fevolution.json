@@ -28,9 +28,19 @@
         "site/demos/evolution/allele-chart.js::drawAlleleChart"
       ],
       "imports": [
-        "site/demos/evolution/allele-chart.js::drawAxes"
+        "site/demos/evolution/allele-chart.js::drawAxes",
+        "site/demos/evolution/allele-chart.js::drawClineTheoryCurve",
+        "site/demos/evolution/readouts.js::formatClineWidthLabel"
       ],
       "name": "drawCline"
+    },
+    "site/demos/evolution/allele-chart.js::drawClineTheoryCurve": {
+      "filePath": "site/demos/evolution/allele-chart.js",
+      "importedBy": [
+        "site/demos/evolution/allele-chart.js::drawCline"
+      ],
+      "imports": [],
+      "name": "drawClineTheoryCurve"
     },
     "site/demos/evolution/allele-chart.js::drawDriftLab": {
       "filePath": "site/demos/evolution/allele-chart.js",
@@ -92,6 +102,7 @@
         "site/demos/evolution/controller.js::applyStateToScene",
         "site/demos/evolution/controller.js::buildHandlers",
         "site/demos/evolution/controller.js::createStepScheduler",
+        "site/demos/evolution/controller.js::enrichClineTheoryReadouts",
         "site/demos/evolution/controller.js::syncSceneMeshes",
         "site/demos/evolution/controller.js::uploadSceneTextures",
         "site/demos/evolution/controls.js::bindControls",
@@ -110,6 +121,15 @@
       ],
       "imports": [],
       "name": "createStepScheduler"
+    },
+    "site/demos/evolution/controller.js::enrichClineTheoryReadouts": {
+      "filePath": "site/demos/evolution/controller.js",
+      "importedBy": [
+        "site/demos/evolution/controller.js::createEvolutionController",
+        "site/demos/evolution/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "enrichClineTheoryReadouts"
     },
     "site/demos/evolution/controller.js::syncSceneMeshes": {
       "filePath": "site/demos/evolution/controller.js",
@@ -135,6 +155,7 @@
       "imports": [
         "site/demos/evolution/controller.js::applyStateToScene",
         "site/demos/evolution/controller.js::createEvolutionController",
+        "site/demos/evolution/controller.js::enrichClineTheoryReadouts",
         "site/demos/evolution/controller.js::syncSceneMeshes",
         "site/demos/evolution/controller.js::uploadSceneTextures",
         "site/demos/evolution/state.js::defaultStateForPreset"
@@ -230,6 +251,16 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/evolution/readouts.js::formatClineWidthLabel": {
+      "filePath": "site/demos/evolution/readouts.js",
+      "importedBy": [
+        "site/demos/evolution/allele-chart.js::drawCline",
+        "site/demos/evolution/readouts.js::writeReadouts",
+        "site/demos/evolution/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatClineWidthLabel"
+    },
     "site/demos/evolution/readouts.js::pct": {
       "filePath": "site/demos/evolution/readouts.js",
       "importedBy": [
@@ -253,6 +284,7 @@
         "site/demos/evolution/readouts.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/evolution/readouts.js::formatClineWidthLabel",
         "site/demos/evolution/readouts.js::pct",
         "site/demos/evolution/readouts.js::setText"
       ],
@@ -262,6 +294,7 @@
       "filePath": "site/demos/evolution/readouts.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/evolution/readouts.js::formatClineWidthLabel",
         "site/demos/evolution/readouts.js::writeReadouts"
       ],
       "name": "__file_root__"
@@ -353,7 +386,9 @@
         "site/demos/evolution/allele-chart.test.js",
         "site/demos/evolution/controller.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/evolution/readouts.js"
+      ]
     },
     "site/demos/evolution/allele-chart.test.js": {
       "importedBy": [],
@@ -421,6 +456,7 @@
     },
     "site/demos/evolution/readouts.js": {
       "importedBy": [
+        "site/demos/evolution/allele-chart.js",
         "site/demos/evolution/controller.js",
         "site/demos/evolution/readouts.test.js"
       ],

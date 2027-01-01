@@ -1,5 +1,51 @@
 {
   "entities": {
+    "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_frequency": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::map_f64_result",
+        "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
+        "crates/simbiguity-evolution/src/cline_theory.rs::step_cline_frequency"
+      ],
+      "name": "evolution_step_cline_frequency",
+      "namedMethods": [
+        "clear_error",
+        "step_cline_frequency"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_width": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::map_f64_result",
+        "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
+        "crates/simbiguity-evolution/src/cline_theory.rs::step_cline_width"
+      ],
+      "name": "evolution_step_cline_width",
+      "namedMethods": [
+        "clear_error",
+        "step_cline_width"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/cline_exports.rs::map_f64_result": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_frequency",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_width"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/status.rs::set_display_error"
+      ],
+      "name": "map_f64_result",
+      "namedMethods": [
+        "set_display_error"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/determinism.rs::__file_root__": {
       "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
       "importedBy": [],
@@ -31,7 +77,9 @@
     },
     "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_probe": {
       "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__"
+      ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/determinism.rs::probe"
       ],
@@ -39,7 +87,9 @@
     },
     "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_replay": {
       "filePath": "crates/simbiguity-evolution-wasm/src/determinism.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::__file_root__"
+      ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/determinism.rs::replay"
       ],
@@ -96,6 +146,8 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_probe",
+        "crates/simbiguity-evolution-wasm/src/determinism.rs::evolution_det_replay",
         "crates/simbiguity-evolution-wasm/src/moths.rs::MOTH_COUNT",
         "crates/simbiguity-evolution-wasm/src/presets.rs::HistoricalMarker",
         "crates/simbiguity-evolution-wasm/src/presets.rs::MANCHESTER_MARKERS",
@@ -182,6 +234,7 @@
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
         "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts",
         "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
       ],
       "imports": [
@@ -198,7 +251,8 @@
     "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_last_error_len": {
       "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-evolution-wasm/src/tests.rs::abi_version_and_invalid_preset_error"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::abi_version_and_invalid_preset_error",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/status.rs::last_error_len"
@@ -390,12 +444,14 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs::abi_version_and_invalid_preset_error",
         "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
         "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts",
         "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
+        "crates/simbiguity-evolution-wasm/src/status.rs::set_display_error",
         "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
       ],
       "name": "evolution_new",
@@ -409,6 +465,7 @@
         "new",
         "position",
         "push",
+        "set_display_error",
         "set_error",
         "with"
       ]
@@ -482,13 +539,13 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_dominance",
       "namedMethods": [
         "clear_error",
-        "set_dominance",
-        "set_error"
+        "map_unit_result",
+        "set_dominance"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_migration": {
@@ -499,12 +556,12 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_migration",
       "namedMethods": [
         "clear_error",
-        "set_error",
+        "map_unit_result",
         "set_migration"
       ]
     },
@@ -516,12 +573,12 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_population",
       "namedMethods": [
         "clear_error",
-        "set_error",
+        "map_unit_result",
         "set_population"
       ]
     },
@@ -533,12 +590,12 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_predation",
       "namedMethods": [
         "clear_error",
-        "set_error",
+        "map_unit_result",
         "set_predation"
       ]
     },
@@ -551,12 +608,12 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_soot",
       "namedMethods": [
         "clear_error",
-        "set_error",
+        "map_unit_result",
         "set_soot"
       ]
     },
@@ -568,12 +625,12 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error",
-        "crates/simbiguity-evolution-wasm/src/status.rs::set_error"
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
       ],
       "name": "evolution_set_year",
       "namedMethods": [
         "clear_error",
-        "set_error",
+        "map_unit_result",
         "set_year"
       ]
     },
@@ -1159,6 +1216,7 @@
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::rebake_woodland_textures",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances",
         "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts",
         "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode",
         "crates/simbiguity-evolution-wasm/src/tests.rs::preset_kind_metadata_defaults",
         "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
@@ -1483,6 +1541,7 @@
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::allele_p",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::bark_lightness",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_freqs",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_selection_s",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_sigma",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_width",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::dominance",
@@ -1539,6 +1598,15 @@
       ],
       "imports": [],
       "name": "ReadoutData::cline_freqs"
+    },
+    "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_selection_s": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "ReadoutData::cline_selection_s"
     },
     "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_sigma": {
       "filePath": "crates/simbiguity-evolution-wasm/src/readouts.rs",
@@ -1694,7 +1762,8 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData",
-        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts"
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::write_cline_theory_array"
       ],
       "imports": [],
       "name": "ReadoutData::migration"
@@ -1721,7 +1790,8 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData",
-        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts"
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::write_cline_theory_array"
       ],
       "imports": [],
       "name": "ReadoutData::selection_s"
@@ -1788,6 +1858,7 @@
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::allele_p",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::bark_lightness",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_freqs",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_selection_s",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_sigma",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::cline_width",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::dominance",
@@ -1811,6 +1882,8 @@
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::survival_carbonaria",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::survival_typica",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::year",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::write_cline_theory_array",
+        "crates/simbiguity-evolution/src/cline_theory.rs::step_cline_width",
         "crates/simbiguity-evolution/src/hardy_weinberg.rs::expected_genotypes",
         "crates/simbiguity-evolution/src/selection.rs::fixation_probability",
         "crates/simbiguity-evolution/src/selection.rs::mean_fixation_time_neutral"
@@ -1820,6 +1893,7 @@
         "allele_p",
         "bark_lightness",
         "clear",
+        "cline_selection_s",
         "cline_sigma",
         "cline_width",
         "dominance",
@@ -1837,6 +1911,7 @@
         "iter",
         "kind",
         "label",
+        "len",
         "max",
         "melanic",
         "migration",
@@ -1851,6 +1926,22 @@
         "survival_typica",
         "unwrap_or",
         "year"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/readouts.rs::write_cline_theory_array": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::migration",
+        "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData::selection_s",
+        "crates/simbiguity-evolution/src/cline_theory.rs::step_cline_frequency"
+      ],
+      "name": "write_cline_theory_array",
+      "namedMethods": [
+        "push",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/scene.rs::CLINE_DEMES": {
@@ -1979,6 +2070,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::HIST_BINS",
         "crates/simbiguity-evolution-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::build_initial_sims",
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_effective_selection",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_fitness_vector",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::push_history_point",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::record_drift_traces_step",
@@ -2365,6 +2457,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::HIST_BINS",
         "crates/simbiguity-evolution-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::build_initial_sims",
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_effective_selection",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_fitness_vector",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::push_history_point",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs::record_drift_traces_step",
@@ -2438,6 +2531,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::fingerprint",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_readouts",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_dominance",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_population",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_predation"
@@ -2609,12 +2703,15 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::migration",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::moth",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::new",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::pop_n",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::predation",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::soot",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::text",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::year",
         "crates/simbiguity-evolution-wasm/src/scene.rs::HIST_BINS",
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_effective_selection",
+        "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel",
         "crates/simbiguity-evolution/src/cline.rs::Cline"
       ],
       "inherentMethod": true,
@@ -2629,13 +2726,16 @@
         "from",
         "generation",
         "lost_count",
+        "map",
         "max",
         "mean_fixation_time",
         "mean_frequency",
         "min",
+        "new",
         "polymorphic_count",
         "saturating_add",
-        "state"
+        "state",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_series": {
@@ -3246,6 +3346,24 @@
         "none"
       ]
     },
+    "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_effective_selection": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_readouts",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel",
+        "crates/simbiguity-evolution/src/camouflage.rs::bark_lightness_from_soot",
+        "crates/simbiguity-evolution/src/camouflage.rs::camouflage_fitness"
+      ],
+      "name": "cline_effective_selection",
+      "namedMethods": [
+        "max"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_fitness_vector": {
       "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
       "importedBy": [
@@ -3682,6 +3800,8 @@
     "crates/simbiguity-evolution-wasm/src/status.rs::clear_error": {
       "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_frequency",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_width",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_advance",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_encode",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_free",
@@ -3729,16 +3849,41 @@
         "with"
       ]
     },
-    "crates/simbiguity-evolution-wasm/src/status.rs::set_error": {
+    "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result": {
       "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
       "importedBy": [
-        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_dominance",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_migration",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_population",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_predation",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_soot",
-        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_year",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_set_year"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/status.rs::set_display_error"
+      ],
+      "name": "map_unit_result"
+    },
+    "crates/simbiguity-evolution-wasm/src/status.rs::set_display_error": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::map_f64_result",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new",
+        "crates/simbiguity-evolution-wasm/src/status.rs::map_unit_result"
+      ],
+      "imports": [],
+      "name": "set_display_error",
+      "namedMethods": [
+        "borrow_mut",
+        "clear",
+        "fmt",
+        "with"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/status.rs::set_error": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new",
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view",
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut"
       ],
@@ -3819,6 +3964,30 @@
       ],
       "name": "c_abi_setters_and_determinism_fingerprint"
     },
+    "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_frequency",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs::evolution_step_cline_width",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_free",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_last_error_len",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new",
+        "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs::cline_effective_selection",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::read_text",
+        "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel"
+      ],
+      "name": "c_abi_step_cline_theory_and_readouts",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "expect",
+        "is_nan",
+        "new",
+        "sqrt"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer": {
       "filePath": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "importedBy": [],
@@ -3880,7 +4049,8 @@
     "crates/simbiguity-evolution-wasm/src/tests.rs::read_text": {
       "filePath": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "importedBy": [
-        "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_step_cline_theory_and_readouts"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_readouts",
@@ -4293,6 +4463,26 @@
     }
   },
   "files": {
+    "crates/simbiguity-evolution-wasm/src/cline_exports.rs": {
+      "declaredBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/tests.rs",
+        "crates/simbiguity-evolution-wasm/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/status.rs",
+        "crates/simbiguity-evolution-wasm/src/status.rs",
+        "crates/simbiguity-evolution-wasm/src/status.rs",
+        "crates/simbiguity-evolution-wasm/src/status.rs",
+        "crates/simbiguity-evolution/src/cline_theory.rs",
+        "crates/simbiguity-evolution/src/cline_theory.rs"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/determinism.rs": {
       "declaredBy": [
         "crates/simbiguity-evolution-wasm/src/lib.rs"
@@ -4316,6 +4506,7 @@
     },
     "crates/simbiguity-evolution-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
         "crates/simbiguity-evolution-wasm/src/determinism.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
@@ -4368,6 +4559,9 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
         "crates/simbiguity-evolution-wasm/src/determinism.rs",
         "crates/simbiguity-evolution-wasm/src/determinism.rs",
         "crates/simbiguity-evolution-wasm/src/determinism.rs",
@@ -4504,6 +4698,8 @@
       "imports": [
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
+        "crates/simbiguity-evolution/src/cline_theory.rs",
+        "crates/simbiguity-evolution/src/cline_theory.rs",
         "crates/simbiguity-evolution/src/hardy_weinberg.rs",
         "crates/simbiguity-evolution/src/selection.rs",
         "crates/simbiguity-evolution/src/selection.rs"
@@ -4529,6 +4725,7 @@
         "crates/simbiguity-evolution-wasm/src/readouts.rs",
         "crates/simbiguity-evolution-wasm/src/readouts.rs",
         "crates/simbiguity-evolution-wasm/src/readouts.rs",
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
@@ -4569,7 +4766,9 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
-        "crates/simbiguity-evolution-wasm/src/scene.rs"
+        "crates/simbiguity-evolution-wasm/src/scene.rs",
+        "crates/simbiguity-evolution-wasm/src/scene.rs",
+        "crates/simbiguity-evolution-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
@@ -4649,6 +4848,10 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
@@ -4692,6 +4895,8 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+        "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
@@ -4732,7 +4937,9 @@
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
-        "crates/simbiguity-evolution-wasm/src/status.rs"
+        "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
+        "crates/simbiguity-evolution-wasm/src/status.rs",
+        "crates/simbiguity-evolution/src/camouflage.rs"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/textures.rs": {

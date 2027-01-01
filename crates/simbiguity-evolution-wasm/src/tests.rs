@@ -4,6 +4,9 @@ use std::slice;
 use std::str;
 use std::time::Instant;
 
+use simbiguity_evolution::PredatorModel;
+
+use crate::scene_presets::cline_effective_selection;
 use crate::{
     evolution_abi_version, evolution_advance, evolution_commands_ptr, evolution_encode,
     evolution_fingerprint, evolution_free, evolution_last_error_len, evolution_last_error_ptr,
@@ -13,9 +16,10 @@ use crate::{
     evolution_mesh_vertices_ptr, evolution_new, evolution_orbit, evolution_readouts,
     evolution_series_len, evolution_series_ptr, evolution_set_dominance, evolution_set_migration,
     evolution_set_population, evolution_set_predation, evolution_set_soot, evolution_set_year,
-    evolution_text_ptr, evolution_texture_count, evolution_texture_height,
-    evolution_texture_pixels_len, evolution_texture_pixels_ptr, evolution_texture_srgb,
-    evolution_texture_width, evolution_zoom, EvolutionView, PresetKind, ABI_VERSION, MOTH_COUNT,
+    evolution_step_cline_frequency, evolution_step_cline_width, evolution_text_ptr,
+    evolution_texture_count, evolution_texture_height, evolution_texture_pixels_len,
+    evolution_texture_pixels_ptr, evolution_texture_srgb, evolution_texture_width, evolution_zoom,
+    EvolutionView, PresetKind, ABI_VERSION, MOTH_COUNT,
 };
 
 fn read_text(handle: usize) -> std::string::String {
@@ -166,6 +170,46 @@ fn evolution_abi_exposes_hero_moth_skin_buffer() {
     );
     assert_eq!(evolution_mesh_skin_len(0, 0), 0);
     assert!(evolution_mesh_skin_ptr(0, 0).is_null());
+    evolution_free(h);
+}
+
+/// Verifies `evolution_step_cline_width`, `evolution_step_cline_frequency`,
+/// `cline_effective_selection`, and the cline preset JSON readouts expose
+/// Nagylaki's closed-form width and profile while rejecting invalid inputs.
+#[test]
+fn c_abi_step_cline_theory_and_readouts() {
+    let w = evolution_step_cline_width(0.32, 0.005);
+    assert!((w - 192.0_f64.sqrt()).abs() <= 1e-9);
+    assert_eq!(evolution_last_error_len(), 0);
+
+    let p0 = evolution_step_cline_frequency(0.32, 0.005, 0.0);
+    assert_eq!(p0, 0.5);
+    let p_right = evolution_step_cline_frequency(0.32, 0.005, 0.5);
+    let p_left = evolution_step_cline_frequency(0.32, 0.005, -0.5);
+    assert!((p_right - 0.464891).abs() <= 1e-6);
+    assert!((p_left + p_right - 1.0).abs() <= 1e-12);
+
+    // Invalid parameters return NaN and populate the last-error buffer.
+    assert!(evolution_step_cline_width(0.8, 0.005).is_nan());
+    assert!(evolution_last_error_len() > 0);
+    assert!(evolution_step_cline_width(0.2, 0.0).is_nan());
+    assert!(evolution_last_error_len() > 0);
+    assert!(evolution_step_cline_frequency(0.2, 0.005, f64::NAN).is_nan());
+    assert!(evolution_last_error_len() > 0);
+
+    let pred = PredatorModel::new(0.45, 0.24).expect("predator");
+    let s_eff = cline_effective_selection(pred, 1.0);
+    assert!(s_eff > 0.0);
+    let zero_pred = PredatorModel::new(0.0, 0.24).expect("zero predator");
+    assert_eq!(cline_effective_selection(zero_pred, 1.0), 0.0);
+
+    let h = evolution_new(PresetKind::Cline as u32);
+    assert_ne!(h, 0);
+    let json = read_text(h);
+    assert!(json.contains("\"clineSelectionS\":"));
+    assert!(json.contains("\"clineTheoryWidth\":"));
+    assert!(json.contains("\"clineTheory\":["));
+    assert!(!json.contains("\"clineTheory\":[]"));
     evolution_free(h);
 }
 

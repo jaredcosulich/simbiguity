@@ -3,6 +3,8 @@
 //   • Drift lab: 24 replicate Wright-Fisher trajectories + 4N fixation histogram
 //   • Cline mode: S-shaped allele frequency across 24 city-to-countryside demes
 
+import { formatClineWidthLabel } from "./readouts.js";
+
 function drawAxes(ctx, pad, w, h, yLabel) {
   ctx.strokeStyle = "#cbd8e6";
   ctx.lineWidth = 1;
@@ -195,6 +197,22 @@ function drawDriftLab(ctx, w, h, r) {
   ctx.fillText("Fixation time (gen)", topPad.l + 2, h - 4);
 }
 
+function drawClineTheoryCurve(ctx, pad, plotW, plotH, h, theory) {
+  if (!Array.isArray(theory) || theory.length <= 1) return;
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  theory.forEach((p, i) => {
+    const x = pad.l + (i / (theory.length - 1)) * plotW;
+    const y = h - pad.b - Math.max(0, Math.min(1, p)) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
 function drawCline(ctx, w, h, r) {
   const pad = { l: 34, r: 10, t: 12, b: 22 };
   const plotW = w - pad.l - pad.r;
@@ -210,7 +228,8 @@ function drawCline(ctx, w, h, r) {
   ctx.fillStyle = "#505d6e";
   ctx.font = "10px system-ui, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText(`Width w = ${(r.clineWidth || 0).toFixed(1)} demes`, w - pad.r - 4, pad.t + 10);
+  const widthText = formatClineWidthLabel(r.clineWidth, r.clineTheoryWidth, "Width w = ");
+  ctx.fillText(widthText, w - pad.r - 4, pad.t + 10);
 
   const freqs = Array.isArray(r.cline) ? r.cline : [];
   if (freqs.length > 1) {
@@ -234,6 +253,9 @@ function drawCline(ctx, w, h, r) {
       ctx.arc(x, y, 2.3, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    // Closed-form Nagylaki continuum profile (dashed amber curve).
+    drawClineTheoryCurve(ctx, pad, plotW, plotH, h, r.clineTheory);
   }
 
   ctx.fillStyle = "#505d6e";

@@ -24,7 +24,7 @@ export function syncControls(doc, state, paused) {
     state.preset === "drift-lab"
       ? "Dashed amber line: Kimura & Ohta (1969) 4N neutral fixation-time expectation."
       : state.preset === "cline"
-        ? "Sooty city demes (left) → clean lichen countryside (right); w ∝ σ / √s."
+        ? "Solid: deme frequency · dashed: Nagylaki closed-form profile · w = √(3m/s)."
         : "Solid: melanic · dashed: allele p · ◆ cited Manchester surveys (Cook 2003).";
   setText(doc, "chart-legend", legendText);
 

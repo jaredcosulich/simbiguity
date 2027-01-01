@@ -121,6 +121,27 @@ pub(crate) fn cline_fitness_vector(
     out
 }
 
+/// Effective symmetric genic selection coefficient `s` across the city
+/// (`soot = 0.94`) to countryside (`soot = 0.05`) step for Nagylaki's
+/// `w = √(3m / s)` reference width.
+pub(crate) fn cline_effective_selection(predator: PredatorModel, dominance: f64) -> f64 {
+    let fit_left = camouflage_fitness(bark_lightness_from_soot(0.94), predator, dominance);
+    let fit_right = camouflage_fitness(bark_lightness_from_soot(0.05), predator, dominance);
+    let denom_l = fit_left.w_dom + fit_left.w_rec;
+    let denom_r = fit_right.w_rec + fit_right.w_dom;
+    let s_left = if denom_l > 0.0 {
+        (fit_left.w_dom - fit_left.w_rec) / denom_l
+    } else {
+        0.0
+    };
+    let s_right = if denom_r > 0.0 {
+        (fit_right.w_rec - fit_right.w_dom) / denom_r
+    } else {
+        0.0
+    };
+    (0.5 * (s_left + s_right)).max(0.0)
+}
+
 /// Builds the 24-deme city-to-countryside stepping-stone [`Cline`].
 pub(crate) fn build_city_countryside_cline(
     num_demes: usize,

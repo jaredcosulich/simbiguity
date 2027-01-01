@@ -86,6 +86,7 @@ describe("evolution controls", () => {
     assert.equal(doc.byId.get("drift-quick-n").hidden, true);
     assert.equal(doc.byId.get("migration-wrap").hidden, false);
     assert.equal(doc.byId.get("dominance-val").textContent, "dominant (1.0)");
+    assert.ok(doc.byId.get("chart-legend").textContent.includes("Nagylaki closed-form profile"));
   });
 
   // Dispatches button clicks and slider input events to handlers and updates live value labels.

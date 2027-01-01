@@ -125,6 +125,18 @@ int32_t evolution_set_soot(uintptr_t handle, double soot);
 /* Scrubs the historical Manchester timeline (`1800..=2020`). */
 int32_t evolution_set_year(uintptr_t handle, double year);
 
+/*
+ * Closed-form step-cline allele frequency `p(x)` at signed distance `x`
+ * (in demes) from the environmental step, or `NaN` on invalid parameters.
+ */
+double evolution_step_cline_frequency(double migration, double s, double x);
+
+/*
+ * Nagylaki's closed-form step-cline width `w = √(3m / s)` in demes, or `NaN`
+ * (with `evolution_last_error_*` populated) if `migration` or `s` is invalid.
+ */
+double evolution_step_cline_width(double migration, double s);
+
 /* Pointer to the UTF-8 JSON readouts buffer. */
 const uint8_t* evolution_text_ptr(uintptr_t handle);
 

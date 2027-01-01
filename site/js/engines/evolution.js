@@ -40,5 +40,13 @@ function evolutionApi(bridge) {
         typeof which === "number" ? which : (PRESETS[which] ?? PRESETS["clean-1848"]);
       return new EvolutionScene(bridge.exports, code);
     },
+    /** Nagylaki's closed-form step-cline width √(3m / s) in demes. */
+    stepClineWidth(migration, s) {
+      return bridge.exports.evolution_step_cline_width(migration, s);
+    },
+    /** Closed-form step-cline allele frequency p(x) at signed distance x (demes). */
+    stepClineFrequency(migration, s, x) {
+      return bridge.exports.evolution_step_cline_frequency(migration, s, x);
+    },
   };
 }

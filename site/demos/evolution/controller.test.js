@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   applyStateToScene,
   createEvolutionController,
+  enrichClineTheoryReadouts,
   syncSceneMeshes,
   uploadSceneTextures,
 } from "./controller.js";
@@ -167,5 +168,30 @@ describe("evolution controller", () => {
 
     ctrl.dispose();
     assert.equal(ctrl.getSim(), null);
+  });
+
+  // Populates clineTheoryWidth and clineTheory from bridge helpers when cline readouts lack them.
+  it("enriches cline readouts with Nagylaki width and closed-form curve", () => {
+    const sim = {
+      stepClineWidth: (m, s) => Math.sqrt((3 * m) / s),
+      stepClineFrequency: (_m, _s, x) => (x < 0 ? 0.75 : 0.25),
+    };
+    const r = {
+      preset: "cline",
+      migration: 0.32,
+      clineSelectionS: 0.005,
+      cline: [0.9, 0.6, 0.4, 0.1],
+    };
+    enrichClineTheoryReadouts(sim, r);
+    assert.ok(Math.abs(r.clineTheoryWidth - Math.sqrt(192)) < 1e-12);
+    assert.deepEqual(r.clineTheory, [0.75, 0.75, 0.25, 0.25]);
+
+    const untouched = { preset: "clean-1848", migration: 0.32, clineSelectionS: 0.005 };
+    enrichClineTheoryReadouts(sim, untouched);
+    assert.equal(untouched.clineTheoryWidth, undefined);
+
+    const zeroSel = { preset: "cline", migration: 0.32, clineSelectionS: 0, cline: [0.5, 0.5] };
+    enrichClineTheoryReadouts(sim, zeroSel);
+    assert.equal(zeroSel.clineTheoryWidth, undefined);
   });
 });

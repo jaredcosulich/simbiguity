@@ -7,9 +7,9 @@ use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_evolution::{
     bark_lightness_from_soot, camouflage_fitness, chi_squared_hw, delta_p, deterministic_step,
     expected_genotypes, heterozygote_deficit, manchester_soot_for_year, predation_survival,
-    sample_binomial, selection_step, Cline, ClineInput, EvolutionError, Fitness, GenotypeFreqs,
-    MothMorph, Mutation, PepperedMoth, PepperedMothInput, Population, PopulationInput,
-    PredatorModel,
+    sample_binomial, selection_step, step_cline_frequency, step_cline_width, Cline, ClineInput,
+    EvolutionError, Fitness, GenotypeFreqs, MothMorph, Mutation, PepperedMoth, PepperedMothInput,
+    Population, PopulationInput, PredatorModel,
 };
 
 /// One round of random mating from 50% AA and 50% aa (`p = 0.5`) establishes
@@ -444,6 +444,110 @@ fn cline_width_scales_with_sigma_over_root_s() {
         (ratio_s - 2.0).abs() <= 0.10,
         "quartering s should double cline width (2.0 ± 5%), got {ratio_s:.4}"
     );
+}
+
+/// At `m = 0.32, s = 0.005` on a 160-deme stepping-stone chain run 6,000
+/// generations to steady state, the measured cline width matches Nagylaki's
+/// `sqrt(3m/s) = 13.856406` within both the `±1%` required band and the
+/// `±0.2%` target band.
+#[test]
+fn step_cline_width_matches_nagylaki() {
+    let mut cline = Cline::step_environment(160, 0.32, 0.005, None, 1).expect("step cline");
+    cline.step_generations(6_000);
+    let width = cline.cline_width();
+    let expected = 13.856406_f64;
+    let theory = step_cline_width(0.32, 0.005).expect("reference width");
+    assert!(
+        (width - expected).abs() / expected <= 0.01 && (width - theory).abs() / theory <= 0.01,
+        "required ±1% width match failed: width={width:.6}, expected={expected:.6}, theory={theory:.6}"
+    );
+    assert!(
+        (width - expected).abs() / expected <= 0.002 && (width - theory).abs() / theory <= 0.002,
+        "target ±0.2% width match failed: width={width:.6}, expected={expected:.6}, theory={theory:.6}"
+    );
+}
+
+/// In the wider continuum regime `m = 0.5, s = 0.002` (240 demes, 15,000
+/// generations), measured cline width matches `sqrt(3m/s) = 27.386128` within
+/// `±0.1%`.
+#[test]
+fn wide_step_cline_width_matches_nagylaki() {
+    let mut cline = Cline::step_environment(240, 0.5, 0.002, None, 1).expect("wide step cline");
+    cline.step_generations(15_000);
+    let width = cline.cline_width();
+    let expected = 27.386128_f64;
+    let theory = step_cline_width(0.5, 0.002).expect("wide reference width");
+    assert!(
+        (width - expected).abs() / expected <= 0.001 && (width - theory).abs() / theory <= 0.001,
+        "wide cline width expected {expected:.6} ({theory:.6}) ± 0.1%, got {width:.6}"
+    );
+}
+
+/// At `m = 0.32, s = 0.005` (160 demes, 6,000 generations), the first deme
+/// right of the step (deme 80, `x = 0.5`) matches Haldane-Nagylaki's closed
+/// form `0.464891` within `±0.5%`.
+#[test]
+fn step_cline_centre_frequency_matches_closed_form() {
+    let mut cline = Cline::step_environment(160, 0.32, 0.005, None, 1).expect("step cline");
+    cline.step_generations(6_000);
+    let p_sim = cline.cline_frequency(80);
+    let expected = 0.464891_f64;
+    let p_theory = step_cline_frequency(0.32, 0.005, 0.5).expect("centre theory");
+    assert!(
+        (p_sim - expected).abs() / expected <= 0.005
+            && (p_sim - p_theory).abs() / p_theory <= 0.005,
+        "deme 80 expected {expected:.6} ({p_theory:.6}) ± 0.5%, got {p_sim:.6}"
+    );
+}
+
+/// At `m = 0.32, s = 0.005` (160 demes, 6,000 generations), deme 90 in the
+/// exponential tail (`x = 10.5`) matches the closed-form frequency `0.091799`
+/// within `±0.5%`.
+#[test]
+fn step_cline_tail_frequency_matches_closed_form() {
+    let mut cline = Cline::step_environment(160, 0.32, 0.005, None, 1).expect("step cline");
+    cline.step_generations(6_000);
+    let p_sim = cline.cline_frequency(90);
+    let expected = 0.091799_f64;
+    let p_theory = step_cline_frequency(0.32, 0.005, 10.5).expect("tail theory");
+    assert!(
+        (p_sim - expected).abs() / expected <= 0.005
+            && (p_sim - p_theory).abs() / p_theory <= 0.005,
+        "deme 90 expected {expected:.6} ({p_theory:.6}) ± 0.5%, got {p_sim:.6}"
+    );
+}
+
+/// Across all 80 symmetric deme pairs around the environmental step of a
+/// 160-deme cline (`m = 0.32, s = 0.005`, 6,000 generations), the steady-state
+/// profile is odd about `1/2` (`max |p(79 - k) + p(80 + k) - 1| <= 1e-12`).
+#[test]
+fn step_cline_is_symmetric_about_one_half() {
+    let mut cline = Cline::step_environment(160, 0.32, 0.005, None, 1).expect("step cline");
+    cline.step_generations(6_000);
+    let mut max_asym = 0.0_f64;
+    for k in 0..80usize {
+        let asym = (cline.cline_frequency(79 - k) + cline.cline_frequency(80 + k) - 1.0).abs();
+        if asym > max_asym {
+            max_asym = asym;
+        }
+    }
+    assert!(
+        max_asym <= 1e-12,
+        "expected symmetry about 0.5 within 1e-12, got max_asym={max_asym:.3e}"
+    );
+}
+
+/// Reference width formula `step_cline_width(0.32, 0.005)` returns exact
+/// `sqrt(192) = 13.856406460551018` within `±1e-9`.
+#[test]
+fn step_cline_width_reference_formula() {
+    let w = step_cline_width(0.32, 0.005).expect("step_cline_width");
+    let exact = 192.0_f64.sqrt();
+    assert!(
+        (w - exact).abs() <= 1e-9,
+        "expected {exact:.12} ± 1e-9, got {w:.12}"
+    );
+    assert!((w - 13.856406).abs() <= 1e-6);
 }
 
 /// Bit-exact `Snapshot` save/restore and deterministic replay produce zero

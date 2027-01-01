@@ -31,6 +31,18 @@ fn contact_network_constructors_metrics_and_positions() {
     assert!((0.0..=1.0).contains(&er.clustering_coefficient()));
     assert_eq!(er.edges().len(), er.edge_count());
 
+    // Large sparse ER takes the Batagelj–Brandes O(n + m) geometric-skip path
+    // and preserves sorted, symmetric adjacency with mean and excess degree ~ 10.
+    let er_large = ContactNetwork::erdos_renyi(1_000, 10.0, &mut rng).unwrap();
+    assert_eq!(er_large.person_count(), 1_000);
+    assert!((er_large.mean_degree() - 10.0).abs() < 0.6);
+    assert!((er_large.excess_degree() - 10.0).abs() < 0.8);
+    assert_eq!(er_large.edges().len(), er_large.edge_count());
+    for i in 0..1_000u32 {
+        let contacts = er_large.contacts(PersonId::new(i));
+        assert!(contacts.windows(2).all(|w| w[0] < w[1]));
+    }
+
     assert_eq!(
         ContactNetwork::barabasi_albert(0, 2, &mut rng),
         Err(EpidemicsError::EmptyPopulation)
@@ -134,9 +146,25 @@ fn network_epidemic_seir_interventions_and_queries() {
         Err(EpidemicsError::InvalidParameter("r0"))
     );
     assert_eq!(
-        NetworkEpidemicParams::from_r0(2.0, 0.2, 0.0),
-        Err(EpidemicsError::InvalidParameter("mean_degree"))
+        NetworkEpidemicParams::from_r0(2.0, 0.0, 4.0),
+        Err(EpidemicsError::InvalidParameter("gamma"))
     );
+    assert_eq!(
+        NetworkEpidemicParams::from_r0(2.0, 0.2, 0.0),
+        Err(EpidemicsError::InvalidParameter("excess_degree"))
+    );
+    assert_eq!(
+        NetworkEpidemicParams::from_r0(4.0, 0.2, 4.0),
+        Err(EpidemicsError::InvalidParameter("r0"))
+    );
+    assert_eq!(
+        NetworkEpidemicParams::from_r0(5.0, 0.2, 4.0),
+        Err(EpidemicsError::InvalidParameter("r0"))
+    );
+    let zero_r0 = NetworkEpidemicParams::from_r0(0.0, 0.2, 10.0).unwrap();
+    assert_eq!(zero_r0.beta_per_contact, 0.0);
+    let calibrated = NetworkEpidemicParams::from_r0(2.5, 0.2, 10.0).unwrap();
+    assert!((calibrated.beta_per_contact - (0.2 / 3.0)).abs() < 1e-12);
     let params = NetworkEpidemicParams::new(0.85, 0.12)
         .unwrap()
         .with_latency(0.35)

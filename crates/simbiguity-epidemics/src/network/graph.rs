@@ -35,17 +35,22 @@ impl ContactNetwork {
         } else {
             float::clamp_f64(mean_degree / (n - 1) as f64, 0.0, 1.0)
         };
-        let mut adjacency = vec![Vec::new(); n];
-        let mut edge_count = 0usize;
-        for u in 0..n {
-            for v in (u + 1)..n {
-                if rng.chance(p) {
-                    adjacency[u].push(PersonId::new(v as u32));
-                    adjacency[v].push(PersonId::new(u as u32));
-                    edge_count += 1;
+        let (adjacency, edge_count) = if n > 256 && p > 0.0 && p < 0.5 {
+            erdos_renyi_sparse(n, p, rng)
+        } else {
+            let mut adjacency = vec![Vec::new(); n];
+            let mut edge_count = 0usize;
+            for u in 0..n {
+                for v in (u + 1)..n {
+                    if rng.chance(p) {
+                        adjacency[u].push(PersonId::new(v as u32));
+                        adjacency[v].push(PersonId::new(u as u32));
+                        edge_count += 1;
+                    }
                 }
             }
-        }
+            (adjacency, edge_count)
+        };
         let mut positions = sunflower_positions(n);
         if n <= 240 {
             relax_layout(&adjacency, &mut positions, 24);
@@ -421,4 +426,34 @@ fn finalize_adjacency(adjacency: &mut [Vec<PersonId>]) -> usize {
         edge_double += list.len();
     }
     edge_double / 2
+}
+
+/// Exact Batagelj–Brandes (2005) `O(n + m)` geometric-skip sampler for sparse
+/// undirected `G(n, p)` graphs (`0 < p < 0.5`).
+fn erdos_renyi_sparse(n: usize, p: f64, rng: &mut Rng) -> (Vec<Vec<PersonId>>, usize) {
+    let mut adjacency = vec![Vec::new(); n];
+    let mut edge_count = 0usize;
+    let log_q = float::ln(1.0 - p);
+    let max_pairs = (n as f64) * (n as f64);
+    let mut u = 0usize;
+    let mut v = 0usize;
+    loop {
+        let r = rng.next_f64();
+        let skip_f = float::ln(1.0 - r) / log_q;
+        if !skip_f.is_finite() || skip_f >= max_pairs {
+            break;
+        }
+        v += 1 + (skip_f as usize);
+        while v >= n && u + 1 < n {
+            v = v - n + u + 2;
+            u += 1;
+        }
+        if u + 1 >= n || v >= n {
+            break;
+        }
+        adjacency[u].push(PersonId::new(v as u32));
+        adjacency[v].push(PersonId::new(u as u32));
+        edge_count += 1;
+    }
+    (adjacency, edge_count)
 }

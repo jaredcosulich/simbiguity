@@ -5,6 +5,7 @@ demo = "demos/epidemics/#scene=vaccination"
 model = "Discrete-individual contact-network SIR/SEIR with deterministic PCG32 seeding, Pastor-Satorras & Vespignani hub-vulnerability dynamics, and cheap spatial/person point queries."
 assumptions = [
     "Static undirected contact graph with independent per-edge infection hazards within each fixed time step.",
+    "Newman's bond-percolation final size is exact on locally tree-like networks (e.g. large Erdős–Rényi graphs); local clustering (e.g. Watts–Strogatz small-world rings) lowers the realised attack rate below the tree-like prediction.",
 ]
 valid_range = "Any contact graph with >= 1 person, non-negative per-contact transmission rate, positive recovery rate, and coverage/compliance fractions in [0, 1]."
 references = [
@@ -14,4 +15,9 @@ references = [
 proves = [
     "tests/acceptance::targeted_vaccination_beats_random",
     "tests/acceptance::epidemics_deterministic",
+    "tests/acceptance::percolation_support::network_sir_final_size_matches_newman_percolation",
+    "tests/acceptance::percolation_support::network_sir_below_percolation_threshold_stays_minor",
+    "tests/acceptance::percolation_support::calibrated_network_r0_matches_well_mixed_final_size",
+    "tests/acceptance::percolation_support::from_r0_sets_network_r0_to_the_requested_value",
+    "tests/acceptance::percolation_support::network_effective_r_at_start_equals_t_times_excess_degree",
 ]

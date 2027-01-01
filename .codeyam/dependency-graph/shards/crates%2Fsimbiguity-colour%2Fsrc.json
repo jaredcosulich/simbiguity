@@ -90,6 +90,8 @@
         "crates/simbiguity-render/src/luminaire/optics.rs::emissive_tint_from_spectrum",
         "crates/simbiguity-render/src/luminaire/tests.rs::luminaire_emissive_pairs_spectra_and_edge_cases",
         "crates/simbiguity-render/src/scene.rs::Material::with_spectrum",
+        "crates/simbiguity-render/src/spectral.rs::PreparedLight",
+        "crates/simbiguity-render/src/spectral.rs::PreparedLight::bands",
         "crates/simbiguity-render/src/spectral.rs::Scene",
         "crates/simbiguity-render/src/spectral.rs::Scene::light_spectrum",
         "crates/simbiguity-render/src/spectral.rs::Scene::set_light_spectrum",
@@ -99,10 +101,12 @@
         "crates/simbiguity-render/src/spectral.rs::Spectral::lights",
         "crates/simbiguity-render/src/spectral.rs::Spectral::surfaces",
         "crates/simbiguity-render/src/spectral.rs::effective_albedo",
+        "crates/simbiguity-render/src/spectral.rs::effective_albedo_prepared",
         "crates/simbiguity-render/src/spectral.rs::light_tint",
         "crates/simbiguity-render/src/spectral.rs::lit_surface_rgb",
         "crates/simbiguity-render/src/wire/lights.rs::read_light_source",
-        "crates/simbiguity-render/src/wire/lights.rs::spectral_light_source_roundtrips_through_wire_format"
+        "crates/simbiguity-render/src/wire/lights.rs::spectral_light_source_roundtrips_through_wire_format",
+        "crates/simbiguity-render/tests/spectral_budget_support/verify.rs::assert_spectral_light_tints"
       ],
       "imports": [
         "crates/simbiguity-colour/src/bands.rs::BANDS",
@@ -744,6 +748,7 @@
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::score_cornell_regions",
         "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::delta_e_at_45_0",
         "crates/simbiguity-reference/src/photo_match.rs::D65_SRGB_WHITE",
+        "crates/simbiguity-render/src/spectral.rs::effective_albedo_prepared",
         "crates/simbiguity-render/src/trace/tests.rs::hero_monochrome_chromaticity_on_locus"
       ],
       "imports": [
@@ -797,7 +802,8 @@
         "crates/simbiguity-colour/src/cie.rs::Xyz::from_linear_srgb",
         "crates/simbiguity-colour/src/cie.rs::Xyz::normalised",
         "crates/simbiguity-colour/src/cie.rs::light_xyz",
-        "crates/simbiguity-colour/src/cie.rs::surface_xyz"
+        "crates/simbiguity-colour/src/cie.rs::surface_xyz",
+        "crates/simbiguity-render/src/spectral.rs::effective_albedo_prepared"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs::Xyz",
@@ -1424,7 +1430,8 @@
         "crates/simbiguity-colour/src/paint.rs::match_mix",
         "crates/simbiguity-colour/src/pigments.rs::pigment_by_id",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
-        "crates/simbiguity-colour/src/spectrum.rs::Spectrum::blackbody"
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum::blackbody",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-colour/src/error.rs::ColourError::InvalidParameter",
@@ -2855,7 +2862,8 @@
       "filePath": "crates/simbiguity-colour/src/metamerism.rs",
       "importedBy": [
         "crates/simbiguity-colour-wasm/src/scenes.rs::metamerism",
-        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::add_spectral_swatches"
       ],
       "imports": [
         "crates/simbiguity-colour/src/error.rs::ColourError",
@@ -3492,7 +3500,8 @@
       "importedBy": [
         "crates/simbiguity-colour-wasm/src/scenes.rs::palette",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
-        "crates/simbiguity-colour/src/pigments.rs::pigment_by_id"
+        "crates/simbiguity-colour/src/pigments.rs::pigment_by_id",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::add_spectral_swatches"
       ],
       "imports": [
         "crates/simbiguity-colour/src/pigments.rs::Pigment",
@@ -3511,7 +3520,8 @@
         "crates/simbiguity-colour/src/paint.rs::match_mix",
         "crates/simbiguity-colour/src/pigments.rs::PIGMENTS",
         "crates/simbiguity-colour/src/pigments.rs::pigment",
-        "crates/simbiguity-colour/src/pigments.rs::pigment_by_id"
+        "crates/simbiguity-colour/src/pigments.rs::pigment_by_id",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-colour/src/pigments.rs::Pigment::id",
@@ -3859,7 +3869,15 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::light_spectra",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/tests.rs::trace_projector_renders_picture_blur_and_shadows_in_rgb_and_hero"
+        "crates/simbiguity-render/src/trace/tests.rs::trace_projector_renders_picture_blur_and_shadows_in_rgb_and_hero",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::add_eight_spectral_lights",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::apply_light_spectra",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::daylight_spectra",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::lamplight_spectra",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs::spectral_studio_scene",
+        "crates/simbiguity-render/tests/spectral_budget_support/verify.rs::assert_spectral_light_tints",
+        "crates/simbiguity-render/tests/spectral_budget_support/verify.rs::assert_valid_1440p_spectral_frame",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-colour/src/error.rs::ColourError",
@@ -4550,7 +4568,8 @@
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/wire/lights.rs",
         "crates/simbiguity-render/src/wire/lights.rs",
-        "crates/simbiguity-render/src/wire/lights.rs"
+        "crates/simbiguity-render/src/wire/lights.rs",
+        "crates/simbiguity-render/tests/spectral_budget_support/verify.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs",
@@ -4671,6 +4690,7 @@
         "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
         "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
         "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/trace/hero.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs"
@@ -4760,7 +4780,8 @@
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/prelude.rs"
       ],
       "imports": []
     },
@@ -5000,7 +5021,8 @@
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
-        "crates/simbiguity-render/src/spectral.rs"
+        "crates/simbiguity-render/src/spectral.rs",
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/difference.rs",
@@ -5119,7 +5141,9 @@
         "crates/simbiguity-render/src/light_emitter.rs",
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/spectral.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs",
@@ -5204,7 +5228,10 @@
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity-render/tests/spectral_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/spectral_budget_support/verify.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/error.rs",

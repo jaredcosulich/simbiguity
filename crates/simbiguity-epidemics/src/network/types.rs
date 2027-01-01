@@ -40,15 +40,31 @@ impl NetworkEpidemicParams {
     }
 
     /// Creates network parameters calibrated from a target `r0`, recovery rate
-    /// `gamma`, and the contact network's `mean_degree`: `beta_per_contact = r0 * gamma / mean_degree`.
-    pub fn from_r0(r0: f64, gamma: f64, mean_degree: f64) -> Result<Self, EpidemicsError> {
+    /// `gamma`, and the contact network's mean `excess_degree` (`κ = (<k²> - <k>) / <k>`).
+    ///
+    /// Following Newman (2002, *Spread of epidemic disease on networks*,
+    /// Phys. Rev. E 66, 016128), the network basic reproduction number is
+    /// `R0_net = T * κ` where the continuous-time per-contact transmissibility
+    /// is `T = β / (β + γ)`. Inverting gives `T = r0 / κ` and
+    /// `β = γ * T / (1 - T)`. Returns [`EpidemicsError::InvalidParameter`]
+    /// (`"r0"`) when `r0 >= excess_degree` because `T < 1` is unreachable with
+    /// a finite hazard rate.
+    pub fn from_r0(r0: f64, gamma: f64, excess_degree: f64) -> Result<Self, EpidemicsError> {
         if !r0.is_finite() || r0 < 0.0 {
             return Err(EpidemicsError::InvalidParameter("r0"));
         }
-        if !mean_degree.is_finite() || mean_degree <= 0.0 {
-            return Err(EpidemicsError::InvalidParameter("mean_degree"));
+        if !gamma.is_finite() || gamma <= 0.0 {
+            return Err(EpidemicsError::InvalidParameter("gamma"));
         }
-        Self::new(r0 * gamma / mean_degree, gamma)
+        if !excess_degree.is_finite() || excess_degree <= 0.0 {
+            return Err(EpidemicsError::InvalidParameter("excess_degree"));
+        }
+        if r0 >= excess_degree {
+            return Err(EpidemicsError::InvalidParameter("r0"));
+        }
+        let t = r0 / excess_degree;
+        let beta_per_contact = gamma * t / (1.0 - t);
+        Self::new(beta_per_contact, gamma)
     }
 
     /// Enables SEIR latency with incubation rate `sigma > 0`.

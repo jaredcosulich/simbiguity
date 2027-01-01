@@ -94,3 +94,26 @@ fn wasm_abi_scenes_buffers_toggles_and_errors() {
         assert_eq!(epidemics_free(h), ERR_HANDLE);
     }
 }
+
+/// At load on the default 150-person scene (5 initial cases, `S / N = 145 / 150`),
+/// the network `effective_r()` readout (index 11) equals `r0 * (S / N)` across
+/// Erdős–Rényi, scale-free, and small-world contact topologies.
+#[test]
+fn wasm_scene_effective_r_at_load_matches_r0_times_susceptible_fraction() {
+    let r0 = 2.5;
+    let expected = r0 * (145.0 / 150.0);
+    for network_code in [0u32, 1, 2] {
+        let h = epidemics_new(0, network_code, r0, 0.0, 1, 1.0, 0.0, 12);
+        assert!(h >= 1, "network_code {network_code} should construct");
+        assert_eq!(epidemics_node_count(h), 150);
+        let readouts = unsafe {
+            slice::from_raw_parts(epidemics_readouts_ptr(h), epidemics_readouts_len() as usize)
+        };
+        assert!(
+            (readouts[11] - expected).abs() <= 1e-9,
+            "network_code={network_code}: readout effective_r = {:.12}, expected {expected:.12}",
+            readouts[11]
+        );
+        assert_eq!(epidemics_free(h), OK);
+    }
+}

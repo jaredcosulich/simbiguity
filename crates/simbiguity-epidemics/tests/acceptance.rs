@@ -10,6 +10,61 @@ use simbiguity_epidemics::{
 };
 use simbiguity_math::Vec3;
 
+mod percolation_support;
+
+/// Exact per-edge transmissibility `T_dt` for `NetworkEpidemic::step`'s
+/// transmit-then-recover discrete step order:
+/// `T_dt = p / (1 - exp(-(beta + gamma) * dt))`.
+pub(crate) fn discrete_transmissibility(beta: f64, gamma: f64, dt: f64) -> f64 {
+    if beta <= 0.0 || dt <= 0.0 {
+        return 0.0;
+    }
+    (-(-beta * dt).exp_m1()) / (-(-(beta + gamma) * dt).exp_m1())
+}
+
+/// Newman (2002) large-outbreak bond-percolation final size `S` evaluated on
+/// the realised degree sequence of `network` at per-edge transmissibility `t`:
+/// `u = G_1(1 - T + T * u)`, `S = 1 - G_0(1 - T + T * u)`.
+pub(crate) fn percolation_final_size(network: &ContactNetwork, t: f64) -> f64 {
+    let n = network.person_count();
+    if n == 0 || t <= 0.0 || t * network.excess_degree() <= 1.0 {
+        return 0.0;
+    }
+    let counts = percolation_support::degree_histogram(network);
+    let sum_k: f64 = counts
+        .iter()
+        .enumerate()
+        .map(|(k, &c)| (k * c) as f64)
+        .sum();
+    if sum_k <= 0.0 {
+        return 0.0;
+    }
+    let mut u = 0.5;
+    for _ in 0..2_000 {
+        let x = 1.0 - t + t * u;
+        let next = counts
+            .iter()
+            .enumerate()
+            .skip(1)
+            .map(|(k, &c)| (k * c) as f64 * x.powi((k - 1) as i32))
+            .sum::<f64>()
+            / sum_k;
+        if (next - u).abs() <= 1e-13 {
+            u = next;
+            break;
+        }
+        u = next;
+    }
+    let x = 1.0 - t + t * u;
+    let g0: f64 = counts
+        .iter()
+        .enumerate()
+        .map(|(k, &c)| c as f64 * x.powi(k as i32))
+        .sum::<f64>()
+        / (n as f64);
+    (1.0 - g0).clamp(0.0, 1.0)
+}
+
 /// Kermack–McKendrick final-size equation `z = 1 - exp(-R0 * z)` at `R0 = 2.0`
 /// gives `z = 0.7968 ± 1e-4`, and an integrated well-mixed `Sir` ODE matches it.
 #[test]
@@ -73,7 +128,7 @@ fn sir_population_conserved() {
 
     let mut net_rng = Rng::new(11);
     let net = ContactNetwork::erdos_renyi(120, 8.0, &mut net_rng).unwrap();
-    let net_params = NetworkEpidemicParams::from_r0(2.6, 0.2, net.mean_degree()).unwrap();
+    let net_params = NetworkEpidemicParams::from_r0(2.6, 0.2, net.excess_degree()).unwrap();
     let mut net_sim = NetworkEpidemic::new(net, net_params, &[PersonId::new(0)], 19).unwrap();
 
     for _ in 0..300 {
@@ -136,7 +191,7 @@ fn targeted_vaccination_beats_random() {
         let seed = 100 + trial * 13;
         let mut net_rng = Rng::new(seed);
         let network = ContactNetwork::barabasi_albert(200, 2, &mut net_rng).expect("BA graph");
-        let params = NetworkEpidemicParams::from_r0(2.6, 0.2, network.mean_degree()).unwrap();
+        let params = NetworkEpidemicParams::from_r0(2.6, 0.2, network.excess_degree()).unwrap();
 
         // Pick 3 low-degree initial cases so neither strategy trivially overlaps seeds.
         let mut by_deg: Vec<(usize, PersonId)> = (0..200)
@@ -193,7 +248,7 @@ fn epidemics_deterministic() {
     let net_b = ContactNetwork::barabasi_albert(150, 2, &mut rng_b).unwrap();
     assert_eq!(net_a, net_b);
 
-    let params = NetworkEpidemicParams::from_r0(2.4, 0.2, net_a.mean_degree()).unwrap();
+    let params = NetworkEpidemicParams::from_r0(2.4, 0.2, net_a.excess_degree()).unwrap();
     let mut sim_a = NetworkEpidemic::new(net_a, params, &[PersonId::new(10)], 999).unwrap();
     let mut sim_b = NetworkEpidemic::new(net_b, params, &[PersonId::new(10)], 999).unwrap();
 
@@ -415,7 +470,7 @@ fn gillespie_subcritical_outbreaks_are_all_minor() {
 fn epidemics_2000_villagers_step() {
     let mut rng = Rng::new(42);
     let network = ContactNetwork::barabasi_albert(2_000, 4, &mut rng).expect("2000 villagers");
-    let params = NetworkEpidemicParams::from_r0(2.5, 0.2, network.mean_degree()).unwrap();
+    let params = NetworkEpidemicParams::from_r0(2.5, 0.2, network.excess_degree()).unwrap();
     let initial: Vec<PersonId> = (0..20).map(|i| PersonId::new(i * 100)).collect();
     let mut sim = NetworkEpidemic::new(network, params, &initial, 99).unwrap();
 

@@ -18,8 +18,17 @@
         "crates/simbiguity-epidemics/src/network/sim.rs::network",
         "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_2000_villagers_step",
         "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::percolation_final_size",
         "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
         "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::calibrated_network_r0_matches_well_mixed_final_size",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::degree_histogram",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::from_r0_sets_network_r0_to_the_requested_value",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_effective_r_at_start_equals_t_times_excess_degree",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_sir_below_percolation_threshold_stays_minor",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_sir_final_size_matches_newman_percolation",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::percolation_final_size_matches_poisson_limit_and_threshold",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::run_network_outbreak",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -45,6 +54,7 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
         "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
         "crates/simbiguity-epidemics/src/network/graph.rs::positions",
         "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
@@ -79,6 +89,7 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::set_positions",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency"
       ],
       "imports": [],
@@ -205,7 +216,8 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
-        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count"
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -223,6 +235,7 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
         "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
         "crates/simbiguity-epidemics/src/network/graph.rs::positions",
         "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
@@ -272,6 +285,7 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
         "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-epidemics/src/network/graph.rs::positions",
         "crates/simbiguity-epidemics/src/network/layout.rs::relax_layout",
         "crates/simbiguity-epidemics/src/network/layout.rs::sunflower_positions",
@@ -455,6 +469,7 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::top_hubs",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
         "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency",
         "crates/simbiguity-epidemics/src/network/graph.rs::positions",
         "crates/simbiguity-epidemics/src/network/layout.rs::hub_radial_positions",
@@ -564,12 +579,37 @@
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::from_edges",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::mean_degree",
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions",
-        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz"
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::watts_strogatz",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse"
       ],
       "imports": [
         "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count"
       ],
       "name": "edge_count"
+    },
+    "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse": {
+      "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::erdos_renyi",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::positions"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::adjacency",
+        "crates/simbiguity-epidemics/src/network/graph.rs::ContactNetwork::edge_count",
+        "crates/simbiguity-epidemics/src/network/graph.rs::edge_count",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "erdos_renyi_sparse",
+      "namedMethods": [
+        "is_finite",
+        "ln",
+        "new",
+        "next_f64",
+        "push"
+      ]
     },
     "crates/simbiguity-epidemics/src/network/graph.rs::finalize_adjacency": {
       "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
@@ -804,6 +844,10 @@
         "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
         "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
         "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::degree_histogram",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_effective_r_at_start_equals_t_times_excess_degree",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::pick_random_index_cases",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::run_network_outbreak",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -868,6 +912,8 @@
         "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
         "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
         "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_effective_r_at_start_equals_t_times_excess_degree",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::run_network_outbreak",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -1084,8 +1130,8 @@
       "inherentMethod": true,
       "name": "NetworkEpidemic::effective_r",
       "namedMethods": [
-        "from",
-        "mean_degree"
+        "excess_degree",
+        "from"
       ]
     },
     "crates/simbiguity-epidemics/src/network/sim.rs::NetworkEpidemic::final_attack_rate": {
@@ -1657,6 +1703,8 @@
       ],
       "name": "contact_network_constructors_metrics_and_positions",
       "namedMethods": [
+        "abs",
+        "all",
         "barabasi_albert",
         "clustering_coefficient",
         "contacts",
@@ -1678,7 +1726,8 @@
         "set_positions",
         "top_hubs",
         "unwrap",
-        "watts_strogatz"
+        "watts_strogatz",
+        "windows"
       ]
     },
     "crates/simbiguity-epidemics/src/network/tests.rs::network_epidemic_seir_interventions_and_queries": {
@@ -1703,6 +1752,7 @@
       "namedMethods": [
         "abs",
         "apply",
+        "beta_per_contact",
         "clone",
         "collect",
         "effective_r",
@@ -1848,6 +1898,12 @@
         "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
         "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
         "crates/simbiguity-epidemics/tests/acceptance.rs::targeted_vaccination_beats_random",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::calibrated_network_r0_matches_well_mixed_final_size",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::from_r0_sets_network_r0_to_the_requested_value",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_effective_r_at_start_equals_t_times_excess_degree",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_sir_below_percolation_threshold_stays_minor",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::network_sir_final_size_matches_newman_percolation",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs::run_network_outbreak",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -1867,6 +1923,7 @@
       "filePath": "crates/simbiguity-epidemics/src/network/types.rs",
       "importedBy": [
         "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::from_r0",
         "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new"
       ],
       "imports": [],
@@ -1879,6 +1936,7 @@
       ],
       "imports": [
         "crates/simbiguity-epidemics/src/error.rs::EpidemicsError",
+        "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::beta_per_contact",
         "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::gamma",
         "crates/simbiguity-epidemics/src/network/types.rs::NetworkEpidemicParams::new"
       ],
@@ -2205,6 +2263,7 @@
         "crates/simbiguity-epidemics/src/network/mod.rs",
         "crates/simbiguity-epidemics/src/network/sim.rs",
         "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
@@ -2257,6 +2316,7 @@
         "crates/simbiguity-epidemics/src/lib.rs",
         "crates/simbiguity-epidemics/src/lib.rs",
         "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
@@ -2289,6 +2349,7 @@
         "crates/simbiguity-epidemics/src/network/mod.rs",
         "crates/simbiguity-epidemics/src/network/mod.rs",
         "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
@@ -2353,6 +2414,7 @@
         "crates/simbiguity-epidemics/src/network/sim.rs",
         "crates/simbiguity-epidemics/tests/acceptance.rs",
         "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/percolation_support/mod.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",

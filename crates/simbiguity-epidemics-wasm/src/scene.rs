@@ -71,7 +71,7 @@ impl EpidemicScene {
 
         let mut net_rng = Rng::with_stream(seed_u64, 1);
         let network = build_network(network_kind, n, &mut net_rng)?;
-        let net_params = NetworkEpidemicParams::from_r0(r0, gamma, network.mean_degree().max(1.0))?;
+        let net_params = NetworkEpidemicParams::from_r0(r0, gamma, network.excess_degree())?;
         let initial_cases = pick_initial_cases(scene, &network);
 
         let mut primary = NetworkEpidemic::with_rng(

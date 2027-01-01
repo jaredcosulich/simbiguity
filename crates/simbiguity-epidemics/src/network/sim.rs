@@ -179,12 +179,15 @@ impl NetworkEpidemic {
     }
 
     /// Estimates the instantaneous effective reproduction number on the network
-    /// from the remaining susceptible fraction and mean degree.
+    /// using Newman's (2002, *Spread of epidemic disease on networks*,
+    /// Phys. Rev. E 66, 016128) bond-percolation relation `T * κ * (S / N)`,
+    /// where `T = β_eff / (β_eff + γ)` is the continuous-time per-contact
+    /// transmissibility and `κ = (<k²> - <k>) / <k>` is the mean excess degree.
     pub fn effective_r(&self) -> f64 {
         let sus_frac = f64::from(self.state.susceptible) / f64::from(self.state.total_population);
         let beta_eff = self.params.beta_per_contact * self.state.transmission_scale;
-        let mean_k = self.network.mean_degree();
-        (beta_eff * mean_k / self.params.gamma) * sus_frac
+        let t = beta_eff / (beta_eff + self.params.gamma);
+        t * self.network.excess_degree() * sus_frac
     }
 
     fn apply_action(&mut self, action: InterventionAction) {

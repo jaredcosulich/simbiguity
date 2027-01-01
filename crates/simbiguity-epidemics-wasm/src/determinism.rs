@@ -14,7 +14,7 @@ fn build_sim(scenario: u32, seed: u32) -> Option<NetworkEpidemic> {
     let mut net_rng = Rng::with_stream(seed_u64, 1);
     let network = ContactNetwork::erdos_renyi(24, 4.0, &mut net_rng).ok()?;
     let r0 = if scenario == 0 { 2.8 } else { 1.8 };
-    let params = NetworkEpidemicParams::from_r0(r0, 0.20, network.mean_degree().max(1.0)).ok()?;
+    let params = NetworkEpidemicParams::from_r0(r0, 0.20, network.excess_degree()).ok()?;
     let initial = [PersonId::new(0), PersonId::new(1)];
     NetworkEpidemic::with_rng(network, params, &initial, Rng::with_stream(seed_u64, 2)).ok()
 }

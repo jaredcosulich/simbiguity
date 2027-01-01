@@ -28,13 +28,55 @@ impl PackedPair {
     }
 
     #[inline(always)]
-    fn apply_angular_impulse(&mut self, active: Mask64x2, torque: Vec3x2, zero: F64x2) {
-        let w_next = self.w.add(self.inv_inertia(torque, zero));
-        self.w = Vec3x2::select(active, w_next, self.w);
+    fn apply_normal_impulse<const FAST_GROUND: bool>(
+        &mut self,
+        active: Mask64x2,
+        rb: Vec3x2,
+        applied: F64x2,
+        zero: F64x2,
+    ) {
+        if FAST_GROUND {
+            let jz = zero * applied * self.inv_mass;
+            let v_next = Vec3x2 {
+                x: self.v.x + jz,
+                y: self.v.y + applied * self.inv_mass,
+                z: self.v.z + jz,
+            };
+            let tx = -(rb.z * applied);
+            let tz = rb.x * applied;
+            let [c0, c1, c2] = self.axes;
+            let dw = c0
+                .scale(self.inv_i.x * ((zero + c0.x * tx) + c0.z * tz))
+                .add(c1.scale(self.inv_i.y * ((zero + c1.x * tx) + c1.z * tz)))
+                .add(c2.scale(self.inv_i.z * ((zero + c2.x * tx) + c2.z * tz)));
+            self.v = Vec3x2::select(active, v_next, self.v);
+            self.w = Vec3x2::select(active, self.w.add(dw), self.w);
+        } else {
+            let j = self.normal.scale(applied);
+            self.apply_impulse(active, rb, j, zero);
+        }
     }
 
     #[inline(always)]
-    fn apply_forces_and_warm_start(&mut self) {
+    fn apply_twist_impulse<const FAST_GROUND: bool>(
+        &mut self,
+        active: Mask64x2,
+        applied: F64x2,
+        zero: F64x2,
+    ) {
+        let dw = if FAST_GROUND {
+            let [c0, c1, c2] = self.axes;
+            c0.scale(self.inv_i.x * (zero + c0.y * applied))
+                .add(c1.scale(self.inv_i.y * (zero + c1.y * applied)))
+                .add(c2.scale(self.inv_i.z * (zero + c2.y * applied)))
+        } else {
+            self.inv_inertia(self.normal.scale(applied), zero)
+        };
+        self.w = Vec3x2::select(active, self.w.add(dw), self.w);
+    }
+
+    #[inline(always)]
+    fn apply_forces_and_warm_start<const FAST_GROUND: bool>(&mut self) {
         let zero = F64x2::splat(0.0);
         if self.dynamic_mask.any() {
             self.v = Vec3x2::select(self.dynamic_mask, self.v.add(self.dv_force), self.v);
@@ -46,8 +88,12 @@ impl PackedPair {
             for i in 0..MAX_MANIFOLD_POINTS {
                 let active = self.movable & self.lambda_n[i].ne(zero);
                 if active.any() {
-                    let j = self.normal.scale(self.lambda_n[i]);
-                    self.apply_impulse(active, self.rb[i], j, zero);
+                    self.apply_normal_impulse::<FAST_GROUND>(
+                        active,
+                        self.rb[i],
+                        self.lambda_n[i],
+                        zero,
+                    );
                 }
             }
             let f_active = self.movable & (self.l1.ne(zero) | self.l2.ne(zero));
@@ -57,20 +103,29 @@ impl PackedPair {
             }
             let t_active = self.movable & self.lambda_twist.ne(zero);
             if t_active.any() {
-                self.apply_angular_impulse(t_active, self.normal.scale(self.lambda_twist), zero);
+                self.apply_twist_impulse::<FAST_GROUND>(t_active, self.lambda_twist, zero);
             }
         }
     }
 
     #[inline(always)]
-    fn sweep_point(&mut self, i: usize, inv_h: F64x2, soft: Option<&Softness>) -> F64x2 {
+    fn sweep_point<const FAST_GROUND: bool>(
+        &mut self,
+        i: usize,
+        inv_h: F64x2,
+        soft: Option<&Softness>,
+    ) -> F64x2 {
         let zero = F64x2::splat(0.0);
         let gap = self.gap[i];
         let pos_gap = gap.gt(zero);
-        let vn = self
-            .v
-            .add(self.w.cross(self.rb[i]))
-            .dot_zero(self.normal, zero);
+        let vn = if FAST_GROUND {
+            let rb = self.rb[i];
+            zero + (self.v.y + (self.w.z * rb.x - self.w.x * rb.z))
+        } else {
+            self.v
+                .add(self.w.cross(self.rb[i]))
+                .dot_zero(self.normal, zero)
+        };
         let old_l = self.lambda_n[i];
         let delta = match soft {
             Some(s) => {
@@ -99,21 +154,31 @@ impl PackedPair {
         self.max_lambda_n[i] = self.max_lambda_n[i].max(new_l);
         let active = self.movable & applied.ne(zero);
         if active.any() {
-            let j = self.normal.scale(applied);
-            self.apply_impulse(active, self.rb[i], j, zero);
+            self.apply_normal_impulse::<FAST_GROUND>(active, self.rb[i], applied, zero);
         }
         new_l
     }
 
     #[inline(always)]
-    fn sweep_tangent_friction(&mut self, mu: F64x2, total_n: F64x2, zero: F64x2) {
+    fn sweep_tangent_friction<const FAST_GROUND: bool>(
+        &mut self,
+        mu: F64x2,
+        total_n: F64x2,
+        zero: F64x2,
+    ) {
         let f_cond = self.has_det & (total_n.gt(zero) | self.l1.ne(zero) | self.l2.ne(zero));
         if !f_cond.any() {
             return;
         }
-        let vr = self.v.add(self.w.cross(self.patch_rb));
-        let v1 = vr.dot_zero(self.t1, zero);
-        let v2 = vr.dot_zero(self.t2, zero);
+        let (v1, v2) = if FAST_GROUND {
+            let prb = self.patch_rb;
+            let vr_x = self.v.x + (self.w.y * prb.z - self.w.z * prb.y);
+            let vr_z = self.v.z + (self.w.x * prb.y - self.w.y * prb.x);
+            (zero - vr_z, zero - vr_x)
+        } else {
+            let vr = self.v.add(self.w.cross(self.patch_rb));
+            (vr.dot_zero(self.t1, zero), vr.dot_zero(self.t2, zero))
+        };
         let d1 = -(self.k22 * v1 - self.k12 * v2) * self.inv_det;
         let d2 = -(self.k11 * v2 - self.k12 * v1) * self.inv_det;
         let mut l1 = self.l1 + d1;
@@ -141,12 +206,21 @@ impl PackedPair {
     }
 
     #[inline(always)]
-    fn sweep_twist_friction(&mut self, mu: F64x2, total_n: F64x2, zero: F64x2) {
+    fn sweep_twist_friction<const FAST_GROUND: bool>(
+        &mut self,
+        mu: F64x2,
+        total_n: F64x2,
+        zero: F64x2,
+    ) {
         let t_cond = self.has_twist & (total_n.gt(zero) | self.lambda_twist.ne(zero));
         if !t_cond.any() {
             return;
         }
-        let spin = self.w.dot_zero(self.normal, zero);
+        let spin = if FAST_GROUND {
+            zero + self.w.y
+        } else {
+            self.w.dot_zero(self.normal, zero)
+        };
         let max_t = mu * total_n * self.twist_radius;
         let clamped = (self.lambda_twist - spin * self.twist_mass)
             .max(-max_t)
@@ -156,20 +230,20 @@ impl PackedPair {
         self.lambda_twist = next_lt;
         let apply_t = self.movable & t_cond & applied.ne(zero);
         if apply_t.any() {
-            self.apply_angular_impulse(apply_t, self.normal.scale(applied), zero);
+            self.apply_twist_impulse::<FAST_GROUND>(apply_t, applied, zero);
         }
     }
 
     #[inline(always)]
-    fn sweep_friction(&mut self, total_n: F64x2) {
+    fn sweep_friction<const FAST_GROUND: bool>(&mut self, total_n: F64x2) {
         let zero = F64x2::splat(0.0);
         let mu = F64x2::select(self.stuck, self.mu_static, self.mu_kinetic);
-        self.sweep_tangent_friction(mu, total_n, zero);
-        self.sweep_twist_friction(mu, total_n, zero);
+        self.sweep_tangent_friction::<FAST_GROUND>(mu, total_n, zero);
+        self.sweep_twist_friction::<FAST_GROUND>(mu, total_n, zero);
     }
 
     #[inline(always)]
-    fn sweep(&mut self, inv_h: F64x2, soft: Option<&Softness>) {
+    fn sweep<const FAST_GROUND: bool>(&mut self, inv_h: F64x2, soft: Option<&Softness>) {
         let mut total_n = F64x2::splat(0.0);
         let order = if soft.is_some() {
             [0usize, 1, 2, 3]
@@ -177,22 +251,37 @@ impl PackedPair {
             [3usize, 2, 1, 0]
         };
         for i in order {
-            total_n += self.sweep_point(i, inv_h, soft);
+            total_n += self.sweep_point::<FAST_GROUND>(i, inv_h, soft);
         }
-        self.sweep_friction(total_n);
+        self.sweep_friction::<FAST_GROUND>(total_n);
     }
 
     #[inline(always)]
-    fn update_stick_slip(&mut self, slip_thresh: F64x2, slip_thresh2: F64x2) {
+    fn update_stick_slip<const FAST_GROUND: bool>(
+        &mut self,
+        slip_thresh: F64x2,
+        slip_thresh2: F64x2,
+    ) {
         let zero = F64x2::splat(0.0);
         let total_n =
             (((zero + self.lambda_n[0]) + self.lambda_n[1]) + self.lambda_n[2]) + self.lambda_n[3];
         let active = total_n.gt(zero);
         if active.any() {
-            let vr = self.v.add(self.w.cross(self.patch_rb));
-            let v1 = vr.dot_zero(self.t1, zero);
-            let v2 = vr.dot_zero(self.t2, zero);
-            let spin_slip = self.w.dot_zero(self.normal, zero).abs() * self.twist_radius;
+            let (v1, v2) = if FAST_GROUND {
+                let prb = self.patch_rb;
+                let vr_x = self.v.x + (self.w.y * prb.z - self.w.z * prb.y);
+                let vr_z = self.v.z + (self.w.x * prb.y - self.w.y * prb.x);
+                (zero - vr_z, zero - vr_x)
+            } else {
+                let vr = self.v.add(self.w.cross(self.patch_rb));
+                (vr.dot_zero(self.t1, zero), vr.dot_zero(self.t2, zero))
+            };
+            let spin_val = if FAST_GROUND {
+                zero + self.w.y
+            } else {
+                self.w.dot_zero(self.normal, zero)
+            };
+            let spin_slip = spin_val.abs() * self.twist_radius;
             let now_stuck = (v1 * v1 + v2 * v2).le(slip_thresh2) & spin_slip.le(slip_thresh);
             let [a0, a1] = active.to_bools();
             let [s_old0, s_old1] = self.stuck.to_bools();
@@ -202,6 +291,39 @@ impl PackedPair {
                 if a1 { s_new1 } else { s_old1 },
             ]);
         }
+    }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn run_pair_substeps<const FAST_GROUND: bool>(
+    p: &mut PackedPair,
+    b0: &mut RigidBody,
+    b1: &mut RigidBody,
+    h: f64,
+    inv_h: f64,
+    substeps: usize,
+    iters: usize,
+    soft: &Softness,
+) {
+    let zero = F64x2::splat(0.0);
+    let step_h = F64x2::select(p.move_mask, F64x2::splat(h), zero);
+    let half_step = F64x2::select(p.move_mask, F64x2::splat(0.5 * h), zero);
+    let inv_h_v = F64x2::splat(inv_h);
+    let slip_thresh = F64x2::splat(SLIP_SPEED_THRESHOLD);
+    let slip_thresh2 = F64x2::splat(SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD);
+    p.refresh_gaps::<FAST_GROUND>();
+
+    for _ in 0..substeps {
+        p.apply_forces_and_warm_start::<FAST_GROUND>();
+        for _ in 0..iters {
+            p.sweep::<FAST_GROUND>(inv_h_v, Some(soft));
+        }
+        p.advance_pose::<FAST_GROUND>(b0, b1, h, step_h, half_step);
+        for _ in 0..iters {
+            p.sweep::<FAST_GROUND>(inv_h_v, None);
+        }
+        p.update_stick_slip::<FAST_GROUND>(slip_thresh, slip_thresh2);
     }
 }
 
@@ -222,31 +344,16 @@ pub(crate) fn solve_isolated_fixed_a_4pt_x2(
     soft: &Softness,
 ) {
     let mut p = PackedPair::pack(c0, c1, b0, b1, s0, s1, h, soft);
-    let zero = F64x2::splat(0.0);
-    let step_h = F64x2::select(p.move_mask, F64x2::splat(h), zero);
-    let half_step = F64x2::select(p.move_mask, F64x2::splat(0.5 * h), zero);
-    let inv_h_v = F64x2::splat(inv_h);
-    let slip_thresh = F64x2::splat(SLIP_SPEED_THRESHOLD);
-    let slip_thresh2 = F64x2::splat(SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD);
-    p.refresh_gaps();
-
-    for _ in 0..substeps {
-        p.apply_forces_and_warm_start();
-        for _ in 0..iters {
-            p.sweep(inv_h_v, Some(soft));
-        }
-        p.advance_pose(b0, b1, h, step_h, half_step);
-        for _ in 0..iters {
-            p.sweep(inv_h_v, None);
-        }
-        p.update_stick_slip(slip_thresh, slip_thresh2);
+    if p.fast_ground {
+        run_pair_substeps::<true>(&mut p, b0, b1, h, inv_h, substeps, iters, soft);
+    } else {
+        run_pair_substeps::<false>(&mut p, b0, b1, h, inv_h, substeps, iters, soft);
     }
-
     p.unpack(c0, c1, b0, b1, s0, s1);
 }
 
 #[inline(always)]
-fn sweep_interleaved(
+fn sweep_interleaved<const FAST_GROUND: bool>(
     p0: &mut PackedPair,
     p1: &mut PackedPair,
     inv_h: F64x2,
@@ -260,11 +367,51 @@ fn sweep_interleaved(
         [3usize, 2, 1, 0]
     };
     for i in order {
-        n0 += p0.sweep_point(i, inv_h, soft);
-        n1 += p1.sweep_point(i, inv_h, soft);
+        n0 += p0.sweep_point::<FAST_GROUND>(i, inv_h, soft);
+        n1 += p1.sweep_point::<FAST_GROUND>(i, inv_h, soft);
     }
-    p0.sweep_friction(n0);
-    p1.sweep_friction(n1);
+    p0.sweep_friction::<FAST_GROUND>(n0);
+    p1.sweep_friction::<FAST_GROUND>(n1);
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn run_quad_substeps<const FAST_GROUND: bool>(
+    p0: &mut PackedPair,
+    p1: &mut PackedPair,
+    bs: [&mut RigidBody; 4],
+    h: f64,
+    inv_h: f64,
+    substeps: usize,
+    iters: usize,
+    soft: &Softness,
+) {
+    let [b0, b1, b2, b3] = bs;
+    let zero = F64x2::splat(0.0);
+    let step_h0 = F64x2::select(p0.move_mask, F64x2::splat(h), zero);
+    let step_h1 = F64x2::select(p1.move_mask, F64x2::splat(h), zero);
+    let half_h0 = F64x2::select(p0.move_mask, F64x2::splat(0.5 * h), zero);
+    let half_h1 = F64x2::select(p1.move_mask, F64x2::splat(0.5 * h), zero);
+    let inv_h_v = F64x2::splat(inv_h);
+    let slip_thresh = F64x2::splat(SLIP_SPEED_THRESHOLD);
+    let slip_thresh2 = F64x2::splat(SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD);
+    p0.refresh_gaps::<FAST_GROUND>();
+    p1.refresh_gaps::<FAST_GROUND>();
+
+    for _ in 0..substeps {
+        p0.apply_forces_and_warm_start::<FAST_GROUND>();
+        p1.apply_forces_and_warm_start::<FAST_GROUND>();
+        for _ in 0..iters {
+            sweep_interleaved::<FAST_GROUND>(p0, p1, inv_h_v, Some(soft));
+        }
+        p0.advance_pose::<FAST_GROUND>(b0, b1, h, step_h0, half_h0);
+        p1.advance_pose::<FAST_GROUND>(b2, b3, h, step_h1, half_h1);
+        for _ in 0..iters {
+            sweep_interleaved::<FAST_GROUND>(p0, p1, inv_h_v, None);
+        }
+        p0.update_stick_slip::<FAST_GROUND>(slip_thresh, slip_thresh2);
+        p1.update_stick_slip::<FAST_GROUND>(slip_thresh, slip_thresh2);
+    }
 }
 
 /// Steps four independent isolated 4-point ground/static bodies in interleaved
@@ -284,32 +431,29 @@ pub(crate) fn solve_isolated_fixed_a_4pt_x4(
     let ([c0, c1, c2, c3], [b0, b1, b2, b3], [s0, s1, s2, s3]) = (cs, bs, ss);
     let mut p0 = PackedPair::pack(c0, c1, b0, b1, s0, s1, h, soft);
     let mut p1 = PackedPair::pack(c2, c3, b2, b3, s2, s3, h, soft);
-    let zero = F64x2::splat(0.0);
-    let step_h0 = F64x2::select(p0.move_mask, F64x2::splat(h), zero);
-    let step_h1 = F64x2::select(p1.move_mask, F64x2::splat(h), zero);
-    let half_h0 = F64x2::select(p0.move_mask, F64x2::splat(0.5 * h), zero);
-    let half_h1 = F64x2::select(p1.move_mask, F64x2::splat(0.5 * h), zero);
-    let inv_h_v = F64x2::splat(inv_h);
-    let slip_thresh = F64x2::splat(SLIP_SPEED_THRESHOLD);
-    let slip_thresh2 = F64x2::splat(SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD);
-    p0.refresh_gaps();
-    p1.refresh_gaps();
-
-    for _ in 0..substeps {
-        p0.apply_forces_and_warm_start();
-        p1.apply_forces_and_warm_start();
-        for _ in 0..iters {
-            sweep_interleaved(&mut p0, &mut p1, inv_h_v, Some(soft));
-        }
-        p0.advance_pose(b0, b1, h, step_h0, half_h0);
-        p1.advance_pose(b2, b3, h, step_h1, half_h1);
-        for _ in 0..iters {
-            sweep_interleaved(&mut p0, &mut p1, inv_h_v, None);
-        }
-        p0.update_stick_slip(slip_thresh, slip_thresh2);
-        p1.update_stick_slip(slip_thresh, slip_thresh2);
+    if p0.fast_ground && p1.fast_ground {
+        run_quad_substeps::<true>(
+            &mut p0,
+            &mut p1,
+            [b0, b1, b2, b3],
+            h,
+            inv_h,
+            substeps,
+            iters,
+            soft,
+        );
+    } else {
+        run_quad_substeps::<false>(
+            &mut p0,
+            &mut p1,
+            [b0, b1, b2, b3],
+            h,
+            inv_h,
+            substeps,
+            iters,
+            soft,
+        );
     }
-
     p0.unpack(c0, c1, b0, b1, s0, s1);
     p1.unpack(c2, c3, b2, b3, s2, s3);
 }

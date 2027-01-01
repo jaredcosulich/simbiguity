@@ -73,6 +73,7 @@ pub(crate) struct PackedPair {
     pub(crate) dv_force: Vec3x2,
     pub(crate) dw_torque: Vec3x2,
     pub(crate) sym_both: bool,
+    pub(crate) fast_ground: bool,
     pub(crate) local_a: [Vec3x2; MAX_MANIFOLD_POINTS],
     pub(crate) local_b: [Vec3x2; MAX_MANIFOLD_POINTS],
     pub(crate) separation: [F64x2; MAX_MANIFOLD_POINTS],
@@ -128,6 +129,20 @@ impl PackedPair {
             let i = b.inv_inertia_body;
             i.x == i.y && i.y == i.z
         };
+        let is_fast_ground = |c: &Constraint| {
+            let z = 0.0_f64.to_bits();
+            let o = 1.0_f64.to_bits();
+            let n = c.normal;
+            n.x.to_bits() == z
+                && n.y.to_bits() == o
+                && n.z.to_bits() == z
+                && c.t1.x == 0.0
+                && c.t1.y == 0.0
+                && c.t1.z == -1.0
+                && c.t2.x == -1.0
+                && c.t2.y == 0.0
+                && c.t2.z == 0.0
+        };
         let pts = pack_points(c0, c1, soft);
         let (f0, f1) = (c0.patch, c1.patch);
         Self {
@@ -155,6 +170,7 @@ impl PackedPair {
             dv_force: Vec3x2::new(dv(b0), dv(b1)),
             dw_torque: Vec3x2::new(dw(b0, s0, torq0), dw(b1, s1, torq1)),
             sym_both: is_sym(b0) && is_sym(b1),
+            fast_ground: is_fast_ground(c0) && is_fast_ground(c1),
             local_a: pts.local_a,
             local_b: pts.local_b,
             separation: pts.separation,
@@ -186,12 +202,36 @@ impl PackedPair {
     }
 
     #[inline(always)]
-    pub(crate) fn refresh_gaps(&mut self) {
+    pub(crate) fn refresh_gaps<const FAST_GROUND: bool>(&mut self) {
         let zero = F64x2::splat(0.0);
         let one = F64x2::splat(1.0);
         let is_id =
             self.q[0].eq(one) & self.q[1].eq(zero) & self.q[2].eq(zero) & self.q[3].eq(zero);
         let all_id = is_id.all();
+        if FAST_GROUND {
+            let two = F64x2::splat(2.0);
+            let [qw, ux, uy, uz] = self.q;
+            let any_id = is_id.any();
+            for i in 0..MAX_MANIFOLD_POINTS {
+                let v = self.local_b[i];
+                let rot_y = if all_id {
+                    v.y
+                } else {
+                    let tx = (uy * v.z - uz * v.y) * two;
+                    let ty = (uz * v.x - ux * v.z) * two;
+                    let tz = (ux * v.y - uy * v.x) * two;
+                    let ry = (v.y + ty * qw) + (uz * tx - ux * tz);
+                    if any_id {
+                        F64x2::select(is_id, v.y, ry)
+                    } else {
+                        ry
+                    }
+                };
+                let py = self.pos.y + rot_y;
+                self.gap[i] = self.separation[i] + (zero + (py - self.local_a[i].y));
+            }
+            return;
+        }
         let any_id = is_id.any();
         for i in 0..MAX_MANIFOLD_POINTS {
             let rotated = if all_id {
@@ -210,7 +250,7 @@ impl PackedPair {
     }
 
     #[inline(always)]
-    pub(crate) fn advance_pose(
+    pub(crate) fn advance_pose<const FAST_GROUND: bool>(
         &mut self,
         b0: &mut RigidBody,
         b1: &mut RigidBody,
@@ -234,7 +274,7 @@ impl PackedPair {
             } else {
                 step_asymmetric_gyro(self, b0, b1, h);
             }
-            self.refresh_gaps();
+            self.refresh_gaps::<FAST_GROUND>();
         }
     }
 
@@ -368,7 +408,7 @@ mod tests {
             refresh_fixed_a_gaps(&mut c1_s, b1.position, b1.orientation);
 
             let mut pair = PackedPair::pack(&c0_v, &c1_v, &b0_v, &b1_v, &s0_v, &s1_v, h, &soft);
-            pair.refresh_gaps();
+            pair.refresh_gaps::<false>();
             pair.unpack(
                 &mut c0_v, &mut c1_v, &mut b0_v, &mut b1_v, &mut s0_v, &mut s1_v,
             );
@@ -404,7 +444,7 @@ mod tests {
         let zero = F64x2::splat(0.0);
         let step_h = F64x2::select(pair.move_mask, F64x2::splat(h), zero);
         let half_step = F64x2::select(pair.move_mask, F64x2::splat(0.5 * h), zero);
-        pair.advance_pose(&mut b0, &mut b1, h, step_h, half_step);
+        pair.advance_pose::<false>(&mut b0, &mut b1, h, step_h, half_step);
         pair.unpack(&mut c0, &mut c1, &mut b0, &mut b1, &mut s0, &mut s1);
 
         // Both orientations must stay bit-identical to `q_tilt` (no drift).
@@ -433,7 +473,7 @@ mod tests {
         let mut apair = PackedPair::pack(&ac0, &ac1, &a0_v, &a1_v, &as0, &as1, h, &soft);
         let astep_h = F64x2::select(apair.move_mask, F64x2::splat(h), zero);
         let ahalf = F64x2::select(apair.move_mask, F64x2::splat(0.5 * h), zero);
-        apair.advance_pose(&mut a0_v, &mut a1_v, h, astep_h, ahalf);
+        apair.advance_pose::<false>(&mut a0_v, &mut a1_v, h, astep_h, ahalf);
         apair.unpack(&mut ac0, &mut ac1, &mut a0_v, &mut a1_v, &mut as0, &mut as1);
 
         assert_eq!(a0_v.orientation.w.to_bits(), a0_s.orientation.w.to_bits());

@@ -105518,7 +105518,11 @@
     "description": "Like [`Executor::run`], with a hint `work_units` (e.g. total cells) so thread pools can run tiny grids inline without barrier overhead.",
     "filePath": "crates/simbiguity-core/src/parallel.rs",
     "name": "run_work",
-    "testFile": "crates/simbiguity-core/src/parallel.rs"
+    "testFile": "crates/simbiguity-core/src/parallel.rs",
+    "untestabilityReason": {
+      "justification": "Two-line Executor trait default that ignores work_units and forwards directly to self.run(chunks, job); ThreadPool overrides run_work and is covered by pool_survives_more_chunks_than_threads.",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Invokes HEAD's demo-health.js across multiple runs in the backfill worktree and returns median per-demo timings.",

@@ -57,12 +57,12 @@
         "site/demos/air/readouts.js::readoutText",
         "site/demos/air/readouts.js::writeReadouts",
         "site/demos/air/startup.js::airExecutorOptions",
-        "site/demos/air/startup.js::createBootTimer",
         "site/demos/air/startup.js::scheduleDeferredPrewarm",
         "site/demos/air/state.js::hashFromState",
         "site/demos/air/state.js::stateFromHash",
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/js/boot-timer.js::createBootTimer",
         "site/js/boot.js::boot",
         "site/js/engines/render.js::__file_root__",
         "site/js/engines/render.js::loadRender",
@@ -129,6 +129,14 @@
       "imports": [],
       "name": "AIR_WGSL_SHADERS"
     },
+    "site/demos/air/startup.js::__file_root__": {
+      "filePath": "site/demos/air/startup.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/boot-timer.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/air/startup.js::airDeferredGlPrograms": {
       "filePath": "site/demos/air/startup.js",
       "importedBy": [
@@ -180,10 +188,7 @@
     },
     "site/demos/air/startup.js::createBootTimer": {
       "filePath": "site/demos/air/startup.js",
-      "importedBy": [
-        "site/demos/air/demo.js::main",
-        "site/demos/air/startup.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "createBootTimer"
     },
@@ -195,7 +200,8 @@
       ],
       "imports": [
         "site/demos/air/startup.js::airDeferredGlPrograms",
-        "site/demos/air/startup.js::airDeferredPrewarmKeys"
+        "site/demos/air/startup.js::airDeferredPrewarmKeys",
+        "site/js/deferred-prewarm.js::runDeferredPrewarm"
       ],
       "name": "scheduleDeferredPrewarm"
     },
@@ -209,8 +215,8 @@
         "site/demos/air/startup.js::airExecutorOptions",
         "site/demos/air/startup.js::airInitialGlPrograms",
         "site/demos/air/startup.js::airPrewarmKeys",
-        "site/demos/air/startup.js::createBootTimer",
         "site/demos/air/startup.js::scheduleDeferredPrewarm",
+        "site/js/boot-timer.js::createBootTimer",
         "site/js/engines/render.js::loadRender",
         "site/js/webgpu-executor.js::WebGPUExecutor",
         "site/js/wgpu-pipeline-prewarm.js::parsePipelineKey"
@@ -284,6 +290,7 @@
         "site/demos/air/state.js",
         "site/demos/camera/unsupported.js",
         "site/demos/circuit-3d/pointer.js",
+        "site/js/boot-timer.js",
         "site/js/boot.js",
         "site/js/engines/render.js",
         "site/js/frame-pacer.js",
@@ -317,12 +324,16 @@
         "site/demos/air/demo.js",
         "site/demos/air/startup.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/boot-timer.js",
+        "site/js/deferred-prewarm.js"
+      ]
     },
     "site/demos/air/startup.test.js": {
       "importedBy": [],
       "imports": [
         "site/demos/air/startup.js",
+        "site/js/boot-timer.js",
         "site/js/engines/render.js",
         "site/js/webgpu-executor.js",
         "site/js/wgpu-pipeline-prewarm.js"

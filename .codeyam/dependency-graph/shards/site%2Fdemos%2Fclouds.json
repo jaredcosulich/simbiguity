@@ -35,7 +35,6 @@
         "site/demos/clouds/startup.js::cloudsExecutorOptions",
         "site/demos/clouds/startup.js::cloudsInitialGlPrograms",
         "site/demos/clouds/startup.js::cloudsPrewarmKeys",
-        "site/demos/clouds/startup.js::createBootTimer",
         "site/demos/clouds/startup.js::isDefaultCloudSceneState",
         "site/demos/clouds/startup.js::scheduleDeferredPrewarm",
         "site/demos/clouds/state.js::DEFAULT_STATE",
@@ -43,7 +42,8 @@
         "site/demos/clouds/state.js::applyPreset",
         "site/demos/clouds/state.js::defaultPresetForPanel",
         "site/demos/clouds/state.js::parseHash",
-        "site/demos/clouds/state.js::serializeHash"
+        "site/demos/clouds/state.js::serializeHash",
+        "site/js/boot-timer.js::createBootTimer"
       ],
       "name": "__file_root__"
     },
@@ -108,9 +108,9 @@
         "site/demos/clouds/controls.js::bindEvents",
         "site/demos/clouds/readouts.js::renderReadoutsHtml",
         "site/demos/clouds/startup.js::cloudsExecutorOptions",
-        "site/demos/clouds/startup.js::createBootTimer",
         "site/demos/clouds/startup.js::isDefaultCloudSceneState",
         "site/demos/clouds/startup.js::scheduleDeferredPrewarm",
+        "site/js/boot-timer.js::createBootTimer",
         "site/js/engines/weather.js::loadWeather",
         "site/js/renderer-select.js::pickExecutor"
       ],
@@ -518,6 +518,14 @@
       "imports": [],
       "name": "CLOUD_PASS_KEYS"
     },
+    "site/demos/clouds/startup.js::__file_root__": {
+      "filePath": "site/demos/clouds/startup.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/boot-timer.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/clouds/startup.js::cloudsDeferredGlPrograms": {
       "filePath": "site/demos/clouds/startup.js",
       "importedBy": [
@@ -585,15 +593,6 @@
       ],
       "name": "cloudsPrewarmKeys"
     },
-    "site/demos/clouds/startup.js::createBootTimer": {
-      "filePath": "site/demos/clouds/startup.js",
-      "importedBy": [
-        "site/demos/clouds/clouds.test.js::__file_root__",
-        "site/demos/clouds/demo.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "createBootTimer"
-    },
     "site/demos/clouds/startup.js::isDefaultCloudSceneState": {
       "filePath": "site/demos/clouds/startup.js",
       "importedBy": [
@@ -611,7 +610,8 @@
       ],
       "imports": [
         "site/demos/clouds/startup.js::cloudsDeferredGlPrograms",
-        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys"
+        "site/demos/clouds/startup.js::cloudsDeferredPrewarmKeys",
+        "site/js/deferred-prewarm.js::runDeferredPrewarm"
       ],
       "name": "scheduleDeferredPrewarm"
     },
@@ -725,7 +725,8 @@
         "site/demos/clouds/render-parcel.js",
         "site/demos/clouds/scene-3d.js",
         "site/demos/clouds/startup.js",
-        "site/demos/clouds/state.js"
+        "site/demos/clouds/state.js",
+        "site/js/boot-timer.js"
       ]
     },
     "site/demos/clouds/controls.js": {
@@ -753,6 +754,7 @@
         "site/demos/clouds/scene-3d.js",
         "site/demos/clouds/startup.js",
         "site/demos/clouds/state.js",
+        "site/js/boot-timer.js",
         "site/js/engines/weather.js",
         "site/js/orbit-input.js",
         "site/js/renderer-select.js"
@@ -829,7 +831,10 @@
         "site/demos/clouds/demo.js",
         "site/integration/demo-health.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/boot-timer.js",
+        "site/js/deferred-prewarm.js"
+      ]
     },
     "site/demos/clouds/state.js": {
       "importedBy": [

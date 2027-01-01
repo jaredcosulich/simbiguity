@@ -115,3 +115,45 @@ fn moisture_phase_breakdown() {
         );
     }
 }
+
+/// Prints a per-phase native boot breakdown (`MoistureView::new` vs first
+/// `MoistureView::encode(1440, 900)`) across all four moisture scenes so the
+/// WASM CPU share of startup is measurable independently of GPU setup.
+#[test]
+#[ignore = "perf_breakdown"]
+fn moisture_boot_phase_breakdown() {
+    const ITERS: usize = 50;
+    for kind in [
+        SceneKind::Paper,
+        SceneKind::Cloth,
+        SceneKind::Glass,
+        SceneKind::Plaster,
+    ] {
+        let mut new_ns = 0u128;
+        let mut encode_ns = 0u128;
+        let mut last_words = 0usize;
+        let mut last_tex_bytes = 0usize;
+
+        for _ in 0..ITERS {
+            let t0 = Instant::now();
+            let mut view = MoistureView::new(kind).expect("scene builds");
+            new_ns += t0.elapsed().as_nanos();
+
+            let t1 = Instant::now();
+            let words = view.encode(1440, 900);
+            encode_ns += t1.elapsed().as_nanos();
+
+            last_words = words.len();
+            last_tex_bytes = view.scene.textures.iter().map(|t| t.pixels.len()).sum();
+        }
+
+        let scale = (ITERS as f64) * 1_000_000.0;
+        let new_ms = new_ns as f64 / scale;
+        let encode_ms = encode_ns as f64 / scale;
+        std::eprintln!(
+            "MOISTURE_BOOT_BREAKDOWN {:7}: total={:.4}ms (new={new_ms:.4}ms, first_encode={encode_ms:.4}ms) | words={last_words}, tex_bytes={last_tex_bytes}",
+            kind.slug(),
+            new_ms + encode_ms,
+        );
+    }
+}

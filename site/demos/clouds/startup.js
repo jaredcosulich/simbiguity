@@ -1,6 +1,10 @@
 // startup.js — pure startup configuration, shader/pipeline prewarm lists,
 // and performance timing helpers for the "Moist Air & Cumulus Clouds" demo.
 
+import { runDeferredPrewarm } from "../../js/deferred-prewarm.js";
+
+export { createBootTimer } from "../../js/boot-timer.js";
+
 /** All WGSL shader files used across the parcel and night-fog panels (19 of 36 total). */
 export const CLOUDS_WGSL_SHADERS = Object.freeze([
   "mesh_vert.wgsl",
@@ -142,50 +146,11 @@ export function isDefaultCloudSceneState(state) {
   );
 }
 
-/** Creates a fault-tolerant boot phase timer backed by `performance.mark` / `performance.measure`. */
-export function createBootTimer(perf = globalThis.performance) {
-  const timings = {};
-  return {
-    timings,
-    mark(name) {
-      try {
-        if (typeof perf?.mark === "function") perf.mark(name);
-      } catch {}
-    },
-    measure(name, start, end) {
-      try {
-        if (typeof perf?.measure === "function") {
-          const m = perf.measure(name, start, end);
-          if (m && Number.isFinite(m.duration)) {
-            timings[name] = Math.round(m.duration * 100) / 100;
-          }
-        }
-      } catch {}
-    },
-  };
-}
-
 /** Quietly warms the other panels' pipelines/programs after the first frame is on screen. */
-export async function scheduleDeferredPrewarm(exec, state) {
-  if (!exec) return false;
-  if (exec.backend === "webgpu" && typeof exec.prewarmPipelines === "function") {
-    const deferred = cloudsDeferredPrewarmKeys(state);
-    if (deferred.length === 0) return false;
-    await exec.prewarmPipelines(deferred);
-    return true;
-  }
-  if (exec.backend === "webgl2" && typeof exec.ensureProgramAsync === "function") {
-    const deferredIds = cloudsDeferredGlPrograms(state);
-    if (deferredIds.length === 0) return false;
-    for (const id of deferredIds) {
-      if (exec.programs?.[id]) continue;
-      try {
-        await exec.ensureProgramAsync(id);
-      } catch {
-        return false;
-      }
-    }
-    return true;
-  }
-  return false;
+export function scheduleDeferredPrewarm(exec, state) {
+  return runDeferredPrewarm(
+    exec,
+    () => cloudsDeferredPrewarmKeys(state),
+    () => cloudsDeferredGlPrograms(state),
+  );
 }

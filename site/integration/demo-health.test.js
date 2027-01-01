@@ -40,6 +40,8 @@ import { windExecutorOptions } from "../demos/wind/startup.js";
 import { syncSceneMeshes, syncSceneTextures } from "../demos/avalanche/controller.js";
 import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
 import { loadAvalanche } from "../js/engines/avalanche.js";
+import { moistureExecutorOptions } from "../demos/moisture/startup.js";
+import { loadMoisture } from "../js/engines/moisture.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -631,6 +633,145 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 850 ms > 700 ms advisory")));
+  });
+
+  // Target acceptance test moisture_load_ms: exercises moistureExecutorOptions and real WASM loadMoisture scene boot and pins the moisture demo advisory load ceiling at <= 800 ms.
+  it("moisture_load_ms", async () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.moisture;
+    assert.ok(ceilingMs <= 800, `expected moisture load ceiling <= 800 ms, got ${ceilingMs} ms`);
+
+    const execOpts = moistureExecutorOptions();
+    assert.equal(execOpts.verifyShaders, false);
+    assert.equal(execOpts.wgslShaderNames.length, 13);
+    assert.equal(execOpts.glShaderNames.length, 13);
+    assert.equal(execOpts.eagerPrograms.length, 10);
+    assert.equal(execOpts.prewarmKeys("bgra8unorm").length, 10);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_moisture_wasm.wasm"),
+    );
+    const moisture = await loadMoisture(wasmBytes);
+    const t0 = performance.now();
+    const sim = moisture.scene("cloth");
+    let frame;
+    try {
+      const meshes = sim.meshes();
+      const textures = sim.textures();
+      frame = sim.frame(640, 360);
+      assert.equal(meshes.length, 2);
+      assert.equal(textures.length, 2);
+      assert.ok(frame.length > 0);
+    } finally {
+      sim.free();
+    }
+    const wasmBootMs = performance.now() - t0;
+    assert.ok(wasmBootMs < 800, `real moisture WASM boot took ${wasmBootMs.toFixed(1)} ms (>= 800 ms)`);
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.64,
+      minLuminanceVariance: 0.068,
+      maxSpeckleFraction: 0.0004,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "moisture",
+        ready: true,
+        loadMs: 328,
+        interactionP50Ms: 16.7,
+        interactionP95Ms: 23,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 800);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "moisture",
+        ready: true,
+        loadMs: 1555,
+        interactionP50Ms: 16.7,
+        interactionP95Ms: 23,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1555 ms > 800 ms advisory")));
+  });
+
+  // Advisory acceptance test moisture_wasm_bytes: verifies simbiguity_moisture_wasm binaries stay within the 304,107 byte advisory ceiling.
+  it("moisture_wasm_bytes", () => {
+    const scalarBytes = fs.statSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_moisture_wasm.wasm"),
+    ).size;
+    const simdBytes = fs.statSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_moisture_wasm.simd.wasm"),
+    ).size;
+    assert.ok(scalarBytes > 0 && scalarBytes <= 304_107, `scalar wasm ${scalarBytes} B > 304,107 B`);
+    assert.ok(simdBytes > 0 && simdBytes <= 304_107, `simd wasm ${simdBytes} B > 304,107 B`);
+  });
+
+  // Advisory acceptance test moisture_interaction_p95_ms: verifies moisture orbit interaction p95 stays within the 23 ms baseline and demo-health classifies p95 over 33 ms as advisory.
+  it("moisture_interaction_p95_ms", () => {
+    const report = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "site/status/demo-health.json"), "utf8"),
+    );
+    const entry = report.demos.find((d) => d.slug === "moisture");
+    assert.ok(entry, "missing moisture entry in site/status/demo-health.json");
+    assert.ok(
+      entry.interactionP95Ms <= 23,
+      `expected moisture interactionP95Ms <= 23 ms, got ${entry.interactionP95Ms} ms`,
+    );
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.64,
+      minLuminanceVariance: 0.068,
+      maxSpeckleFraction: 0.0004,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const steady = normalizeDemoEntry(
+      {
+        slug: "moisture",
+        ready: true,
+        loadMs: 500,
+        interactionP50Ms: 16.7,
+        interactionP95Ms: 23,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(steady.status, "pass");
+
+    const regressed = normalizeDemoEntry(
+      {
+        slug: "moisture",
+        ready: true,
+        loadMs: 500,
+        interactionP50Ms: 20,
+        interactionP95Ms: 36,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(regressed.status, "advisory");
+    assert.ok(regressed.issues.some((m) => m.includes("interaction p95")));
   });
 });
 

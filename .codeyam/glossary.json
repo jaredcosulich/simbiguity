@@ -14449,6 +14449,16 @@
     "testFile": "site/demos/rivers/controller.test.js"
   },
   {
+    "description": "Assembles the internal state-mutating context callbacks passed to moisture control and canvas pointer handler builders.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "buildControllerContext",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
+  },
+  {
     "description": "Builds normalized telemetry object for CPU progressive PhotoRenderer fallback passes",
     "filePath": "site/js/webgpu-photo-session.js",
     "name": "buildCpuTelemetry",
@@ -14908,6 +14918,26 @@
       "materials-bridge"
     ],
     "testFile": "site/js/materials-bridge.test.js"
+  },
+  {
+    "description": "Builds the UI control callback map routing scene, liquid, drip, speed, pause, restart, and ambient air events to the moisture controller context.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "buildMoistureControlHandlers",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
+  },
+  {
+    "description": "Builds the canvas pointer callback map routing orbit, zoom, and click-to-drip interactions to the moisture controller context.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "buildMoisturePointerHandlers",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Builds in-memory fault-injected shader specs across a map of named shader files without modifying disk files.",
@@ -31630,43 +31660,21 @@
     "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
-    "description": "Creates a fault-tolerant performance mark and measure timer bag for recording air demo startup phase durations.",
-    "filePath": "site/demos/air/startup.js",
-    "name": "createBootTimer",
-    "tags": [
-      "3d-rendering",
-      "air",
-      "perf"
-    ],
-    "testFile": "site/demos/air/startup.test.js"
-  },
-  {
-    "description": "Creates a fault-tolerant startup phase timer backed by performance.mark and performance.measure.",
-    "filePath": "site/demos/clouds/startup.js",
-    "name": "createBootTimer",
-    "tags": [
-      "weather",
-      "clouds",
-      "demo",
-      "perf"
-    ],
-    "testFile": "site/demos/clouds/clouds.test.js"
-  },
-  {
     "description": "Creates a fault-tolerant boot phase timer backed by `performance.mark` / `performance.measure`.",
     "filePath": "site/demos/dunes/startup.js",
     "name": "createBootTimer",
     "testFile": "site/demos/dunes/startup.test.js"
   },
   {
-    "description": "Creates a safe Performance mark and measure wrapper that records rounded millisecond startup phase timings.",
-    "filePath": "site/demos/wind/startup.js",
+    "description": "Creates a fault-tolerant Performance mark and measure boot phase timer that records rounded millisecond durations without failing when Performance APIs are absent or throw.",
+    "filePath": "site/js/boot-timer.js",
     "name": "createBootTimer",
     "tags": [
-      "wind",
-      "demo"
+      "perf",
+      "boot",
+      "3d-rendering"
     ],
-    "testFile": "site/demos/wind/startup.test.js"
+    "testFile": "site/js/boot-timer.test.js"
   },
   {
     "description": "Creates an empty browser-side stage timing accumulator (ms).",
@@ -32566,6 +32574,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Creates the stateful 3D moisture showcase controller managing WASM scene lifecycle, GPU asset uploads, initial boot, controls, pointer input, and frame stepping.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "createMoistureController",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Allocates a 1x1 neutral white rgba16float fallback texture and linear-clamp sampler for inactive caustics.",
@@ -41999,6 +42017,16 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Resizes the moisture canvas, encodes one 3D draw command buffer from the active simulation, and optionally records encodeMs.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "encodeMoistureFrame",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Encodes a JS monocular eye string ('none', 'left', or 'right') into the perception WASM ABI integer code.",
@@ -75142,6 +75170,17 @@
     "testFile": "site/demos/circuit-lab/experiments.test.js"
   },
   {
+    "description": "Wraps a synchronous boot phase callback with Performance mark start/end and measure calls on the moisture boot timer.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "measurePhase",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
+  },
+  {
     "description": "Primes the browser HTTP cache and measures a throttled conditional-revalidation (304 Not Modified) visit.",
     "filePath": "scripts/browser-bench/repeat-visit.js",
     "name": "measureRevalidatingVisit",
@@ -76449,6 +76488,28 @@
     "testFile": "site/js/moisture-bridge.test.js"
   },
   {
+    "description": "Returns the deferred WebGPU motion-blur pipeline key warmed after frame zero for the moisture demo.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "moistureDeferredPrewarmKeys",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
+  },
+  {
+    "description": "Builds scoped pickExecutor options for the moisture demo with trimmed WGSL/GLSL allowlists, frame-zero prewarm keys, and eager WebGL2 programs.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "moistureExecutorOptions",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
+  },
+  {
     "description": "Builds the moisture browser API from pre-instantiated WebAssembly exports after ABI validation.",
     "filePath": "site/js/engines/moisture.js",
     "name": "moistureFromExports",
@@ -76457,6 +76518,17 @@
       "browser-api"
     ],
     "testFile": "site/js/moisture-bridge.test.js"
+  },
+  {
+    "description": "Returns the exact ten WebGPU pipeline keys required for frame zero across all four moisture demo scenes.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "moisturePrewarmKeys",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
   },
   {
     "description": "Maps volumetric soil water content theta to an earthy dry-ochre to wet-slate RGB colour",
@@ -90271,6 +90343,16 @@
       "demo"
     ],
     "testFile": "site/demos/wind/controller.test.js"
+  },
+  {
+    "description": "Executes encoded 3D draw commands on the GPU executor and writes updated moisture physical readouts to the DOM.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "presentMoistureFrame",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Presents an RGBA8 `Uint8ClampedArray` onto a 2D canvas or rendering context.",
@@ -105566,6 +105648,16 @@
     "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
   },
   {
+    "description": "Resizes the moisture canvas backing buffer to match its CSS dimensions scaled by DPR when dimensions change.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "resizeMoistureCanvas",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
+  },
+  {
     "description": "Resizes a reusable scratch Vec to a target length out-of-line when its length differs so growth code is not duplicated per caller.",
     "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
     "name": "resize_buf",
@@ -108750,6 +108842,17 @@
     "testFile": "site/js/device-tier.test.js"
   },
   {
+    "description": "Asynchronously warms deferred WebGPU pipeline keys or uncached WebGL2 shader programs after frame zero is presented, accepting arrays or lazy thunks.",
+    "filePath": "site/js/deferred-prewarm.js",
+    "name": "runDeferredPrewarm",
+    "tags": [
+      "perf",
+      "boot",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/deferred-prewarm.test.js"
+  },
+  {
     "description": "Runs the real-GPU per-demo health sweep across selected manifest demos, refusing SwiftShader by default, and writes demo-health.json.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "runDemoHealthSweep",
@@ -108986,6 +109089,17 @@
     "filePath": "site/demos/dunes/startup.js",
     "name": "runInitialBoot",
     "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Builds the initial moisture scene, uploads assets, and encodes frame zero while awaiting async pipeline prewarm, then executes the real first draw before marking ready.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "runInitialBoot",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
   },
   {
     "description": "Overlaps single-solve WASM scene construction and frame-zero encoding with GPU shader prewarm before presenting the first picture.",
@@ -111793,6 +111907,17 @@
     "filePath": "site/demos/dunes/startup.js",
     "name": "scheduleDeferredPrewarm",
     "testFile": "site/demos/dunes/startup.test.js"
+  },
+  {
+    "description": "Quietly warms the deferred moisture motion-blur WebGPU pipeline or WebGL2 program 27 after frame zero is presented.",
+    "filePath": "site/demos/moisture/startup.js",
+    "name": "scheduleDeferredPrewarm",
+    "tags": [
+      "moisture",
+      "perf",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/startup.test.js"
   },
   {
     "description": "Compiles non-critical WebGPU pipelines or WebGL2 shader programs asynchronously after the first wind frame is visible.",
@@ -120579,6 +120704,16 @@
       "worker"
     ],
     "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
+    "description": "Evaluates one animation frame tick for the moisture demo, advancing physics and uploading textures when live or redrawing when paused and dirty.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "stepMoistureFrame",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Runs one progressive caustic photon-map compute pass for Photo Mode and rebinds the ratio view if changed.",
@@ -129634,6 +129769,26 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Uploads all moisture scene meshes and dynamic textures to the active GPU executor.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "uploadMoistureAssets",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
+  },
+  {
+    "description": "Uploads all dynamic wet-material albedo and roughness textures from a moisture simulation to the active GPU executor.",
+    "filePath": "site/demos/moisture/controller.js",
+    "name": "uploadMoistureTextures",
+    "tags": [
+      "moisture",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/moisture/controller.test.js"
   },
   {
     "description": "Uploads mesh ids in [from, to) from either an engines/physics.js World or a legacy physics session mock into the GPU executor.",

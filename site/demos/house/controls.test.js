@@ -23,8 +23,14 @@ function makeEl(dataset = {}) {
     focused: false,
     captured: [],
     setAttribute(k, v) { this.attrs[k] = v; },
-    addEventListener(type, fn) { listeners.set(type, fn); },
-    emit(type, ev = {}) { listeners.get(type)?.(ev); },
+    addEventListener(type, fn) {
+      const list = listeners.get(type) ?? [];
+      list.push(fn);
+      listeners.set(type, list);
+    },
+    emit(type, ev = {}) {
+      for (const fn of listeners.get(type) ?? []) fn(ev);
+    },
     focus() { this.focused = true; },
     setPointerCapture(id) { this.captured.push(id); },
   };
@@ -264,6 +270,75 @@ describe("wireHouseInteractions", () => {
     assert.equal(redraws, 1);
     winListeners.get("hashchange")();
     assert.equal(applied, 1);
+  });
+
+  // Invokes onMotionEnd after pointer drag release, reset click, and hashchange so progressive GI settle restarts.
+  it("invokes onMotionEnd after drag release reset and hashchange", async () => {
+    const { doc, els } = fakeHouseDoc();
+    const canvas = makeEl();
+    canvas.clientWidth = 390;
+    canvas.clientHeight = 844;
+    canvas.width = 390;
+    canvas.height = 844;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 });
+    const winListeners = new Map();
+    const win = {
+      location: { hash: "#seed=101", search: "" },
+      matchMedia: () => ({ matches: false }),
+      addEventListener(type, fn) { winListeners.set(type, fn); },
+    };
+    let state = { at: { x: 9, z: -2, yaw: 12, pitch: 4 }, map: false, closed: [], bob: false, af: false, seed: 101 };
+    let motionEndCount = 0;
+    let motionCount = 0;
+    let drawCount = 0;
+    let redrawCount = 0;
+    let rememberCount = 0;
+    wireHouseInteractions({
+      doc,
+      win,
+      canvas,
+      viewProxy: { look: () => {}, walk: () => {}, readouts: () => ({ ev100: 4 }) },
+      tierInfo: { tier: "desktop", settings: { dprCap: 2, maxTextureMip: 2048 } },
+      pacer: { scale: 1 },
+      surfaces: {
+        getOptions: () => ({ textures: "scanned", maxMip: 2048, slowTex: 0 }),
+        setOptions: () => {},
+        applyMode: () => {},
+      },
+      defaultMaxMip: 2048,
+      getEffectiveDpr: () => 1,
+      getState: () => state,
+      setState: (next) => { state = next; },
+      writeHash: () => {},
+      apply: () => {},
+      remember: () => { rememberCount += 1; },
+      go: () => {},
+      rebuildForSeed: () => {},
+      draw: async () => { drawCount += 1; },
+      requestRedraw: () => { redrawCount += 1; },
+      kickExposureLoop: () => {},
+      onMotion: () => { motionCount += 1; },
+      onMotionEnd: () => { motionEndCount += 1; },
+      ResizeObserverImpl: null,
+    });
+
+    canvas.emit("pointerdown", { clientX: 10, clientY: 10, pointerId: 1, pointerType: "mouse" });
+    canvas.emit("pointerup", { pointerType: "mouse" });
+    assert.equal(motionCount, 1);
+    assert.equal(rememberCount, 1);
+    assert.equal(motionEndCount, 1);
+
+    els.reset.emit("click");
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(state.at, START);
+    assert.equal(motionCount, 2);
+    assert.equal(drawCount, 1);
+    assert.equal(motionEndCount, 2);
+
+    winListeners.get("hashchange")();
+    assert.equal(motionCount, 3);
+    assert.equal(redrawCount, 1);
+    assert.equal(motionEndCount, 3);
   });
 });
 

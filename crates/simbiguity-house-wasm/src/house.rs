@@ -29,11 +29,11 @@ pub use crate::exposure_res::{
     house_render_scale, house_set_render_scale, house_set_resolution_bounds,
     house_step_exposure_rgb, house_step_resolution,
 };
+use crate::house_probes::default_house_cameras;
 pub use crate::house_scene::{
     apply_scanned_model, house_scene, house_scene_with_seed, HouseLayout, ScannedSlot,
     DEFAULT_HOUSE_SEED,
 };
-use crate::house_scene::{house_scene_with_cache, room_centre, COLUMNS, ROOM, ROWS};
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// How close the player's eye may come to a wall, metres. More than the
@@ -74,7 +74,7 @@ pub struct HouseView {
     /// Size of the last encoded frame, for LOD counts.
     pub(crate) size: (u32, u32),
     pub(crate) look: Look,
-    buf: FrameBuf,
+    pub(crate) buf: FrameBuf,
     pub(crate) out: CommandBuffer,
     materials: MaterialCache,
     bindings_json: Vec<u8>,
@@ -104,33 +104,21 @@ impl HouseView {
     /// The house furnished and dressed deterministically from `seed`.
     #[inline(never)]
     pub fn with_seed(seed: u64) -> HouseView {
-        let (scene, layout, materials) = house_scene_with_cache(seed);
-        let start = room_centre(0, 0);
+        HouseView::with_seed_probes(seed, true)
+    }
+
+    #[inline(never)]
+    pub(crate) fn with_seed_probes(seed: u64, prebake_probes: bool) -> HouseView {
+        let (scene, layout, materials) =
+            crate::house_scene::house_scene_with_cache_probes(seed, prebake_probes);
+        let (player, map) = default_house_cameras();
         let bindings_json =
             simbiguity_render::format_texture_bindings_json(&scene.texture_bindings).into_bytes();
         let mut v = HouseView {
             scene,
             layout,
-            player: FirstPersonCamera {
-                position: Vec3::new(start.x - 1.0, 1.6, start.z),
-                yaw: (-90f64).to_radians(),
-                ..FirstPersonCamera::default()
-            },
-            map: OrbitCamera {
-                target: Vec3::new(
-                    COLUMNS as f64 * ROOM * 0.5,
-                    0.0,
-                    -(ROWS as f64) * ROOM * 0.5,
-                ),
-                yaw: 0.0,
-                pitch: 1.4,
-                distance: 21.0,
-                max_pitch: 1.5,
-                min_distance: 8.0,
-                max_distance: 40.0,
-                fov_y: 50f64.to_radians(),
-                ..OrbitCamera::default()
-            },
+            player,
+            map,
             mode: ViewMode::Walk,
             autofocus: true,
             autofocus_dirty: false,
@@ -604,23 +592,25 @@ pub extern "C" fn house_new() -> u32 {
     house_new_with_seed(DEFAULT_HOUSE_SEED as u32)
 }
 
+#[inline(never)]
+pub(crate) fn insert_view(view: HouseView) -> u32 {
+    VIEWS.with(|t| {
+        let mut t = t.borrow_mut();
+        t.push(Some((view, [0.0; HOUSE_READOUT_COUNT])));
+        t.len() as u32
+    })
+}
+
 /// Builds the house furnished and dressed deterministically from `seed`;
 /// returns a handle (never `0`).
 #[no_mangle]
 pub extern "C" fn house_new_with_seed(seed: u32) -> u32 {
-    let seed = if seed == 0 {
+    let s = if seed == 0 {
         DEFAULT_HOUSE_SEED
     } else {
         u64::from(seed)
     };
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
-            HouseView::with_seed(seed),
-            [0.0; HOUSE_READOUT_COUNT],
-        )));
-        t.len() as u32
-    })
+    insert_view(HouseView::with_seed(s))
 }
 
 /// Allocates `size` bytes in linear memory for JavaScript to pass `.sbmesh`
@@ -1085,7 +1075,7 @@ pub use crate::house_trace::{
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::house_scene::room_bounds;
+    use crate::house_scene::{room_bounds, room_centre, COLUMNS, ROOM, ROWS};
     use crate::status::last_error;
     use simbiguity_render::{Aabb, Command, Mesh, Program, Texture};
 
@@ -1997,5 +1987,122 @@ mod tests {
             fraction >= 0.9,
             "expected house one-room walk replay fraction >= 0.9, got {fraction:.3}"
         );
+    }
+
+    fn fnv1a64_words(words: &[u32]) -> u64 {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for &w in words {
+            for b in w.to_le_bytes() {
+                hash ^= u64::from(b);
+                hash = hash.wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        hash
+    }
+
+    /// Required acceptance test (`house_first_frame_unchanged_from_golden`,
+    /// tolerance 0): the first encoded 640x400 command buffer for seed 0 is
+    /// bit-identical (0 differing words, XOR == 0) to the pre-change golden.
+    #[test]
+    fn house_first_frame_unchanged_from_golden() {
+        const GOLDEN_HASH: u64 = 0x47cd_7b2a_83c9_029f;
+        const GOLDEN_LEN: usize = 686_795;
+        let mut view = HouseView::with_seed(0);
+        let words = view.encode(640, 400);
+        let got_hash = fnv1a64_words(words);
+        assert_eq!(
+            words.len(),
+            GOLDEN_LEN,
+            "first-frame word count changed for seed 0: got len={}, hash=0x{got_hash:016x}",
+            words.len()
+        );
+        assert_eq!(
+            got_hash ^ GOLDEN_HASH,
+            0,
+            "first-frame hash drifted for seed 0: got 0x{got_hash:016x}, expected 0x{GOLDEN_HASH:016x}"
+        );
+    }
+
+    /// Advisory acceptance test (`house_view_build_and_first_encode_cost`,
+    /// <= 50% of baseline): measures `HouseView::with_seed_lazy_probes(0)` plus
+    /// first `encode(640, 400)` (WebGPU RT GI boot path) interleaved against
+    /// eager `HouseView::with_seed(0)` + `encode(640, 400)` (`<= 0.50x`) and
+    /// also verifies bounded ratio against `reference_work_loop`.
+    #[test]
+    #[ignore = "same_run_ratio"]
+    fn house_view_build_and_first_encode_cost() {
+        const MAX_PERCENT_OF_BASELINE: f64 = 50.0;
+        const MAX_LAZY_VS_EAGER_RATIO: f64 = MAX_PERCENT_OF_BASELINE / 100.0;
+        const REF_ITERS: u32 = 10_000_000;
+        const MAX_REF_RATIO: f64 = 8.0;
+
+        let lazy_vs_eager = simbiguity_core::timing::measure_interleaved_ratio(
+            3,
+            || {
+                let mut v = HouseView::with_seed_lazy_probes(0);
+                let len = v.encode(640, 400).len();
+                assert!(len > 0);
+                let _ = core::hint::black_box(len);
+            },
+            || {
+                let mut v = HouseView::with_seed(0);
+                let len = v.encode(640, 400).len();
+                assert!(len > 0);
+                let _ = core::hint::black_box(len);
+            },
+        );
+        let percent_of_baseline = lazy_vs_eager.median_ratio * 100.0;
+        std::println!(
+            "house_view_build_and_first_encode_cost (lazy/eager): {:.1}% (median={:.3}x, lazy {:.3} ms vs eager {:.3} ms, range {:.3}x..{:.3}x)",
+            percent_of_baseline,
+            lazy_vs_eager.median_ratio,
+            lazy_vs_eager.median_subject_ms,
+            lazy_vs_eager.median_reference_ms,
+            lazy_vs_eager.min_ratio,
+            lazy_vs_eager.max_ratio,
+        );
+        if cfg!(not(coverage)) {
+            assert!(
+                percent_of_baseline <= MAX_PERCENT_OF_BASELINE,
+                "house_view_build_and_first_encode_cost: {percent_of_baseline:.1}% > {MAX_PERCENT_OF_BASELINE:.1}%"
+            );
+        }
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &lazy_vs_eager,
+            MAX_LAZY_VS_EAGER_RATIO,
+            cfg!(not(coverage)),
+            "house_view_build_and_first_encode_cost (lazy vs eager <= 50%)",
+        ) {
+            panic!("{msg}");
+        }
+
+        let vs_ref = simbiguity_core::timing::measure_interleaved_ratio(
+            3,
+            || {
+                let mut v = HouseView::with_seed_lazy_probes(0);
+                let len = v.encode(640, 400).len();
+                assert!(len > 0);
+                let _ = core::hint::black_box(len);
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
+        );
+        std::println!(
+            "house_view_build_and_first_encode_cost (lazy/ref): median={:.3}x (lazy {:.3} ms vs ref {:.3} ms, range {:.3}x..{:.3}x)",
+            vs_ref.median_ratio,
+            vs_ref.median_subject_ms,
+            vs_ref.median_reference_ms,
+            vs_ref.min_ratio,
+            vs_ref.max_ratio,
+        );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &vs_ref,
+            MAX_REF_RATIO,
+            cfg!(not(coverage)),
+            "house_view_build_and_first_encode_cost (vs reference_work_loop)",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

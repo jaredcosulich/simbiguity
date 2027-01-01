@@ -2,6 +2,7 @@
 // paced draw loop extracted from `demo.js` so `demo.js` stays a thin entry point.
 
 import { createFrameScheduler } from "../../js/frame-scheduler.js";
+import { shouldUseRtGi } from "../../js/wgpu-gi-demo.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { BOB_METRES, pushSample } from "./state.js";
 
@@ -21,14 +22,28 @@ export const HOUSE_SCANNED_MODEL_IDS = Object.freeze([
  * Constructs a seeded `House` view, installs fetched CC0 scanned `.sbmesh`
  * assets, and uploads its meshes and procedural textures to `exec`.
  */
-export async function buildHouseView(House, seed, scannedModels, exec, yieldFn = yieldTask) {
-  const view = new House(seed);
+export async function buildHouseView(
+  House,
+  seed,
+  scannedModels,
+  exec,
+  yieldFn = yieldTask,
+  timer = null,
+  loc = globalThis.location,
+) {
+  timer?.mark("house:build-view-start");
+  timer?.mark("house:view-new-start");
+  const wantRtGi = shouldUseRtGi(exec, { location: loc });
+  const view = wantRtGi ? new House(seed, { probes: "lazy" }) : new House(seed);
   if (exec?.backend === "webgpu") {
     exec.throwOnSegmentMiss = false;
-    const gdParam = new URLSearchParams(String(globalThis.location?.search || "").replace(/^\?/, "")).get("gpuDriven");
+    const gdParam = new URLSearchParams(String(loc?.search || "").replace(/^\?/, "")).get("gpuDriven");
     view.setGpuDriven?.(gdParam !== "0" && gdParam !== "false");
   }
+  timer?.mark("house:view-new-end");
+  timer?.measure("house:view-new", "house:view-new-start", "house:view-new-end");
   await yieldFn();
+  timer?.mark("house:scanned-models-start");
   for (const [id, bytes] of scannedModels) {
     view.loadScannedModel(id, bytes);
   }
@@ -38,13 +53,23 @@ export async function buildHouseView(House, seed, scannedModels, exec, yieldFn =
   if (wearParam === "0" || wearParam === "false") {
     view.setLivedIn?.(0, 0);
   }
+  timer?.mark("house:scanned-models-end");
+  timer?.measure("house:scanned-models", "house:scanned-models-start", "house:scanned-models-end");
   await yieldFn();
+  timer?.mark("house:mesh-upload-start");
   for (const m of view.meshes()) {
     exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, null, m.wear ?? null);
   }
+  timer?.mark("house:mesh-upload-end");
+  timer?.measure("house:mesh-upload", "house:mesh-upload-start", "house:mesh-upload-end");
   await yieldFn();
+  timer?.mark("house:texture-upload-start");
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  timer?.mark("house:texture-upload-end");
+  timer?.measure("house:texture-upload", "house:texture-upload-start", "house:texture-upload-end");
   await yieldFn();
+  timer?.mark("house:build-view-end");
+  timer?.measure("house:build-view", "house:build-view-start", "house:build-view-end");
   return view;
 }
 

@@ -237,6 +237,7 @@ export function wireHouseInteractions({
   kickExposureLoop,
   onSound = null,
   onMotion = null,
+  onMotionEnd = null,
   ResizeObserverImpl = globalThis.ResizeObserver,
 }) {
   const touchMove = { forward: 0, strafe: 0 };
@@ -250,6 +251,7 @@ export function wireHouseInteractions({
       onMotion?.();
       remember();
       kickExposureLoop();
+      onMotionEnd?.();
     },
   });
   bindTouchWalk(canvas, {
@@ -283,6 +285,7 @@ export function wireHouseInteractions({
       apply();
       await draw();
       kickExposureLoop();
+      onMotionEnd?.();
     },
   });
   if (ResizeObserverImpl) {
@@ -303,8 +306,10 @@ export function wireHouseInteractions({
       void rebuildForSeed(nextState.seed);
       return;
     }
+    onMotion?.();
     apply();
     if (changed) void surfaces.applyMode(nextSurface);
     else requestRedraw();
+    onMotionEnd?.();
   });
 }

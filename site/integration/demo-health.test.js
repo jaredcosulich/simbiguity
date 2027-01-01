@@ -147,6 +147,52 @@ describe("demo-health acceptance checks", () => {
     assert.deepEqual(findBrokenReadouts([{ selector: "#r-ok", text: "12.5 ms" }]), []);
     assert.deepEqual(findBrokenReadouts(null), []);
   });
+
+  // Target acceptance test house_demo_load_seconds: pins the house demo's advisory load ceiling at <= 2.0 s and verifies pass vs advisory classification around that threshold.
+  it("house_demo_load_seconds", () => {
+    const ceilingSeconds = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.house / 1000;
+    assert.ok(ceilingSeconds <= 2.0, `expected house load ceiling <= 2.0 s, got ${ceilingSeconds} s`);
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "house",
+        ready: true,
+        loadMs: 1850,
+        interactionP50Ms: 16,
+        interactionP95Ms: 24,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadS <= 2.0);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "house",
+        ready: true,
+        loadMs: 2250,
+        interactionP50Ms: 16,
+        interactionP95Ms: 24,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 2250 ms > 2000 ms advisory")));
+  });
 });
 
 describe("demo-health metrics and CLI parsing", () => {
@@ -422,6 +468,43 @@ describe("demo-health metrics and CLI parsing", () => {
     assert.equal(airSlow.verdict, "advisory");
     assert.equal(airSlow.demos[0].status, "advisory");
     assert.ok(airSlow.demos[0].issues.some((m) => m.includes("load 1850 ms > 1500 ms advisory")));
+
+    // Per-slug advisory load ceiling (`house <= 2000 ms`) passes at or below budget and flags advisory above budget.
+    assert.equal(DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.house, 2000);
+    const houseFast = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "house",
+          ready: true,
+          loadMs: 1950,
+          interactionP50Ms: 16,
+          interactionP95Ms: 24,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(houseFast.verdict, "pass");
+    assert.equal(houseFast.demos[0].status, "pass");
+
+    const houseSlow = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "house",
+          ready: true,
+          loadMs: 2400,
+          interactionP50Ms: 16,
+          interactionP95Ms: 24,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(houseSlow.verdict, "advisory");
+    assert.equal(houseSlow.demos[0].status, "advisory");
+    assert.ok(houseSlow.demos[0].issues.some((m) => m.includes("load 2400 ms > 2000 ms advisory")));
 
     const otherSlow = classifyDemoEntry(
       {

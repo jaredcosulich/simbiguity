@@ -1,13 +1,10 @@
 import { boot } from "../../js/boot.js";
-import { effectiveDprForTier, resolveDeviceTier } from "../../js/device-tier.js";
-import { pickExecutor } from "../../js/engines/bridge.js";
-import { loadHouse } from "../../js/engines/house.js";
+import { effectiveDprForTier } from "../../js/device-tier.js";
 import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
-import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { createDemoTourController } from "../../js/tour-player.js";
-import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import { syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import {
   createExposureLoop,
@@ -15,13 +12,22 @@ import {
   wireHouseInteractions,
 } from "./controls.js";
 import {
-  applyHouseState, buildHouseView, createHouseDrawLoop, HOUSE_SCANNED_MODEL_IDS, yieldTask,
+  applyHouseState,
+  buildHouseView,
+  createHouseDrawLoop,
+  yieldTask,
 } from "./session.js";
 import { createHouseSoundController } from "./sound.js";
+import {
+  createHouseBootTimer,
+  createHouseGiSettleController,
+  finishInitialHouseBoot,
+  loadHouseBootResources,
+} from "./startup.js";
 import { hashFromState, stateFromHash } from "./state.js";
 
 function createHouseStateTransitions({
-  House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop,
+  House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop, giSettle,
   getView, setView, getState, setState, apply, draw, kickExposureLoop, writeHash,
 }) {
   const remember = () => {
@@ -31,6 +37,7 @@ function createHouseStateTransitions({
   };
 
   async function rebuildForSeed(nextSeed) {
+    giSettle.cancel();
     photoMode.notifyMotion();
     surfaces.cancel();
     getView().free();
@@ -39,12 +46,15 @@ function createHouseStateTransitions({
     soundCtrl.refreshLayout();
     drawLoop.resetFrameMs();
     apply();
+    await syncDemoRtGi(exec, nextView, "full");
     await draw();
     surfaces.start();
     kickExposureLoop();
+    void giSettle.start({ alreadyRendered: true });
   }
 
   async function go(next) {
+    giSettle.cancel();
     photoMode.notifyMotion();
     remember();
     const prev = getState();
@@ -62,12 +72,13 @@ function createHouseStateTransitions({
     }
     await draw();
     kickExposureLoop();
+    void giSettle.start({ alreadyRendered: true });
   }
 
   return { remember, rebuildForSeed, go };
 }
 
-function createHouseTour({ getView, draw, photoMode }) {
+function createHouseTour({ getView, draw, photoMode, giSettle }) {
   return createDemoTourController({
     tourUrl: new URL("./tour.json", import.meta.url),
     button: document.getElementById("tour"),
@@ -80,29 +91,23 @@ function createHouseTour({ getView, draw, photoMode }) {
       v.stepExposure(1 / 60);
     },
     renderFrame: () => draw(),
-    onStart: () => photoMode.notifyMotion(),
+    onStart: () => {
+      giSettle.cancel();
+      photoMode.notifyMotion();
+    },
   });
 }
 
 async function main() {
+  const timer = createHouseBootTimer();
+  timer.mark("house:boot-start");
   const canvas = document.getElementById("view");
   const photoCanvas = document.getElementById("photo-view");
   let state = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
-  const modelsBaseUrl = new URL("../../models/", import.meta.url);
-  const [{ House }, exec, scannedModels] = await Promise.all([
-    loadHouse(new URL("../../pkg/simbiguity_house_wasm.wasm", import.meta.url)),
-    pickExecutor(canvas),
-    fetchScannedModels(HOUSE_SCANNED_MODEL_IDS, modelsBaseUrl),
-  ]);
-  const tierInfo = await resolveDeviceTier({
-    exec,
-    doc: document,
-    search: location.search,
-    hash: location.hash,
-  });
-  await yieldTask();
+  const { House, exec, scannedModels, tierInfo, giEnginePromise } =
+    await loadHouseBootResources({ canvas, timer, loc: location, doc: document });
 
-  let view = await buildHouseView(House, state.seed, scannedModels, exec);
+  let view = await buildHouseView(House, state.seed, scannedModels, exec, yieldTask, timer);
   const configureResolutionGovernor = (v) => {
     v.setResolutionBounds?.(tierInfo.settings.minScale, tierInfo.settings.maxScale);
   };
@@ -159,7 +164,6 @@ async function main() {
     getState: () => state,
     doc: document,
   });
-
   const writeHash = () => {
     history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);
   };
@@ -167,7 +171,6 @@ async function main() {
     applyHouseState(view, state, surfaces.isDetailEnabled());
     soundCtrl.syncDoors();
   };
-
   const viewProxy = {
     look: (dy, dp) => view.look(dy, dp),
     walk: (f, s) => view.walk(f, s),
@@ -183,8 +186,11 @@ async function main() {
   };
   const exposureLoop = createExposureLoop(viewProxy, requestRedraw);
   const kickExposureLoop = () => exposureLoop.kick();
+  const giSettle = createHouseGiSettleController({
+    exec, draw, loc: location, doc: document, timer,
+  });
   const { remember, rebuildForSeed, go } = createHouseStateTransitions({
-    House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop,
+    House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop, giSettle,
     getView: () => view,
     setView: (next) => {
       view = next;
@@ -197,38 +203,26 @@ async function main() {
   });
 
   wireHouseInteractions({
-    doc: document,
-    win: window,
-    canvas,
-    viewProxy,
-    tierInfo,
-    pacer,
-    surfaces,
-    defaultMaxMip,
-    getEffectiveDpr,
+    doc: document, win: window, canvas, viewProxy, tierInfo, pacer, surfaces,
+    defaultMaxMip, getEffectiveDpr,
     getState: () => state,
     setState: (next) => { state = next; },
-    writeHash,
-    apply,
-    remember,
-    go,
-    rebuildForSeed,
-    draw,
-    requestRedraw,
-    kickExposureLoop,
+    writeHash, apply, remember, go, rebuildForSeed, draw, requestRedraw, kickExposureLoop,
     onSound: soundCtrl.toggle,
-    onMotion: () => photoMode.notifyMotion(),
+    onMotion: () => {
+      giSettle.cancel();
+      photoMode.notifyMotion();
+    },
+    onMotionEnd: () => { void giSettle.start({ alreadyRendered: true }); },
   });
-  const tourCtrl = createHouseTour({ getView: () => view, draw, photoMode });
+  const tourCtrl = createHouseTour({ getView: () => view, draw, photoMode, giSettle });
 
   globalThis.__simbiguityStepFrame = () => draw();
   apply();
-  await syncDemoRtGi(exec, view, "full");
-  await draw();
-  await settleDemoRtGi(exec, draw, { alreadyRendered: true });
-  kickExposureLoop();
-  document.body.dataset.ready = "true";
-  surfaces.start();
+  await finishInitialHouseBoot({
+    doc: document, exec, view, draw, kickExposureLoop, surfaces,
+    giSettle, giEnginePromise, loc: location, win: window, timer,
+  });
   void tourCtrl.autoStartIfRequested();
 }
 

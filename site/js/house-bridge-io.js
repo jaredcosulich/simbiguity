@@ -1,8 +1,13 @@
 // house-bridge-io.js — WASM handle construction, linear-memory asset reads,
 // and `.sbmesh` scanned model upload helpers for `house-bridge.js`.
 
-/** Constructs a WASM house handle, using `house_new_with_seed` when a seed is provided. */
-export function createHouseHandle(w, seed = null) {
+/** Constructs a WASM house handle, using `house_new_with_seed_lazy` or `house_new_with_seed` as requested. */
+export function createHouseHandle(w, seed = null, opts = null) {
+  const lazy = opts?.probes === "lazy";
+  if (lazy && typeof w.house_new_with_seed_lazy === "function") {
+    const s = seed !== null && seed !== undefined ? Math.max(1, Math.round(Number(seed)) >>> 0) : 0;
+    return w.house_new_with_seed_lazy(s);
+  }
   if (seed !== null && seed !== undefined && typeof w.house_new_with_seed === "function") {
     const s = Math.max(1, Math.round(Number(seed)) >>> 0);
     return w.house_new_with_seed(s);

@@ -370,6 +370,14 @@ fn build_room_shell(
 
 #[inline(never)]
 pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, MaterialCache) {
+    house_scene_with_cache_probes(seed, true)
+}
+
+#[inline(never)]
+pub(crate) fn house_scene_with_cache_probes(
+    seed: u64,
+    prebake_probes: bool,
+) -> (Scene, HouseLayout, MaterialCache) {
     let seed = seed.max(1);
     let mut s = Scene::new();
     s.ev100 = EV100;
@@ -449,7 +457,9 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
 
     b.s.medium = house_interior_dust(&b.level);
 
-    Look::realistic().apply_to_scene_with_level(&mut b.s, &b.level);
+    let mut look = Look::realistic();
+    look.flags.probes = prebake_probes;
+    look.apply_to_scene_with_level(&mut b.s, &b.level);
 
     let acoustic_layout =
         crate::house_acoustic::encode_house_acoustic_layout(&b.level, &doors, &scanned_slots);

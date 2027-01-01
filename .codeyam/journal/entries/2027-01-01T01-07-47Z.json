@@ -1,0 +1,246 @@
+{
+  "timestamp": "2027-01-01T01:07:47Z",
+  "title": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+  "feature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe \"Walk Through a House\" demo (`site/demos/house/`) takes **3.8 s** from navigation to its ready signal on the reference Mac (`site/status/history/v0.6.0.jsonl`: `\"d\":\"house\",\"l\":3800`, unchanged since v0.5.0; `site/status/demo-health.json`: `\"loadMs\": 3800`). That makes it the second-slowest page in the gallery. The flagship room uses the same renderer, GI and furnished-room kit and is ready in 2.1 s (`\"d\":\"flagship-room\",\"l\":2100`). One difference is visible in the code. The house demo's `main` (`site/demos/house/demo.js`) awaits `settleDemoRtGi(exec, draw, { alreadyRendered: true })` **before** setting `document.body.dataset.ready`. That runs up to 16 more full ray-traced GI frames on hardware (`hardwareFrames` in `site/js/wgpu-gi-demo.js`), back to back, on the load path. The flagship room uses `settleDemoRtGiProgressive` (`site/demos/flagship-room/room-lifecycle.js`), which converges GI at most one frame per animation frame after the first picture is up. This plan measures the house's boot phases, moves GI convergence off the load path the way the flagship room does, cuts whatever dominates after that, and brings the load under 2.0 s.\n\n## Key Decisions\n\n- **Measure first.** Add `performance.mark` around `loadHouse` + `pickExecutor` + `fetchScannedModels` (already in parallel via `Promise.all`), `resolveDeviceTier`, `buildHouseView` (`site/demos/house/session.js`: `new House(seed)`, `loadScannedModel`, mesh and texture upload), the first `draw`, and the GI settle. The settle is the leading suspect: 15 extra frames at the measured ~17 ms p50 is about 0.25 s at best, and far more if each settle frame runs the full ReSTIR + SVGF pass. Step 1 decides.\n- **Ready keeps the same meaning as the flagship room.** It means the first full picture is on screen, the controls respond, and GI may still be converging. That is the convention `room-lifecycle.js` already uses, and the status page compares the two pages under it. The first frame stays identical. `house_first_frame_unchanged_from_golden` is recorded before any change.\n- **The converged picture must not change either.** After the progressive settle finishes, the frame must match the frame the blocking settle produces today, within the realism hash `scripts/browser-bench/demo-health.js` records and the existing frame-replay parity check. A walk that starts during convergence cancels and restarts the settle, as in the flagship room. It must not stack two loops.\n- **Second cut, only if step 1 names it.** If `new House(seed)` (`crates/simbiguity-house-wasm/src/house.rs`, `HouseView::new`) or texture upload dominates instead, defer the rooms not visible from the spawn pose. Portal culling (`render-a-whole-house…` completed plan) already knows which rooms those are, so their meshes can upload after ready. This adds no blank or partial first frame.\n- **Load time is a speed goal.** Its rows are `target` / `advisory`. The picture rows are `required`.\n\n## Implementation\n\n### 1. Phase marks and goldens\n\n**Files**: `site/demos/house/demo.js`, `site/demos/house/session.js`, `crates/simbiguity-house-wasm/src/house.rs`\n\nAdd the phase marks above, readable by the bench probe. Add `house_first_frame_unchanged_from_golden`, a hash of the first encoded frame for seed 0, and an ignored native test `house_view_build_and_first_encode_cost` against `reference_work_loop`.\n\n### 2. Progressive GI settle\n\n**File**: `site/demos/house/demo.js` (and `site/demos/house/controls.js` if the walk handler must cancel it)\n\nReplace the awaited `settleDemoRtGi` with `settleDemoRtGiProgressive`, set ready after the first draw, and cancel the handle on motion and on `rebuildForSeed`. Unit-test the ordering in `site/demos/house/session.test.js`: ready is set before the settle resolves, and motion cancels it.\n\n### 3. Deferred room uploads (only if step 1 names them)\n\n**Files**: `site/demos/house/session.js` (`buildHouseView`), `crates/simbiguity-house-wasm/src/house.rs`\n\n### 4. Record\n\n**File**: `site/status/demo-health.json`\n\nRe-record `house`. If the demo-health tooling has a per-demo load ceiling, set the house's to the new value plus the usual headroom.\n\n## Reused existing code\n\n- `settleDemoRtGiProgressive`, `settleDemoRtGi` (`site/js/wgpu-gi-demo.js`)\n- The progressive-settle wiring in `site/demos/flagship-room/room-lifecycle.js`\n- `buildHouseView` (`site/demos/house/session.js`), `HouseView::new` (`crates/simbiguity-house-wasm/src/house.rs`)\n- `measure_interleaved_ratio`, `reference_work_loop` (`crates/simbiguity-core/src/timing.rs`)\n- The ready-time probe in `scripts/browser-bench/demo-health.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `house_first_frame_unchanged_from_golden` | 0 | 0 differing words | required | first encoded frame, seed 0, vs pre-change golden |\n| `house_view_build_and_first_encode_cost` | ≤ 50% of today | — | advisory | native ms, baseline recorded in step 1 |\n| `house_demo_load_seconds` | ≤ 2.0 | — | target | s from navigation to ready, reference Mac; today 3.8 (`v0.6.0.jsonl`) |\n| `house_interaction_p95_ms` | ≤ 26.2 | — | advisory | walk p95 must not regress from today's 26.2 ms |\n\n## Scenarios to Demonstrate\n\n- Opening the house demo cold: the first lit hallway appears and responds to the keys while the bounce light finishes settling\n- Walking off immediately after load, which cancels and restarts the settle with no stutter\n- Changing the house seed, which rebuilds and settles the same way",
+  "description": "Cut cold-load latency in the Walk Through a House demo while keeping the first encoded frame bit-identical (0 differing words, 686,795 words, FNV-1a 0x47cd7b2a83c9029f).\n\nWhat changed:\n- Extracted scoped shader/pipeline prewarm config (19 WGSL / 18 GLSL shaders, frame-0 vs deferred motion-blur program 27), fault-tolerant boot phase marks (window.__houseBootTimings), parallel WASM/executor/model/GI-engine loading, progressive RT GI settle controller (settleDemoRtGiProgressive), and initial boot ready/settle completion into site/demos/house/startup.js, slimming site/demos/house/demo.js (main 127 lines) and site/demos/house/session.js (160 lines) and refreshing site/demos/house/index.html preloads.\n- Moved document.body.dataset.ready to immediately after the first draw (preserving blocking settle when #giFrames=N is set) and wired onMotionEnd in site/demos/house/controls.js so walking, dragging, resetting, door toggles, hashchange, and seed rebuilds cancel any active settle and restart cleanly without stacking loops.\n- Added lazy CPU irradiance probe construction and on-demand baking (HouseView::with_seed_lazy_probes, HouseView::bake_probes, house_new_with_seed_lazy, house_bake_probes) in crates/simbiguity-house-wasm/src/house_probes.rs + house_scene.rs + site/js/house-bridge.js + house-bridge-io.js, wired on WebGPU RT GI in buildHouseView (cutting SIMD WASM new House + frame 0 from 1,211 ms to 253 ms, 0.209x / 79% reduction, with scalar/SIMD WASM budgets passing at 338,874 B / 352,514 B and LTO green).\n- Added house_first_frame_unchanged_from_golden (required, 0 diff) and house_view_build_and_first_encode_cost (advisory, #[ignore = \"same_run_ratio\"], registered in crates/simbiguity-house-wasm/timing-inventory.toml) in crates/simbiguity-house-wasm/src/house.rs, plus loadAdvisoryMsBySlug.house = 2000 in scripts/browser-bench/demo-health-entry.js and house_demo_load_seconds in site/integration/demo-health.test.js.\n\nDisclosure: Implementation §3 (Deferred room uploads, conditional on step 1 naming them) was not needed because step 1 measured mesh and texture uploads at only 56 ms total with 894/913 meshes drawn in frame 0 shadow cube maps; lazy CPU irradiance probes for WebGPU RT GI boot were built instead.\n\nScope verdict (all 8 cycle deliverables were decided by agent because check-ins were waived in this scheduled run):\n- DELIVERED (decided by agent): plan-1-04aa-phase-marks-and-goldens (1. Phase marks and goldens), plan-2-04aa-progressive-gi-settle (2. Progressive GI settle), plan-value-04aa-house-first-frame-unchanged (Test house_first_frame_unchanged_from_golden pins 0).\n- DROPPED / not-needed (decided by agent): plan-3-04aa-deferred-room-uploads-only-if-step (3. Deferred room uploads — step 1 showed 56 ms upload cost and 894/913 meshes used on frame 0; lazy CPU probes addressed the actual HouseView startup bottleneck).\n- NOT DELIVERED / verify-manually (decided by agent, env-limited / deferred): plan-4-04aa-record (4. Record — loadAdvisoryMsBySlug.house = 2000 and unit tests implemented; re-recording site/status/demo-health.json requires the Apple Metal reference Mac because this Linux container has only software SwiftShader and demo-health refuses software adapters to protect the hardware baseline), plan-value-04aa-house-demo-load-seconds (<= 2.0 s reference Mac navigation-to-ready target — threshold & house_demo_load_seconds test implemented; live hardware check requires the reference Mac), plan-value-04aa-house-interaction-p95-ms (<= 26.2 ms reference Mac walk p95 — live hardware check requires the reference Mac), plan-value-04aa-house-view-build-and-first (house_view_build_and_first_encode_cost <= 50% — #[ignore = \"same_run_ratio\"] test implemented and registered in timing-inventory.toml; deferred to session-finalize realtime-budget run; SIMD WASM measured 20.9%).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 2 delivered, 4 partly, 1 missing, 1 not applicable — 243s, 107619 tokens\n  - `plan-1-04aa-phase-marks-and-goldens`: partly (site/demos/house/session.js:34) — house.rs goldens/ratio test and session.js buildHouseView marks are present, but startup.js (createHouseBootTimer and marks for resource load, device tier, first draw, and GI settle) is not in this part; no reason given.\n  - `plan-2-04aa-progressive-gi-settle`: partly (site/demos/house/demo.js:189) — demo.js, controls.js, and session.test.js wire and test cancel/restart and ready ordering, but startup.js (createHouseGiSettleController calling settleDemoRtGiProgressive and finishInitialHouseBoot setting ready after first draw) is not in this part; no reason given.\n  - `plan-3-04aa-deferred-room-uploads-only-if-step`: not-applicable (crates/simbiguity-house-wasm/src/house_probes.rs:45) — Conditional on step 1 naming room uploads; CPU irradiance probe baking in HouseView dominated instead and was addressed with lazy probe construction in house_probes.rs:45 and session.js:36-37.\n  - `plan-4-04aa-record`: partly (scripts/browser-bench/demo-health-entry.js:15) — Set per-demo load ceiling house: 2000 in demo-health-entry.js:15 and tested it in demo-health.test.js:473, but site/status/demo-health.json was not re-recorded because this Linux container lacks the Apple Metal reference Mac hardware GPU required for baseline runs.\n  - `plan-value-04aa-house-first-frame-unchanged`: delivered (crates/simbiguity-house-wasm/src/house.rs:2007)\n  - `plan-value-04aa-house-view-build-and-first`: delivered (crates/simbiguity-house-wasm/src/house.rs:2033)\n  - `plan-value-04aa-house-demo-load-seconds`: partly (site/integration/demo-health.test.js:152) — house_demo_load_seconds only asserts on the 2.0 s threshold constant and synthetic loadMs fixtures rather than live navigation-to-ready time, because live <= 2.0 s measurement requires the Apple Metal reference Mac GPU unavailable in this Linux SwiftShader container while the ceiling, test, and startup optimizations were built here.\n  - `plan-value-04aa-house-interaction-p95-ms`: missing (absent) — No house_interaction_p95_ms test or <= 26.2 ms measurement is in the diff, because measuring hardware WebGPU walk p95 requires the Apple Metal reference Mac GPU unavailable in this Linux SwiftShader container while local non-regression checks (golden hash and motion settle-cancel) were built.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first.md\t.codeyam/plans/completed/perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/house.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-entry.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/session.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/session.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/demo-health.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_probes.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/startup.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/startup.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 23,
+    "dependencyGraph": 17
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "House - Automatic Photo Mode Over WebGL2 Live View",
+      "screenshotPath": "house-automatic-photo-mode-over-webgl2-live-view--desktop.png"
+    },
+    {
+      "name": "House - Deterministic Seeded Room (Seed 202)",
+      "screenshotPath": "house-deterministic-seeded-room-seed-202--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Furnished and Dressed Parlour",
+      "screenshotPath": "house-furnished-and-dressed-parlour--desktop.png"
+    },
+    {
+      "name": "House - Guided Realism Tour",
+      "screenshotPath": "house-guided-realism-tour--desktop.png"
+    },
+    {
+      "name": "House - Large Floor Without Visible Tiling",
+      "screenshotPath": "house-large-floor-without-visible-tiling--desktop.png"
+    },
+    {
+      "name": "House - Lived-in Hallway Traffic Lanes",
+      "screenshotPath": "house-lived-in-hallway-traffic-lanes--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Shallow Autofocus Walking",
+      "screenshotPath": "house-shallow-autofocus-walking--desktop.png"
+    },
+    {
+      "name": "House - Soundscape Enabled With Closed Door",
+      "screenshotPath": "house-soundscape-enabled-with-closed-door--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "House - WebGPU Live Renderer",
+      "screenshotPath": "house-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Acoustics - Back Row Multi-Hop Doors Open",
+      "screenshotPath": "acoustics-back-row-multi-hop-doors-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 181,
+    "passed": 62,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 118,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 63,
+        "passed": 62
+      },
+      {
+        "name": "node-browser",
+        "total": 12,
+        "passed": 11
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -72324,6 +72324,214 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-waves/src/cascades.rs:630"
+    },
+    {
+      "id": "plan-1-04aa-phase-marks-and-goldens",
+      "text": "1. Phase marks and goldens",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T01:01:16.479993422+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "Phase marks (window.__houseBootTimings), buildHouseView sub-phase timings, golden first-frame hash test (0 diff, 686,795 words, 0x47cd7b2a83c9029f), and ignored same-run ratio test are implemented in startup.js, session.js, and house.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/house/session.js:34",
+      "reviewReason": "house.rs goldens/ratio test and session.js buildHouseView marks are present, but startup.js (createHouseBootTimer and marks for resource load, device tier, first draw, and GI settle) is not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "house::tests::house_first_frame_unchanged_from_golden"
+        },
+        {
+          "kind": "test",
+          "value": "test › records buildHouseView sub-phase timings via boot timer"
+        },
+        {
+          "kind": "test",
+          "value": "test › records rounded phase measures and survives missing or throwing performance APIs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/startup.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/session.js"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-04aa-progressive-gi-settle",
+      "text": "2. Progressive GI settle",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T01:01:48.339869770+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "Progressive RT GI settle via settleDemoRtGiProgressive, immediate ready signal after first draw (unless #giFrames=N), and motion/door/reset/seed cancellation and restart are implemented in startup.js, demo.js, and controls.js and unit-tested.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/house/demo.js:189",
+      "reviewReason": "demo.js, controls.js, and session.test.js wire and test cancel/restart and ready ordering, but startup.js (createHouseGiSettleController calling settleDemoRtGiProgressive and finishInitialHouseBoot setting ready after first draw) is not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › signals ready before progressive GI settle resolves and runs deferred prewarm"
+        },
+        {
+          "kind": "test",
+          "value": "test › sets ready before progressive settle resolves and cancels on motion"
+        },
+        {
+          "kind": "test",
+          "value": "test › cancels active progressive settle on motion and never stacks two loops"
+        },
+        {
+          "kind": "test",
+          "value": "test › invokes onMotionEnd after drag release reset and hashchange"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/startup.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/controls.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-04aa-deferred-room-uploads-only-if-step",
+      "text": "3. Deferred room uploads (only if step 1 names them)",
+      "status": "dropped",
+      "resolvedAt": "2027-01-01T01:02:04.904930191+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "Conditional on step 1 measurements naming room uploads; step 1 measured mesh and texture upload at 56 ms total with 894 of 913 meshes drawn in frame 0 shadow cube maps, while CPU irradiance probe baking (1,192 ms vs 239 ms lazy) and blocking GI settle dominated, so lazy CPU probes were built instead.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first"
+      },
+      "reviewVerdict": "not-applicable",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house_probes.rs:45",
+      "reviewReason": "Conditional on step 1 naming room uploads; CPU irradiance probe baking in HouseView dominated instead and was addressed with lazy probe construction in house_probes.rs:45 and session.js:36-37.",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-4-04aa-record",
+      "text": "4. Record",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T01:01:48.428509559+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "This Linux container has only a software SwiftShader GPU; scripts/browser-bench/demo-health.js intentionally refuses software adapters by default and site/status/demo-health.json records Apple Metal reference Mac hardware runs, so overwriting it here would corrupt the hardware baseline. Implemented and tested the per-demo advisory load ceiling (loadAdvisoryMsBySlug: { house: 2000 }) in scripts/browser-bench/demo-health-entry.js and site/integration/demo-health.test.js; re-recording site/status/demo-health.json requires running the demo-health sweep on the reference Apple Metal Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:15",
+      "reviewReason": "Set per-demo load ceiling house: 2000 in demo-health-entry.js:15 and tested it in demo-health.test.js:473, but site/status/demo-health.json was not re-recorded because this Linux container lacks the Apple Metal reference Mac hardware GPU required for baseline runs.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-04aa-house-first-frame-unchanged",
+      "text": "Test `house_first_frame_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T01:00:23.909663752+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-house-wasm/src/house.rs:2007)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first",
+        "test": "house_first_frame_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:2007"
+    },
+    {
+      "id": "plan-value-04aa-house-view-build-and-first",
+      "text": "Test `house_view_build_and_first_encode_cost` pins ≤ 50",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T01:02:37.596411669+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "Implemented the ignored same_run_ratio test house_view_build_and_first_encode_cost in crates/simbiguity-house-wasm/src/house.rs and registered it in crates/simbiguity-house-wasm/timing-inventory.toml; fast-commit defers running the full realtime-budget partition to session-finalize so it is not yet in the test cache (SIMD WASM lazy vs eager measured 253 ms vs 1,211 ms, 20.9%).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first",
+        "test": "house_view_build_and_first_encode_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:2033",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-04aa-house-demo-load-seconds",
+      "text": "Test `house_demo_load_seconds` pins ≤ 2",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T01:01:48.494241258+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "The <= 2.0 s navigation-to-ready target is specified for the Apple Metal reference Mac (v0.6.0.jsonl 3.8 s baseline); this Linux container only has software SwiftShader WebGL2 (first draw ~6.4 s). Implemented and verified the 2.0 s advisory load ceiling (loadAdvisoryMsBySlug.house = 2000) in scripts/browser-bench/demo-health-entry.js and house_demo_load_seconds in site/integration/demo-health.test.js, plus lazy-probe WASM startup (253 ms vs 1,211 ms eager) and progressive GI settle; live <= 2.0 s hardware measurement must be verified on the reference Apple Metal Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first",
+        "test": "house_demo_load_seconds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/demo-health.test.js:152",
+      "reviewReason": "house_demo_load_seconds only asserts on the 2.0 s threshold constant and synthetic loadMs fixtures rather than live navigation-to-ready time, because live <= 2.0 s measurement requires the Apple Metal reference Mac GPU unavailable in this Linux SwiftShader container while the ceiling, test, and startup optimizations were built here.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-04aa-house-interaction-p95-ms",
+      "text": "Test `house_interaction_p95_ms` pins ≤ 26.2",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T01:01:48.558506987+00:00",
+      "resolvedInFeature": "perf -- The walk-through-a-house demo opens in under 2.0 s instead of 3.8 s by settling its bounce light after the first picture",
+      "planSlug": null,
+      "note": "The <= 26.2 ms walk interaction p95 advisory target requires hardware WebGPU on the Apple Metal reference Mac; this Linux container only has software SwiftShader WebGL2. No walk/encode hot-path regressions were introduced (bit-identical first frame golden, lazy probes only skip startup probe baking, progressive GI settle cancels immediately on walk input); live hardware walk p95 must be verified on the reference Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-walk-through-a-house-demo-opens-in-under-2-0-s-instead-of-3-8-s-by-settling-its-bounce-light-after-the-first",
+        "test": "house_interaction_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No house_interaction_p95_ms test or <= 26.2 ms measurement is in the diff, because measuring hardware WebGPU walk p95 requires the Apple Metal reference Mac GPU unavailable in this Linux SwiftShader container while local non-regression checks (golden hash and motion settle-cancel) were built.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

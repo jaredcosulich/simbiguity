@@ -31530,6 +31530,16 @@
     "testFile": "site/js/home/hero.test.js"
   },
   {
+    "description": "Creates a fault-tolerant performance.mark and performance.measure timer bag for recording house demo boot phase durations.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "createHouseBootTimer",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
+  },
+  {
     "description": "Creates the non-reentrant paced draw scheduler and frame timing sampler for the interactive house demo.",
     "filePath": "site/demos/house/session.js",
     "name": "createHouseDrawLoop",
@@ -31539,6 +31549,17 @@
       "demo"
     ],
     "testFile": "site/demos/house/session.test.js"
+  },
+  {
+    "description": "Tracks the active progressive RT GI settle handle for the house demo with clean cancellation on motion or seed rebuild and blocking override for #giFrames.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "createHouseGiSettleController",
+    "tags": [
+      "house",
+      "perf",
+      "restir-gi"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
   },
   {
     "description": "Creates a default or seeded House WASM handle via house_new or house_new_with_seed.",
@@ -35208,6 +35229,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Constructs the default spawn FirstPersonCamera in room 0 and overhead OrbitCamera for the ten-room house map view.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_probes.rs",
+    "name": "default_house_cameras",
+    "tags": [
+      "house",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_probes.rs"
   },
   {
     "description": "Returns the default 3-level LOD reduction ratios and sub-pixel error budgets for offline mesh import.",
@@ -48384,6 +48415,17 @@
     "testFile": "site/demos/flagship-room/quality.test.js"
   },
   {
+    "description": "Syncs initial RT GI, awaits frame-0 prewarm, draws the first house picture, signals ready immediately unless #giFrames blocks, and starts progressive GI settle and deferred prewarm.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "finishInitialHouseBoot",
+    "tags": [
+      "house",
+      "perf",
+      "restir-gi"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
+  },
+  {
     "description": "Checks LINK_STATUS on a linked WebGL2 program and looks up every uniform slot plus the PBR light array locations.",
     "filePath": "site/js/gl-setup.js",
     "name": "finishProgram",
@@ -58752,6 +58794,26 @@
     "testFile": "site/js/house-bridge.test.js"
   },
   {
+    "description": "Returns WebGPU pipeline cache keys deferred until after the house demo first picture is ready.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "houseDeferredPrewarmKeys",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
+  },
+  {
+    "description": "Builds scoped pickExecutor options with house-only WGSL and GLSL shader lists, frame-0 prewarm keys, and eager WebGL2 program IDs.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "houseExecutorOptions",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
+  },
+  {
     "description": "The same house API as loadHouse, over exports the caller instantiated themselves, after the same version check.",
     "filePath": "site/js/engines/house.js",
     "name": "houseFromExports",
@@ -58759,6 +58821,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/house.test.js"
+  },
+  {
+    "description": "Returns exact frame-0 WebGPU render pipeline cache keys for the walkable house demo and swapchain format.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "housePrewarmKeys",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
   },
   {
     "description": "Names the twelve slots of the house readouts buffer; a short buffer is a RangeError.",
@@ -58795,6 +58867,18 @@
       "soundscape"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_acoustic.rs"
+  },
+  {
+    "description": "WASM FFI export that lazily bakes multi-room CPU irradiance probes for a house handle if deferred at construction.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_probes.rs",
+    "name": "house_bake_probes",
+    "tags": [
+      "house",
+      "wasm",
+      "perf",
+      "probes"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_probes.rs"
   },
   {
     "description": "Bridge export: address of the frame words house_encode wrote; null for a bad handle.",
@@ -59071,6 +59155,18 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "WASM FFI export that builds a seeded house view with deferred CPU irradiance probes for WebGPU ReSTIR GI boot.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_probes.rs",
+    "name": "house_new_with_seed_lazy",
+    "tags": [
+      "house",
+      "wasm",
+      "perf",
+      "probes"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_probes.rs"
+  },
+  {
     "description": "Returns the hard automatic Photo Mode sample-per-pixel cap constant (PHOTO_MAX_SPP) for the house WASM bridge.",
     "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
     "name": "house_photo_max_spp",
@@ -59165,6 +59261,17 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "Builds the seeded ten-room house scene, layout, and material cache with configurable eager or lazy CPU irradiance probe baking.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
+    "name": "house_scene_with_cache_probes",
+    "tags": [
+      "house",
+      "perf",
+      "probes"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_probes.rs"
   },
   {
     "description": "Builds the ten-room house scene with seeded per-room furnishings, deterministic clutter dressing, LOD chains, and GI probes.",
@@ -61575,6 +61682,16 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Stores a constructed HouseView in the thread-local VIEWS table and returns its 1-based FFI handle.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "insert_view",
+    "tags": [
+      "house",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "Stable in-place insertion sort for small slices. Preserves the relative order of elements that compare equal and allocates no auxiliary memory.",
@@ -67795,6 +67912,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/house.test.js"
+  },
+  {
+    "description": "Loads the house WASM bridge, scoped GPU executor, and scanned CC0 models in parallel, resolves device tier, and starts WebGPU GI engine compilation concurrently.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "loadHouseBootResources",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
   },
   {
     "description": "Instantiates the whole-house scene, converts its rooms and doorways into `audio`, frees the temporary house instance, configures the compared rooms, and returns `{ rooms, portals }`.",
@@ -108991,6 +109118,16 @@
       "sea"
     ],
     "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
+    "description": "Quietly warms deferred house WebGPU pipelines or WebGL2 programs asynchronously after the first picture is on screen.",
+    "filePath": "site/demos/house/startup.js",
+    "name": "scheduleDeferredHousePrewarm",
+    "tags": [
+      "house",
+      "perf"
+    ],
+    "testFile": "site/demos/house/startup.test.js"
   },
   {
     "description": "Starts non-blocking post-ready WebGPU pipeline or WebGL2 program prewarming after frame 0 is rendered.",

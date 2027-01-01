@@ -360,4 +360,36 @@ describe("houseClass", () => {
     assert.equal(house.stepResolution(24, 24, 24), 1);
     assert.equal(house.renderScale(), 1);
   });
+
+  // Uses house_new_with_seed_lazy when probes lazy is requested and forwards bakeProbes cleanly.
+  it("supports lazy probe construction and on-demand bakeProbes forwarding", () => {
+    const { w } = fakeExports();
+    let lazySeed = null;
+    let bakeCalls = 0;
+    let bakedHandle = null;
+    w.house_new_with_seed_lazy = (seed) => {
+      lazySeed = seed;
+      return 12;
+    };
+    w.house_bake_probes = (h) => {
+      bakedHandle = h;
+      bakeCalls += 1;
+      return bakeCalls === 1 ? 1 : 0;
+    };
+    const House = houseClass(w, check);
+    const lazy = new House(202, { probes: "lazy" });
+    assert.equal(lazy.handle, 12);
+    assert.equal(lazySeed, 202);
+    assert.equal(lazy.bakeProbes(), true);
+    assert.equal(lazy.bakeProbes(), false);
+    assert.equal(bakedHandle, 12);
+    assert.equal(bakeCalls, 2);
+
+    // Falls back gracefully when lazy exports are absent.
+    delete w.house_new_with_seed_lazy;
+    delete w.house_bake_probes;
+    const fallback = new House(202, { probes: "lazy" });
+    assert.equal(fallback.handle, 4);
+    assert.equal(fallback.bakeProbes(), false);
+  });
 });

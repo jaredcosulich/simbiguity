@@ -128,6 +128,11 @@ function buildHouseTraceAndPhotoMethods(w, check) {
     photoNoiseTarget() { return readHousePhotoNoiseTarget(w); },
     /** Maximum automatic photo-mode sample count constant from Rust. */
     photoMaxSpp() { return readHousePhotoMaxSpp(w); },
+    /** Lazily bakes CPU irradiance probes if deferred at construction; returns `true` when newly baked. */
+    bakeProbes() {
+      if (typeof w.house_bake_probes !== "function") return false;
+      return check(w.house_bake_probes(this.handle)) === 1;
+    },
     free() { check(w.house_free(this.handle)); },
   };
 }
@@ -140,8 +145,8 @@ function buildHouseTraceAndPhotoMethods(w, check) {
  */
 export function houseClass(w, check) {
   class House {
-    constructor(seed = null) {
-      this.handle = createHouseHandle(w, seed);
+    constructor(seed = null, opts = null) {
+      this.handle = createHouseHandle(w, seed, opts);
     }
 
     /**

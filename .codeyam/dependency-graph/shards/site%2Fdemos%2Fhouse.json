@@ -128,26 +128,24 @@
         "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/demo.js::createHouseStateTransitions",
         "site/demos/house/demo.js::createHouseTour",
-        "site/demos/house/session.js::HOUSE_SCANNED_MODEL_IDS",
         "site/demos/house/session.js::applyHouseState",
         "site/demos/house/session.js::buildHouseView",
         "site/demos/house/session.js::createHouseDrawLoop",
         "site/demos/house/session.js::yieldTask",
         "site/demos/house/sound.js::createHouseSoundController",
+        "site/demos/house/startup.js::createHouseBootTimer",
+        "site/demos/house/startup.js::createHouseGiSettleController",
+        "site/demos/house/startup.js::finishInitialHouseBoot",
+        "site/demos/house/startup.js::loadHouseBootResources",
         "site/demos/house/state.js::hashFromState",
         "site/demos/house/state.js::stateFromHash",
+        "site/js/boot.js::boot",
         "site/js/device-tier.js::__file_root__",
-        "site/js/device-tier.js::resolveDeviceTier",
-        "site/js/engines/house.js::loadHouse",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/photo-mode.js::__file_root__",
         "site/js/photo-mode.js::createAutoPhotoMode",
-        "site/js/renderer-select.js::pickExecutor",
-        "site/js/scanned-models.js::fetchScannedModels",
         "site/js/surface-controller.js::createSurfaceController",
-        "site/js/texture-assets.js::surfaceOptionsFromHash",
-        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
-        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+        "site/js/texture-assets.js::surfaceOptionsFromHash"
       ],
       "name": "main"
     },
@@ -164,8 +162,8 @@
     "site/demos/house/session.js::HOUSE_SCANNED_MODEL_IDS": {
       "filePath": "site/demos/house/session.js",
       "importedBy": [
-        "site/demos/house/demo.js::main",
-        "site/demos/house/session.test.js::__file_root__"
+        "site/demos/house/session.test.js::__file_root__",
+        "site/demos/house/startup.js::loadHouseBootResources"
       ],
       "imports": [],
       "name": "HOUSE_SCANNED_MODEL_IDS"
@@ -198,7 +196,8 @@
         "site/demos/house/session.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/house/session.js::yieldTask"
+        "site/demos/house/session.js::yieldTask",
+        "site/js/wgpu-gi-demo.js::shouldUseRtGi"
       ],
       "name": "buildHouseView"
     },
@@ -226,7 +225,8 @@
       "importedBy": [
         "site/demos/house/demo.js::main",
         "site/demos/house/session.js::buildHouseView",
-        "site/demos/house/session.test.js::__file_root__"
+        "site/demos/house/session.test.js::__file_root__",
+        "site/demos/house/startup.js::loadHouseBootResources"
       ],
       "imports": [],
       "name": "yieldTask"
@@ -241,6 +241,9 @@
         "site/demos/house/session.js::createHouseDrawLoop",
         "site/demos/house/session.js::sizeHouseCanvas",
         "site/demos/house/session.js::yieldTask",
+        "site/demos/house/startup.js::createHouseBootTimer",
+        "site/demos/house/startup.js::createHouseGiSettleController",
+        "site/demos/house/startup.js::finishInitialHouseBoot",
         "site/demos/house/state.js::START",
         "site/demos/house/state.js::__file_root__"
       ],
@@ -257,6 +260,169 @@
         "site/js/simbiguity-soundscape.js::createSoundscape"
       ],
       "name": "createHouseSoundController"
+    },
+    "site/demos/house/startup.js::HOUSE_DEFERRED_GL_PROGRAMS": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::scheduleDeferredHousePrewarm",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "HOUSE_DEFERRED_GL_PROGRAMS"
+    },
+    "site/demos/house/startup.js::HOUSE_GL_SHADERS": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "HOUSE_GL_SHADERS"
+    },
+    "site/demos/house/startup.js::HOUSE_INITIAL_GL_PROGRAMS": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "HOUSE_INITIAL_GL_PROGRAMS"
+    },
+    "site/demos/house/startup.js::HOUSE_WGSL_SHADERS": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "HOUSE_WGSL_SHADERS"
+    },
+    "site/demos/house/startup.js::__file_root__": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/renderer-select.js::pickExecutor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/house/startup.js::createHouseBootTimer": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/demo.js::main",
+        "site/demos/house/session.test.js::__file_root__",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createHouseBootTimer"
+    },
+    "site/demos/house/startup.js::createHouseGiSettleController": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/demo.js::main",
+        "site/demos/house/session.test.js::__file_root__",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
+        "site/js/wgpu-gi-demo.js::settleDemoRtGiProgressive",
+        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle"
+      ],
+      "name": "createHouseGiSettleController"
+    },
+    "site/demos/house/startup.js::finishInitialHouseBoot": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/demo.js::main",
+        "site/demos/house/session.test.js::__file_root__",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/house/startup.js::scheduleDeferredHousePrewarm",
+        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle",
+        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+      ],
+      "name": "finishInitialHouseBoot"
+    },
+    "site/demos/house/startup.js::houseDeferredPrewarmKeys": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::scheduleDeferredHousePrewarm",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "houseDeferredPrewarmKeys"
+    },
+    "site/demos/house/startup.js::houseExecutorOptions": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::loadHouseBootResources",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/house/startup.js::HOUSE_GL_SHADERS",
+        "site/demos/house/startup.js::HOUSE_INITIAL_GL_PROGRAMS",
+        "site/demos/house/startup.js::HOUSE_WGSL_SHADERS",
+        "site/demos/house/startup.js::housePrewarmKeys"
+      ],
+      "name": "houseExecutorOptions"
+    },
+    "site/demos/house/startup.js::housePrewarmKeys": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "housePrewarmKeys"
+    },
+    "site/demos/house/startup.js::loadHouseBootResources": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/demo.js::main",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/house/session.js::HOUSE_SCANNED_MODEL_IDS",
+        "site/demos/house/session.js::yieldTask",
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/engines/house.js::loadHouse",
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/scanned-models.js::fetchScannedModels",
+        "site/js/wgpu-gi-demo.js::shouldUseRtGi"
+      ],
+      "name": "loadHouseBootResources"
+    },
+    "site/demos/house/startup.js::scheduleDeferredHousePrewarm": {
+      "filePath": "site/demos/house/startup.js",
+      "importedBy": [
+        "site/demos/house/startup.js::finishInitialHouseBoot",
+        "site/demos/house/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/house/startup.js::HOUSE_DEFERRED_GL_PROGRAMS",
+        "site/demos/house/startup.js::houseDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredHousePrewarm"
+    },
+    "site/demos/house/startup.test.js::__file_root__": {
+      "filePath": "site/demos/house/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/house/startup.js::HOUSE_DEFERRED_GL_PROGRAMS",
+        "site/demos/house/startup.js::HOUSE_GL_SHADERS",
+        "site/demos/house/startup.js::HOUSE_INITIAL_GL_PROGRAMS",
+        "site/demos/house/startup.js::HOUSE_WGSL_SHADERS",
+        "site/demos/house/startup.js::createHouseBootTimer",
+        "site/demos/house/startup.js::createHouseGiSettleController",
+        "site/demos/house/startup.js::finishInitialHouseBoot",
+        "site/demos/house/startup.js::houseDeferredPrewarmKeys",
+        "site/demos/house/startup.js::houseExecutorOptions",
+        "site/demos/house/startup.js::housePrewarmKeys",
+        "site/demos/house/startup.js::loadHouseBootResources",
+        "site/demos/house/startup.js::scheduleDeferredHousePrewarm"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/house/state.js::MOVE_KEYS": {
       "filePath": "site/demos/house/state.js",
@@ -461,14 +627,12 @@
         "site/demos/house/controls.js",
         "site/demos/house/session.js",
         "site/demos/house/sound.js",
+        "site/demos/house/startup.js",
         "site/demos/house/state.js",
         "site/js/boot.js",
         "site/js/device-tier.js",
-        "site/js/engines/house.js",
         "site/js/frame-pacer.js",
         "site/js/photo-mode.js",
-        "site/js/renderer-select.js",
-        "site/js/scanned-models.js",
         "site/js/surface-controller.js",
         "site/js/texture-assets.js",
         "site/js/tour-controller.js",
@@ -486,18 +650,21 @@
     "site/demos/house/session.js": {
       "importedBy": [
         "site/demos/house/demo.js",
-        "site/demos/house/session.test.js"
+        "site/demos/house/session.test.js",
+        "site/demos/house/startup.js"
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/house/state.js",
-        "site/js/frame-scheduler.js"
+        "site/js/frame-scheduler.js",
+        "site/js/wgpu-gi-demo.js"
       ]
     },
     "site/demos/house/session.test.js": {
       "importedBy": [],
       "imports": [
         "site/demos/house/session.js",
+        "site/demos/house/startup.js",
         "site/demos/house/state.js"
       ]
     },
@@ -509,6 +676,27 @@
       "imports": [
         "site/js/engines/audio.js",
         "site/js/simbiguity-soundscape.js"
+      ]
+    },
+    "site/demos/house/startup.js": {
+      "importedBy": [
+        "site/demos/house/demo.js",
+        "site/demos/house/session.test.js",
+        "site/demos/house/startup.test.js"
+      ],
+      "imports": [
+        "site/demos/house/session.js",
+        "site/js/device-tier.js",
+        "site/js/engines/house.js",
+        "site/js/renderer-select.js",
+        "site/js/scanned-models.js",
+        "site/js/wgpu-gi-demo.js"
+      ]
+    },
+    "site/demos/house/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/house/startup.js"
       ]
     },
     "site/demos/house/state.js": {

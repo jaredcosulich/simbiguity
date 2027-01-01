@@ -9,6 +9,11 @@ import {
   sizeHouseCanvas,
   yieldTask,
 } from "./session.js";
+import {
+  createHouseBootTimer,
+  createHouseGiSettleController,
+  finishInitialHouseBoot,
+} from "./startup.js";
 import { BOB_METRES, START } from "./state.js";
 
 describe("buildHouseView", () => {
@@ -56,6 +61,29 @@ describe("buildHouseView", () => {
     assert.deepEqual(view.loaded, [["ceramic_vase", payload.byteLength]]);
     assert.deepEqual(exec.uploadedMeshes, [view.meshes()[0].id]);
     assert.deepEqual(exec.uploadedTextures, [view.textures()[0].id]);
+  });
+
+  // Passes probes lazy on WebGPU RT GI boot and eager on WebGL2 or ?gi=probes.
+  it("requests lazy probes on WebGPU RT GI and eager probes on WebGL2 or gi probes override", async () => {
+    const calls = [];
+    class FakeHouse {
+      constructor(seed, opts) {
+        calls.push([seed, opts ?? null]);
+      }
+      loadScannedModel() {}
+      meshes() { return []; }
+      textures() { return []; }
+    }
+    const wgpuExec = { backend: "webgpu", uploadTraceScene() {}, uploadMesh() {}, uploadTexture() {} };
+    const glExec = { backend: "webgl2", uploadMesh() {}, uploadTexture() {} };
+    await buildHouseView(FakeHouse, 101, [], wgpuExec, async () => {}, null, { search: "", hash: "" });
+    await buildHouseView(FakeHouse, 101, [], wgpuExec, async () => {}, null, { search: "?gi=probes", hash: "" });
+    await buildHouseView(FakeHouse, 101, [], glExec, async () => {}, null, { search: "", hash: "" });
+    assert.deepEqual(calls, [
+      [101, { probes: "lazy" }],
+      [101, null],
+      [101, null],
+    ]);
   });
 
   // yieldTask resolves asynchronously on a subsequent macrotask.
@@ -189,5 +217,94 @@ describe("createHouseDrawLoop", () => {
     assert.equal(pacerCalls.length, 1);
     assert.equal(pacerCalls[0][1], 16.6);
     assert.equal(afterDraws.length, 1);
+  });
+});
+
+describe("house boot phase marks and progressive GI settle ordering", () => {
+  // Records buildHouseView sub-phase marks and measures when a boot timer is supplied.
+  it("records buildHouseView sub-phase timings via boot timer", async () => {
+    let t = 0;
+    const markTimes = new Map();
+    const timer = createHouseBootTimer({
+      mark(name) {
+        t += 5;
+        markTimes.set(name, t);
+      },
+      measure(_name, start, end) {
+        return { duration: (markTimes.get(end) ?? 0) - (markTimes.get(start) ?? 0) };
+      },
+    });
+    class FakeHouse {
+      loadScannedModel() {}
+      meshes() { return []; }
+      textures() { return []; }
+    }
+    await buildHouseView(
+      FakeHouse,
+      101,
+      [],
+      { uploadMesh() {}, uploadTexture() {} },
+      async () => {},
+      timer,
+    );
+    for (const key of [
+      "house:view-new",
+      "house:scanned-models",
+      "house:mesh-upload",
+      "house:texture-upload",
+      "house:build-view",
+    ]) {
+      assert.ok(key in timer.timings, `missing phase measure ${key}`);
+      assert.ok(timer.timings[key] >= 0);
+    }
+  });
+
+  // Verifies ready is signaled before progressive GI settle resolves and motion cancels the active settle.
+  it("sets ready before progressive settle resolves and cancels on motion", async () => {
+    const doc = { body: { dataset: {} } };
+    let settled = false;
+    let cancelled = false;
+    const giSettle = createHouseGiSettleController({
+      exec: { isRtGiFrameActive: () => true },
+      draw: async () => {},
+      loc: { hash: "", search: "" },
+      doc,
+      settleRtGiProgressive: (_exec, _draw, opts) => {
+        let active = true;
+        return {
+          isActive: () => active,
+          cancel() {
+            cancelled = true;
+            active = false;
+            opts.onDone?.({ cancelled: true, frames: 0 });
+          },
+          complete() {
+            settled = true;
+            active = false;
+            opts.onDone?.({ cancelled: false, frames: 12 });
+          },
+        };
+      },
+    });
+
+    await finishInitialHouseBoot({
+      doc,
+      win: {},
+      exec: { backend: "webgpu" },
+      draw: async () => {},
+      kickExposureLoop: () => {},
+      surfaces: { start: () => {} },
+      giSettle,
+      loc: { hash: "", search: "" },
+      scheduleDeferredPrewarmFn: async () => false,
+    });
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.equal(settled, false);
+    assert.equal(giSettle.isActive(), true);
+
+    giSettle.cancel();
+    assert.equal(cancelled, true);
+    assert.equal(giSettle.isActive(), false);
+    assert.equal(doc.body.dataset.giSettled, "cancelled");
   });
 });

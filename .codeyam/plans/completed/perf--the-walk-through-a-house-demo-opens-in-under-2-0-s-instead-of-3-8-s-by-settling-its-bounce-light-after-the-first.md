@@ -22,7 +22,9 @@ The "Walk Through a House" demo (`site/demos/house/`) takes **3.8 s** from navig
 
 ### 1. Phase marks and goldens
 
-**Files**: `site/demos/house/demo.js`, `site/demos/house/session.js`, `crates/simbiguity-house-wasm/src/house.rs`
+**File**: `site/demos/house/demo.js`
+**File**: `site/demos/house/session.js`
+**File**: `crates/simbiguity-house-wasm/src/house.rs`
 
 Add the phase marks above, readable by the bench probe. Add `house_first_frame_unchanged_from_golden`, a hash of the first encoded frame for seed 0, and an ignored native test `house_view_build_and_first_encode_cost` against `reference_work_loop`.
 
@@ -34,7 +36,8 @@ Replace the awaited `settleDemoRtGi` with `settleDemoRtGiProgressive`, set ready
 
 ### 3. Deferred room uploads (only if step 1 names them)
 
-**Files**: `site/demos/house/session.js` (`buildHouseView`), `crates/simbiguity-house-wasm/src/house.rs`
+**File**: `site/demos/house/session.js` (`buildHouseView`)
+**File**: `crates/simbiguity-house-wasm/src/house.rs`
 
 ### 4. Record
 

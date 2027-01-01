@@ -14,6 +14,7 @@ lib.rs: pub extern "C" fn avalanche_last_error_ptr() -> *const u8
 lib.rs: pub extern "C" fn avalanche_last_error_len() -> usize
 lib.rs: pub extern "C" fn avalanche_new(preset_code: u32) -> usize
 lib.rs: pub extern "C" fn avalanche_new_custom(preset_code: u32, slab_depth_m: f64, warmup_s: f64) -> usize
+lib.rs: pub extern "C" fn avalanche_new_warmed(preset_code: u32, slab_depth_m: f64, mu: f64, xi: f64, entrainment_on: u32, warmup_s: f64) -> usize
 lib.rs: pub extern "C" fn avalanche_free(handle: usize)
 lib.rs: pub extern "C" fn avalanche_step(handle: usize, dt_s: f64) -> i32
 lib.rs: pub extern "C" fn avalanche_set_params(handle: usize, mu: f64, xi: f64, slab_depth_m: f64, entrainment_on: u32) -> i32
@@ -69,6 +70,7 @@ scene.rs: struct AvalancheView :: pub scene: Scene
 scene.rs: struct AvalancheView :: pub camera: OrbitCamera
 scene.rs: impl AvalancheView :: pub fn new(kind: PresetKind) -> Result<Self, AvalancheError>
 scene.rs: impl AvalancheView :: pub fn with_initial(kind: PresetKind, slab_depth_m: f64, warmup_s: f64) -> Result<Self, AvalancheError>
+scene.rs: impl AvalancheView :: pub fn warmed(kind: PresetKind, slab_depth_m: f64, mu: f64, xi: f64, entrainment_on: bool, warmup_s: f64) -> Result<Self, AvalancheError>
 scene.rs: impl AvalancheView :: pub fn step_seconds(&mut self, dt_s: f64)
 scene.rs: impl AvalancheView :: pub fn set_params(&mut self, mu: f64, xi: f64, slab_depth_m: f64, entrainment_on: bool) -> Result<(), AvalancheError>
 scene.rs: impl AvalancheView :: pub fn trigger_slab_at(&mut self, x_m: f64, z_m: f64)

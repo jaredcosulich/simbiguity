@@ -48,6 +48,8 @@ pub(crate) fn build_alpine_ibl(sun_elev_deg: f64, sun_azim_deg: f64) -> SkyIbl {
 /// Applies crisp raking alpine sunlight (`simbiguity-sky`), physical Rayleigh +
 /// aerosol sky dome and mountain distance haze (`Atmosphere`), `PreethamSky` IBL,
 /// and exposure calibration.
+#[cold]
+#[inline(never)]
 pub(crate) fn apply_alpine_lighting(scene: &mut Scene) {
     let turb = 1.9;
     let (elev, azim) = match (Place::new(46.0, 0.0), UtcDateTime::new(2025, 2, 15, 10.4)) {

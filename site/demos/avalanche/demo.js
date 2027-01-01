@@ -9,19 +9,17 @@ import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createAvalancheController } from "./controller.js";
+import { avalancheExecutorOptions } from "./startup.js";
 
 const DEG_TO_RAD = Math.PI / 180;
 
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const avalanche = await loadAvalanche(
-    new URL("../../pkg/simbiguity_avalanche_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
-  await new Promise((r) => setTimeout(r, 0));
+  const [avalanche, exec] = await Promise.all([
+    loadAvalanche(new URL("../../pkg/simbiguity_avalanche_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, avalancheExecutorOptions()),
+  ]);
 
   const controller = createAvalancheController({ canvas, chartCanvas, avalanche, exec });
 

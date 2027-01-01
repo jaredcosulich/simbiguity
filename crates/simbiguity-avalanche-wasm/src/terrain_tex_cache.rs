@@ -51,6 +51,7 @@ impl TerrainTextureCache {
 
     /// Rebuilds the cached static texels in place (reusing buffer capacity)
     /// whenever bedrock geometry changes.
+    #[cfg_attr(target_arch = "wasm32", cold)]
     #[inline(never)]
     pub(crate) fn rebuild(&mut self, kind: PresetKind, field: &AvalancheField) {
         let st = field.state();
@@ -62,11 +63,31 @@ impl TerrainTextureCache {
         self.texels.clear();
         self.cos_v33.clear();
 
+        let mut u_trig = [[0.0f64; 6]; TERRAIN_TEX_SIZE as usize];
+        for (px, slot) in u_trig.iter_mut().enumerate() {
+            let u = px as f64 * inv_sz;
+            let a1 = u * 37.3;
+            let a2 = u * 83.9 + 0.5 * cos(u * 51.4);
+            let a3 = u * 33.4;
+            *slot = [sin(a1), cos(a1), sin(a2), cos(a2), sin(a3), cos(a3)];
+        }
+
         for py in 0..sz {
             let v = py as f64 * inv_sz;
             let gz = v * n_minus_1;
+            let gz_p = (gz + 0.5).min(n_minus_1);
+            let gz_m = (gz - 0.5).max(0.0);
+
+            let sin_v29 = 0.4 * sin(v * 29.1);
             self.cos_v33.push(0.6 * cos(v * 33.1));
-            for px in 0..sz {
+            let b1 = v * 61.7 + sin_v29;
+            let b2 = v * 47.2;
+            let b3 = v * 220.8;
+            let (sv1, cv1) = (sin(b1), cos(b1));
+            let (sv2, cv2) = (sin(b2), cos(b2));
+            let (sv3, cv3) = (sin(b3), cos(b3));
+
+            for (px, &[s1, c1, s2, c2, s3, c3]) in u_trig.iter().enumerate() {
                 let u = px as f64 * inv_sz;
                 let gx = u * n_minus_1;
 
@@ -77,14 +98,13 @@ impl TerrainTextureCache {
                 let bx = (bilerp_grid(&st.bed, n, (gx + 0.5).min(n_minus_1), gz)
                     - bilerp_grid(&st.bed, n, (gx - 0.5).max(0.0), gz))
                     / CELL_SIZE_M;
-                let bz = (bilerp_grid(&st.bed, n, gx, (gz + 0.5).min(n_minus_1))
-                    - bilerp_grid(&st.bed, n, gx, (gz - 0.5).max(0.0)))
+                let bz = (bilerp_grid(&st.bed, n, gx, gz_p) - bilerp_grid(&st.bed, n, gx, gz_m))
                     / CELL_SIZE_M;
                 let slope = sqrt(bx * bx + bz * bz);
 
-                let n1 = sin(u * 37.3 + v * 61.7 + 0.4 * sin(v * 29.1));
-                let n2 = cos(u * 83.9 - v * 47.2 + 0.5 * cos(u * 51.4));
-                let n3 = sin((u + v) * 127.1 - (u - v) * 93.7);
+                let n1 = s1 * cv1 + c1 * sv1;
+                let n2 = c2 * cv2 + s2 * sv2;
+                let n3 = s3 * cv3 + c3 * sv3;
                 let grain = 0.022 * (0.52 * n1 + 0.32 * n2 + 0.16 * n3);
                 let rock_base = [0.28 + grain, 0.30 + grain, 0.34 + grain];
                 let scree_base = [0.38 + grain, 0.36 + grain, 0.33 + grain];
@@ -131,7 +151,8 @@ impl TerrainTextureCache {
         }
     }
 
-    #[inline(never)]
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     #[allow(clippy::too_many_arguments)]
     fn shade_texel(
         &self,

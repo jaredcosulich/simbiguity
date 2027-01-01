@@ -53,7 +53,10 @@ int32_t avalanche_encode(uintptr_t handle, uint32_t width, uint32_t height);
 /* Returns the bit-exact 64-bit state fingerprint for determinism checks. */
 uint64_t avalanche_fingerprint(uintptr_t handle);
 
-/* Releases a scene allocated by [`avalanche_new`] or [`avalanche_new_custom`]. */
+/*
+ * Releases a scene allocated by [`avalanche_new`], [`avalanche_new_custom`], or
+ * [`avalanche_new_warmed`].
+ */
 void avalanche_free(uintptr_t handle);
 
 /* Byte length of the last UTF-8 error message. */
@@ -94,6 +97,14 @@ uintptr_t avalanche_new(uint32_t preset_code);
 
 /* Allocates an avalanche scene with explicit initial slab depth (m) and warmup duration (s). */
 uintptr_t avalanche_new_custom(uint32_t preset_code, double slab_depth_m, double warmup_s);
+
+/*
+ * Allocates an avalanche scene with explicit slab depth (m), Coulomb friction
+ * `mu`, Voellmy drag `xi`, entrainment flag (`entrainment_on != 0`), and
+ * warmup duration `warmup_s` (s, capped at 20 s), warming the field before
+ * its single scene bake.
+ */
+uintptr_t avalanche_new_warmed(uint32_t preset_code, double slab_depth_m, double mu, double xi, uint32_t entrainment_on, double warmup_s);
 
 /* Orbits the camera by `(d_yaw, d_pitch)` radians. */
 int32_t avalanche_orbit(uintptr_t handle, double d_yaw, double d_pitch);

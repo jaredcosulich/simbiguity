@@ -18,7 +18,7 @@ use crate::ground::AvalancheGroundHeightfield;
 use crate::lighting::{apply_alpine_lighting, update_powder_medium};
 use crate::pick::pick_terrain;
 use crate::powder_mesh::{build_powder_cloud_mesh, build_powder_cloud_mesh_into};
-use crate::presets::{build_preset_field, preset_camera, PresetKind};
+use crate::presets::{apply_field_params, build_preset_field, preset_camera, PresetKind};
 use crate::readouts::{format_readouts, BlockTracker};
 use crate::terrain_tex_cache::TerrainTextureCache;
 use crate::textures::create_scene_textures;
@@ -34,6 +34,8 @@ fn step_field_and_tracker(field: &mut AvalancheField, tracker: &mut BlockTracker
         rem -= chunk;
     }
 }
+#[cold]
+#[inline(never)]
 fn init_scene_meshes(
     scene: &mut Scene,
     field: &AvalancheField,
@@ -101,7 +103,14 @@ impl AvalancheView {
     /// Constructs a preset showcase scene warmed to its default showcase time.
     pub fn new(kind: PresetKind) -> Result<Self, AvalancheError> {
         let slab_depth_m = kind.default_slab_depth();
-        Self::build_warmed(kind, slab_depth_m, kind.default_warmup_s())
+        Self::build_view(
+            kind,
+            slab_depth_m,
+            None,
+            kind.default_warmup_s(),
+            45.0,
+            false,
+        )
     }
 
     /// Constructs a preset showcase scene at a custom initial warmup time `warmup_s`
@@ -112,28 +121,76 @@ impl AvalancheView {
         warmup_s: f64,
     ) -> Result<Self, AvalancheError> {
         let slab = clamp_f64(slab_depth_m, 0.5, 6.0);
-        Self::build_warmed(kind, slab, warmup_s.max(0.0))
+        Self::build_view(kind, slab, None, warmup_s.max(0.0), 45.0, false)
     }
 
-    fn build_warmed(
+    /// Constructs a preset showcase scene with custom rheology (`mu`, `xi`,
+    /// `entrainment_on`) and initial `slab_depth_m`, warming the field by up to
+    /// `20.0` seconds before performing a single visual bake.
+    #[cold]
+    #[inline(never)]
+    pub fn warmed(
         kind: PresetKind,
         slab_depth_m: f64,
+        mu: f64,
+        xi: f64,
+        entrainment_on: bool,
         warmup_s: f64,
+    ) -> Result<Self, AvalancheError> {
+        let slab = clamp_f64(slab_depth_m, 0.5, 6.0);
+        Self::build_view(
+            kind,
+            slab,
+            Some((mu, xi, entrainment_on)),
+            warmup_s,
+            20.0,
+            true,
+        )
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn build_view(
+        kind: PresetKind,
+        slab_depth_m: f64,
+        custom_params: Option<(f64, f64, bool)>,
+        warmup_s: f64,
+        max_warmup_s: f64,
+        freeze_if_arrested: bool,
     ) -> Result<Self, AvalancheError> {
         let (mut field, berm_count) = build_preset_field(kind, slab_depth_m, 0.0)?;
         let mut block_tracker = BlockTracker::from_field(&field);
-        if warmup_s > 0.0 {
-            step_field_and_tracker(&mut field, &mut block_tracker, warmup_s.min(45.0));
+        if let Some((mu, xi, entrainment_on)) = custom_params {
+            apply_field_params(&mut field, kind, mu, xi, entrainment_on)?;
         }
-        Self::from_field(kind, field, slab_depth_m, berm_count, block_tracker)
+        let stepped = warmup_s.is_finite() && warmup_s > 0.0;
+        if stepped {
+            step_field_and_tracker(&mut field, &mut block_tracker, warmup_s.min(max_warmup_s));
+        }
+        let clump_time_s = if freeze_if_arrested && stepped && field.state().is_arrested {
+            0.0
+        } else {
+            field.state().elapsed_s
+        };
+        Self::from_field(
+            kind,
+            field,
+            slab_depth_m,
+            berm_count,
+            block_tracker,
+            clump_time_s,
+        )
     }
 
+    #[cold]
+    #[inline(never)]
     fn from_field(
         kind: PresetKind,
         field: AvalancheField,
         slab_depth_m: f64,
         berm_count: usize,
         block_tracker: BlockTracker,
+        initial_clump_time_s: f64,
     ) -> Result<Self, AvalancheError> {
         let mut scene = Scene::new();
         Look::realistic().apply_to_scene(&mut scene);
@@ -152,7 +209,6 @@ impl AvalancheView {
         let (powder_mesh, chalets_mesh) =
             init_scene_meshes(&mut scene, &field, powder_tex, chalet_tex);
 
-        let initial_clump_time_s = field.state().elapsed_s;
         {
             let hf = AvalancheGroundHeightfield {
                 field: &field,
@@ -168,7 +224,7 @@ impl AvalancheView {
         tex_cache.bake_full(&mut scene, terrain_tex, kind, &field, initial_clump_time_s);
         apply_alpine_lighting(&mut scene);
         update_powder_medium(&mut scene, &field);
-        let visual_cache = VisualInputCache::capture(&field);
+        let visual_cache = VisualInputCache::capture_with_clump_time(&field, initial_clump_time_s);
 
         let mut view = Self {
             kind,
@@ -222,26 +278,15 @@ impl AvalancheView {
         slab_depth_m: f64,
         entrainment_on: bool,
     ) -> Result<(), AvalancheError> {
-        let mut p = self.field.state().params;
-        p.mu = clamp_f64(mu, 0.05, 0.85);
-        p.xi = clamp_f64(xi, 120.0, 4000.0);
-        p.entrainment_rate = if entrainment_on {
-            self.kind.default_params().entrainment_rate.max(0.014)
-        } else {
-            0.0
-        };
-        // Low-friction dry snow generates strong powder clouds; high-friction wet/rock/berm suppress them.
-        p.powder_entrainment = match self.kind {
-            PresetKind::Rock | PresetKind::Berm => 0.0,
-            _ => clamp_f64((0.32 - p.mu) * 1.45, 0.0, 0.28),
-        };
-        self.field.set_params(p)?;
+        apply_field_params(&mut self.field, self.kind, mu, xi, entrainment_on)?;
         self.slab_depth_m = clamp_f64(slab_depth_m, 0.5, 6.0);
         self.refresh_readouts();
         Ok(())
     }
 
     /// Triggers a fresh slab fracture release at world coordinates `(x_m, z_m)`.
+    #[cfg_attr(target_arch = "wasm32", cold)]
+    #[inline(never)]
     pub fn trigger_slab_at(&mut self, x_m: f64, z_m: f64) {
         self.field.apply(AvalancheInput::ReleaseSlab {
             center_x: x_m,
@@ -256,6 +301,8 @@ impl AvalancheView {
     }
 
     /// Raises a V-shaped earth deflection berm pointing upslope at `(x_m, z_m)`.
+    #[cfg_attr(target_arch = "wasm32", cold)]
+    #[inline(never)]
     pub fn place_berm_at(&mut self, x_m: f64, z_m: f64) {
         self.field.apply(AvalancheInput::AddBerm {
             apex_x: x_m,
@@ -274,6 +321,8 @@ impl AvalancheView {
     /// Handles a 3D viewport click at pixel `(px, py)` via ray-picking:
     /// `mode == 0` triggers a fresh slab fracture; `mode == 1` places a V-shaped
     /// deflection berm. Returns `true` if the ray intersected the terrain.
+    #[cfg_attr(target_arch = "wasm32", cold)]
+    #[inline(never)]
     pub fn handle_click(&mut self, px: f64, py: f64, width: f64, height: f64, mode: u32) -> bool {
         let Some((wx, wz)) = pick_terrain(&self.camera, &self.field, px, py, width, height) else {
             return false;
@@ -287,6 +336,8 @@ impl AvalancheView {
     }
 
     /// Sets orbit camera angles (radians) and distance.
+    #[cfg_attr(target_arch = "wasm32", cold)]
+    #[inline(never)]
     pub fn set_camera(&mut self, yaw: f64, pitch: f64, distance: f64) {
         if yaw.is_finite() {
             self.camera.yaw = yaw;

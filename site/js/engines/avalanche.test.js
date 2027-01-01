@@ -18,6 +18,7 @@ function fakeExports(version, overrides = {}) {
   w.avalanche_abi_version = () => version;
   w.avalanche_new = (code) => code + 50;
   w.avalanche_new_custom = (code) => code + 80;
+  w.avalanche_new_warmed = (code, _slab, _mu, _xi, ent) => code + 100 + ent * 10;
   return Object.assign(w, overrides);
 }
 
@@ -27,6 +28,7 @@ describe("avalancheFromExports", () => {
     assert.equal(ENGINE, "avalanche");
     assert.equal(ABI_VERSION, 1);
     assert.ok(EXPORTS.includes("avalanche_abi_version"));
+    assert.ok(EXPORTS.includes("avalanche_new_warmed"));
     assert.ok(EXPORTS.includes("avalanche_set_params"));
     assert.ok(EXPORTS.includes("avalanche_fingerprint"));
 
@@ -39,6 +41,10 @@ describe("avalancheFromExports", () => {
     assert.equal(api.scene(2).handle, 52);
     assert.equal(api.scene("unknown-slug").handle, 50);
     assert.equal(api.scene("dry", 3.0, 2.0).handle, 80);
+    assert.equal(api.warmed("dry", 2.6, 0.155, 2000, true, 11.5).handle, 110);
+    assert.equal(api.warmed("rock", 3.4, 0.48, 340, false, 14.0).handle, 103);
+    assert.equal(api.warmed(2, 2.9, 0.15, 2050, true, 15.5).handle, 112);
+    assert.equal(api.warmed("unknown-slug", 2.6, 0.155, 2000, false, 11.5).handle, 100);
   });
 
   // Rejects mismatched ABI version with BridgeVersionError before running scene exports.

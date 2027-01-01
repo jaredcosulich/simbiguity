@@ -36,7 +36,7 @@ fn ptr_ref<'a>(handle: usize) -> Option<&'a AvalancheView> {
         status::set_error("null avalanche scene handle");
         return None;
     }
-    // SAFETY: Handles are created exclusively by `avalanche_new` / `avalanche_new_custom`
+    // SAFETY: Handles are created exclusively by `avalanche_new*`
     // via `Box::into_raw` and freed once by `avalanche_free`.
     Some(unsafe { &*(handle as *const AvalancheView) })
 }
@@ -46,7 +46,7 @@ fn ptr_mut<'a>(handle: usize) -> Option<&'a mut AvalancheView> {
         status::set_error("null avalanche scene handle");
         return None;
     }
-    // SAFETY: Handles are created exclusively by `avalanche_new` / `avalanche_new_custom`
+    // SAFETY: Handles are created exclusively by `avalanche_new*`
     // via `Box::into_raw` and freed once by `avalanche_free`.
     Some(unsafe { &mut *(handle as *mut AvalancheView) })
 }
@@ -69,22 +69,37 @@ pub extern "C" fn avalanche_last_error_len() -> usize {
     status::last_error_len()
 }
 
-/// Allocates an avalanche scene for `preset_code` (`0 = dry`, `1 = wet`,
-/// `2 = berm`, `3 = rock`) warmed to its showcase timestamp.
-#[no_mangle]
-pub extern "C" fn avalanche_new(preset_code: u32) -> usize {
-    status::clear_error();
-    let Some(kind) = PresetKind::from_code(preset_code) else {
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[inline(never)]
+fn parse_preset(preset_code: u32) -> Option<PresetKind> {
+    let kind = PresetKind::from_code(preset_code);
+    if kind.is_none() {
         status::set_error(format!("unknown avalanche preset code {preset_code}"));
-        return 0;
-    };
-    match AvalancheView::new(kind) {
+    }
+    kind
+}
+
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[inline(never)]
+fn finish_new(res: Result<AvalancheView, simbiguity_avalanche::AvalancheError>) -> usize {
+    match res {
         Ok(view) => Box::into_raw(Box::new(view)) as usize,
         Err(e) => {
             status::set_error(format!("{e}"));
             0
         }
     }
+}
+
+/// Allocates an avalanche scene for `preset_code` (`0 = dry`, `1 = wet`,
+/// `2 = berm`, `3 = rock`) warmed to its showcase timestamp.
+#[no_mangle]
+pub extern "C" fn avalanche_new(preset_code: u32) -> usize {
+    status::clear_error();
+    let Some(kind) = parse_preset(preset_code) else {
+        return 0;
+    };
+    finish_new(AvalancheView::new(kind))
 }
 
 /// Allocates an avalanche scene with explicit initial slab depth (m) and warmup duration (s).
@@ -95,20 +110,41 @@ pub extern "C" fn avalanche_new_custom(
     warmup_s: f64,
 ) -> usize {
     status::clear_error();
-    let Some(kind) = PresetKind::from_code(preset_code) else {
-        status::set_error(format!("unknown avalanche preset code {preset_code}"));
+    let Some(kind) = parse_preset(preset_code) else {
         return 0;
     };
-    match AvalancheView::with_initial(kind, slab_depth_m, warmup_s) {
-        Ok(view) => Box::into_raw(Box::new(view)) as usize,
-        Err(e) => {
-            status::set_error(format!("{e}"));
-            0
-        }
-    }
+    finish_new(AvalancheView::with_initial(kind, slab_depth_m, warmup_s))
 }
 
-/// Releases a scene allocated by [`avalanche_new`] or [`avalanche_new_custom`].
+/// Allocates an avalanche scene with explicit slab depth (m), Coulomb friction
+/// `mu`, Voellmy drag `xi`, entrainment flag (`entrainment_on != 0`), and
+/// warmup duration `warmup_s` (s, capped at 20 s), warming the field before
+/// its single scene bake.
+#[no_mangle]
+pub extern "C" fn avalanche_new_warmed(
+    preset_code: u32,
+    slab_depth_m: f64,
+    mu: f64,
+    xi: f64,
+    entrainment_on: u32,
+    warmup_s: f64,
+) -> usize {
+    status::clear_error();
+    let Some(kind) = parse_preset(preset_code) else {
+        return 0;
+    };
+    finish_new(AvalancheView::warmed(
+        kind,
+        slab_depth_m,
+        mu,
+        xi,
+        entrainment_on != 0,
+        warmup_s,
+    ))
+}
+
+/// Releases a scene allocated by [`avalanche_new`], [`avalanche_new_custom`], or
+/// [`avalanche_new_warmed`].
 #[no_mangle]
 pub extern "C" fn avalanche_free(handle: usize) {
     if handle != 0 {

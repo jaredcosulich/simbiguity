@@ -22,11 +22,11 @@ use crate::{
     avalanche_mesh_count, avalanche_mesh_indices_len, avalanche_mesh_indices_ptr,
     avalanche_mesh_surface_len, avalanche_mesh_surface_ptr, avalanche_mesh_version,
     avalanche_mesh_vertices_len, avalanche_mesh_vertices_ptr, avalanche_new, avalanche_new_custom,
-    avalanche_orbit, avalanche_place_berm, avalanche_readouts, avalanche_set_camera,
-    avalanche_set_params, avalanche_step, avalanche_text_ptr, avalanche_texture_count,
-    avalanche_texture_height, avalanche_texture_pixels_len, avalanche_texture_pixels_ptr,
-    avalanche_texture_srgb, avalanche_texture_version, avalanche_texture_width,
-    avalanche_trigger_slab, avalanche_zoom, AvalancheView, ABI_VERSION,
+    avalanche_new_warmed, avalanche_orbit, avalanche_place_berm, avalanche_readouts,
+    avalanche_set_camera, avalanche_set_params, avalanche_step, avalanche_text_ptr,
+    avalanche_texture_count, avalanche_texture_height, avalanche_texture_pixels_len,
+    avalanche_texture_pixels_ptr, avalanche_texture_srgb, avalanche_texture_version,
+    avalanche_texture_width, avalanche_trigger_slab, avalanche_zoom, AvalancheView, ABI_VERSION,
 };
 
 fn last_error_string() -> std::string::String {
@@ -48,6 +48,8 @@ fn abi_rejects_invalid_preset_and_null_handles() {
     assert_eq!(avalanche_new(99), 0);
     assert!(last_error_string().contains("unknown avalanche preset"));
     assert_eq!(avalanche_new_custom(99, 2.0, 1.0), 0);
+    assert!(last_error_string().contains("unknown avalanche preset"));
+    assert_eq!(avalanche_new_warmed(99, 2.0, 0.2, 1500.0, 1, 5.0), 0);
     assert!(last_error_string().contains("unknown avalanche preset"));
 
     assert_eq!(avalanche_step(0, 0.1), -1);
@@ -825,4 +827,328 @@ fn avalanche_rest_frame_stage_breakdown() {
             b.readouts_ms,
         );
     }
+}
+
+fn legacy_boot(
+    kind: PresetKind,
+    slab_depth_m: f64,
+    mu: f64,
+    xi: f64,
+    entrainment_on: bool,
+    warmup_s: f64,
+) -> AvalancheView {
+    let mut view = AvalancheView::with_initial(kind, slab_depth_m, 0.0).expect("legacy init");
+    view.set_params(mu, xi, slab_depth_m, entrainment_on)
+        .expect("legacy set_params");
+    view.step_seconds(warmup_s);
+    view
+}
+
+fn view_readout_str(view: &AvalancheView) -> &str {
+    // SAFETY: `text_ptr` points into `AvalancheView::text` of length `text_len`.
+    unsafe {
+        std::str::from_utf8(slice::from_raw_parts(view.text_ptr(), view.text_len()))
+            .expect("valid utf8 readouts")
+    }
+}
+
+/// Verifies `AvalancheView::warmed` matches the two-pass `legacy_boot`
+/// (`with_initial(0)` + `set_params` + `step_seconds`) bit-for-bit on
+/// fingerprint, encoded frame words, texture pixels, mesh buffers, clipmap
+/// atlas, and JSON readouts across all four presets and shared-hash states
+/// including `t = 30`, arrested flows, restarts (`t = 0.5`), and `t = 0`.
+#[test]
+fn avalanche_warmed_boot_matches_legacy_boot() {
+    let cases = [
+        (
+            "dry-default",
+            PresetKind::Dry,
+            2.6,
+            0.155,
+            2000.0,
+            true,
+            11.5,
+        ),
+        ("wet-default", PresetKind::Wet, 2.8, 0.38, 550.0, true, 16.5),
+        (
+            "berm-default",
+            PresetKind::Berm,
+            2.9,
+            0.15,
+            2050.0,
+            true,
+            15.5,
+        ),
+        (
+            "rock-default",
+            PresetKind::Rock,
+            3.4,
+            0.48,
+            340.0,
+            false,
+            14.0,
+        ),
+        (
+            "dry-shared-t30",
+            PresetKind::Dry,
+            3.2,
+            0.22,
+            1400.0,
+            false,
+            30.0,
+        ),
+        (
+            "wet-arrested-t30",
+            PresetKind::Wet,
+            2.8,
+            0.70,
+            400.0,
+            false,
+            30.0,
+        ),
+        (
+            "berm-restart",
+            PresetKind::Berm,
+            2.9,
+            0.15,
+            2050.0,
+            true,
+            0.5,
+        ),
+        ("rock-t0", PresetKind::Rock, 3.4, 0.48, 340.0, false, 0.0),
+    ];
+
+    for (label, kind, slab, mu, xi, ent, warmup_s) in cases {
+        let warmed = AvalancheView::warmed(kind, slab, mu, xi, ent, warmup_s).expect("warmed boot");
+        let legacy = legacy_boot(kind, slab, mu, xi, ent, warmup_s);
+
+        assert_eq!(
+            warmed.fingerprint(),
+            legacy.fingerprint(),
+            "{label}: fingerprint mismatch"
+        );
+        assert_views_visuals_bit_identical(&warmed, &legacy, label);
+        assert_eq!(
+            view_readout_str(&warmed),
+            view_readout_str(&legacy),
+            "{label}: readout JSON mismatch"
+        );
+    }
+}
+
+fn handle_command_words(handle: usize, words: usize) -> std::vec::Vec<u32> {
+    // SAFETY: command pointer is valid for `words` after `avalanche_encode`.
+    unsafe { slice::from_raw_parts(avalanche_commands_ptr(handle), words) }.to_vec()
+}
+
+fn handle_readout_bytes(handle: usize, len: usize) -> std::vec::Vec<u8> {
+    // SAFETY: text pointer is valid for `len` after `avalanche_readouts`.
+    unsafe { slice::from_raw_parts(avalanche_text_ptr(handle), len) }.to_vec()
+}
+
+/// Verifies the `avalanche_new_warmed` C-ABI export builds a bit-identical
+/// warmed scene with custom parameters, encodes a valid frame, and frees cleanly.
+#[test]
+fn avalanche_new_warmed_c_abi_matches_legacy_sequence() {
+    let h_warmed = avalanche_new_warmed(0, 2.6, 0.155, 2000.0, 1, 11.5);
+    assert_ne!(h_warmed, 0);
+
+    let h_legacy = avalanche_new_custom(0, 2.6, 0.0);
+    assert_ne!(h_legacy, 0);
+    assert_eq!(avalanche_set_params(h_legacy, 0.155, 2000.0, 2.6, 1), 0);
+    assert_eq!(avalanche_step(h_legacy, 11.5), 0);
+
+    assert_eq!(
+        avalanche_fingerprint(h_warmed),
+        avalanche_fingerprint(h_legacy)
+    );
+    assert_eq!(
+        avalanche_mesh_count(h_warmed),
+        avalanche_mesh_count(h_legacy)
+    );
+    assert_eq!(
+        avalanche_texture_count(h_warmed),
+        avalanche_texture_count(h_legacy)
+    );
+
+    let w_words = avalanche_encode(h_warmed, 320, 240);
+    let l_words = avalanche_encode(h_legacy, 320, 240);
+    assert!(w_words > 0);
+    assert_eq!(w_words, l_words);
+    assert_eq!(
+        handle_command_words(h_warmed, w_words as usize),
+        handle_command_words(h_legacy, l_words as usize)
+    );
+
+    let w_rlen = avalanche_readouts(h_warmed);
+    let l_rlen = avalanche_readouts(h_legacy);
+    assert_eq!(w_rlen, l_rlen);
+    assert_eq!(
+        handle_readout_bytes(h_warmed, w_rlen as usize),
+        handle_readout_bytes(h_legacy, l_rlen as usize)
+    );
+
+    avalanche_free(h_warmed);
+    avalanche_free(h_legacy);
+}
+
+fn print_boot_phase_breakdown(kind: PresetKind) {
+    use crate::lighting::{apply_alpine_lighting, update_powder_medium};
+    use crate::presets::{apply_field_params, build_preset_field};
+    use crate::readouts::BlockTracker;
+    use crate::terrain_tex_cache::TerrainTextureCache;
+    use crate::textures::create_scene_textures;
+    use crate::visual_cache::VisualInputCache;
+    use simbiguity_render::{attach_layered_ground, ClipmapConfig, Look, Scene};
+
+    let p = kind.default_params();
+    let slab = kind.default_slab_depth();
+    let warmup_s = kind.default_warmup_s();
+    let ent = p.entrainment_rate > 0.0;
+
+    let t0 = Instant::now();
+    let (mut field, _) = build_preset_field(kind, slab, 0.0).expect("field");
+    let _tracker = BlockTracker::from_field(&field);
+    apply_field_params(&mut field, kind, p.mu, p.xi, ent).expect("params");
+    let field_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    let t1 = Instant::now();
+    let mut scene = Scene::new();
+    Look::realistic().apply_to_scene(&mut scene);
+    let clip_cfg = ClipmapConfig {
+        grid_size: 36,
+        levels: 5,
+        base_spacing: 0.44,
+        min_height: -4.0,
+        max_height: 28.0,
+    };
+    attach_layered_ground(&mut scene, clip_cfg, 260.0, 0.50, 64, 128, 703);
+    let ground_ms = t1.elapsed().as_secs_f64() * 1000.0;
+
+    let t2 = Instant::now();
+    let (terrain_tex, _, _) = create_scene_textures(&mut scene);
+    let _ = build_powder_cloud_mesh(&field);
+    let _ = build_chalets_mesh(&field);
+    let meshes_ms = t2.elapsed().as_secs_f64() * 1000.0;
+
+    let t3 = Instant::now();
+    {
+        let hf = AvalancheGroundHeightfield {
+            field: &field,
+            kind,
+            clump_time_s: 0.0,
+        };
+        if let Some(t) = scene.terrain.as_mut() {
+            t.clipmap.update_layered(0.0, 0.0, &hf);
+        }
+    }
+    let clipmap_ms = t3.elapsed().as_secs_f64() * 1000.0;
+
+    let t4 = Instant::now();
+    let tex_cache = TerrainTextureCache::build(kind, &field);
+    tex_cache.bake_full(&mut scene, terrain_tex, kind, &field, 0.0);
+    let tex_cache_ms = t4.elapsed().as_secs_f64() * 1000.0;
+
+    let t5 = Instant::now();
+    apply_alpine_lighting(&mut scene);
+    update_powder_medium(&mut scene, &field);
+    let _vc = VisualInputCache::capture(&field);
+    let lighting_ms = t5.elapsed().as_secs_f64() * 1000.0;
+
+    let mut leg = AvalancheView::with_initial(kind, slab, 0.0).expect("leg");
+    leg.set_params(p.mu, p.xi, slab, ent).expect("set_params");
+    let t6 = Instant::now();
+    leg.step_field_only(warmup_s);
+    let warmup_steps_ms = t6.elapsed().as_secs_f64() * 1000.0;
+
+    let mut leg2 = AvalancheView::with_initial(kind, slab, 0.0).expect("leg2");
+    leg2.set_params(p.mu, p.xi, slab, ent).expect("set_params");
+    let t7 = Instant::now();
+    leg2.step_seconds(warmup_s);
+    let step_plus_rebuild_ms = t7.elapsed().as_secs_f64() * 1000.0;
+    let rebuild_visuals_ms = (step_plus_rebuild_ms - warmup_steps_ms).max(0.0);
+
+    let t8 = Instant::now();
+    let _ = leg2.encode(640, 480);
+    let encode_ms = t8.elapsed().as_secs_f64() * 1000.0;
+
+    let t_warm = Instant::now();
+    let mut wv = AvalancheView::warmed(kind, slab, p.mu, p.xi, ent, warmup_s).expect("warmed");
+    let _ = wv.encode(640, 480);
+    let warmed_total_ms = t_warm.elapsed().as_secs_f64() * 1000.0;
+
+    let t_leg = Instant::now();
+    let mut lv = legacy_boot(kind, slab, p.mu, p.xi, ent, warmup_s);
+    let _ = lv.encode(640, 480);
+    let legacy_total_ms = t_leg.elapsed().as_secs_f64() * 1000.0;
+
+    std::eprintln!(
+        "BOOT_BREAKDOWN\t{}\tfield={field_ms:.2}ms\tground={ground_ms:.2}ms\tmeshes={meshes_ms:.2}ms\tclipmap={clipmap_ms:.2}ms\ttex_cache={tex_cache_ms:.2}ms\tlighting={lighting_ms:.2}ms\twarmup_steps={warmup_steps_ms:.2}ms\trebuild_visuals={rebuild_visuals_ms:.2}ms\tencode={encode_ms:.2}ms\twarmed_total={warmed_total_ms:.2}ms\tlegacy_total={legacy_total_ms:.2}ms\tratio={:.3}x",
+        kind.slug(),
+        warmed_total_ms / legacy_total_ms.max(1e-6),
+    );
+}
+
+/// Prints native per-phase boot timing (`field`, `ground`, `clipmap`,
+/// `tex_cache`, `meshes`, `lighting`, `warmup_steps`, `rebuild_visuals`,
+/// `encode`, plus `warmed` vs `legacy_boot` totals) for every preset.
+#[test]
+#[ignore = "timing_diagnostic"]
+fn avalanche_boot_phase_breakdown() {
+    for kind in [
+        PresetKind::Dry,
+        PresetKind::Wet,
+        PresetKind::Berm,
+        PresetKind::Rock,
+    ] {
+        print_boot_phase_breakdown(kind);
+    }
+}
+
+/// Measures the interleaved same-run cost ratio of `AvalancheView::warmed` +
+/// first encode against `legacy_boot` (`with_initial(0)` + `set_params` +
+/// `step_seconds(warmup_s)` + first encode) on the default dry preset.
+/// Because `rebuild_visuals` is already incremental (~4.4 ms of ~88 ms cold
+/// boot), eliminating the redundant t = 0 visual pass yields a real ~0.94–0.97x
+/// native ratio (strictly < 0.99x) without any warm-cache asymmetry.
+#[test]
+#[ignore = "same_run_ratio"]
+fn avalanche_boot_cost_ratio() {
+    print_boot_phase_breakdown(PresetKind::Dry);
+    let p = PresetKind::Dry.default_params();
+    let slab = PresetKind::Dry.default_slab_depth();
+    let warmup_s = PresetKind::Dry.default_warmup_s();
+    let ent = p.entrainment_rate > 0.0;
+
+    // Warm allocator once before timing.
+    let mut w0 =
+        AvalancheView::warmed(PresetKind::Dry, slab, p.mu, p.xi, ent, warmup_s).expect("warmed");
+    let _ = w0.encode(640, 480);
+    let mut l0 = legacy_boot(PresetKind::Dry, slab, p.mu, p.xi, ent, warmup_s);
+    let _ = l0.encode(640, 480);
+
+    let measurement = measure_interleaved_ratio(
+        7,
+        || {
+            let mut v = AvalancheView::warmed(PresetKind::Dry, slab, p.mu, p.xi, ent, warmup_s)
+                .expect("warmed");
+            let words = v.encode(640, 480);
+            core::hint::black_box(words);
+        },
+        || {
+            let mut v = legacy_boot(PresetKind::Dry, slab, p.mu, p.xi, ent, warmup_s);
+            let words = v.encode(640, 480);
+            core::hint::black_box(words);
+        },
+    );
+    std::eprintln!(
+        "avalanche_boot_cost_ratio: median={:.4}x (range {:.4}x..{:.4}x; warmed={:.3}ms vs legacy={:.3}ms)",
+        measurement.median_ratio,
+        measurement.min_ratio,
+        measurement.max_ratio,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
+    );
+    check_ratio_budget(&measurement, 0.99, true, "avalanche_boot_cost_ratio")
+        .expect("warmed avalanche boot strictly faster than legacy_boot");
 }

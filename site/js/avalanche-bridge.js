@@ -21,15 +21,79 @@ export const CLICK_MODES = Object.freeze({
   berm: 1,
 });
 
+function readSceneMeshes(w, h, check) {
+  const count = check(w.avalanche_mesh_count(h));
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const surfaceLen = w.avalanche_mesh_surface_len(h, id);
+    out.push({
+      id,
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.avalanche_mesh_vertices_ptr(h, id),
+        w.avalanche_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.avalanche_mesh_indices_ptr(h, id),
+        w.avalanche_mesh_indices_len(h, id),
+      ).slice(),
+      surface: surfaceLen > 0
+        ? new Float32Array(w.memory.buffer, w.avalanche_mesh_surface_ptr(h, id), surfaceLen).slice()
+        : null,
+    });
+  }
+  return out;
+}
+
+function readSceneTextures(w, h, check) {
+  const count = check(w.avalanche_texture_count(h));
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const srgb = check(w.avalanche_texture_srgb(h, id)) === 1;
+    out.push({
+      id,
+      width: w.avalanche_texture_width(h, id),
+      height: w.avalanche_texture_height(h, id),
+      srgb,
+      pixels: new Uint8Array(
+        w.memory.buffer,
+        w.avalanche_texture_pixels_ptr(h, id),
+        w.avalanche_texture_pixels_len(h, id),
+      ).slice(),
+    });
+  }
+  return out;
+}
+
 export class AvalancheScene {
-  constructor(w, presetCode, slabDepthM = null, warmupS = null) {
+  constructor(w, presetCode, slabDepthM = null, warmupS = null, preallocatedHandle = null) {
     this.w = w;
-    if (slabDepthM !== null && warmupS !== null) {
+    if (preallocatedHandle !== null) {
+      this.handle = preallocatedHandle;
+    } else if (slabDepthM !== null && warmupS !== null) {
       this.handle = w.avalanche_new_custom(presetCode, slabDepthM, warmupS);
     } else {
       this.handle = w.avalanche_new(presetCode);
     }
     if (this.handle === 0) throw new Error(this.lastError());
+  }
+
+  /**
+   * Builds a scene with custom rheology (`mu`, `xi`, `entrainmentOn`) and
+   * initial `slabDepthM`, warming the field (`min(warmupS, 20)`) before a
+   * single visual bake.
+   */
+  static warmed(w, presetCode, slabDepthM, mu, xi, entrainmentOn, warmupS) {
+    const handle = w.avalanche_new_warmed(
+      presetCode,
+      slabDepthM,
+      mu,
+      xi,
+      entrainmentOn ? 1 : 0,
+      warmupS,
+    );
+    return new AvalancheScene(w, presetCode, slabDepthM, warmupS, handle);
   }
 
   lastError() {
@@ -95,50 +159,11 @@ export class AvalancheScene {
   }
 
   meshes() {
-    const { w, handle: h } = this;
-    const count = this.check(w.avalanche_mesh_count(h));
-    const out = [];
-    for (let id = 0; id < count; id++) {
-      const surfaceLen = w.avalanche_mesh_surface_len(h, id);
-      out.push({
-        id,
-        vertices: new Float32Array(
-          w.memory.buffer,
-          w.avalanche_mesh_vertices_ptr(h, id),
-          w.avalanche_mesh_vertices_len(h, id),
-        ).slice(),
-        indices: new Uint32Array(
-          w.memory.buffer,
-          w.avalanche_mesh_indices_ptr(h, id),
-          w.avalanche_mesh_indices_len(h, id),
-        ).slice(),
-        surface: surfaceLen > 0
-          ? new Float32Array(w.memory.buffer, w.avalanche_mesh_surface_ptr(h, id), surfaceLen).slice()
-          : null,
-      });
-    }
-    return out;
+    return readSceneMeshes(this.w, this.handle, (code) => this.check(code));
   }
 
   textures() {
-    const { w, handle: h } = this;
-    const count = this.check(w.avalanche_texture_count(h));
-    const out = [];
-    for (let id = 0; id < count; id++) {
-      const srgb = this.check(w.avalanche_texture_srgb(h, id)) === 1;
-      out.push({
-        id,
-        width: w.avalanche_texture_width(h, id),
-        height: w.avalanche_texture_height(h, id),
-        srgb,
-        pixels: new Uint8Array(
-          w.memory.buffer,
-          w.avalanche_texture_pixels_ptr(h, id),
-          w.avalanche_texture_pixels_len(h, id),
-        ).slice(),
-      });
-    }
-    return out;
+    return readSceneTextures(this.w, this.handle, (code) => this.check(code));
   }
 
   frame(width, height) {

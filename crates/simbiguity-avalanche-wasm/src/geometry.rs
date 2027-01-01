@@ -177,6 +177,8 @@ fn push_quad(
 /// Rebuilds the 5 valley alpine timber chalets with snow-dusted pitched roofs
 /// sitting on the runout fan below the deflection berm in place, reusing
 /// `mesh`'s existing vertex/surface/index allocations.
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[inline(never)]
 pub(crate) fn build_chalets_mesh_into(field: &AvalancheField, mesh: &mut Mesh) {
     mesh.vertices.clear();
     mesh.surface.clear();

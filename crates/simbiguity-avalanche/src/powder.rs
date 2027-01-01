@@ -367,6 +367,39 @@ fn step_powder_interior_row_simd(
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn row_is_quiet(
+    width: usize,
+    row: usize,
+    z_prev: usize,
+    z_next: usize,
+    has_ent: bool,
+    h: &[f64],
+    rho: &[f64],
+    cloud_h: &[f64],
+    pvx: &[f64],
+    pvz: &[f64],
+) -> bool {
+    for ix in 0..width {
+        let i = row + ix;
+        if rho[i] != 0.0
+            || cloud_h[i] != 0.0
+            || pvx[i] != 0.0
+            || pvz[i] != 0.0
+            || rho[z_prev + ix] != 0.0
+            || cloud_h[z_prev + ix] != 0.0
+            || rho[z_next + ix] != 0.0
+            || cloud_h[z_next + ix] != 0.0
+            || (has_ent && h[i] > DRY_DEPTH_EPS)
+        {
+            return false;
+        }
+    }
+    true
+}
+
 /// Advances the suspended powder-snow cloud by `dt` seconds using row slices,
 /// [`upwind_grad_2d_x2`], and [`F64x2`] 5-point diffusion when `USE_SIMD` is
 /// `true`, or the bit-identical scalar reference path when `false`.
@@ -390,11 +423,24 @@ pub(crate) fn step_powder_cloud<const USE_SIMD: bool>(
 ) {
     let coeffs = PowderCoeffs::new(dx, dt, powder_params);
     let simd_len = if USE_SIMD { (width - 2) & !1 } else { 0 };
+    #[cfg(not(target_arch = "wasm32"))]
+    let has_ent = voellmy.powder_entrainment > 0.0;
 
     for iz in 0..height {
         let row = iz * width;
         let z_prev = iz.saturating_sub(1) * width;
         let z_next = (iz + 1).min(height - 1) * width;
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if row_is_quiet(
+            width, row, z_prev, z_next, has_ent, h, rho, cloud_h, pvx, pvz,
+        ) {
+            scratch.next_rho[row..row + width].fill(0.0);
+            scratch.next_height[row..row + width].fill(0.0);
+            scratch.next_vx[row..row + width].fill(0.0);
+            scratch.next_vz[row..row + width].fill(0.0);
+            continue;
+        }
 
         let write_scalar = |ix: usize, scratch: &mut PowderScratch| {
             let idx = row + ix;

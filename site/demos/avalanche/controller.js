@@ -183,11 +183,14 @@ export function createAvalancheController({
   const rebuild = () => {
     stopTimer();
     sim?.free();
-    sim = avalanche.scene(state.preset, state.slab, 0.0);
-    sim.setParams(state.mu, state.xi, state.slab, state.entrainment);
-    if (state.t > 0.0) {
-      sim.step(state.t);
-    }
+    sim = avalanche.warmed(
+      state.preset,
+      state.slab,
+      state.mu,
+      state.xi,
+      state.entrainment,
+      state.t,
+    );
     if (state.cam) {
       sim.setCamera(state.cam[0], state.cam[1], state.cam[2]);
     }

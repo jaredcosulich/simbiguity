@@ -58,4 +58,35 @@ describe("avalanche_wasm_determinism", () => {
     assert.ok(rock.frame(320, 240).length > 0);
     rock.free();
   });
+
+  // Real compiled simbiguity_avalanche_wasm.wasm warmed constructor matches legacy scene+setParams+step
+  // bit-for-bit on fingerprint, frame words, texture bytes, and readouts across default and t=30 cases.
+  it("matches legacy scene setParams and step bit-for-bit via avalanche warmed in WebAssembly", async () => {
+    const wasmBytes = fs.readFileSync(
+      new URL("../pkg/simbiguity_avalanche_wasm.wasm", import.meta.url),
+    );
+    const avalanche = await loadAvalanche(wasmBytes);
+
+    const cases = [
+      ["dry", 2.6, 0.155, 2000, true, 11.5],
+      ["dry", 3.2, 0.22, 1400, false, 30.0],
+      ["wet", 2.8, 0.7, 400, false, 30.0],
+      ["berm", 2.9, 0.15, 2050, true, 0.5],
+    ];
+
+    for (const [preset, slab, mu, xi, ent, warmup] of cases) {
+      const warmed = avalanche.warmed(preset, slab, mu, xi, ent, warmup);
+      const legacy = avalanche.scene(preset, slab, 0.0);
+      legacy.setParams(mu, xi, slab, ent);
+      legacy.step(warmup);
+
+      assert.equal(warmed.fingerprint(), legacy.fingerprint());
+      assert.deepEqual(warmed.frame(320, 240), legacy.frame(320, 240));
+      assert.deepEqual(warmed.textures(), legacy.textures());
+      assert.deepEqual(warmed.readouts(), legacy.readouts());
+
+      warmed.free();
+      legacy.free();
+    }
+  });
 });

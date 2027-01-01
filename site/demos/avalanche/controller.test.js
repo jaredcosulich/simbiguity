@@ -229,11 +229,14 @@ describe("createAvalancheController", () => {
       },
     };
     const avalanche = {
-      scene: (preset, slab, warmup) => {
+      warmed: (preset, slab, mu, xi, entrainment, warmup) => {
         const s = makeMockSim();
-        s.initArgs = [preset, slab, warmup];
+        s.warmedArgs = [preset, slab, mu, xi, entrainment, warmup];
         sims.push(s);
         return s;
+      },
+      scene: () => {
+        throw new Error("rebuild should call avalanche.warmed, not avalanche.scene");
       },
     };
     const exec = {
@@ -245,9 +248,19 @@ describe("createAvalancheController", () => {
     const ctrl = createAvalancheController({ canvas, chartCanvas, avalanche, exec, doc, win });
     ctrl.rebuild();
     assert.equal(sims.length, 1);
-    assert.deepEqual(sims[0].initArgs, ["dry", 2.6, 0.0]);
-    assert.ok(sims[0].calls.some((c) => c[0] === "step" && c[1] === 4));
+    assert.deepEqual(sims[0].warmedArgs, ["dry", 2.6, 0.155, 2000, true, 4]);
+    assert.equal(
+      sims[0].calls.filter((c) => c[0] === "step").length,
+      0,
+      "rebuild must warm in one constructor call with zero step calls before first draw",
+    );
+    assert.equal(
+      sims[0].calls.filter((c) => c[0] === "setParams").length,
+      0,
+      "rebuild must pass parameters to warmed instead of calling setParams post-bake",
+    );
     assert.ok(sims[0].calls.some((c) => c[0] === "setCamera"));
+    assert.ok(sims[0].calls.some((c) => c[0] === "frame"));
     assert.equal(timerCallback, null, "paused still=1 scene must not arm live timer");
 
     // 3D canvas click converts client coordinates into canvas pixel space and calls sim.click.
@@ -268,8 +281,21 @@ describe("createAvalancheController", () => {
     assert.ok(sims[0].calls.some((c) => c[0] === "placeBerm"));
     assert.ok(sims[0].calls.some((c) => c[0] === "setParams" && c[1] === 0.25));
 
+    // Restart rebuilds through one warmed call at t = 0.5 with zero pre-draw step calls.
+    doc.els.get("restart").fire("click");
+    assert.equal(sims.length, 2);
+    assert.deepEqual(sims[1].warmedArgs, ["dry", 2.6, 0.155, 2000, true, 0.5]);
+    assert.equal(sims[1].calls.filter((c) => c[0] === "step").length, 0);
+    assert.ok(sims[0].calls.some((c) => c[0] === "free"));
+
+    // Preset switch via hash rebuilds berm in one warmed pass with zero pre-draw step calls.
+    ctrl.applyHash("#preset=berm&still=1");
+    assert.equal(sims.length, 3);
+    assert.deepEqual(sims[2].warmedArgs, ["berm", 2.9, 0.15, 2050, true, 15.5]);
+    assert.equal(sims[2].calls.filter((c) => c[0] === "step").length, 0);
+
     ctrl.dispose();
     assert.equal(clearedId, 77);
-    assert.ok(sims[0].calls.some((c) => c[0] === "free"));
+    assert.ok(sims[2].calls.some((c) => c[0] === "free"));
   });
 });

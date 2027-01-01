@@ -6808,6 +6808,12 @@
     "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
+    "description": "Clamps and applies Voellmy friction mu, turbulent drag xi, basal entrainment toggle, and preset-appropriate powder entrainment to an AvalancheField.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
+    "name": "apply_field_params",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Adjusts 8-layer clipmap splat weights for aeolian sand cover, volcanic basalt, wildfire char, and explicit wetness.",
     "filePath": "crates/simbiguity-render/src/ground_layers.rs",
     "name": "apply_field_splat_adjustments",
@@ -8229,6 +8235,12 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "Attaches the constant `(64, 128, 703)` 4×2 procedural terrain material atlas and layered clipmap to `scene`, caching the deterministic baked textures across restarts and preset switches on native targets.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/ground.rs",
+    "name": "attach_cached_alpine_ground",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/ground.rs"
+  },
+  {
     "description": "Attaches eastern coastline terrain mesh, emissive coastal town beacon, and dynamic storm-surge water sheet to the hurricane 3D scene.",
     "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
     "name": "attach_coast_and_town",
@@ -9343,10 +9355,22 @@
     "testFile": "site/js/engines/avalanche.test.js"
   },
   {
+    "description": "Builds the scoped `pickExecutor` options for the avalanche demo.",
+    "filePath": "site/demos/avalanche/startup.js",
+    "name": "avalancheExecutorOptions",
+    "testFile": "site/demos/avalanche/startup.test.js"
+  },
+  {
     "description": "The same API over exports you instantiated yourself.",
     "filePath": "site/js/engines/avalanche.js",
     "name": "avalancheFromExports",
     "testFile": "site/js/engines/avalanche.test.js"
+  },
+  {
+    "description": "Returns the exact WebGPU pipeline keys needed for frame 0 of the avalanche demo.",
+    "filePath": "site/demos/avalanche/startup.js",
+    "name": "avalanchePrewarmKeys",
+    "testFile": "site/demos/avalanche/startup.test.js"
   },
   {
     "description": "Returns the browser ABI version spoken by this bridge (`1`).",
@@ -9474,6 +9498,12 @@
     "description": "Allocates an avalanche scene with explicit initial slab depth (m) and warmup duration (s).",
     "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
     "name": "avalanche_new_custom",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates an avalanche scene with explicit slab depth (m), Coulomb friction `mu`, Voellmy drag `xi`, entrainment flag (`entrainment_on != 0`), and warmup duration `warmup_s` (s, capped at 20 s), warming the field before its single scene bake.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_new_warmed",
     "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
   },
   {
@@ -47627,6 +47657,12 @@
     "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
   },
   {
+    "description": "Precomputes the 255 linear-space midpoint thresholds between adjacent sRGB u8 codes so native terrain material atlas baking avoids per-channel powf calls.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas_specs.rs",
+    "name": "fill_srgb_thresholds",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
     "description": "Generates an axisymmetric soda-straw and carrot stalactite radius-vs-height profile.",
     "filePath": "crates/simbiguity-groundwater/src/speleothem_profile.rs",
     "name": "fill_stalactite_profile",
@@ -49724,6 +49760,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
+    "description": "Converts an AvalancheView constructor Result into a heap-allocated C-ABI handle or records the formatted error message in thread-local status and returns 0.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "finish_new",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Translates a Result<(), RhythmsError> into a C-ABI status code, recording the error string on failure.",
@@ -83591,6 +83633,12 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Parses a numeric C-ABI preset code into a PresetKind and records an unknown-preset error message in thread-local status when out of range.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "parse_preset",
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Parses CLI flags for xtask publish [--dry-run] and rejects unknown arguments.",
     "filePath": "xtask/src/publish.rs",
     "name": "parse_publish_args",
@@ -85049,9 +85097,19 @@
     "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
-    "description": "Tileable fractional Brownian motion value noise for procedural terrain material tiles.",
+    "description": "Multi-octave periodic fractional Brownian motion over periodic_value for seamless terrain tiles.",
     "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
     "name": "periodic_fbm",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Periodic seamless 2D value noise on [0, 1)^2 with integer period and deterministic hash seed.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
+    "name": "periodic_value",
     "tags": [
       "layered-terrain",
       "terrain-atlas"
@@ -85079,7 +85137,7 @@
     "testFile": "crates/simbiguity-render/src/ocean_foam_tex.rs"
   },
   {
-    "description": "Tileable Worley cellular distance noise producing stone, pebble, and rock-fracture patterns.",
+    "description": "Periodic Worley cellular distance (f1, f2 - f1, cell_hash) for cobbles, gravel, cracks, and soil clods.",
     "filePath": "crates/simbiguity-render/src/terrain_atlas.rs",
     "name": "periodic_worley",
     "tags": [
@@ -95925,6 +95983,18 @@
     "testFile": "site/demos/sandbox/board-controller.test.js"
   },
   {
+    "description": "Reads all mesh vertex, surface, and index typed-array views from an AvalancheScene WASM handle into the renderer mesh table.",
+    "filePath": "site/js/avalanche-bridge.js",
+    "name": "readSceneMeshes",
+    "testFile": "site/js/avalanche-bridge.test.js"
+  },
+  {
+    "description": "Reads all RGBA texture pixel views, dimensions, and sRGB flags from an AvalancheScene WASM handle into the renderer texture table.",
+    "filePath": "site/js/avalanche-bridge.js",
+    "name": "readSceneTextures",
+    "testFile": "site/js/avalanche-bridge.test.js"
+  },
+  {
     "description": "Reads back indirect draw argument counts produced by the GPU segment culling pass.",
     "filePath": "site/js/wgpu-cull.js",
     "name": "readSegmentIndirectArgs",
@@ -105525,6 +105595,12 @@
     "testFile": "site/demos/caustics/controls.test.js"
   },
   {
+    "description": "Normalizes a string preset slug or numeric preset index into the canonical C-ABI preset code for avalanche WASM constructors.",
+    "filePath": "site/js/engines/avalanche.js",
+    "name": "resolvePresetCode",
+    "testFile": "site/js/engines/avalanche.test.js"
+  },
+  {
     "description": "Resolves a physics preset slug from PRESETS to its physics_new_* WASM export name or throws a descriptive error listing valid presets.",
     "filePath": "site/js/engines/physics.js",
     "name": "resolvePresetExport",
@@ -107564,6 +107640,12 @@
       "xtask"
     ],
     "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Detects rows with zero suspended powder density, cloud height, velocity, neighbor powder, and entrainable flow depth so step_powder_cloud skips quiescent rows bit-identically.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "row_is_quiet",
+    "testFile": "crates/simbiguity-avalanche/tests/acceptance.rs"
   },
   {
     "description": "Helper row neighbors supporting shared deterministic 2D SIMD stencil kernels built on crate::simd::F64x2.  Provides row-slice, bounds-check-free kernels for the grid simulation engines:  - **Row-wise map / zip**: map_sli",
@@ -118609,6 +118691,12 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Bit-exact linear-to-sRGB u8 quantization using binary search over fill_srgb_thresholds with fallback to linear_to_srgb_u8 within 1e-6 of any threshold boundary.",
+    "filePath": "crates/simbiguity-render/src/terrain_atlas_specs.rs",
+    "name": "srgb_u8_fast",
+    "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
     "description": "Decodes an sRGB u8 texel channel into linear-light f64 reflectance.",

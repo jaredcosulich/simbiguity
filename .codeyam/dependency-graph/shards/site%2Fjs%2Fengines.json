@@ -275,6 +275,7 @@
         "site/js/engines/avalanche.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/avalanche-bridge.js::AvalancheScene",
         "site/js/engines/avalanche.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
@@ -288,7 +289,8 @@
       "imports": [
         "site/js/avalanche-bridge.js::AvalancheScene",
         "site/js/avalanche-bridge.js::CLICK_MODES",
-        "site/js/avalanche-bridge.js::PRESETS"
+        "site/js/avalanche-bridge.js::PRESETS",
+        "site/js/engines/avalanche.js::resolvePresetCode"
       ],
       "name": "avalancheApi"
     },
@@ -309,6 +311,7 @@
       "importedBy": [
         "site/demos/avalanche/demo.js::main",
         "site/integration/avalanche-wasm.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__",
         "site/js/engines/avalanche.test.js::__file_root__",
         "site/js/terrain-atlas-stream.test.js::__file_root__"
       ],
@@ -318,6 +321,16 @@
         "site/js/engines/bridge.js::loadBridge"
       ],
       "name": "loadAvalanche"
+    },
+    "site/js/engines/avalanche.js::resolvePresetCode": {
+      "filePath": "site/js/engines/avalanche.js",
+      "importedBy": [
+        "site/js/engines/avalanche.js::avalancheApi"
+      ],
+      "imports": [
+        "site/js/avalanche-bridge.js::PRESETS"
+      ],
+      "name": "resolvePresetCode"
     },
     "site/js/engines/avalanche.test.js::__file_root__": {
       "filePath": "site/js/engines/avalanche.test.js",
@@ -4033,7 +4046,6 @@
     "site/js/engines/physics.js::loadPhysics": {
       "filePath": "site/js/engines/physics.js",
       "importedBy": [
-        "site/demos/acoustics/sim-sources.js::createSimSources",
         "site/demos/analogies/analogies.js::main",
         "site/demos/breakage/demo.js::main",
         "site/demos/granular/demo.js::main",
@@ -5994,7 +6006,6 @@
     "site/js/engines/waves.js::loadWaves": {
       "filePath": "site/js/engines/waves.js",
       "importedBy": [
-        "site/demos/acoustics/sim-sources.js::createSimSources",
         "site/demos/sea/demo.js::main",
         "site/demos/waves/demo.js::main",
         "site/integration/worker-offload.test.js::__file_root__",
@@ -7099,6 +7110,7 @@
       "importedBy": [
         "site/demos/avalanche/demo.js",
         "site/integration/avalanche-wasm.test.js",
+        "site/integration/demo-health.test.js",
         "site/js/engines/avalanche.test.js",
         "site/js/terrain-atlas-stream.test.js"
       ],
@@ -7700,7 +7712,6 @@
     "site/js/engines/house.js": {
       "importedBy": [
         "site/demos/acoustics/demo.js",
-        "site/demos/house/demo.js",
         "site/demos/house/startup.js",
         "site/integration/photo-mode.test.js",
         "site/js/engines/house.test.js",
@@ -8145,7 +8156,6 @@
     },
     "site/js/engines/physics.js": {
       "importedBy": [
-        "site/demos/acoustics/sim-sources.js",
         "site/demos/analogies/analogies.js",
         "site/demos/breakage/demo.js",
         "site/demos/granular/demo.js",
@@ -8668,7 +8678,6 @@
     },
     "site/js/engines/waves.js": {
       "importedBy": [
-        "site/demos/acoustics/sim-sources.js",
         "site/demos/sea/demo.js",
         "site/demos/waves/components/components.test.js",
         "site/demos/waves/components/tank-panel.js",

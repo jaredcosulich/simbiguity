@@ -17,12 +17,14 @@ pub const TERRAIN_TEX_SIZE: u32 = 256;
 /// Resolution of the static powder-cloud and chalet textures.
 pub const AUX_TEX_SIZE: u32 = 64;
 
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn to_u8(v: f64) -> u8 {
     clamp_f64(v * 255.0 + 0.5, 0.0, 255.0) as u8
 }
 
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn lerp_rgb(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
     let k = clamp_f64(t, 0.0, 1.0);
     [
@@ -33,6 +35,8 @@ pub(crate) fn lerp_rgb(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
 }
 
 /// Allocates the dynamic terrain texture plus static powder-cloud and chalet textures.
+#[cold]
+#[inline(never)]
 pub(crate) fn create_scene_textures(scene: &mut Scene) -> (TextureId, TextureId, TextureId) {
     let terrain = scene.add_texture(Texture {
         width: TERRAIN_TEX_SIZE,
@@ -101,7 +105,8 @@ pub(crate) fn create_scene_textures(scene: &mut Scene) -> (TextureId, TextureId,
     (terrain, powder, chalet)
 }
 
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn bilerp_weights(
     arr: &[f64],
     n: usize,

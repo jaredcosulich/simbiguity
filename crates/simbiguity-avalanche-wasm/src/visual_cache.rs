@@ -176,7 +176,14 @@ pub(crate) struct VisualInputCache {
 
 impl VisualInputCache {
     /// Captures the initial visual-input snapshot for `field`.
+    #[cfg(test)]
     pub(crate) fn capture(field: &AvalancheField) -> Self {
+        Self::capture_with_clump_time(field, field.state().elapsed_s)
+    }
+
+    /// Captures the initial visual-input snapshot for `field` with an explicit
+    /// flow-ripple phase `clump_time_s`.
+    pub(crate) fn capture_with_clump_time(field: &AvalancheField, clump_time_s: f64) -> Self {
         let st = field.state();
         Self {
             bed: st.bed.clone(),
@@ -188,7 +195,7 @@ impl VisualInputCache {
             chalets_fp: chalets_fingerprint(field),
             powder_mesh_fp: powder_mesh_fingerprint(field),
             powder_medium_fp: powder_medium_fingerprint(field),
-            clump_time_s: st.elapsed_s,
+            clump_time_s,
             force_dirty: false,
         }
     }

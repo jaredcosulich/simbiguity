@@ -23,6 +23,7 @@ export const EXPORTS = Object.freeze([
   "avalanche_mesh_vertices_ptr",
   "avalanche_new",
   "avalanche_new_custom",
+  "avalanche_new_warmed",
   "avalanche_orbit",
   "avalanche_place_berm",
   "avalanche_readouts",

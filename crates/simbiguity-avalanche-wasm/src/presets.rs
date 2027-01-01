@@ -138,6 +138,8 @@ pub(crate) fn render_xz_to_world(rx: f64, rz: f64) -> (f64, f64) {
 /// The upper face (`x < 210 m`) slopes at ~38°, transitioning smoothly through a
 /// carved couloir onto a gentle `4°–11°` alpine runout fan (`x > 310 m`), flanked
 /// by jagged granite side ridges.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_alpine_terrain(kind: PresetKind) -> (Vec<f64>, Vec<f64>) {
     let mut bed = Vec::with_capacity(GRID_N * GRID_N);
     let mut snowpack = Vec::with_capacity(GRID_N * GRID_N);
@@ -209,6 +211,8 @@ pub(crate) fn build_preset_field(
 
 /// Builds a preset [`AvalancheField`] with an explicit RNG `seed`, optionally
 /// warmed to `warmup_s` seconds, and returns `(field, berm_count)`.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_preset_field_seeded(
     kind: PresetKind,
     slab_depth_m: f64,
@@ -254,6 +258,33 @@ pub(crate) fn build_preset_field_seeded(
     }
 
     Ok((field, berm_count))
+}
+
+/// Applies clamped Voellmy friction `mu`, turbulent drag `xi`, and basal
+/// entrainment parameters to `field` for `kind`.
+#[cfg_attr(target_arch = "wasm32", cold)]
+#[inline(never)]
+pub(crate) fn apply_field_params(
+    field: &mut AvalancheField,
+    kind: PresetKind,
+    mu: f64,
+    xi: f64,
+    entrainment_on: bool,
+) -> Result<(), AvalancheError> {
+    let mut p = field.state().params;
+    p.mu = clamp_f64(mu, 0.05, 0.85);
+    p.xi = clamp_f64(xi, 120.0, 4000.0);
+    p.entrainment_rate = if entrainment_on {
+        kind.default_params().entrainment_rate.max(0.014)
+    } else {
+        0.0
+    };
+    // Low-friction dry snow generates strong powder clouds; high-friction wet/rock/berm suppress them.
+    p.powder_entrainment = match kind {
+        PresetKind::Rock | PresetKind::Berm => 0.0,
+        _ => clamp_f64((0.32 - p.mu) * 1.45, 0.0, 0.28),
+    };
+    field.set_params(p)
 }
 
 /// Default framing orbit camera for each preset.

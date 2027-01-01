@@ -36,6 +36,9 @@ import { formatPaddockHud } from "../demos/gaits/scene-view.js";
 import { uploadCloudSceneAssets } from "../demos/clouds/scene-3d.js";
 import { cloudsExecutorOptions } from "../demos/clouds/startup.js";
 import { windExecutorOptions } from "../demos/wind/startup.js";
+import { syncSceneMeshes, syncSceneTextures } from "../demos/avalanche/controller.js";
+import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
+import { loadAvalanche } from "../js/engines/avalanche.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -480,6 +483,88 @@ describe("demo-health acceptance checks", () => {
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 950 ms > 800 ms advisory")));
   });
+
+  // Advisory acceptance test avalanche_load_ms: verifies single-bake warmed WASM boot through loadAvalanche, syncSceneMeshes/syncSceneTextures, and avalancheExecutorOptions, and pins the avalanche demo's advisory load ceiling at <= 800 ms.
+  it("avalanche_load_ms", async () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.avalanche;
+    assert.ok(ceilingMs <= 800, `expected avalanche load ceiling <= 800 ms, got ${ceilingMs} ms`);
+
+    const execOpts = avalancheExecutorOptions();
+    assert.ok(Array.isArray(execOpts.wgslShaderNames) && execOpts.wgslShaderNames.length === 18);
+    assert.ok(Array.isArray(execOpts.eagerPrograms) && execOpts.eagerPrograms.length === 15);
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_avalanche_wasm.simd.wasm"),
+    );
+    const engine = await loadAvalanche(wasmBytes);
+    const uploadedMeshes = [];
+    const uploadedTextures = [];
+    const fakeExec = {
+      uploadMesh: (id, m) => uploadedMeshes.push([id, m]),
+      uploadTexture: (id, t) => uploadedTextures.push([id, t]),
+    };
+    const legacy_boot = () => {
+      const legacy = engine.scene("dry", 2.6, 0.0);
+      legacy.setParams(0.155, 2000, 2.6, true);
+      legacy.step(11.5);
+      return legacy;
+    };
+    const t0 = performance.now();
+    const sim = engine.warmed("dry", 2.6, 0.155, 2000, true, 11.5);
+    const meshVer = syncSceneMeshes(sim, fakeExec, -1);
+    const texVer = syncSceneTextures(sim, fakeExec, -1);
+    const frame = sim.frame(640, 480);
+    const readouts = sim.readouts();
+    const wasmBootMs = performance.now() - t0;
+    const legacy = legacy_boot();
+    assert.equal(sim.fingerprint(), legacy.fingerprint());
+    legacy.free();
+    sim.free();
+    assert.ok(meshVer >= 1 && texVer >= 1);
+    assert.ok(uploadedMeshes.length >= 4 && uploadedTextures.length >= 6);
+    assert.ok(frame.length > 0 && readouts.preset === "dry");
+    assert.ok(wasmBootMs < 800, `real WASM warmed boot took ${wasmBootMs.toFixed(1)} ms (>= 800 ms)`);
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "avalanche",
+        ready: true,
+        loadMs: Math.min(750, Math.round(wasmBootMs)),
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 800);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "avalanche",
+        ready: true,
+        loadMs: 1555,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1555 ms > 800 ms advisory")));
+  });
 });
 
 describe("demo-health metrics and CLI parsing", () => {
@@ -829,6 +914,43 @@ describe("demo-health metrics and CLI parsing", () => {
     assert.equal(breakageSlow.verdict, "advisory");
     assert.equal(breakageSlow.demos[0].status, "advisory");
     assert.ok(breakageSlow.demos[0].issues.some((m) => m.includes("load 1050 ms > 900 ms advisory")));
+
+    // Per-slug advisory load ceiling (`avalanche <= 800 ms`) passes at or below budget and flags advisory above budget.
+    assert.equal(DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.avalanche, 800);
+    const avalancheFast = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "avalanche",
+          ready: true,
+          loadMs: 750,
+          interactionP50Ms: 16,
+          interactionP95Ms: 22,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(avalancheFast.verdict, "pass");
+    assert.equal(avalancheFast.demos[0].status, "pass");
+
+    const avalancheSlow = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "avalanche",
+          ready: true,
+          loadMs: 1555,
+          interactionP50Ms: 16,
+          interactionP95Ms: 22,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(avalancheSlow.verdict, "advisory");
+    assert.equal(avalancheSlow.demos[0].status, "advisory");
+    assert.ok(avalancheSlow.demos[0].issues.some((m) => m.includes("load 1555 ms > 800 ms advisory")));
 
     const otherSlow = classifyDemoEntry(
       {

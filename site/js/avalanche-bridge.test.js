@@ -32,6 +32,10 @@ function makeFakeWasm(overrides = {}) {
       calls.push(["new_custom", code, slab, warmup]);
       return 9;
     },
+    avalanche_new_warmed: (code, slab, mu, xi, ent, warmup) => {
+      calls.push(["new_warmed", code, slab, mu, xi, ent, warmup]);
+      return 11;
+    },
     avalanche_free: (h) => calls.push(["free", h]),
     avalanche_last_error_ptr: () => 16,
     avalanche_last_error_len: () => errBytes.length,
@@ -124,12 +128,30 @@ describe("AvalancheScene", () => {
     const custom = new AvalancheScene(w, PRESETS.wet, 3.0, 5.0);
     assert.equal(custom.handle, 9);
     custom.free();
+
+    const warmed = AvalancheScene.warmed(w, PRESETS.berm, 2.9, 0.15, 2050, true, 15.5);
+    assert.equal(warmed.handle, 11);
+    assert.deepEqual(
+      w.calls.find((c) => c[0] === "new_warmed"),
+      ["new_warmed", PRESETS.berm, 2.9, 0.15, 2050, 1, 15.5],
+    );
+    warmed.free();
+
+    const warmedNoEnt = AvalancheScene.warmed(w, PRESETS.rock, 3.4, 0.48, 340, false, 14.0);
+    assert.deepEqual(
+      w.calls.filter((c) => c[0] === "new_warmed")[1],
+      ["new_warmed", PRESETS.rock, 3.4, 0.48, 340, 0, 14.0],
+    );
+    warmedNoEnt.free();
   });
 
   // Surfaces WASM UTF-8 error strings when construction fails or an export returns negative status.
   it("throws decoded UTF-8 error on null handle or negative return code", () => {
     const failNew = makeFakeWasm({ avalanche_new: () => 0 });
     assert.throws(() => new AvalancheScene(failNew, 99), /boom error/);
+
+    const failWarmed = makeFakeWasm({ avalanche_new_warmed: () => 0 });
+    assert.throws(() => AvalancheScene.warmed(failWarmed, 99, 2.6, 0.15, 2000, true, 11.5), /boom error/);
 
     const failStep = makeFakeWasm({ avalanche_step: () => -1 });
     const s = new AvalancheScene(failStep, PRESETS.dry);

@@ -7,7 +7,7 @@ import { AvalancheScene, CLICK_MODES, PRESETS } from "../avalanche-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./avalanche.exports.js";
 
-export { EXPORTS };
+export { AvalancheScene, EXPORTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "avalanche";
@@ -30,15 +30,28 @@ export function avalancheFromExports(exports) {
   return avalancheApi(bridgeFromExports(exports, SPEC));
 }
 
+function resolvePresetCode(which) {
+  return typeof which === "number" ? which : (PRESETS[which] ?? PRESETS.dry);
+}
+
 function avalancheApi(bridge) {
   return {
     bridge,
     PRESETS,
     CLICK_MODES,
     /** Builds an alpine avalanche scene by preset slug or numeric code. */
-    scene: (which, slabDepthM = null, warmupS = null) => {
-      const code = typeof which === "number" ? which : (PRESETS[which] ?? PRESETS.dry);
-      return new AvalancheScene(bridge.exports, code, slabDepthM, warmupS);
-    },
+    scene: (which, slabDepthM = null, warmupS = null) =>
+      new AvalancheScene(bridge.exports, resolvePresetCode(which), slabDepthM, warmupS),
+    /** Builds a warmed alpine avalanche scene with custom parameters in one bake. */
+    warmed: (which, slabDepthM, mu, xi, entrainmentOn, warmupS) =>
+      AvalancheScene.warmed(
+        bridge.exports,
+        resolvePresetCode(which),
+        slabDepthM,
+        mu,
+        xi,
+        entrainmentOn,
+        warmupS,
+      ),
   };
 }

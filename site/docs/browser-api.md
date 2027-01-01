@@ -677,7 +677,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 |---|---|
 | status | `avalanche_abi_version`, `avalanche_last_error_len`, `avalanche_last_error_ptr` |
 | determinism | `avalanche_det_probe`, `avalanche_det_replay` |
-| simulation | `avalanche_click`, `avalanche_fingerprint`, `avalanche_free`, `avalanche_new`, `avalanche_new_custom`, `avalanche_orbit`, `avalanche_place_berm`, `avalanche_readouts`, `avalanche_set_camera`, `avalanche_set_params`, `avalanche_step`, `avalanche_text_ptr`, `avalanche_trigger_slab`, `avalanche_zoom` |
+| simulation | `avalanche_click`, `avalanche_fingerprint`, `avalanche_free`, `avalanche_new`, `avalanche_new_custom`, `avalanche_new_warmed`, `avalanche_orbit`, `avalanche_place_berm`, `avalanche_readouts`, `avalanche_set_camera`, `avalanche_set_params`, `avalanche_step`, `avalanche_text_ptr`, `avalanche_trigger_slab`, `avalanche_zoom` |
 | drawing | `avalanche_commands_ptr`, `avalanche_encode`, `avalanche_mesh_count`, `avalanche_mesh_indices_len`, `avalanche_mesh_indices_ptr`, `avalanche_mesh_surface_len`, `avalanche_mesh_surface_ptr`, `avalanche_mesh_version`, `avalanche_mesh_vertices_len`, `avalanche_mesh_vertices_ptr`, `avalanche_texture_count`, `avalanche_texture_height`, `avalanche_texture_pixels_len`, `avalanche_texture_pixels_ptr`, `avalanche_texture_srgb`, `avalanche_texture_version`, `avalanche_texture_width` |
 
 ### surf: `simbiguity_surf_wasm.wasm`, `engines/surf.js`

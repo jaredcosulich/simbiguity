@@ -78,6 +78,7 @@ export const EXPORTS = Object.freeze([
   "physics_hands_push",
   "physics_hands_readout",
   "physics_hands_tilt",
+  "physics_hanging_chain_readout",
   "physics_impacts_len",
   "physics_impacts_ptr",
   "physics_last_error_len",

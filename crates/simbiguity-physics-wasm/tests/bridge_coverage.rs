@@ -4,7 +4,9 @@
 //! smooth, softbody, and status).
 
 use simbiguity_physics_wasm::breakage::abi::*;
-use simbiguity_physics_wasm::cloth::{physics_new_cloth_scene, physics_set_wind};
+use simbiguity_physics_wasm::cloth::{
+    physics_hanging_chain_readout, physics_new_cloth_scene, physics_set_wind,
+};
 use simbiguity_physics_wasm::granular::abi::*;
 use simbiguity_physics_wasm::hands::abi::*;
 use simbiguity_physics_wasm::mechanisms::abi::*;
@@ -104,10 +106,21 @@ fn core_presets_assets_cloth_and_determinism_exports() {
     assert_eq!(physics_set_wind(cs, 2.0), OK);
     assert_eq!(physics_set_wind(cs, f64::NAN), -2);
     assert!(!read_last_error().is_empty());
+    assert!(physics_hanging_chain_readout(cs, 0).is_nan());
+    assert!(physics_hanging_chain_readout(cs, 1).is_nan());
     assert_eq!(physics_free(cs), OK);
     assert_eq!(physics_new_cloth_scene(99), 0);
     assert!(!read_last_error().is_empty());
     assert_eq!(physics_set_wind(cs, 1.0), ERR_HANDLE);
+
+    let hc = physics_new_cloth_scene(4);
+    assert_ne!(hc, 0);
+    assert!(physics_hanging_chain_readout(hc, 0).is_nan());
+    assert!((physics_hanging_chain_readout(hc, 1) - 1.668_368).abs() < 1e-4);
+    assert!(physics_hanging_chain_readout(hc, 99).is_nan());
+    assert!(physics_hanging_chain_readout(0, 1).is_nan());
+    assert_eq!(physics_free(hc), OK);
+    assert!(physics_hanging_chain_readout(hc, 1).is_nan());
 
     // Core stepping, forces, readouts, assets, and determinism on a pendulum.
     let h = physics_new_pendulum();

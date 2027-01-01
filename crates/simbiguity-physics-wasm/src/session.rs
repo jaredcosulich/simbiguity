@@ -9,6 +9,7 @@ use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::FrameBuf;
 
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::trackers::{ChainTracker, FlipTracker};
 
 /// One running demo: a physics world, the view that draws it, and the
 /// buffers JavaScript reads (draw commands, energies, positions). JavaScript
@@ -23,12 +24,8 @@ pub struct Session {
     pub(crate) results: [f64; 4],
     pub(crate) positions_buf: Vec<f64>,
     pub(crate) impacts_buf: Vec<f64>,
-    pub(crate) flip_axis: Option<usize>,
-    pub(crate) prev_flip_spin: f64,
-    pub(crate) prev_flip_time: f64,
-    pub(crate) last_flip_time: f64,
-    pub(crate) live_flip_interval: f64,
-    pub(crate) landau_flip_interval: f64,
+    pub(crate) flip_tracker: Option<FlipTracker>,
+    pub(crate) chain_tracker: Option<ChainTracker>,
 }
 
 impl Session {
@@ -51,12 +48,8 @@ impl Session {
             results: [0.0; 4],
             positions_buf: Vec::new(),
             impacts_buf: Vec::with_capacity(simbiguity_physics::MAX_IMPACTS * 5),
-            flip_axis: None,
-            prev_flip_spin: 0.0,
-            prev_flip_time: 0.0,
-            last_flip_time: f64::NAN,
-            live_flip_interval: f64::NAN,
-            landau_flip_interval: f64::NAN,
+            flip_tracker: None,
+            chain_tracker: None,
         };
         s.refresh_buffers();
         s
@@ -64,52 +57,30 @@ impl Session {
 
     /// Initializes intermediate-axis flip tracking and records the Landau
     /// closed-form flip interval for `world.bodies[0]`.
-    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn init_flip_tracker(&mut self) {
-        let Some(b) = self.world.bodies.first() else {
-            return;
-        };
-        let inv = b.inv_inertia_body;
-        if !(inv.x > 0.0 && inv.y > 0.0 && inv.z > 0.0) {
-            return;
-        }
-        let inertia = [1.0 / inv.x, 1.0 / inv.y, 1.0 / inv.z];
-        let mid = intermediate_axis_index(inertia);
-        let w = b.orientation.conjugate().rotate(b.angular_velocity);
-        let w_arr = [w.x, w.y, w.z];
-        self.landau_flip_interval =
-            simbiguity_physics::rigid::free_top_flip_interval(inertia, w_arr);
-        self.flip_axis = Some(mid);
-        self.prev_flip_spin = w_arr[mid];
-        self.prev_flip_time = self.world.time();
-        self.last_flip_time = f64::NAN;
-        self.live_flip_interval = f64::NAN;
+        self.flip_tracker = FlipTracker::from_world(&self.world);
     }
 
     /// Records linearly interpolated sign-change times of the tracked body's
     /// intermediate-axis body-frame spin after each simulation step.
-    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn update_flip_tracker(&mut self) {
-        let Some(axis) = self.flip_axis else {
-            return;
-        };
-        let Some(b) = self.world.bodies.first() else {
-            return;
-        };
-        let w = b.orientation.conjugate().rotate(b.angular_velocity);
-        let curr = [w.x, w.y, w.z][axis];
-        let t = self.world.time();
-        let prev = self.prev_flip_spin;
-        if (prev > 0.0 && curr <= 0.0) || (prev < 0.0 && curr >= 0.0) {
-            let frac = prev / (prev - curr);
-            let t_cross = self.prev_flip_time + frac * (t - self.prev_flip_time);
-            if self.last_flip_time.is_finite() {
-                self.live_flip_interval = t_cross - self.last_flip_time;
-            }
-            self.last_flip_time = t_cross;
+        if let Some(tracker) = &mut self.flip_tracker {
+            tracker.update(&self.world);
         }
-        self.prev_flip_spin = curr;
-        self.prev_flip_time = t;
+    }
+
+    /// Initializes hanging-chain zero-crossing period tracking and records
+    /// Bernoulli's closed-form mode-1 period for `world.cloths[0]`.
+    pub(crate) fn init_chain_tracker(&mut self) {
+        self.chain_tracker = ChainTracker::from_world(&self.world);
+    }
+
+    /// Records linearly interpolated zero-crossing times of the tracked
+    /// hanging chain's free end to compute its live swing period.
+    pub(crate) fn update_chain_tracker(&mut self) {
+        if let Some(tracker) = &mut self.chain_tracker {
+            tracker.update(&self.world);
+        }
     }
 
     /// Recomputes the `[KE, PE_g, PE_s, total]` energy summary, flat
@@ -157,32 +128,18 @@ impl Session {
     }
 }
 
-/// Returns the index (`0`, `1`, or `2`) of the intermediate principal moment
-/// of inertia in `inertia`.
-pub(crate) fn intermediate_axis_index(inertia: [f64; 3]) -> usize {
-    let mut idx = [0usize, 1, 2];
-    if inertia[idx[0]] > inertia[idx[1]] {
-        idx.swap(0, 1);
-    }
-    if inertia[idx[1]] > inertia[idx[2]] {
-        idx.swap(1, 2);
-    }
-    if inertia[idx[0]] > inertia[idx[1]] {
-        idx.swap(0, 1);
-    }
-    idx[1]
-}
-
 /// Tennis-racket flip-interval readout in seconds: `0` returns the live
 /// interval between the last two intermediate-axis sign changes (`NaN` before
 /// two flips have occurred), and `1` returns the Landau elliptic-function
 /// closed form. Returns `NaN` for invalid handles or unknown indices.
 #[no_mangle]
 pub extern "C" fn physics_tennis_racket_readout(h: u32, index: u32) -> f64 {
-    with_session_ref(h, f64::NAN, |s| match index {
-        0 => s.live_flip_interval,
-        1 => s.landau_flip_interval,
-        _ => f64::NAN,
+    with_session_ref(h, f64::NAN, |s| {
+        s.flip_tracker.as_ref().map_or(f64::NAN, |t| match index {
+            0 => t.live_interval(),
+            1 => t.landau_interval(),
+            _ => f64::NAN,
+        })
     })
 }
 
@@ -256,19 +213,27 @@ where
     })
 }
 
-/// Runs `f` immutably on the live session behind `h`, or returns `default`.
-pub(crate) fn with_session_ref<T>(h: u32, default: T, f: impl FnOnce(&Session) -> T) -> T {
+#[inline(never)]
+fn with_session_ref_dyn(h: u32, f: &mut dyn FnMut(&Session)) {
     SLOTS.with(|slots| {
         let slots = slots.borrow();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| slots.get(i))
-            .and_then(Option::as_ref)
-        {
-            Some(session) => f(session),
-            None => default,
+        let idx = (h as usize).wrapping_sub(1);
+        if let Some(Some(session)) = slots.get(idx) {
+            f(session);
         }
-    })
+    });
+}
+
+/// Runs `f` immutably on the live session behind `h`, or returns `default`.
+pub(crate) fn with_session_ref<T>(h: u32, default: T, f: impl FnOnce(&Session) -> T) -> T {
+    let mut out = default;
+    let mut f = Some(f);
+    with_session_ref_dyn(h, &mut |s| {
+        if let Some(func) = f.take() {
+            out = func(s);
+        }
+    });
+    out
 }
 
 /// Maps a [`PhysicsError`] to its bridge status code and records a readable
@@ -373,16 +338,6 @@ mod tests {
         assert_eq!(with_session(h, |_| OK), ERR_HANDLE);
         assert_eq!(with_session_ref(h, 99, |s| s.world.particles.len()), 99);
         assert_eq!(with_session(0, |_| OK), ERR_HANDLE);
-    }
-
-    /// `intermediate_axis_index` selects the middle principal moment across
-    /// all axis orderings.
-    #[test]
-    fn intermediate_axis_index_finds_middle_principal_moment() {
-        assert_eq!(intermediate_axis_index([1.0, 2.0, 3.0]), 1);
-        assert_eq!(intermediate_axis_index([3.0, 1.0, 2.0]), 2);
-        assert_eq!(intermediate_axis_index([2.0, 3.0, 1.0]), 0);
-        assert_eq!(intermediate_axis_index([3.01, 0.35, 3.33]), 0);
     }
 
     /// `init_flip_tracker`, `update_flip_tracker`, and

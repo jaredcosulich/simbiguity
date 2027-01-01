@@ -49,6 +49,8 @@ describe("resolveClothSceneCode", () => {
     assert.equal(resolveClothSceneCode("rope"), CLOTH_SCENES.rope);
     assert.equal(resolveClothSceneCode("tablecloth"), CLOTH_SCENES.tablecloth);
     assert.equal(resolveClothSceneCode("flag"), CLOTH_SCENES.flag);
+    assert.equal(resolveClothSceneCode("hanging_chain"), CLOTH_SCENES.hanging_chain);
+    assert.equal(CLOTH_SCENES.hanging_chain, 4);
     assert.equal(resolveClothSceneCode(2), 2);
     assert.throws(() => resolveClothSceneCode("cape"), /unknown cloth scene "cape"/);
     assert.throws(() => resolveClothSceneCode(undefined), /unknown cloth scene/);
@@ -261,6 +263,30 @@ describe("physicsFromExports and World", () => {
     });
     const other = physicsFromExports(wNone).World.create("pendulum");
     assert.deepEqual(other.tennisRacketFlipInterval(), { live: null, landau: null });
+  });
+
+  // Reads live and Bernoulli hanging-chain periods and maps NaN bridge values to null.
+  it("reads hangingChainPeriod finite values and maps NaN to null", () => {
+    const wFinite = makeFakePhysicsExports({
+      physics_new_cloth_scene: () => 12,
+      physics_hanging_chain_readout: (_h, idx) => (idx === 0 ? 1.669 : 1.668368),
+    });
+    const sim = physicsFromExports(wFinite).World.clothScene("hanging_chain");
+    assert.deepEqual(sim.hangingChainPeriod(), { live: 1.669, bernoulli: 1.668368 });
+
+    const wPending = makeFakePhysicsExports({
+      physics_new_cloth_scene: () => 13,
+      physics_hanging_chain_readout: (_h, idx) => (idx === 0 ? Number.NaN : 1.668368),
+    });
+    const pending = physicsFromExports(wPending).World.clothScene("hanging_chain");
+    assert.deepEqual(pending.hangingChainPeriod(), { live: null, bernoulli: 1.668368 });
+
+    const wNone = makeFakePhysicsExports({
+      physics_new_cloth_scene: () => 14,
+      physics_hanging_chain_readout: () => Number.NaN,
+    });
+    const other = physicsFromExports(wNone).World.clothScene("curtain");
+    assert.deepEqual(other.hangingChainPeriod(), { live: null, bernoulli: null });
   });
 
   // Verifies loadPhysics rejects non-bridge WASM bytes with BridgeVersionError even with options supplied.

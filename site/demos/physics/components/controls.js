@@ -25,6 +25,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare, onSound 
           <option value="rope">Rope (catenary)</option>
           <option value="tablecloth">Tablecloth</option>
           <option value="flag">Flag</option>
+          <option value="hanging_chain">Hanging chain</option>
         </select>
       </label>
       <span id="breeze-slot"></span>

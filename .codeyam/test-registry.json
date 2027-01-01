@@ -3269,7 +3269,7 @@
       "file": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
       "format": "cargo",
       "key": "breakage_and_granular_exports_behaviour_and_errors",
-      "line": 258,
+      "line": 271,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -7764,7 +7764,7 @@
       "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
       "format": "cargo",
       "key": "cloth::tests::cloth_scene_steps_and_encodes_a_mesh",
-      "line": 72,
+      "line": 127,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7775,6 +7775,15 @@
       "key": "cloth::tests::colliders_are_drawn_under_the_cloth",
       "line": 131,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`physics_hanging_chain_readout` exposes Bernoulli's 1.668368 s period immediately on scene 4, measures the live swing period after two zero crossings, and returns `NaN` for non-chain scenes, out-of-range indices, and invalid or freed handles.",
+      "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
+      "format": "cargo",
+      "key": "cloth::tests::hanging_chain_readout_reports_bernoulli_live_period_and_nan_guards",
+      "line": 93,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "cargo"
     },
     {
@@ -7791,7 +7800,7 @@
       "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
       "format": "cargo",
       "key": "cloth::tests::new_cloth_scene_gives_a_handle_for_each_scene_and_zero_otherwise",
-      "line": 59,
+      "line": 79,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7809,7 +7818,7 @@
       "file": "crates/simbiguity-physics-wasm/src/cloth.rs",
       "format": "cargo",
       "key": "cloth::tests::set_wind_blows_along_plus_z_and_refuses_bad_input",
-      "line": 85,
+      "line": 140,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7829,6 +7838,60 @@
       "key": "cloth::tests::wool_and_canvas_presets_bake_matte_fabrics",
       "line": 268,
       "registeredAt": "2026-12-12T16:14:33.030627862+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A 1 m, 64-link, 1 kg XPBD rope hung from one end swings in mode 1 at Bernoulli's period `T₁ = 4π √(L/g) / j₀,₁ = 1.668368 s` (required within ±0.5%, target within ±0.05%).",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_first_mode_period_matches_bernoulli",
+      "line": 115,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With zero damping and drag, the hanging chain retains at least 90% of its initial 5 mm free-end swing amplitude after 8 full periods.",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_keeps_its_swing",
+      "line": 209,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The ratio of mode-1 to mode-2 periods matches `j₀,₂ / j₀,₁ = 2.295417` within ±0.5%, distinguishing a hanging chain from a harmonic string (2.0).",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_mode_ratio_is_not_harmonic",
+      "line": 174,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "XPBD dynamics stay substep-independent: mode-1 period at 4 substeps agrees with 16 substeps within ±0.2%.",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_period_does_not_change_with_substeps",
+      "line": 196,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Seeded into its second Bessel normal mode, the 64-link hanging chain oscillates at `T₂ = 4π √(L/g) / j₀,₂ = 0.726825 s` within ±0.5%.",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_second_mode_period_matches_bessel_zero",
+      "line": 136,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Seeded into its third Bessel normal mode, the 64-link hanging chain oscillates at `T₃ = 4π √(L/g) / j₀,₃ = 0.463631 s` within ±1%.",
+      "file": "crates/simbiguity-physics/src/cloth_chain_tests.rs",
+      "format": "cargo",
+      "key": "cloth_chain_tests::hanging_chain_third_mode_period_matches_bessel_zero",
+      "line": 155,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "cargo"
     },
     {
@@ -7886,11 +7949,29 @@
       "runner": "cargo"
     },
     {
+      "description": "`bernoulli_hanging_chain_period` evaluates `4π √(L/g) / j₀,₁` for valid inputs (1.668368 s for 1 m at 9.81 m/s²) and returns `NaN` for invalid lengths or gravities.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::bernoulli_hanging_chain_period_matches_formula_and_guards_invalid",
+      "line": 323,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`bessel_j0` returns 1 at zero, vanishes at `j₀,₁` and `j₀,₂`, and agrees with tabulated values so hanging-chain mode seeding is accurate.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::bessel_j0_matches_reference_values_and_zeros",
+      "line": 282,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The curtain hangs still until a breeze is set. A 1.5 m/s breeze along +z is an input like any other, so after a second of it the curtain has been pushed forward, along +z.",
       "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
       "format": "cargo",
       "key": "cloth_scenes::tests::breeze_pushes_the_curtain_along_plus_z",
-      "line": 205,
+      "line": 339,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7899,7 +7980,7 @@
       "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
       "format": "cargo",
       "key": "cloth_scenes::tests::every_scene_builds_and_steps",
-      "line": 190,
+      "line": 268,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7908,7 +7989,7 @@
       "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
       "format": "cargo",
       "key": "cloth_scenes::tests::flag_flies_in_its_own_wind",
-      "line": 224,
+      "line": 358,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -7917,8 +7998,17 @@
       "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
       "format": "cargo",
       "key": "cloth_scenes::tests::scenes_are_numbered_for_the_demo",
-      "line": 178,
+      "line": 255,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`seed_hanging_chain_mode` places particles on the Bessel mode shape while preserving exact rest link lengths, zeroes velocities, and ignores empty or mismatched cloth buffers safely.",
+      "file": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "format": "cargo",
+      "key": "cloth_scenes::tests::seed_hanging_chain_mode_preserves_link_lengths_and_handles_empty",
+      "line": 294,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "cargo"
     },
     {
@@ -9816,7 +9906,7 @@
       "file": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
       "format": "cargo",
       "key": "core_presets_assets_cloth_and_determinism_exports",
-      "line": 45,
+      "line": 47,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -41626,15 +41716,6 @@
       "runner": "cargo"
     },
     {
-      "description": "`intermediate_axis_index` selects the middle principal moment across all axis orderings.",
-      "file": "crates/simbiguity-physics-wasm/src/session.rs",
-      "format": "cargo",
-      "key": "session::tests::intermediate_axis_index_finds_middle_principal_moment",
-      "line": 381,
-      "registeredAt": "2027-01-01T03:50:26.186867666+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "`Session::from_world` and `Session::refresh_buffers` populate particle positions and mechanical energy accurately, and reflect updates after world mutations.",
       "file": "crates/simbiguity-physics-wasm/src/session.rs",
       "format": "cargo",
@@ -48739,7 +48820,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cloth 20x20",
-      "line": 120,
+      "line": 124,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -48748,7 +48829,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cradle",
-      "line": 98,
+      "line": 102,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -48757,7 +48838,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Every preset",
-      "line": 188,
+      "line": 192,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -48820,7 +48901,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Replay",
-      "line": 137,
+      "line": 141,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -49090,7 +49171,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › advanceWorldToTime pre-steps real WASM presets to target time",
-      "line": 169,
+      "line": 173,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -49099,7 +49180,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › advanceWorldToTime_and_double_pendulum_initial_log_diff",
-      "line": 202,
+      "line": 206,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -49396,7 +49477,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › applies cradle speed for cradle preset and wind when set",
-      "line": 252,
+      "line": 274,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -49522,7 +49603,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › applies pendulum angle and common parameters to pendulum preset",
-      "line": 221,
+      "line": 243,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -52897,7 +52978,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › computes log10 angular separation and handles identical angles",
-      "line": 111,
+      "line": 117,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53266,7 +53347,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › constructs worlds via all static factories and rejects non-positive handles",
-      "line": 122,
+      "line": 124,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53572,7 +53653,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › copies procedural textures as detached Uint8Array buffers",
-      "line": 75,
+      "line": 77,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53889,6 +53970,15 @@
       "key": "test › creates storage textures and grows storage buffers only when needed",
       "line": 492,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Creates an optional readout row once, updates it in place on subsequent calls, and removes it when cleared with null.",
+      "file": "site/demos/physics/components/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › creates updates and removes optional readout rows by id",
+      "line": 33,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "node"
     },
     {
@@ -55507,7 +55597,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › delegates each demo preset slug to the matching World static factory",
-      "line": 31,
+      "line": 36,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55534,7 +55624,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › delegates stepping setters geometry textures encoding and free to bridge exports",
-      "line": 150,
+      "line": 152,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -56353,7 +56443,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › double_pendulum_twins_agree_at_first",
-      "line": 55,
+      "line": 59,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -56362,7 +56452,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › double_pendulum_twins_diverge",
-      "line": 73,
+      "line": 77,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -56524,7 +56614,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_uploads_textures_referenced_by_box_drop_wasm",
-      "line": 225,
+      "line": 229,
       "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
       "runner": "node"
     },
@@ -56947,7 +57037,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › draws total and kinetic energy polylines for valid history",
-      "line": 189,
+      "line": 211,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59782,7 +59872,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › formats a 1e-9 radian lower-rod offset as -9.00",
-      "line": 147,
+      "line": 153,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60615,11 +60705,20 @@
       "runner": "node"
     },
     {
+      "description": "Formats live hanging-chain swing period beside Bernoulli's closed-form prediction and handles pending or missing readouts.",
+      "file": "site/demos/physics/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › formats live and Bernoulli chain periods and handles pending values",
+      "line": 185,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats live flip interval beside the Landau closed-form prediction and handles pending or missing readouts.",
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › formats live and Landau flip intervals and handles pending values",
-      "line": 163,
+      "line": 169,
       "registeredAt": "2027-01-01T03:50:26.186867666+00:00",
       "runner": "node"
     },
@@ -62851,7 +62950,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › handles missing canvas missing context and short history safely",
-      "line": 179,
+      "line": 201,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -63105,6 +63204,15 @@
       "key": "test › handles zero samples cleanly",
       "line": 29,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Steps the real WASM hanging_chain cloth scene past two zero crossings and verifies live and Bernoulli period readouts.",
+      "file": "site/integration/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › hanging_chain_live_and_bernoulli_readout_matches_closed_form",
+      "line": 302,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "node"
     },
     {
@@ -64219,7 +64327,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › is a no-op for null zero negative or non-finite t",
-      "line": 96,
+      "line": 102,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -66055,7 +66163,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › maps integrator labels to Integrator enum values",
-      "line": 19,
+      "line": 24,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -67900,7 +68008,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › orbit_explicit_euler_gains_energy_verlet_does_not",
-      "line": 31,
+      "line": 35,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69997,7 +70105,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › pre-steps using preset timestep for positive finite t",
-      "line": 72,
+      "line": 78,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71361,6 +71469,15 @@
       "runner": "node"
     },
     {
+      "description": "Reads live and Bernoulli hanging-chain periods and maps NaN bridge values to null.",
+      "file": "site/js/engines/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › reads hangingChainPeriod finite values and maps NaN to null",
+      "line": 269,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Extracts adapter key, software flag, texture limit, coarse pointer, and physical pixel count.",
       "file": "site/js/device-tier.test.js",
       "format": "junit-xml",
@@ -71527,7 +71644,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › reads optional mesh surface buffers and propagates negative status",
-      "line": 60,
+      "line": 62,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71635,7 +71752,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › reads real positions from the WASM double_pendulum preset",
-      "line": 156,
+      "line": 160,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71662,7 +71779,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › reads tennisRacketFlipInterval finite values and maps NaN to null",
-      "line": 243,
+      "line": 245,
       "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
@@ -73255,7 +73372,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › rejects non-bridge wasm via loadPhysics with options",
-      "line": 267,
+      "line": 293,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75208,7 +75325,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › returns 240 Hz substeps for double_pendulum and 60 Hz default otherwise",
-      "line": 61,
+      "line": 67,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75901,7 +76018,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › returns null for missing short or non-finite position arrays",
-      "line": 124,
+      "line": 130,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -81382,7 +81499,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › tennis_racket_live_and_landau_readout_matches_closed_form",
-      "line": 275,
+      "line": 279,
       "registeredAt": "2027-01-01T03:50:26.186867666+00:00",
       "runner": "node"
     },
@@ -84253,7 +84370,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › wraps angular separation across the pi branch cut",
-      "line": 136,
+      "line": 142,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -86256,7 +86373,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 420,
+      "line": 422,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -87458,7 +87575,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 444,
+      "line": 446,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -88738,7 +88855,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::mesh_surface_and_texture_exports_cover_valid_and_invalid_queries",
-      "line": 522,
+      "line": 524,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -89060,7 +89177,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 467,
+      "line": 469,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -89069,7 +89186,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 398,
+      "line": 400,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -89168,7 +89285,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 335,
+      "line": 337,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -90629,7 +90746,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 318,
+      "line": 320,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -91366,7 +91483,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 896,
+      "line": 898,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -91375,7 +91492,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::box_drop_bridge_tumbles_gains_spin_and_settles_on_ground",
-      "line": 858,
+      "line": 860,
       "registeredAt": "2026-12-30T16:08:11.617861476+00:00",
       "runner": "cargo"
     },
@@ -91384,7 +91501,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::physics_impacts_exports_expose_step_impacts_and_reject_bad_handle",
-      "line": 914,
+      "line": 916,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -91393,7 +91510,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::rolling_ramp_bridge_lands_rolls_and_encodes",
-      "line": 812,
+      "line": 814,
       "registeredAt": "2026-12-30T16:08:11.617861476+00:00",
       "runner": "cargo"
     },
@@ -91402,7 +91519,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::tennis_racket_bridge_flips_conserves_angular_momentum_and_enables_gizmo",
-      "line": 753,
+      "line": 755,
       "registeredAt": "2026-12-30T16:08:11.617861476+00:00",
       "runner": "cargo"
     },
@@ -91411,7 +91528,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 692,
+      "line": 694,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -91420,7 +91537,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_physics_new_driven_oscillator",
-      "line": 646,
+      "line": 648,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -91474,7 +91591,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 586,
+      "line": 588,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -91483,7 +91600,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_preset_holds_two_pendulums",
-      "line": 609,
+      "line": 611,
       "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
       "runner": "cargo"
     },
@@ -91492,7 +91609,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 576,
+      "line": 578,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -93299,6 +93416,33 @@
       "key": "track::tests::segments_use_the_arriving_keys_ease",
       "line": 104,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ChainTracker` computes Bernoulli's 1.668368 s period immediately, returns `None` for worlds without a cloth or without gravity, and measures the live swing period once two zero crossings occur.",
+      "file": "crates/simbiguity-physics-wasm/src/trackers.rs",
+      "format": "cargo",
+      "key": "trackers::tests::chain_tracker_measures_live_and_bernoulli_periods",
+      "line": 215,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`intermediate_axis_index` selects the middle principal moment across all axis orderings.",
+      "file": "crates/simbiguity-physics-wasm/src/trackers.rs",
+      "format": "cargo",
+      "key": "trackers::tests::intermediate_axis_index_finds_middle_principal_moment",
+      "line": 204,
+      "registeredAt": "2027-01-01T03:50:26.186867666+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ZeroCrossingTracker` linearly interpolates sign-change times across positive-to-negative and negative-to-positive transitions and stays `NaN` until two crossings occur.",
+      "file": "crates/simbiguity-physics-wasm/src/trackers.rs",
+      "format": "cargo",
+      "key": "trackers::tests::zero_crossing_tracker_interpolates_intervals_across_sign_changes",
+      "line": 186,
+      "registeredAt": "2027-01-01T15:34:31.302623247+00:00",
       "runner": "cargo"
     },
     {

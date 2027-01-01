@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { Integrator } from "../../js/engines/physics.js";
-import { computeDoublePendulumLogDiff, drawEnergyHistory, formatTennisRacketReadout } from "./loop.js";
+import {
+  computeDoublePendulumLogDiff,
+  drawEnergyHistory,
+  formatHangingChainReadout,
+  formatTennisRacketReadout,
+} from "./loop.js";
 import {
   CLOTH_SCENES,
   advanceWorldToTime,
@@ -49,6 +54,7 @@ describe("createDemoWorld", () => {
       kind: "drivenOscillator",
       args: [2, 50, 0.5, 3, 7],
     });
+    assert.deepEqual(createDemoWorld(fakeWorld, "hanging_chain"), { kind: "clothScene", scene: "hanging_chain" });
     assert.deepEqual(createDemoWorld(fakeWorld, "orbit"), { kind: "create", preset: "orbit" });
     assert.deepEqual(createDemoWorld(fakeWorld, "tennis_racket"), { kind: "create", preset: "tennis_racket" });
     assert.deepEqual(createDemoWorld(fakeWorld, "box_drop"), { kind: "create", preset: "box_drop" });
@@ -171,6 +177,22 @@ describe("formatTennisRacketReadout", () => {
     );
     assert.equal(formatTennisRacketReadout({ live: null, landau: null }), null);
     assert.equal(formatTennisRacketReadout(null), null);
+  });
+});
+
+describe("formatHangingChainReadout", () => {
+  // Formats live hanging-chain swing period beside Bernoulli's closed-form prediction and handles pending or missing readouts.
+  it("formats live and Bernoulli chain periods and handles pending values", () => {
+    assert.equal(
+      formatHangingChainReadout({ live: 1.6689, bernoulli: 1.668368 }),
+      "period 1.67 s (Bernoulli: 1.668 s)",
+    );
+    assert.equal(
+      formatHangingChainReadout({ live: null, bernoulli: 1.668368 }),
+      "period — s (Bernoulli: 1.668 s)",
+    );
+    assert.equal(formatHangingChainReadout({ live: null, bernoulli: null }), null);
+    assert.equal(formatHangingChainReadout(null), null);
   });
 });
 

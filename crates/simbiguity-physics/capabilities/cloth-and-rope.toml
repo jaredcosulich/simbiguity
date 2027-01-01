@@ -1,6 +1,6 @@
 [[capability]]
 name = "cloth and rope"
-description = "Curtains, tablecloths, flags and ropes simulated with extended position-based dynamics (XPBD)."
+description = "Curtains, tablecloths, flags and ropes simulated with extended position-based dynamics (XPBD), including static catenaries and Daniel Bernoulli's swinging hanging-chain normal modes."
 model = "Particles joined by stretch, shear and bend distance constraints, solved by XPBD with substeps so a material's stiffness does not depend on the time step. A rope's links are solved together, exactly, as a tridiagonal system. Air drag acts on each triangle's area facing the relative wind, and particles are pushed out of planes, spheres, capsules and boxes."
 assumptions = [
     "Threads pull but never push: stretch and shear links go slack when squashed, so cloth wrinkles instead of compressing. This also keeps the solver from adding energy (cloth_does_not_gain_energy_without_forces).",
@@ -14,6 +14,8 @@ references = [
     { title = "Macklin, Müller & Chentanez, XPBD: Position-Based Simulation of Compliant Constrained Dynamics (MIG 2016)", url = "https://doi.org/10.1145/2994258.2994272" },
     { title = "Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke & Müller, Small Steps in Physics Simulation (SCA 2019)", url = "https://doi.org/10.1145/3309486.3340247" },
     { title = "OpenStax University Physics Vol. 1, 6.4 Drag Force and Terminal Speed", url = "https://openstax.org/books/university-physics-volume-1/pages/6-4-drag-force-and-terminal-speed" },
+    { title = "Rayleigh, The Theory of Sound, vol. 1, §§ 134–135 (Bernoulli's hanging chain)", url = "https://archive.org/details/theoryofsound01rayl" },
+    { title = "Goldstein, Poole & Safko, Classical Mechanics, 3rd ed., problem 13.6 (hanging chain Bessel modes)", url = "https://en.wikipedia.org/wiki/Bessel_function#Applications" },
 ]
 proves = [
     "cloth_tests::hanging_rope_sags_like_a_catenary",
@@ -22,5 +24,11 @@ proves = [
     "cloth_tests::tablecloth_rests_on_a_box_without_passing_through",
     "cloth_tests::stiffness_does_not_change_with_substeps",
     "cloth_tests::cloth_snapshot_restore_replay_is_bit_identical",
-    "cloth_tests::cloth_does_not_gain_energy_without_forces"
+    "cloth_tests::cloth_does_not_gain_energy_without_forces",
+    "cloth_chain_tests::hanging_chain_first_mode_period_matches_bernoulli",
+    "cloth_chain_tests::hanging_chain_second_mode_period_matches_bessel_zero",
+    "cloth_chain_tests::hanging_chain_third_mode_period_matches_bessel_zero",
+    "cloth_chain_tests::hanging_chain_mode_ratio_is_not_harmonic",
+    "cloth_chain_tests::hanging_chain_period_does_not_change_with_substeps",
+    "cloth_chain_tests::hanging_chain_keeps_its_swing"
 ]

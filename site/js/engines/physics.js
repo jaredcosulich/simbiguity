@@ -42,7 +42,7 @@ export const PRESETS = Object.freeze({
 });
 
 /** Cloth and rope presets, by the scene number `physics_new_cloth_scene` takes. */
-export const CLOTH_SCENES = Object.freeze({ curtain: 0, rope: 1, tablecloth: 2, flag: 3 });
+export const CLOTH_SCENES = Object.freeze({ curtain: 0, rope: 1, tablecloth: 2, flag: 3, hanging_chain: 4 });
 
 /** Integrators accepted by `World.setIntegrator`, by the number Rust uses. */
 export const Integrator = Object.freeze({ VELOCITY_VERLET: 0, SYMPLECTIC_EULER: 1, EXPLICIT_EULER: 2 });
@@ -168,6 +168,16 @@ export class PhysicsWorld {
     return {
       live: Number.isFinite(live) ? live : null,
       landau: Number.isFinite(landau) ? landau : null,
+    };
+  }
+
+  /** Hanging-chain period readout: `{ live, bernoulli }` in seconds (`null` when unavailable). */
+  hangingChainPeriod() {
+    const live = this.bridge.exports.physics_hanging_chain_readout(this.handle, 0);
+    const bernoulli = this.bridge.exports.physics_hanging_chain_readout(this.handle, 1);
+    return {
+      live: Number.isFinite(live) ? live : null,
+      bernoulli: Number.isFinite(bernoulli) ? bernoulli : null,
     };
   }
 

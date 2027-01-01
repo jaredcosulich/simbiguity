@@ -302,6 +302,15 @@ double physics_hands_readout(uint32_t h, uint32_t i);
 int32_t physics_hands_tilt(uint32_t h, double radians);
 
 /*
+ * Hanging-chain swing-period readout in seconds: `0` returns the live
+ * period computed from the last two zero crossings of the free end
+ * (`NaN` before two crossings have occurred), and `1` returns Bernoulli's
+ * hanging-chain period `4π √(L/g) / j₀,₁`. Returns `NaN` for invalid
+ * handles, non-chain scenes, or unknown indices.
+ */
+double physics_hanging_chain_readout(uint32_t h, uint32_t index);
+
+/*
  * Number of `f64` values in the impact buffer from the last
  * [`physics_advance`] (5 per impact: impulse N·s, closing speed m/s, x, y,
  * kind `0` = ball–ball or `1` = ball–floor). Zero for a bad handle.
@@ -454,8 +463,8 @@ uint32_t physics_new_cloth(uint32_t n);
 
 /*
  * A cloth or rope scene: `0` curtain, `1` rope, `2` tablecloth, `3`
- * flag ([`simbiguity_physics::cloth_scenes::ClothScene`]). Returns a
- * handle, or `0` with the error recorded.
+ * flag, `4` hanging chain ([`simbiguity_physics::cloth_scenes::ClothScene`]).
+ * Returns a handle, or `0` with the error recorded.
  */
 uint32_t physics_new_cloth_scene(uint32_t kind);
 

@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { loadPhysics } from '../js/engines/physics.js';
 import { decodeCommands, NO_TEXTURE } from '../js/command-decode.js';
 import { drawFrame } from '../examples/box-drop/draw-frame.js';
-import { computeDoublePendulumLogDiff, formatTennisRacketReadout } from '../demos/physics/loop.js';
+import {
+    computeDoublePendulumLogDiff,
+    formatHangingChainReadout,
+    formatTennisRacketReadout,
+} from '../demos/physics/loop.js';
 import { advanceWorldToTime, createDemoWorld, integratorCode } from '../demos/physics/physics.js';
 import { parseState } from '../demos/physics/state.js';
 
@@ -289,6 +293,29 @@ describe('Physics WASM behaviour', () => {
                 `Expected live ${after.live} within 0.5% of Landau ${after.landau}`,
             );
             assert.strictEqual(formatTennisRacketReadout(after), "flips every 1.60 s (Landau: 1.604 s)");
+        } finally {
+            sim.free();
+        }
+    });
+
+    // Steps the real WASM hanging_chain cloth scene past two zero crossings and verifies live and Bernoulli period readouts.
+    test('hanging_chain_live_and_bernoulli_readout_matches_closed_form', async () => {
+        const { World } = await getPhysics();
+        const sim = createDemoWorld(World, "hanging_chain");
+        try {
+            const initial = sim.hangingChainPeriod();
+            assert.strictEqual(initial.live, null);
+            assert(Math.abs(initial.bernoulli - 1.668368) < 1e-4, `Expected Bernoulli ~1.668368, got ${initial.bernoulli}`);
+            assert.strictEqual(formatHangingChainReadout(initial), "period — s (Bernoulli: 1.668 s)");
+
+            advanceWorldToTime(sim, "hanging_chain", 2.0);
+            const after = sim.hangingChainPeriod();
+            assert(Number.isFinite(after.live), `Expected finite live period after 2 s, got ${after.live}`);
+            assert(
+                Math.abs(after.live - after.bernoulli) / after.bernoulli < 0.005,
+                `Expected live ${after.live} within 0.5% of Bernoulli ${after.bernoulli}`,
+            );
+            assert.strictEqual(formatHangingChainReadout(after), "period 1.67 s (Bernoulli: 1.668 s)");
         } finally {
             sim.free();
         }

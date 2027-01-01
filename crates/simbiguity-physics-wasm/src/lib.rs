@@ -55,6 +55,7 @@ pub mod smooth;
 pub mod softbody;
 /// Status codes and the last-error message shared by every export.
 pub mod status;
+mod trackers;
 use session::{map_error, remove, with_session};
 use status::{fail, OK};
 
@@ -100,6 +101,7 @@ pub extern "C" fn physics_advance(h: u32, dt: f64) -> i32 {
         }
         s.time += dt;
         s.update_flip_tracker();
+        s.update_chain_tracker();
         s.refresh_buffers();
 
         #[cfg(not(target_arch = "wasm32"))]

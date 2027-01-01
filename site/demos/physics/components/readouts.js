@@ -1,3 +1,19 @@
+/** Creates, updates, or removes an optional readout row by element id. */
+export function setOptionalRow(container, id, text, createEl = () => document.createElement('div')) {
+    let el = container.querySelector(`#${id}`);
+    if (text === null) {
+        if (el) el.remove();
+        return null;
+    }
+    if (!el) {
+        el = createEl();
+        el.id = id;
+        container.appendChild(el);
+    }
+    el.textContent = text;
+    return el;
+}
+
 export function PhysicsReadouts() {
     const container = document.createElement('div');
     container.id = 'readouts';
@@ -34,30 +50,13 @@ export function PhysicsReadouts() {
             energyDisplay.innerText = `KE: ${e.kinetic.toFixed(2)}, PE(g): ${e.potential_gravity.toFixed(2)}, PE(s): ${e.potential_spring.toFixed(2)}, Total: ${e.total.toFixed(2)}`;
         },
         updateChaosAngle: (logDiff) => {
-            let diffDisplay = container.querySelector('#angle-diff');
-            if (logDiff === null) {
-                if (diffDisplay) diffDisplay.remove();
-                return;
-            }
-            if (!diffDisplay) {
-                diffDisplay = document.createElement('div');
-                diffDisplay.id = 'angle-diff';
-                container.appendChild(diffDisplay);
-            }
-            diffDisplay.textContent = `Chaos Angle Diff (log10 rad): ${logDiff}`;
+            setOptionalRow(container, 'angle-diff', logDiff === null ? null : `Chaos Angle Diff (log10 rad): ${logDiff}`);
         },
         updateFlipInterval: (text) => {
-            let flipDisplay = container.querySelector('#flip-interval');
-            if (text === null) {
-                if (flipDisplay) flipDisplay.remove();
-                return;
-            }
-            if (!flipDisplay) {
-                flipDisplay = document.createElement('div');
-                flipDisplay.id = 'flip-interval';
-                container.appendChild(flipDisplay);
-            }
-            flipDisplay.textContent = text;
+            setOptionalRow(container, 'flip-interval', text);
+        },
+        updateChainPeriod: (text) => {
+            setOptionalRow(container, 'chain-period', text);
         }
     };
 }

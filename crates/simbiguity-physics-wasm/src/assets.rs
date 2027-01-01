@@ -4,6 +4,36 @@
 use crate::session::with_session;
 use crate::status::{fail, OK};
 
+#[inline(never)]
+fn mesh_buffer(h: u32, i: u32, kind: u8) -> (*const u8, i32) {
+    let mut out = (core::ptr::null(), 0);
+    with_session(h, |s| match s.view.scene.meshes.get(i as usize) {
+        Some(m) => {
+            out = match kind {
+                0 => (m.vertices.as_ptr().cast(), m.vertices.len() as i32),
+                1 => (m.indices.as_ptr().cast(), m.indices.len() as i32),
+                _ => (m.surface.as_ptr().cast(), m.surface.len() as i32),
+            };
+            OK
+        }
+        None => fail(-1, "index out of bounds".into()),
+    });
+    out
+}
+
+#[inline(never)]
+fn texture_stat(h: u32, i: u32, kind: u8) -> i32 {
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => match kind {
+            0 => t.width as i32,
+            1 => t.height as i32,
+            2 => i32::from(t.srgb),
+            _ => t.pixels.len() as i32,
+        },
+        None => fail(-1, "index out of bounds".into()),
+    })
+}
+
 /// Number of meshes in the session's scene, so JavaScript can upload each
 /// one to the GPU.
 #[no_mangle]
@@ -15,92 +45,38 @@ pub extern "C" fn physics_mesh_count(h: u32) -> i32 {
 /// is invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            ptr = m.vertices.as_ptr();
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    ptr
+    mesh_buffer(h, i, 0).0.cast()
 }
 
 /// Number of `f32` values in mesh `i`'s vertex data, or 0 if invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    let mut len = 0;
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            len = m.vertices.len() as i32;
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    len
+    mesh_buffer(h, i, 0).1
 }
 
 /// Address of mesh `i`'s triangle indices (`u32`s), or null if `i` or the
 /// handle is invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            ptr = m.indices.as_ptr();
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    ptr
+    mesh_buffer(h, i, 1).0.cast()
 }
 
 /// Number of triangle indices in mesh `i`, or 0 if invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_indices_len(h: u32, i: u32) -> i32 {
-    let mut len = 0;
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            len = m.indices.len() as i32;
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    len
+    mesh_buffer(h, i, 1).1
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn physics_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            ptr = m.surface.as_ptr();
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    ptr
+    mesh_buffer(h, i, 2).0.cast()
 }
 
 /// Number of `f32` values in mesh `i`'s surface buffer, or 0 if none/invalid.
 #[no_mangle]
 pub extern "C" fn physics_mesh_surface_len(h: u32, i: u32) -> i32 {
-    let mut len = 0;
-    with_session(h, |s| {
-        if let Some(m) = s.view.scene.meshes.get(i as usize) {
-            len = m.surface.len() as i32;
-            OK
-        } else {
-            fail(-1, "index out of bounds".into())
-        }
-    });
-    len
+    mesh_buffer(h, i, 2).1
 }
 
 /// Number of procedural textures registered on the session's scene.
@@ -112,28 +88,19 @@ pub extern "C" fn physics_texture_count(h: u32) -> i32 {
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn physics_texture_width(h: u32, i: u32) -> i32 {
-    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
-        Some(t) => t.width as i32,
-        None => fail(-1, "index out of bounds".into()),
-    })
+    texture_stat(h, i, 0)
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn physics_texture_height(h: u32, i: u32) -> i32 {
-    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
-        Some(t) => t.height as i32,
-        None => fail(-1, "index out of bounds".into()),
-    })
+    texture_stat(h, i, 1)
 }
 
 /// `1` if texture `i` is sRGB colour, `0` for linear data.
 #[no_mangle]
 pub extern "C" fn physics_texture_srgb(h: u32, i: u32) -> i32 {
-    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
-        Some(t) => i32::from(t.srgb),
-        None => fail(-1, "index out of bounds".into()),
-    })
+    texture_stat(h, i, 2)
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
@@ -153,8 +120,5 @@ pub extern "C" fn physics_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
 /// Byte length of texture `i`'s pixel buffer.
 #[no_mangle]
 pub extern "C" fn physics_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
-        Some(t) => t.pixels.len() as i32,
-        None => fail(-1, "index out of bounds".into()),
-    })
+    texture_stat(h, i, 3)
 }

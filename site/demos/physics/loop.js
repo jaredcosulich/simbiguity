@@ -25,6 +25,16 @@ export function formatTennisRacketReadout(info) {
     return `flips every — s (Landau: ${landau} s)`;
 }
 
+/** Formats the hanging-chain live swing period beside Bernoulli's Bessel-zero prediction. */
+export function formatHangingChainReadout(info) {
+    if (!info || !Number.isFinite(info.bernoulli)) return null;
+    const bernoulli = info.bernoulli.toFixed(3);
+    if (Number.isFinite(info.live)) {
+        return `period ${info.live.toFixed(2)} s (Bernoulli: ${bernoulli} s)`;
+    }
+    return `period — s (Bernoulli: ${bernoulli} s)`;
+}
+
 export function drawEnergyHistory(canvas, history) {
     if (!canvas || typeof canvas.getContext !== 'function' || history.length < 2) return null;
     const ctx = canvas.getContext('2d');
@@ -155,6 +165,11 @@ export function startPhysicsLoop(
                     readouts.updateFlipInterval?.(formatTennisRacketReadout(physics.tennisRacketFlipInterval()));
                 } else {
                     readouts.updateFlipInterval?.(null);
+                }
+                if (state.preset === 'hanging_chain' && typeof physics.hangingChainPeriod === 'function') {
+                    readouts.updateChainPeriod?.(formatHangingChainReadout(physics.hangingChainPeriod()));
+                } else {
+                    readouts.updateChainPeriod?.(null);
                 }
                 if (!readySent) {
                     readySent = true;

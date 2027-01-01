@@ -165,6 +165,8 @@ mod ccd_tests;
 #[cfg(test)]
 mod character_tests;
 #[cfg(all(test, feature = "cloth"))]
+mod cloth_chain_tests;
+#[cfg(all(test, feature = "cloth"))]
 mod cloth_tests;
 #[cfg(test)]
 mod collide_tests;

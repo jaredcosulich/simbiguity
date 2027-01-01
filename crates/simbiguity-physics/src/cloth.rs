@@ -422,6 +422,9 @@ impl Cloth {
     #[inline]
     fn sync_aos_to_soa(&mut self) {
         let n = self.positions.len();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.soa.resize(n * 12, 0.0);
+        #[cfg(target_arch = "wasm32")]
         self.soa.resize(n * 9, 0.0);
         for i in 0..n {
             let p = self.positions[i];
@@ -452,6 +455,317 @@ impl Cloth {
                 self.soa[7 * n + i],
                 self.soa[8 * n + i],
             );
+        }
+    }
+
+    /// Returns `true` when `self.triangles` matches the canonical `Cloth::grid`
+    /// triangulation (`[a, a+1, a+nx]`, `[a+1, a+nx+1, a+nx]` per cell) so
+    /// [`Self::accumulate_drag_grid_soa`] can load adjacent triangles with
+    /// contiguous [`F64x2::load`]s and zero gathers.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn has_canonical_grid_triangles(&self) -> bool {
+        let nx = self.columns;
+        let ny = self.rows;
+        if nx < 2 || ny < 2 || self.positions.len() != nx * ny {
+            return false;
+        }
+        let cols = nx - 1;
+        let rows = ny - 1;
+        if self.triangles.len() != 2 * cols * rows {
+            return false;
+        }
+        let mut ti = 0usize;
+        for j in 0..rows {
+            for i in 0..cols {
+                let a = (j * nx + i) as u32;
+                let nx_u = nx as u32;
+                if self.triangles[ti] != [a, a + 1, a + nx_u]
+                    || self.triangles[ti + 1] != [a + 1, a + nx_u + 1, a + nx_u]
+                {
+                    return false;
+                }
+                ti += 2;
+            }
+        }
+        true
+    }
+
+    /// Evaluates aerodynamic drag over a canonical `Cloth::grid` mesh directly
+    /// into SoA `(fx, fy, fz)` (`self.soa[9*n..12*n]`) using contiguous
+    /// [`F64x2::load`]s across pairs of adjacent cells (4 triangles per iteration)
+    /// while preserving exact left-to-right floating-point accumulation order.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[inline]
+    fn accumulate_drag_grid_soa(&mut self) {
+        let n = self.positions.len();
+        let nx = self.columns;
+        let cols = nx - 1;
+        let rows = self.rows - 1;
+        let (pos_buf, rest) = self.soa.split_at_mut(3 * n);
+        let (_, rest) = rest.split_at_mut(3 * n);
+        let (vel_buf, force_buf) = rest.split_at_mut(3 * n);
+        force_buf.fill(0.0);
+
+        let (px, pos_yz) = pos_buf.split_at(n);
+        let (py, pz) = pos_yz.split_at(n);
+        let (vx, vel_yz) = vel_buf.split_at(n);
+        let (vy, vz) = vel_yz.split_at(n);
+        let (fx, force_yz) = force_buf.split_at_mut(n);
+        let (fy, fz) = force_yz.split_at_mut(n);
+
+        let k = 0.5 * self.air_density * self.drag_coefficient;
+        let zero = F64x2::splat(0.0);
+        let one = F64x2::splat(1.0);
+        let half = F64x2::splat(0.5);
+        let third = F64x2::splat(1.0 / 3.0);
+        let three = F64x2::splat(3.0);
+        let neg_k = F64x2::splat(-k);
+        let wx = F64x2::splat(self.wind.x);
+        let wy = F64x2::splat(self.wind.y);
+        let wz = F64x2::splat(self.wind.z);
+
+        let row_len = cols + 1;
+        for j in 0..rows {
+            let r0 = j * nx;
+            let r1 = r0 + nx;
+            let (px0, px1) = (&px[r0..r0 + row_len], &px[r1..r1 + row_len]);
+            let (py0, py1) = (&py[r0..r0 + row_len], &py[r1..r1 + row_len]);
+            let (pz0, pz1) = (&pz[r0..r0 + row_len], &pz[r1..r1 + row_len]);
+            let (vx0, vx1) = (&vx[r0..r0 + row_len], &vx[r1..r1 + row_len]);
+            let (vy0, vy1) = (&vy[r0..r0 + row_len], &vy[r1..r1 + row_len]);
+            let (vz0, vz1) = (&vz[r0..r0 + row_len], &vz[r1..r1 + row_len]);
+            let (fx0, fx1) = fx[r0..r1 + row_len].split_at_mut(nx);
+            let (fy0, fy1) = fy[r0..r1 + row_len].split_at_mut(nx);
+            let (fz0, fz1) = fz[r0..r1 + row_len].split_at_mut(nx);
+            let (fx0, fx1) = (&mut fx0[..row_len], &mut fx1[..row_len]);
+            let (fy0, fy1) = (&mut fy0[..row_len], &mut fy1[..row_len]);
+            let (fz0, fz1) = (&mut fz0[..row_len], &mut fz1[..row_len]);
+
+            let mut i = 0;
+            while i + 2 < row_len {
+                let s0 = &px0[i..i + 3];
+                let s1 = &px1[i..i + 3];
+                let pax = F64x2::load(&s0[0..2]);
+                let pbx = F64x2::load(&s0[1..3]);
+                let pcx = F64x2::load(&s1[0..2]);
+                let pdx = F64x2::load(&s1[1..3]);
+
+                let s0 = &py0[i..i + 3];
+                let s1 = &py1[i..i + 3];
+                let pay = F64x2::load(&s0[0..2]);
+                let pby = F64x2::load(&s0[1..3]);
+                let pcy = F64x2::load(&s1[0..2]);
+                let pdy = F64x2::load(&s1[1..3]);
+
+                let s0 = &pz0[i..i + 3];
+                let s1 = &pz1[i..i + 3];
+                let paz = F64x2::load(&s0[0..2]);
+                let pbz = F64x2::load(&s0[1..3]);
+                let pcz = F64x2::load(&s1[0..2]);
+                let pdz = F64x2::load(&s1[1..3]);
+
+                // Both tri0s and both tri1s computed in parallel (2 independent F64x2 chains).
+                let abx0 = pbx - pax;
+                let aby0 = pby - pay;
+                let abz0 = pbz - paz;
+                let acx0 = pcx - pax;
+                let acy0 = pcy - pay;
+                let acz0 = pcz - paz;
+                let crx0 = aby0 * acz0 - abz0 * acy0;
+                let cry0 = abz0 * acx0 - abx0 * acz0;
+                let crz0 = abx0 * acy0 - aby0 * acx0;
+                let len0 = ((crx0 * crx0) + (cry0 * cry0) + (crz0 * crz0)).sqrt();
+
+                let bdx1 = pdx - pbx;
+                let bdy1 = pdy - pby;
+                let bdz1 = pdz - pbz;
+                let bcx1 = pcx - pbx;
+                let bcy1 = pcy - pby;
+                let bcz1 = pcz - pbz;
+                let crx1 = bdy1 * bcz1 - bdz1 * bcy1;
+                let cry1 = bdz1 * bcx1 - bdx1 * bcz1;
+                let crz1 = bdx1 * bcy1 - bdy1 * bcx1;
+                let len1 = ((crx1 * crx1) + (cry1 * cry1) + (crz1 * crz1)).sqrt();
+
+                let act0 = len0.gt(zero);
+                let act1 = len1.gt(zero);
+
+                let (t0x, t0y, t0z, t1x, t1y, t1z) = if (act0 & act1).all() {
+                    let inv0 = one / len0;
+                    let inv1 = one / len1;
+                    let s0 = &vx0[i..i + 3];
+                    let s1 = &vx1[i..i + 3];
+                    let vax = F64x2::load(&s0[0..2]);
+                    let vbx = F64x2::load(&s0[1..3]);
+                    let vcx = F64x2::load(&s1[0..2]);
+                    let vdx = F64x2::load(&s1[1..3]);
+
+                    let s0 = &vy0[i..i + 3];
+                    let s1 = &vy1[i..i + 3];
+                    let vay = F64x2::load(&s0[0..2]);
+                    let vby = F64x2::load(&s0[1..3]);
+                    let vcy = F64x2::load(&s1[0..2]);
+                    let vdy = F64x2::load(&s1[1..3]);
+
+                    let s0 = &vz0[i..i + 3];
+                    let s1 = &vz1[i..i + 3];
+                    let vaz = F64x2::load(&s0[0..2]);
+                    let vbz = F64x2::load(&s0[1..3]);
+                    let vcz = F64x2::load(&s1[0..2]);
+                    let vdz = F64x2::load(&s1[1..3]);
+
+                    let nx0 = crx0 * inv0;
+                    let ny0 = cry0 * inv0;
+                    let nz0 = crz0 * inv0;
+                    let nx1 = crx1 * inv1;
+                    let ny1 = cry1 * inv1;
+                    let nz1 = crz1 * inv1;
+
+                    let vmx0 = ((vax + vbx) + vcx) * third - wx;
+                    let vmy0 = ((vay + vby) + vcy) * third - wy;
+                    let vmz0 = ((vaz + vbz) + vcz) * third - wz;
+                    let vmx1 = ((vbx + vdx) + vcx) * third - wx;
+                    let vmy1 = ((vby + vdy) + vcy) * third - wy;
+                    let vmz1 = ((vbz + vdz) + vcz) * third - wz;
+
+                    let vn0 = (vmx0 * nx0) + (vmy0 * ny0) + (vmz0 * nz0);
+                    let vn1 = (vmx1 * nx1) + (vmy1 * ny1) + (vmz1 * nz1);
+                    let sc0 = (((neg_k * (half * len0)) * vn0) * vn0.abs()) / three;
+                    let sc1 = (((neg_k * (half * len1)) * vn1) * vn1.abs()) / three;
+                    (
+                        (nx0 * sc0).to_array(),
+                        (ny0 * sc0).to_array(),
+                        (nz0 * sc0).to_array(),
+                        (nx1 * sc1).to_array(),
+                        (ny1 * sc1).to_array(),
+                        (nz1 * sc1).to_array(),
+                    )
+                } else {
+                    let vax = F64x2::load(&vx0[i..]);
+                    let vbx = F64x2::load(&vx0[i + 1..]);
+                    let vcx = F64x2::load(&vx1[i..]);
+                    let vdx = F64x2::load(&vx1[i + 1..]);
+                    let vay = F64x2::load(&vy0[i..]);
+                    let vby = F64x2::load(&vy0[i + 1..]);
+                    let vcy = F64x2::load(&vy1[i..]);
+                    let vdy = F64x2::load(&vy1[i + 1..]);
+                    let vaz = F64x2::load(&vz0[i..]);
+                    let vbz = F64x2::load(&vz0[i + 1..]);
+                    let vcz = F64x2::load(&vz1[i..]);
+                    let vdz = F64x2::load(&vz1[i + 1..]);
+                    let (t0x, t0y, t0z) = if act0.any() {
+                        let inv0 = one / len0;
+                        let nx0 = crx0 * inv0;
+                        let ny0 = cry0 * inv0;
+                        let nz0 = crz0 * inv0;
+                        let vmx0 = ((vax + vbx) + vcx) * third - wx;
+                        let vmy0 = ((vay + vby) + vcy) * third - wy;
+                        let vmz0 = ((vaz + vbz) + vcz) * third - wz;
+                        let vn0 = (vmx0 * nx0) + (vmy0 * ny0) + (vmz0 * nz0);
+                        let sc0 = (((neg_k * (half * len0)) * vn0) * vn0.abs()) / three;
+                        (
+                            F64x2::select(act0, nx0 * sc0, zero).to_array(),
+                            F64x2::select(act0, ny0 * sc0, zero).to_array(),
+                            F64x2::select(act0, nz0 * sc0, zero).to_array(),
+                        )
+                    } else {
+                        ([0.0, 0.0], [0.0, 0.0], [0.0, 0.0])
+                    };
+                    let (t1x, t1y, t1z) = if act1.any() {
+                        let inv1 = one / len1;
+                        let nx1 = crx1 * inv1;
+                        let ny1 = cry1 * inv1;
+                        let nz1 = crz1 * inv1;
+                        let vmx1 = ((vbx + vdx) + vcx) * third - wx;
+                        let vmy1 = ((vby + vdy) + vcy) * third - wy;
+                        let vmz1 = ((vbz + vdz) + vcz) * third - wz;
+                        let vn1 = (vmx1 * nx1) + (vmy1 * ny1) + (vmz1 * nz1);
+                        let sc1 = (((neg_k * (half * len1)) * vn1) * vn1.abs()) / three;
+                        (
+                            F64x2::select(act1, nx1 * sc1, zero).to_array(),
+                            F64x2::select(act1, ny1 * sc1, zero).to_array(),
+                            F64x2::select(act1, nz1 * sc1, zero).to_array(),
+                        )
+                    } else {
+                        ([0.0, 0.0], [0.0, 0.0], [0.0, 0.0])
+                    };
+                    (t0x, t0y, t0z, t1x, t1y, t1z)
+                };
+
+                // Exact left-to-right accumulation order via 3-element slice windows.
+                let a = &mut fx0[i..i + 3];
+                a[0] += t0x[0];
+                a[1] = ((a[1] + t0x[0]) + t1x[0]) + t0x[1];
+                a[2] = (a[2] + t0x[1]) + t1x[1];
+                let b = &mut fx1[i..i + 3];
+                b[0] = (b[0] + t0x[0]) + t1x[0];
+                b[1] = ((b[1] + t1x[0]) + t0x[1]) + t1x[1];
+                b[2] += t1x[1];
+
+                let a = &mut fy0[i..i + 3];
+                a[0] += t0y[0];
+                a[1] = ((a[1] + t0y[0]) + t1y[0]) + t0y[1];
+                a[2] = (a[2] + t0y[1]) + t1y[1];
+                let b = &mut fy1[i..i + 3];
+                b[0] = (b[0] + t0y[0]) + t1y[0];
+                b[1] = ((b[1] + t1y[0]) + t0y[1]) + t1y[1];
+                b[2] += t1y[1];
+
+                let a = &mut fz0[i..i + 3];
+                a[0] += t0z[0];
+                a[1] = ((a[1] + t0z[0]) + t1z[0]) + t0z[1];
+                a[2] = (a[2] + t0z[1]) + t1z[1];
+                let b = &mut fz1[i..i + 3];
+                b[0] = (b[0] + t0z[0]) + t1z[0];
+                b[1] = ((b[1] + t1z[0]) + t0z[1]) + t1z[1];
+                b[2] += t1z[1];
+
+                i += 2;
+            }
+            if i < cols {
+                let pa = Vec3::new(px0[i], py0[i], pz0[i]);
+                let pb = Vec3::new(px0[i + 1], py0[i + 1], pz0[i + 1]);
+                let pc = Vec3::new(px1[i], py1[i], pz1[i]);
+                let pd = Vec3::new(px1[i + 1], py1[i + 1], pz1[i + 1]);
+                let va = Vec3::new(vx0[i], vy0[i], vz0[i]);
+                let vb = Vec3::new(vx0[i + 1], vy0[i + 1], vz0[i + 1]);
+                let vc = Vec3::new(vx1[i], vy1[i], vz1[i]);
+                let vd = Vec3::new(vx1[i + 1], vy1[i + 1], vz1[i + 1]);
+                let cross0 = (pb - pa).cross(pc - pa);
+                let len0 = cloth_sqrt(cross0.length_squared());
+                if len0 > 0.0 {
+                    let n0 = cross0 * (1.0 / len0);
+                    let v0 = (va + vb + vc) * (1.0 / 3.0) - self.wind;
+                    let vn0 = v0.dot(n0);
+                    let f0 = n0 * (-k * (0.5 * len0) * vn0 * abs(vn0) / 3.0);
+                    fx0[i] += f0.x;
+                    fx0[i + 1] += f0.x;
+                    fx1[i] += f0.x;
+                    fy0[i] += f0.y;
+                    fy0[i + 1] += f0.y;
+                    fy1[i] += f0.y;
+                    fz0[i] += f0.z;
+                    fz0[i + 1] += f0.z;
+                    fz1[i] += f0.z;
+                }
+                let cross1 = (pd - pb).cross(pc - pb);
+                let len1 = cloth_sqrt(cross1.length_squared());
+                if len1 > 0.0 {
+                    let n1 = cross1 * (1.0 / len1);
+                    let v1 = (vb + vd + vc) * (1.0 / 3.0) - self.wind;
+                    let vn1 = v1.dot(n1);
+                    let f1 = n1 * (-k * (0.5 * len1) * vn1 * abs(vn1) / 3.0);
+                    fx0[i + 1] += f1.x;
+                    fx1[i + 1] += f1.x;
+                    fx1[i] += f1.x;
+                    fy0[i + 1] += f1.y;
+                    fy1[i + 1] += f1.y;
+                    fy1[i] += f1.y;
+                    fz0[i + 1] += f1.z;
+                    fz1[i + 1] += f1.z;
+                    fz1[i] += f1.z;
+                }
+            }
         }
     }
 
@@ -586,16 +900,30 @@ impl Cloth {
     /// buffers using [`F64x2`], and applies pin targets.
     #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
     #[inline]
-    fn predict_soa(&mut self, h: f64, keep: f64, gravity: Vec3, has_drag: bool) {
+    fn predict_soa(&mut self, h: f64, keep: f64, gravity: Vec3, has_drag: bool, grid_tris: bool) {
         let p_count = self.positions.len();
+        #[cfg(not(target_arch = "wasm32"))]
+        let use_soa_forces = has_drag && grid_tris;
+        #[cfg(target_arch = "wasm32")]
+        let _ = grid_tris;
         if has_drag {
+            #[cfg(not(target_arch = "wasm32"))]
+            if use_soa_forces {
+                self.accumulate_drag_grid_soa();
+            } else {
+                self.accumulate_drag_soa();
+            }
+            #[cfg(target_arch = "wasm32")]
             self.accumulate_drag_soa();
         }
         let (pos_buf, rest) = self.soa.split_at_mut(3 * p_count);
-        let (prev_buf, vel_buf) = rest.split_at_mut(3 * p_count);
-        prev_buf.copy_from_slice(pos_buf);
+        let (prev_buf, rest) = rest.split_at_mut(3 * p_count);
+        let (vel_buf, force_buf) = rest.split_at_mut(3 * p_count);
+        let _ = force_buf;
         let (px, pos_yz) = pos_buf.split_at_mut(p_count);
         let (py, pz) = pos_yz.split_at_mut(p_count);
+        let (prev_x, prev_yz) = prev_buf.split_at_mut(p_count);
+        let (prev_y, prev_z) = prev_yz.split_at_mut(p_count);
         let (vx, vel_yz) = vel_buf.split_at_mut(p_count);
         let (vy, vz) = vel_yz.split_at_mut(p_count);
         let hv = F64x2::splat(h);
@@ -606,17 +934,42 @@ impl Cloth {
         let zero = F64x2::splat(0.0);
         let mut i = 0;
         while i + 2 <= p_count {
+            let opx = F64x2::load(&px[i..]);
+            let opy = F64x2::load(&py[i..]);
+            let opz = F64x2::load(&pz[i..]);
+            opx.store(&mut prev_x[i..i + 2]);
+            opy.store(&mut prev_y[i..i + 2]);
+            opz.store(&mut prev_z[i..i + 2]);
             let wv = F64x2::load(&self.inv_mass[i..]);
             let active = wv.gt(zero);
             if active.any() {
                 let (fx, fy, fz) = if has_drag {
-                    let f0 = self.forces[i];
-                    let f1 = self.forces[i + 1];
-                    (
-                        F64x2::new(f0.x, f1.x) * wv,
-                        F64x2::new(f0.y, f1.y) * wv,
-                        F64x2::new(f0.z, f1.z) * wv,
-                    )
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if use_soa_forces {
+                        (
+                            F64x2::load(&force_buf[i..]) * wv,
+                            F64x2::load(&force_buf[p_count + i..]) * wv,
+                            F64x2::load(&force_buf[2 * p_count + i..]) * wv,
+                        )
+                    } else {
+                        let f0 = self.forces[i];
+                        let f1 = self.forces[i + 1];
+                        (
+                            F64x2::new(f0.x, f1.x) * wv,
+                            F64x2::new(f0.y, f1.y) * wv,
+                            F64x2::new(f0.z, f1.z) * wv,
+                        )
+                    }
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        let f0 = self.forces[i];
+                        let f1 = self.forces[i + 1];
+                        (
+                            F64x2::new(f0.x, f1.x) * wv,
+                            F64x2::new(f0.y, f1.y) * wv,
+                            F64x2::new(f0.z, f1.z) * wv,
+                        )
+                    }
                 } else {
                     (zero * wv, zero * wv, zero * wv)
                 };
@@ -626,9 +979,6 @@ impl Cloth {
                 let nvx = (ovx + (gx + fx) * hv) * keepv;
                 let nvy = (ovy + (gy + fy) * hv) * keepv;
                 let nvz = (ovz + (gz + fz) * hv) * keepv;
-                let opx = F64x2::load(&px[i..]);
-                let opy = F64x2::load(&py[i..]);
-                let opz = F64x2::load(&pz[i..]);
                 let npx = opx + nvx * hv;
                 let npy = opy + nvy * hv;
                 let npz = opz + nvz * hv;
@@ -642,12 +992,34 @@ impl Cloth {
             i += 2;
         }
         while i < p_count {
+            prev_x[i] = px[i];
+            prev_y[i] = py[i];
+            prev_z[i] = pz[i];
             let w = self.inv_mass[i];
             if w > 0.0 {
-                let f = if has_drag { self.forces[i] } else { Vec3::ZERO };
-                let nvx = (vx[i] + (gravity.x + f.x * w) * h) * keep;
-                let nvy = (vy[i] + (gravity.y + f.y * w) * h) * keep;
-                let nvz = (vz[i] + (gravity.z + f.z * w) * h) * keep;
+                let (fx, fy, fz) = if has_drag {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if use_soa_forces {
+                        (
+                            force_buf[i],
+                            force_buf[p_count + i],
+                            force_buf[2 * p_count + i],
+                        )
+                    } else {
+                        let f = self.forces[i];
+                        (f.x, f.y, f.z)
+                    }
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        let f = self.forces[i];
+                        (f.x, f.y, f.z)
+                    }
+                } else {
+                    (0.0, 0.0, 0.0)
+                };
+                let nvx = (vx[i] + (gravity.x + fx * w) * h) * keep;
+                let nvy = (vy[i] + (gravity.y + fy * w) * h) * keep;
+                let nvz = (vz[i] + (gravity.z + fz * w) * h) * keep;
                 vx[i] = nvx;
                 vy[i] = nvy;
                 vz[i] = nvz;
@@ -799,14 +1171,20 @@ impl Cloth {
         let p_count = self.positions.len();
         let has_drag = self.drag_coefficient > 0.0 && self.air_density > 0.0;
         let has_colliders = !self.colliders.is_empty();
+        #[cfg(not(target_arch = "wasm32"))]
+        let grid_tris = has_drag && self.has_canonical_grid_triangles();
+        #[cfg(target_arch = "wasm32")]
+        let grid_tris = false;
         for _ in 0..n {
-            self.predict_soa(h, keep, gravity, has_drag);
+            self.predict_soa(h, keep, gravity, has_drag, grid_tris);
+            #[cfg(target_arch = "wasm32")]
             self.packed.reset_lambdas();
-            for _ in 0..self.iterations.max(1) {
+            let iters = self.iterations.max(1);
+            for iter in 0..iters {
                 let (pos_buf, _) = self.soa.split_at_mut(3 * p_count);
                 let (px, pos_yz) = pos_buf.split_at_mut(p_count);
                 let (py, pz) = pos_yz.split_at_mut(p_count);
-                self.packed.project_all(px, py, pz);
+                self.packed.project_all(px, py, pz, iter == 0);
             }
             if has_colliders {
                 self.collide_soa();

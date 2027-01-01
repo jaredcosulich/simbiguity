@@ -4,6 +4,7 @@ import { findTrigger } from "./scope.js";
 const EXPERIMENT_ALIASES = Object.freeze({
   rc_lowpass: "rc",
   rc_square: "square_rc",
+  "long-cable": "long_cable",
 });
 
 /** Extracts the value channel from a probe's interleaved `[t, v, ...]` buffer into a fresh array. */

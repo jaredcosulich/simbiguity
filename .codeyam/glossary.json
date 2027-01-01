@@ -13517,6 +13517,12 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Exact bounce-diagram plateaus for a lossless transmission line of impedance `z0` driven by a step `vS` through `rS` into load `rL`.",
+    "filePath": "site/demos/circuit-lab/scope.js",
+    "name": "bouncePlateaus",
+    "testFile": "site/demos/circuit-lab/scope.test.js"
+  },
+  {
     "description": "Bounce ease-out: lands like a dropped ball with decaying bounces.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "bounce_out",
@@ -14500,6 +14506,26 @@
     "testFile": "site/status/scorecard-section.test.js"
   },
   {
+    "description": "Constructs an n-section lumped LC transmission line netlist driven by a 1 V source through rSource into rLoad and selects trapezoidal integration.",
+    "filePath": "site/demos/circuit-lab/long-cable.js",
+    "name": "buildLongCableCircuit",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "testFile": "site/demos/circuit-lab/experiments.test.js"
+  },
+  {
+    "description": "Builds the 5-section 3D circuit board part and wire layout representing the lumped transmission line and its selected load termination.",
+    "filePath": "site/demos/circuit-lab/long-cable.js",
+    "name": "buildLongCableLayout",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "testFile": "site/demos/circuit-lab/experiments.test.js"
+  },
+  {
     "description": "Builds a main-thread lightning scene in full or incremental growth mode and starts cloud drift.",
     "filePath": "site/demos/lightning/controller.js",
     "name": "buildMainScene",
@@ -14812,6 +14838,19 @@
       "flagship-scorecard"
     ],
     "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Creates a labelled DOM select control row for an experiment parameter and wires change events to the selection callback.",
+    "filePath": "site/demos/circuit-lab/components/experiment-controls.js",
+    "name": "buildSelectControlRow",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "Constructs browser DOM label/select elements via document.createElement and attaches DOM change listeners.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Builds a map of baseline plus named in-memory GLSL fault-injection variants and rejects unknown mutation names.",
@@ -37559,6 +37598,45 @@
       "hurricanes"
     ],
     "testFile": "site/demos/hurricanes/profile-chart.test.js"
+  },
+  {
+    "description": "Draws the vertical Source and Load time rails and header labels on the bounce-diagram 2D canvas.",
+    "filePath": "site/demos/circuit-lab/components/scope-view.js",
+    "name": "drawBounceAxes",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "Direct HTML5 Canvas 2D rendering helper with no logic outside ctx drawing primitives.",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Draws the formatted source and load plateau voltage annotations alongside the bounce-diagram 2D canvas rails.",
+    "filePath": "site/demos/circuit-lab/components/scope-view.js",
+    "name": "drawBounceLabels",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "Direct HTML5 Canvas 2D text-rendering helper displaying voltages precomputed by the unit-tested bouncePlateaus function.",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Draws the diagonal forward and reflected wave rays between the Source and Load rails on the bounce-diagram 2D canvas.",
+    "filePath": "site/demos/circuit-lab/components/scope-view.js",
+    "name": "drawBounceRays",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "Direct HTML5 Canvas 2D rendering helper drawing rays precomputed by the unit-tested bouncePlateaus function.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Shades positive CAPE and negative CIN buoyancy regions between the lifted parcel and environment curves.",
@@ -73350,6 +73428,16 @@
     "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
+    "description": "Measures the first three load-end bounce plateaus from probe samples (falling back to analytical theory when short) and formats the Long cable readout map.",
+    "filePath": "site/demos/circuit-lab/long-cable.js",
+    "name": "measureLongCableReadouts",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "testFile": "site/demos/circuit-lab/experiments.test.js"
+  },
+  {
     "description": "Primes the browser HTTP cache and measures a throttled conditional-revalidation (304 Not Modified) visit.",
     "filePath": "scripts/browser-bench/repeat-visit.js",
     "name": "measureRevalidatingVisit",
@@ -95737,6 +95825,12 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Reflection coefficient `(r - z0) / (r + z0)`, with open (`Infinity`) returning `+1`.",
+    "filePath": "site/demos/circuit-lab/scope.js",
+    "name": "reflectionCoeff",
+    "testFile": "site/demos/circuit-lab/scope.test.js"
+  },
+  {
     "description": "Refracts a unit incident view vector across a surface normal by Snell's law, returning None on total internal reflection.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "refract",
@@ -103440,6 +103534,16 @@
       "gpu-sim"
     ],
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
+    "description": "Resolves a Long cable load preset name or numeric resistance alias to its frozen source/load impedance preset.",
+    "filePath": "site/demos/circuit-lab/long-cable.js",
+    "name": "resolveLongCableLoad",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "testFile": "site/demos/circuit-lab/experiments.test.js"
   },
   {
     "description": "Resolves a demo entry's long-frame count from an explicit count or by counting raw intervals against the median.",
@@ -132548,6 +132652,16 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Computes the arithmetic mean of a bounded slice of probe samples, returning zero when the clamped range is empty.",
+    "filePath": "site/demos/circuit-lab/long-cable.js",
+    "name": "windowMeanSamples",
+    "tags": [
+      "circuit-lab",
+      "demo"
+    ],
+    "testFile": "site/demos/circuit-lab/experiments.test.js"
   },
   {
     "description": "Builds a glazed period sash window separating the stationary frame from its hinged folding interior shutter leaves.",

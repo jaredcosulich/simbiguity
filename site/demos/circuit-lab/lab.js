@@ -21,6 +21,7 @@ async function main() {
   await boardView.init();
   
   const scopeView = new ScopeView(document.getElementById("scope-canvas"));
+  const bounceCanvas = document.getElementById("bounce-canvas");
   
   let loopId = null;
   let currentStop = null;
@@ -44,6 +45,11 @@ async function main() {
     const resolvedName = resolveExperimentName(name);
     const exp = EXPERIMENTS[resolvedName];
     if (!exp) return;
+
+    scopeView.reset();
+    if (controls.renderControls) {
+      controls.renderControls(exp.controls, resolvedName, params);
+    }
     
     currentCircuit = new Circuit();
     let setupData;
@@ -52,6 +58,7 @@ async function main() {
       setupData = exp.setup(currentCircuit, params);
       boardView.loadLayout(setupData.layout);
       controls.clearError();
+      scopeView.drawBounceDiagram(bounceCanvas, setupData.bounceDiagram || null);
     } catch (e) {
       controls.showError(e.message);
       return;
@@ -94,6 +101,8 @@ async function main() {
         timeDiv: params.timeDiv || setupData.scopeDefaults?.timeDiv || 0.001,
         voltsDiv: params.voltsDiv || setupData.scopeDefaults?.voltsDiv || 1,
         triggerLevel: params.triggerLevel || 0,
+        triggerMode: setupData.scopeDefaults?.triggerMode,
+        yOffset: setupData.scopeDefaults?.yOffset || 0,
         sampleTime: stepSize
       });
 

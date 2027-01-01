@@ -4,6 +4,13 @@ import {
   phaseLagDegrees,
   readProbeValues,
 } from "./readouts.js";
+import {
+  LONG_CABLE_EXPERIMENT,
+  LONG_CABLE_LOADS,
+  resolveLongCableLoad,
+} from "./long-cable.js";
+
+export { LONG_CABLE_LOADS, resolveLongCableLoad };
 
 export function buildLayout(nodeCount, parts, wires) {
   const words = [nodeCount, parts.length + wires.length];
@@ -306,5 +313,6 @@ export const EXPERIMENTS = {
         scopeDefaults: { timeDiv: 0.001, voltsDiv: 0.25 }
       };
     }
-  }
+  },
+  long_cable: LONG_CABLE_EXPERIMENT
 };

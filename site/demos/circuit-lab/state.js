@@ -6,7 +6,8 @@ export function readState() {
   params.delete("exp");
   const p = {};
   for (const [k, v] of params.entries()) {
-    p[k] = parseFloat(v);
+    const num = Number(v);
+    p[k] = v !== "" && Number.isFinite(num) ? num : v;
   }
   return { experiment: exp, params: p };
 }

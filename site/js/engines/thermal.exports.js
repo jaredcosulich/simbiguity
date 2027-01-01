@@ -23,6 +23,7 @@ export const EXPORTS = Object.freeze([
   "thermal_mesh_vertices_ptr",
   "thermal_new",
   "thermal_readouts",
+  "thermal_set_fin_params",
   "thermal_set_heater",
   "thermal_text_ptr",
 ]);

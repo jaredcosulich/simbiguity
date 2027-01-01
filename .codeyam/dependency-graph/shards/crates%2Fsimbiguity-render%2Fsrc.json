@@ -3840,9 +3840,9 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::camera",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::default_surface_camera",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::camera",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::default_camera",
         "crates/simbiguity-glaciers-wasm/src/lighting.rs::preset_camera",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::camera",
@@ -4814,8 +4814,8 @@
         "crates/simbiguity-flocks-wasm/src/scenes.rs::setup_underwater_scene",
         "crates/simbiguity-flocks-wasm/src/scenes.rs::setup_vicsek_scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_enclosure",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::resolve_part_material",
         "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::triplanar_or_fallback",
@@ -8398,52 +8398,14 @@
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
       "importedBy": [
         "crates/simbiguity-render/src/cloud_noise.rs::generate_base_shape_volume",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::generate_detail_curl_volume"
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F32x4::abs",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add",
-        "crates/simbiguity-math/src/simd.rs::F32x4::add_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::clamp",
-        "crates/simbiguity-math/src/simd.rs::F32x4::default",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div",
-        "crates/simbiguity-math/src/simd.rs::F32x4::div_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::eq",
-        "crates/simbiguity-math/src/simd.rs::F32x4::floor",
-        "crates/simbiguity-math/src/simd.rs::F32x4::fmt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::from_array",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ge",
-        "crates/simbiguity-math/src/simd.rs::F32x4::gt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lane",
-        "crates/simbiguity-math/src/simd.rs::F32x4::le",
-        "crates/simbiguity-math/src/simd.rs::F32x4::load",
-        "crates/simbiguity-math/src/simd.rs::F32x4::lt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::max",
-        "crates/simbiguity-math/src/simd.rs::F32x4::min",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul",
-        "crates/simbiguity-math/src/simd.rs::F32x4::mul_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::ne",
-        "crates/simbiguity-math/src/simd.rs::F32x4::neg",
-        "crates/simbiguity-math/src/simd.rs::F32x4::new",
-        "crates/simbiguity-math/src/simd.rs::F32x4::select",
-        "crates/simbiguity-math/src/simd.rs::F32x4::splat",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
-        "crates/simbiguity-math/src/simd.rs::F32x4::store",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub",
-        "crates/simbiguity-math/src/simd.rs::F32x4::sub_assign",
-        "crates/simbiguity-math/src/simd.rs::F32x4::to_array",
-        "crates/simbiguity-render/src/cloud_noise.rs::add_x4_tail",
         "crates/simbiguity-render/src/cloud_noise.rs::fade_f32",
-        "crates/simbiguity-render/src/cloud_noise.rs::grad3_yz_coeff",
-        "crates/simbiguity-render/src/cloud_noise.rs::lerp_f32",
-        "crates/simbiguity-render/src/cloud_noise.rs::lerp_x4",
-        "crates/simbiguity-render/src/cloud_noise.rs::load_x4_tail"
+        "crates/simbiguity-render/src/cloud_noise.rs::grad3_f32",
+        "crates/simbiguity-render/src/cloud_noise.rs::lerp_f32"
       ],
-      "name": "accumulate_perlin_grid",
-      "namedMethods": [
-        "min",
-        "splat"
-      ]
+      "name": "accumulate_perlin_grid"
     },
     "crates/simbiguity-render/src/cloud_noise.rs::accumulate_worley_grid": {
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
@@ -8559,7 +8521,7 @@
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
       "importedBy": [
         "crates/simbiguity-render/src/cloud_noise.rs::generate_base_shape_volume",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::generate_detail_curl_volume"
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng"
@@ -8576,9 +8538,9 @@
     "crates/simbiguity-render/src/cloud_noise.rs::clamp01_f32": {
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/cloud_noise.rs::equalize_slice_histograms",
-        "crates/simbiguity-render/src/cloud_noise.rs::remap_clamped_f32",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::pack_detail_curl_texels"
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_base_shape_volume",
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume",
+        "crates/simbiguity-render/src/cloud_noise.rs::remap_clamped_f32"
       ],
       "imports": [],
       "name": "clamp01_f32",
@@ -8621,22 +8583,45 @@
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-render/src/cloud_noise.rs::accumulate_perlin_grid",
+        "crates/simbiguity-render/src/cloud_noise.rs::accumulate_worley_grid",
         "crates/simbiguity-render/src/cloud_noise.rs::build_perm",
-        "crates/simbiguity-render/src/cloud_noise.rs::equalize_slice_histograms",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::accumulate_worley_grid",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::worley_points"
+        "crates/simbiguity-render/src/cloud_noise.rs::clamp01_f32",
+        "crates/simbiguity-render/src/cloud_noise.rs::remap_clamped_f32",
+        "crates/simbiguity-render/src/cloud_noise.rs::worley_points"
       ],
       "name": "generate_base_shape_volume",
       "namedMethods": [
+        "clamp",
+        "enumerate",
+        "from",
+        "iter",
         "max",
+        "min",
         "new"
       ]
     },
     "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume": {
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "generate_detail_curl_volume"
+      "importedBy": [
+        "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume",
+        "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::generate"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-render/src/cloud_noise.rs::accumulate_perlin_grid",
+        "crates/simbiguity-render/src/cloud_noise.rs::accumulate_worley_grid",
+        "crates/simbiguity-render/src/cloud_noise.rs::build_perm",
+        "crates/simbiguity-render/src/cloud_noise.rs::clamp01_f32",
+        "crates/simbiguity-render/src/cloud_noise.rs::pack_rgba8",
+        "crates/simbiguity-render/src/cloud_noise.rs::worley_points"
+      ],
+      "name": "generate_detail_curl_volume",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "min",
+        "new"
+      ]
     },
     "crates/simbiguity-render/src/cloud_noise.rs::grad3_f32": {
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
@@ -8807,7 +8792,7 @@
     "crates/simbiguity-render/src/cloud_noise.rs::remap_clamped_f32": {
       "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/cloud_noise.rs::equalize_slice_histograms"
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_base_shape_volume"
       ],
       "imports": [
         "crates/simbiguity-render/src/cloud_noise.rs::clamp01_f32"
@@ -9215,7 +9200,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/cloud_lighting.rs::lerp",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::generate_detail_curl_volume",
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::generate",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::sample",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::sample_curl",
@@ -9238,7 +9223,7 @@
         "xtask/src/shader_parity_p1_p2_tests.rs::p1_volumetric_and_cloud_helpers_respect_physical_bounds"
       ],
       "imports": [
-        "crates/simbiguity-render/src/cloud_noise_worley.rs::generate_detail_curl_volume",
+        "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::size",
         "crates/simbiguity-render/src/cloud_volumes.rs::CloudDetailVolume::texels",
@@ -10556,8 +10541,7 @@
         "crates/simbiguity-rivers-wasm/src/tests.rs::rivers_3d_frame_emits_water_and_bed_draws",
         "crates/simbiguity-rivers-wasm/src/tests.rs::rivers_live_tick_cost_ratio",
         "crates/simbiguity-rivers-wasm/src/tests.rs::rivers_live_tick_phase_breakdown",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
+        "crates/simbiguity-thermal-wasm/src/view.rs::render_chart",
         "xtask/src/realism_checks.rs::lights_without_shadow",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
       ],
@@ -11194,7 +11178,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::out",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new_with",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::out",
         "crates/simbiguity-frame-wasm/src/determinism.rs::probe",
         "crates/simbiguity-frame-wasm/src/lib.rs::FrameHost",
@@ -11496,8 +11480,7 @@
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::cmds",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
+        "crates/simbiguity-thermal-wasm/src/view.rs::render_chart",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
@@ -12803,8 +12786,7 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
         "crates/simbiguity-render/tests/spectral_budget_support/verify.rs::assert_1440p_targets_and_tonemap",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
+        "crates/simbiguity-thermal-wasm/src/view.rs::render_chart",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
       ],
       "imports": [
@@ -19731,7 +19713,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::buf",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::new_with",
         "crates/simbiguity-frame-wasm/src/determinism.rs::probe",
         "crates/simbiguity-frame-wasm/src/lib.rs::FrameHost",
         "crates/simbiguity-frame-wasm/src/lib.rs::FrameHost::buf",
@@ -26852,8 +26834,7 @@
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs::lighting_and_camera_helpers_configure_scene",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
@@ -33734,10 +33715,12 @@
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::chart_meshes",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_enclosure",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_tank_box",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::triangle_count",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::vertex_count",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
         "crates/simbiguity-glaciers-wasm/src/geometry.rs::build_glacier_mesh",
         "crates/simbiguity-groundwater-wasm/src/chamber_geometry.rs::build_chamber_cavern",
         "crates/simbiguity-groundwater-wasm/src/chamber_geometry.rs::build_chamber_drips_and_pool",
@@ -34088,9 +34071,11 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_instances",
         "crates/simbiguity-surf-wasm/src/scene.rs::init_scene_meshes",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::fin_params",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::kind",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::meshes",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::scene",
+        "crates/simbiguity-thermal-wasm/src/view.rs::render_chart",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
         "crates/simbiguity-walk-wasm/src/walk.rs::with_mesh",
         "crates/simbiguity-waves-wasm/src/ocean_accessors.rs::OceanWorld",
@@ -47566,8 +47551,7 @@
         "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-groundwater-wasm/src/presets.rs::apply_preset_lighting",
         "crates/simbiguity-house-wasm/src/furnishing.rs::place_ceiling_pendant",
@@ -48942,6 +48926,7 @@
         "crates/simbiguity-flocks-wasm/src/scenes.rs::setup_vicsek_scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_tank_box",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::mesh_version",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::new",
@@ -51171,10 +51156,10 @@
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_static_meadow_nodes",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_textured_node",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::push_unlit_instances",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::water_mesh_id",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::body_mesh",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::conduit_mesh",
@@ -52311,9 +52296,11 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::scene",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_enclosure",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_tank_box",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView::scene",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
         "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs::lighting_and_camera_helpers_configure_scene",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
@@ -67514,6 +67501,7 @@
         "crates/simbiguity-flocks-wasm/src/scenes.rs",
         "crates/simbiguity-flocks-wasm/src/view.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-frame-wasm/src/lib.rs",
         "crates/simbiguity-glaciers-wasm/src/lighting.rs",
@@ -67740,7 +67728,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -68218,23 +68206,13 @@
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
         "crates/simbiguity-render/src/cloud_volumes.rs",
-        "crates/simbiguity-render/src/clouds.rs",
-        "crates/simbiguity-render/src/clouds.rs",
-        "crates/simbiguity-render/src/clouds.rs",
-        "crates/simbiguity-render/src/clouds.rs",
+        "crates/simbiguity-render/src/cloud_volumes.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
-        "crates/simbiguity-math/src/simd.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs"
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-render/src/cloud_noise_worley.rs": {
@@ -68313,7 +68291,7 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/cloud_lighting.rs",
         "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs"
+        "crates/simbiguity-render/src/cloud_noise.rs"
       ]
     },
     "crates/simbiguity-render/src/clouds.rs": {
@@ -68374,9 +68352,6 @@
         "xtask/src/shader_parity_p1_p2_tests.rs"
       ],
       "imports": [
-        "crates/simbiguity-core/src/timing.rs",
-        "crates/simbiguity-core/src/timing.rs",
-        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -68408,12 +68383,6 @@
         "crates/simbiguity-render/src/cloud_march.rs",
         "crates/simbiguity-render/src/cloud_march.rs",
         "crates/simbiguity-render/src/cloud_march.rs",
-        "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
@@ -69850,7 +69819,6 @@
         "crates/simbiguity-render/src/cloud_lighting.rs",
         "crates/simbiguity-render/src/cloud_march.rs",
         "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
         "crates/simbiguity-render/src/cloud_volumes.rs",
         "crates/simbiguity-render/src/clouds.rs",
@@ -70012,7 +69980,6 @@
         "crates/simbiguity-render/src/cloud_lighting.rs",
         "crates/simbiguity-render/src/cloud_march.rs",
         "crates/simbiguity-render/src/cloud_noise.rs",
-        "crates/simbiguity-render/src/cloud_noise_worley.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
         "crates/simbiguity-render/src/cloud_temporal.rs",
@@ -70425,7 +70392,7 @@
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
         "crates/simbiguity-flocks-wasm/src/view.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs",
         "crates/simbiguity-glaciers-wasm/src/scene.rs",
         "crates/simbiguity-groundwater-wasm/src/scene.rs",
@@ -70966,6 +70933,7 @@
         "crates/simbiguity-flocks-wasm/src/meshes.rs",
         "crates/simbiguity-flocks-wasm/src/view.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-frame-wasm/src/lib.rs",
         "crates/simbiguity-glaciers-wasm/src/geometry.rs",
@@ -72317,7 +72285,10 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-frame-wasm/src/lib.rs",

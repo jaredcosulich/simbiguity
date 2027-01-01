@@ -24,6 +24,9 @@ export class ThermalScene {
 
   advance(seconds) { return this.check(this.w.thermal_advance(this.handle, seconds)); }
   setHeater(on) { this.check(this.w.thermal_set_heater(this.handle, on ? 1 : 0)); }
+  setFinParams(length, convection, conductivity) {
+    this.check(this.w.thermal_set_fin_params(this.handle, length, convection, conductivity));
+  }
   free() { this.w.thermal_free(this.handle); }
 
   readouts() {

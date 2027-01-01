@@ -6,6 +6,7 @@
         "site/demos/thermal/index.html::__file_root__"
       ],
       "imports": [
+        "site/demos/thermal/state.js::FIN_MATERIALS",
         "site/js/boot.js::boot"
       ],
       "name": "__file_root__"
@@ -25,8 +26,11 @@
       "importedBy": [],
       "imports": [
         "site/demos/thermal/demo.js::fillSpeeds",
+        "site/demos/thermal/demo.js::readFinControls",
         "site/demos/thermal/demo.js::showReadouts",
         "site/demos/thermal/demo.js::showScene",
+        "site/demos/thermal/demo.js::syncFinControls",
+        "site/demos/thermal/state.js::FIN_DEFAULTS",
         "site/demos/thermal/state.js::__file_root__",
         "site/demos/thermal/state.js::chooseScene",
         "site/demos/thermal/state.js::hashFromState",
@@ -38,12 +42,33 @@
       ],
       "name": "main"
     },
+    "site/demos/thermal/demo.js::readFinControls": {
+      "filePath": "site/demos/thermal/demo.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::main"
+      ],
+      "imports": [],
+      "name": "readFinControls"
+    },
+    "site/demos/thermal/demo.js::showFinReadouts": {
+      "filePath": "site/demos/thermal/demo.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::showReadouts"
+      ],
+      "imports": [
+        "site/demos/thermal/readouts.js::finRows",
+        "site/demos/thermal/readouts.js::finStripGradient",
+        "site/js/table.js::fillTable"
+      ],
+      "name": "showFinReadouts"
+    },
     "site/demos/thermal/demo.js::showReadouts": {
       "filePath": "site/demos/thermal/demo.js",
       "importedBy": [
         "site/demos/thermal/demo.js::main"
       ],
       "imports": [
+        "site/demos/thermal/demo.js::showFinReadouts",
         "site/demos/thermal/readouts.js::circuitRows",
         "site/demos/thermal/readouts.js::gaugeRows",
         "site/demos/thermal/readouts.js::heaterLabel",
@@ -59,6 +84,14 @@
       ],
       "imports": [],
       "name": "showScene"
+    },
+    "site/demos/thermal/demo.js::syncFinControls": {
+      "filePath": "site/demos/thermal/demo.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::main"
+      ],
+      "imports": [],
+      "name": "syncFinControls"
     },
     "site/demos/thermal/index.html::__file_root__": {
       "filePath": "site/demos/thermal/index.html",
@@ -78,6 +111,26 @@
       ],
       "imports": [],
       "name": "circuitRows"
+    },
+    "site/demos/thermal/readouts.js::finRows": {
+      "filePath": "site/demos/thermal/readouts.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::showFinReadouts",
+        "site/demos/thermal/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "finRows"
+    },
+    "site/demos/thermal/readouts.js::finStripGradient": {
+      "filePath": "site/demos/thermal/readouts.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::showFinReadouts",
+        "site/demos/thermal/readouts.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/thermal/readouts.js::tempColor"
+      ],
+      "name": "finStripGradient"
     },
     "site/demos/thermal/readouts.js::gaugeRows": {
       "filePath": "site/demos/thermal/readouts.js",
@@ -106,11 +159,21 @@
       "imports": [],
       "name": "probeRows"
     },
+    "site/demos/thermal/readouts.js::tempColor": {
+      "filePath": "site/demos/thermal/readouts.js",
+      "importedBy": [
+        "site/demos/thermal/readouts.js::finStripGradient"
+      ],
+      "imports": [],
+      "name": "tempColor"
+    },
     "site/demos/thermal/readouts.test.js::__file_root__": {
       "filePath": "site/demos/thermal/readouts.test.js",
       "importedBy": [],
       "imports": [
         "site/demos/thermal/readouts.js::circuitRows",
+        "site/demos/thermal/readouts.js::finRows",
+        "site/demos/thermal/readouts.js::finStripGradient",
         "site/demos/thermal/readouts.js::gaugeRows",
         "site/demos/thermal/readouts.js::heaterLabel",
         "site/demos/thermal/readouts.js::probeRows"
@@ -127,6 +190,27 @@
       ],
       "imports": [],
       "name": "DEFAULT_SPEED"
+    },
+    "site/demos/thermal/state.js::FIN_DEFAULTS": {
+      "filePath": "site/demos/thermal/state.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::main",
+        "site/demos/thermal/state.js::chooseScene",
+        "site/demos/thermal/state.js::finFromParams",
+        "site/demos/thermal/state.js::hashFromState",
+        "site/demos/thermal/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "FIN_DEFAULTS"
+    },
+    "site/demos/thermal/state.js::FIN_MATERIALS": {
+      "filePath": "site/demos/thermal/state.js",
+      "importedBy": [
+        "site/demos/thermal/demo.js::__file_root__",
+        "site/demos/thermal/state.js::finFromParams"
+      ],
+      "imports": [],
+      "name": "FIN_MATERIALS"
     },
     "site/demos/thermal/state.js::SCENES": {
       "filePath": "site/demos/thermal/state.js",
@@ -165,9 +249,30 @@
         "site/demos/thermal/state.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/thermal/state.js::DEFAULT_SPEED"
+        "site/demos/thermal/state.js::DEFAULT_SPEED",
+        "site/demos/thermal/state.js::FIN_DEFAULTS"
       ],
       "name": "chooseScene"
+    },
+    "site/demos/thermal/state.js::clampNumber": {
+      "filePath": "site/demos/thermal/state.js",
+      "importedBy": [
+        "site/demos/thermal/state.js::finFromParams"
+      ],
+      "imports": [],
+      "name": "clampNumber"
+    },
+    "site/demos/thermal/state.js::finFromParams": {
+      "filePath": "site/demos/thermal/state.js",
+      "importedBy": [
+        "site/demos/thermal/state.js::stateFromHash"
+      ],
+      "imports": [
+        "site/demos/thermal/state.js::FIN_DEFAULTS",
+        "site/demos/thermal/state.js::FIN_MATERIALS",
+        "site/demos/thermal/state.js::clampNumber"
+      ],
+      "name": "finFromParams"
     },
     "site/demos/thermal/state.js::hashFromState": {
       "filePath": "site/demos/thermal/state.js",
@@ -176,7 +281,8 @@
         "site/demos/thermal/state.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/thermal/state.js::DEFAULT_SPEED"
+        "site/demos/thermal/state.js::DEFAULT_SPEED",
+        "site/demos/thermal/state.js::FIN_DEFAULTS"
       ],
       "name": "hashFromState"
     },
@@ -211,7 +317,8 @@
       "imports": [
         "site/demos/thermal/state.js::DEFAULT_SPEED",
         "site/demos/thermal/state.js::SCENES",
-        "site/demos/thermal/state.js::SPEEDS"
+        "site/demos/thermal/state.js::SPEEDS",
+        "site/demos/thermal/state.js::finFromParams"
       ],
       "name": "stateFromHash"
     },
@@ -220,6 +327,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/thermal/state.js::DEFAULT_SPEED",
+        "site/demos/thermal/state.js::FIN_DEFAULTS",
         "site/demos/thermal/state.js::__file_root__",
         "site/demos/thermal/state.js::chooseScene",
         "site/demos/thermal/state.js::hashFromState",

@@ -8,6 +8,7 @@ import {
 } from "../../js/demo-clock.js";
 import {
   DEFAULT_SPEED,
+  FIN_DEFAULTS,
   MAX_FRAME,
   PRE_RUN_SLICE,
   chooseScene,
@@ -34,6 +35,18 @@ describe("chooseScene", () => {
   it("starts the chosen scene fresh", () => {
     const before = { scene: "tea", speed: 1, heater: false, t: 600 };
     assert.deepEqual(chooseScene(before, "lamp"), { scene: "lamp", speed: DEFAULT_SPEED.lamp, heater: true, t: null });
+  });
+
+  // Picking the cooling fin attaches fresh default fin parameters.
+  it("attaches default fin parameters when choosing the cooling fin", () => {
+    const before = { scene: "tea", speed: 60, heater: true, t: null };
+    assert.deepEqual(chooseScene(before, "fin"), {
+      scene: "fin",
+      speed: DEFAULT_SPEED.fin,
+      heater: true,
+      t: null,
+      fin: { ...FIN_DEFAULTS },
+    });
   });
 });
 
@@ -79,6 +92,21 @@ describe("stateFromHash", () => {
     assert.equal(stateFromHash("#t=soon").t, null);
     assert.equal(stateFromHash("#t=1e9").t, 2 * 24 * 3600);
   });
+
+  // The cooling fin parses length, convection, material preset and clamped bounds.
+  it("parses and clamps cooling fin parameters from the hash", () => {
+    assert.deepEqual(stateFromHash("#scene=fin").fin, FIN_DEFAULTS);
+    assert.deepEqual(stateFromHash("#scene=fin&length=1000&h=50&mat=steel").fin, {
+      lengthMm: 1000,
+      convection: 50,
+      conductivity: 16,
+    });
+    assert.deepEqual(stateFromHash("#scene=fin&length=5&h=999&k=0").fin, {
+      lengthMm: 20,
+      convection: 100,
+      conductivity: 5,
+    });
+  });
 });
 
 describe("hashFromState", () => {
@@ -92,12 +120,27 @@ describe("hashFromState", () => {
     const state = { scene: "lamp", speed: 1, heater: false, t: 90 };
     assert.deepEqual(stateFromHash(hashFromState(state)), state);
   });
+
+  // Default cooling fin omits fin query params while custom fin settings round-trip.
+  it("round-trips cooling fin parameters and omits default fin values", () => {
+    const defFin = { scene: "fin", speed: DEFAULT_SPEED.fin, heater: true, t: null, fin: { ...FIN_DEFAULTS } };
+    assert.equal(hashFromState(defFin), "#scene=fin");
+    const custom = {
+      scene: "fin",
+      speed: DEFAULT_SPEED.fin,
+      heater: true,
+      t: null,
+      fin: { lengthMm: 1000, convection: 40, conductivity: 16 },
+    };
+    assert.equal(hashFromState(custom), "#scene=fin&length=1000&h=40&k=16");
+    assert.deepEqual(stateFromHash(hashFromState(custom)), custom);
+  });
 });
 
 describe("sceneCode", () => {
-  // The bridge numbers its scenes tea 0, room 1, lamp 2 (`thermal_new`).
+  // The bridge numbers its scenes tea 0, room 1, lamp 2, fin 3.
   it("matches the bridge's numbering", () => {
-    assert.deepEqual(["tea", "room", "lamp"].map(sceneCode), [0, 1, 2]);
+    assert.deepEqual(["tea", "room", "lamp", "fin"].map(sceneCode), [0, 1, 2, 3]);
   });
 });
 

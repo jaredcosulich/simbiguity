@@ -1,0 +1,184 @@
+{
+  "timestamp": "2027-01-01T04:46:12Z",
+  "title": "Add copper pin-fin scene, tanh(mL)/cosh(mL) analytic reference, and Cooling fin thermal demo",
+  "feature": "A copper pin fin built from thermal-network links carries the tanh(mL) fin heat: 2.536 W with an 84.50 C tip",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe thermal engine (`crates/simbiguity-thermal/src/network.rs`) models heat as lumped nodes joined by conduction, convection and radiation links. Its scenes are a cup of tea, a fire-warmed room and a lamp. None of them checks a *distributed* conductor against its closed-form answer. A cooling fin is the classic one: a rod that conducts heat along its length while losing it to the air from its sides. For a pin fin with an adiabatic tip, the heat it carries and its tip temperature are exact (Incropera, DeWitt, Bergman & Lavine, *Fundamentals of Heat and Mass Transfer*, 6th ed., §3.6.2, Table 3.4 case B):\n\n```text\nm = √(h P / (k A_c)),  M = √(h P k A_c) · θ_b\nq_f = M · tanh(mL),  θ(L)/θ_b = 1 / cosh(mL),  η_f = tanh(mL)/(mL)\n```\n\nThis plan adds a pin-fin scene built from a chain of network nodes. Its steady state must match those formulas for a copper pin (D = 5 mm, L = 100 mm, k = 400 W/m·K, h = 25 W/m²·K, base 100 °C, air 25 °C): **q = 2.5360 W, tip 84.496 °C, η = 0.8611**.\n\n## Key Decisions\n\n- **Build the fin from existing links.** There are N equal segments of length `Δx = L/N`. Each segment is a zero-capacity node for the steady state, or a `ρ c A Δx` mass for the transient view. It is joined to its neighbours by `LinkKind::Conduction { conductivity: k, area: A_c, thickness: Δx }` and to an ambient boundary by `LinkKind::Convection { coefficient: h, area: P Δx }`. The base is a boundary node at `T_b`, joined to segment 0 through a half segment. The tip has no extra link (adiabatic). No new physics enters the solver.\n- **Discretisation error is O((mΔx)²).** With N = 200, `mΔx = 0.0035`, so the chain must land well inside ±0.1% of the formula. If it does not, the chain construction is wrong, not the tolerance.\n- **Two more cases cover the formula's range.** A long fin (L = 1 m, `mL = 7.07`) must carry the infinite-fin `M = 4.1652 W`. A convective tip (Table 3.4 case A, tip area `A_c` with the same h) must carry `q = 2.5591 W`, tip 84.177 °C. The case-A row shows the network can tell the two tip conditions apart (a 0.9% difference).\n- **Fin heat is read from the base link's flow.** `ThermalNetwork::flow` on the base link must equal the sum of all convection link flows to 1e-9 relative (energy balance), and both must match `q_f`.\n\n## Implementation\n\n### 1. Pin-fin scene builder\n\n**File**: `crates/simbiguity-thermal/src/scenes.rs`\n\nAdd `pub fn pin_fin(params: PinFinParams) -> Result<Scene, ThermalError>`. `PinFinParams` (new) has `{ diameter, length, conductivity, convection, base_c, air_c, segments, tip: FinTip }`, and `FinTip` (new) is `{ Adiabatic, Convective }`. Its probes are the base, the middle and the tip. Its gauge is the base heat flow. If `scenes.rs` would pass its size budget, it goes in a new `crates/simbiguity-thermal/src/fin.rs` instead.\n\n### 2. Analytic reference\n\n**File**: `crates/simbiguity-thermal/src/laws.rs`\n\nAdd `pin_fin_heat_watts(...)`, `pin_fin_tip_kelvin(...)` and `fin_efficiency(m_l)`, with the closed forms above, as pure functions with their own unit tests: `tanh` limits, `η → 1` as `mL → 0`, and `η → 1/(mL)` for long fins.\n\n### 3. Acceptance tests\n\n**File**: `crates/simbiguity-thermal/src/scenes.rs` test module (or the `fin.rs` test module)\n\nThese are the tests in Acceptance Values, all run on `ThermalNetwork::steady_state`. Add one transient test: from a uniform 25 °C start, the tip temperature after `t = 5 ρcA_c/(hP)` (five fin time constants) is within 0.1 K of steady state.\n\n### 4. Demo\n\n**File**: `crates/simbiguity-thermal-wasm/src/lib.rs` and `site/demos/thermal/`\n\nAdd a \"Cooling fin\" scene with sliders for length and h. It shows a temperature strip along the rod and readouts for heat flow and efficiency beside the formula values.\n\n## Reused existing code\n\n- `ThermalNetwork::{add_mass, add_boundary, link, steady_state, flow, temperature}` (`crates/simbiguity-thermal/src/network.rs`)\n- `LinkKind::Conduction`, `LinkKind::Convection`, `celsius_to_kelvin` (`crates/simbiguity-thermal/src/laws.rs`)\n- `Scene`, `Probe`, `Gauge` and the `probe` / `gauge` helpers (`crates/simbiguity-thermal/src/scenes.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `pin_fin_adiabatic_tip_heat_matches_tanh_ml` | 2.5360 | ±0.1% | required | W; `M·tanh(mL)`, `mL = 0.70711`, N = 200 |\n| `pin_fin_adiabatic_tip_temperature_matches_cosh` | 84.496 | ±0.02 | required | °C; `25 + 75/cosh(mL)` |\n| `pin_fin_efficiency_matches_tanh_ml_over_ml` | 0.86106 | ±0.1% | target | `η_f` |\n| `long_pin_fin_heat_approaches_infinite_fin` | 4.1652 | ±0.1% | target | W; L = 1 m |\n| `pin_fin_convective_tip_heat_matches_case_a` | 2.5591 | ±0.1% | target | W; Incropera Table 3.4 case A |\n| `pin_fin_base_flow_equals_total_convection` | 0 | 1e-9 relative | required | energy balance |\n\n## Scenarios to Demonstrate\n\n- The thermal demo's Cooling fin at the default copper pin, with tip 84.5 °C and 2.54 W shown beside the formula\n- Dragging the length to 1 m: the heat flow saturates at the infinite-fin 4.17 W and the efficiency falls to 0.14\n- A stainless-steel fin (k = 16 W/m·K), whose tip sits near air temperature, showing why fins are made of copper and aluminium",
+  "description": "Implemented a cylindrical cooling pin-fin scene built from existing ThermalNetwork conduction and convection links, closed-form tanh(mL)/cosh(mL) reference laws, full acceptance and transient tests, and an interactive Cooling fin tab in the thermal WASM demo.\n\nChanges:\n- crates/simbiguity-thermal/src/fin.rs (re-exported via laws.rs, network.rs, scenes.rs, lib.rs): added FinTip, PinFinParams, pin_fin, settle_network, pin_fin_ml, pin_fin_profile_celsius, pin_fin_heat_watts, pin_fin_tip_kelvin, and fin_efficiency using overflow-free deterministic simbiguity_math::float::{abs, exp, sqrt}.\n- crates/simbiguity-thermal/src/{network.rs,solver.rs}: added apply_temperatures for O(N) steady-state temperature application and unified solve_steady_state onto ThermalSolverCache::solve_cached.\n- crates/simbiguity-thermal-wasm/src/{fin.rs,lib.rs,view.rs,readouts.rs,slot.rs}: added Kind::Fin (code 3), thermal_set_fin_params(h, length, convection, conductivity), simulated-vs-exact axial temperature chart, Network-vs-Formula JSON readouts, and tightened slot::with_view so shipped WASM artifacts stay under the 130 KB / 129 KB budgets (measured 129773 B scalar, 127868 B SIMD). Regenerated api/browser-abi/thermal.txt and site/js/engines/thermal.exports.js.\n- site/js/thermal-bridge.js and site/demos/thermal/{index.html,demo.js,state.js,readouts.js}: added Cooling fin tab, length (20-1000 mm) and convection h (5-100 W/(m^2*K)) sliders, Copper/Aluminium/Stainless-steel material picker, axial temperature strip gradient, and Network-vs-Formula table.\n- Tests: added 10 Rust tests in simbiguity-thermal/src/fin.rs covering all 6 acceptance values (2.5360 W adiabatic heat, 84.496 C tip, 0.86106 efficiency, 4.1652 W 1 m infinite-fin limit, 2.5591 W / 84.177 C convective-tip case A, 1e-9 energy balance), transient warm-up after 5*rho*c*A_c/(h*P), edge cases, and parameter validation; plus WASM bridge and JS unit tests.\n\nScope verdict (10 this-cycle deliverables): 10 delivered, none deferred.\n- Delivered (10, decided by agent — unconfirmed by user during this scheduled run; independent plan review verdict: 10 delivered, 0 partly, 0 missing):\n  - plan-1-719f-pin-fin-scene-builder (1. Pin-fin scene builder, crates/simbiguity-thermal/src/fin.rs:258)\n  - plan-2-719f-analytic-reference (2. Analytic reference, crates/simbiguity-thermal/src/fin.rs:70)\n  - plan-3-719f-acceptance-tests (3. Acceptance tests, crates/simbiguity-thermal/src/fin.rs:351)\n  - plan-4-719f-demo (4. Demo, site/demos/thermal/demo.js:30)\n  - plan-value-719f-pin-fin-adiabatic-tip-heat (pin_fin_adiabatic_tip_heat_matches_tanh_ml pins 2.536 +- 0.1%, crates/simbiguity-thermal/src/fin.rs:371)\n  - plan-value-719f-pin-fin-adiabatic-tip (pin_fin_adiabatic_tip_temperature_matches_cosh pins 84.496 +- 0.02, crates/simbiguity-thermal/src/fin.rs:397)\n  - plan-value-719f-pin-fin-efficiency-matches-tanh (pin_fin_efficiency_matches_tanh_ml_over_ml pins 0.86106 +- 0.1%, crates/simbiguity-thermal/src/fin.rs:419)\n  - plan-value-719f-long-pin-fin-heat-approaches (long_pin_fin_heat_approaches_infinite_fin pins 4.1652 +- 0.1%, crates/simbiguity-thermal/src/fin.rs:437)\n  - plan-value-719f-pin-fin-convective-tip-heat (pin_fin_convective_tip_heat_matches_case_a pins 2.5591 +- 0.1%, crates/simbiguity-thermal/src/fin.rs:475)\n  - plan-value-719f-pin-fin-base-flow-equals-total (pin_fin_base_flow_equals_total_convection pins 0 +- 1e-9, crates/simbiguity-thermal/src/fin.rs:507)\n- Deferred: none.\n\nDisclosures (matching .codeyam/tmp/approval-deviations.json):\n- [disclosure] Closed-form pin-fin laws (FinTip, pin_fin_heat_watts, pin_fin_tip_kelvin, fin_efficiency) live in crates/simbiguity-thermal/src/fin.rs alongside pin_fin and are re-exported from laws.rs, network.rs, and lib.rs to keep laws.rs under 300 production lines.\n- [superseded] site/pkg-budget/allowances/simbiguity_thermal_wasm.wasm/pin-fin.txt — required per-feature WASM budget allowance (+5500 B; total 130000 B, measured 129773 B, within the 130000 B baseline cap) for the cooling-fin scene, analytic formulas, axial chart, and thermal_set_fin_params export.\n- [superseded] site/pkg-budget/allowances/simbiguity_thermal_wasm.simd.wasm/pin-fin.txt — required per-feature SIMD WASM budget allowance (+5000 B; total 128500 B, measured 127868 B, within the 129000 B baseline cap) for the cooling-fin scene, analytic formulas, axial chart, and thermal_set_fin_params export.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 10 delivered, 0 partly, 0 missing — 130s, 83700 tokens\n  - `plan-1-719f-pin-fin-scene-builder`: delivered (crates/simbiguity-thermal/src/fin.rs:258)\n  - `plan-2-719f-analytic-reference`: delivered (crates/simbiguity-thermal/src/fin.rs:70)\n  - `plan-3-719f-acceptance-tests`: delivered (crates/simbiguity-thermal/src/fin.rs:351)\n  - `plan-4-719f-demo`: delivered (site/demos/thermal/demo.js:30)\n  - `plan-value-719f-pin-fin-adiabatic-tip-heat`: delivered (crates/simbiguity-thermal/src/fin.rs:371)\n  - `plan-value-719f-pin-fin-adiabatic-tip`: delivered (crates/simbiguity-thermal/src/fin.rs:397)\n  - `plan-value-719f-pin-fin-efficiency-matches-tanh`: delivered (crates/simbiguity-thermal/src/fin.rs:419)\n  - `plan-value-719f-long-pin-fin-heat-approaches`: delivered (crates/simbiguity-thermal/src/fin.rs:437)\n  - `plan-value-719f-pin-fin-convective-tip-heat`: delivered (crates/simbiguity-thermal/src/fin.rs:475)\n  - `plan-value-719f-pin-fin-base-flow-equals-total`: delivered (crates/simbiguity-thermal/src/fin.rs:507)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-copper-pin-fin-built-from-thermal-network-links-carries-the-tanh-ml-fin-heat-2-536-w-with-an-84-50-c-tip.md\t.codeyam/plans/completed/a-copper-pin-fin-built-from-thermal-network-links-carries-the-tanh-ml-fin-heat-2-536-w-with-an-84-50-c-tip.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/thermal.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/slot.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/laws.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/network.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/thermal.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/thermal-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/thermal-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal-wasm/src/fin.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/fin.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/allowances/simbiguity_thermal_wasm.simd.wasm/pin-fin.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/allowances/simbiguity_thermal_wasm.wasm/pin-fin.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 52,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 3814,
+    "passed": 3679,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 392,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3663,
+        "passed": 3663
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -18222,6 +18222,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Builds a cooling-fin scene with `params` and solves its steady state.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/view.rs",
+    "name": "build_settled_fin",
+    "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
+  },
+  {
     "description": "Allocates and populates a Palubicki 3D shadow-voxel grid with self-shading from existing nodes and neighbour canopies.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "build_shadow_grid",
@@ -25528,6 +25534,15 @@
       "demo"
     ],
     "testFile": "site/demos/signals/state.test.js"
+  },
+  {
+    "description": "Parses a raw hash parameter as a finite float clamped to [min, max], falling back to a default when invalid.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "clampNumber",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
   },
   {
     "description": "Clamps finite numeric inputs into bounds with a fallback for non-finite values.",
@@ -44280,6 +44295,12 @@
     "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
+    "description": "Overflow-free hyperbolic tangent `tanh(x)` via `exp(-2|x|)`.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "exp_tanh",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
     "description": "Horner-evaluated Taylor series for e^r on the reduced interval.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "exp_taylor",
@@ -46677,6 +46698,18 @@
     "testFile": "site/demos/camera/controls.test.js"
   },
   {
+    "description": "Fills the cooling-fin material selector with option elements from FIN_MATERIALS.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "fillFinMaterials",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "creates DOM option elements from the tested FIN_MATERIALS preset list",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Fills the panel with one Try it button per place, calling back with the place clicked.",
     "filePath": "site/demos/walk/controls.js",
     "name": "fillPlaces",
@@ -47640,6 +47673,63 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Parses and clamps cooling-fin length, convection coefficient, and material conductivity from URL hash parameters.",
+    "filePath": "site/demos/thermal/state.js",
+    "name": "finFromParams",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "Rows comparing the simulated cooling-fin network against the closed-form formula.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "finRows",
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "CSS linear-gradient string painting the cooling fin's axial temperature strip.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "finStripGradient",
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "Builds the axial-profile chart axes (`0..length_mm` across, fin °C up).",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "fin_axes",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
+  },
+  {
+    "description": "Adiabatic-tip fin efficiency `η_f = tanh(mL) / (mL)`: the ratio of actual fin heat transfer to the heat a uniform-temperature fin at `T_b` would dissipate. Approaches `1` as `mL → 0` and `1/(mL)` for long fins.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "fin_efficiency",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "Computes simulated vs closed-form steady cooling-fin metrics for `view`.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "fin_metrics",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
+  },
+  {
+    "description": "Samples `intervals + 1` temperatures (°C) from base (`0`) to tip (`L`) across the cooling fin's network nodes.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "fin_profile_samples",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
+  },
+  {
+    "description": "Returns the `i`-th of `intervals + 1` axial temperatures (°C) from base (`i = 0`) to tip (`i = intervals`).",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "fin_sample_celsius",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
+  },
+  {
+    "description": "Builds `(simulated, exact)` axial temperature curves along the cooling fin, with distance in mm and temperature in °C.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "fin_series",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
   },
   {
     "description": "Solves the Kermack–McKendrick final-size equation `z = 1 - exp(-R0 * z)` for the fraction `z` of a fully susceptible well-mixed population eventually infected by an epidemic with basic reproduction number `r0`. For `r0 <= 1`, returns `0.0`. For `r0 > 1`, Newton–Raphson iteration on the strictly convex residual `g(z) = z - 1 + exp(-R0 * z)` converges monotonically from above to full `f64` precision.",
@@ -85918,6 +86008,42 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
   },
   {
+    "description": "A cylindrical cooling pin fin discretized into `params.segments` equal axial lumps of length `Δx = L/N`, joined end-to-end by conduction links and laterally to ambient air by convection links. The base is a fixed boundary at `params.base_c`, connected to segment 0 across a half segment (`Δx/2`). Segment nodes start uniformly at `params.air_c` with copper's volumetric heat capacity so both steady-state solves and transient warm-up work with no extra solver physics. Probes watch the base, middle and tip temperatures; the gauge reads the base heat flow.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "Computes `(m, √(h·P·k·A_c))` for a circular pin fin, or `None` when any geometric or transport parameter is non-positive or non-finite.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin_factors",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "Closed-form steady heat flow `q_f` (W) carried by a uniform circular pin fin of diameter `diameter` (m), length `length` (m), conductivity `conductivity` (W/(m·K)) and convective coefficient `convection` (W/(m²·K)) between a base held at `base_kelvin` (K) and air at `ambient_kelvin` (K). With `A_c = π·D²/4`, `P = π·D`, `m = √(h·P/(k·A_c))` and `M = √(h·P·k·A_c)·(T_b − T_∞)`: - [`FinTip::Adiabatic`]: `q_f = M·tanh(mL)` - [`FinTip::Convective`]: `q_f = M·(tanh(mL) + h/(mk)) / (1 + (h/(mk))·tanh(mL))`",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin_heat_watts",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "The dimensionless fin parameter `mL = L·√(4h/(kD))` for `params`.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin_ml",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "Closed-form adiabatic-tip temperature (°C) at axial position `x` (m) along `params`, using the overflow-free ratio `cosh(m(L − x)) / cosh(mL) = (e^(−mx) + e^(−m(2L − x))) / (1 + e^(−2mL))`.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin_profile_celsius",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
+    "description": "Closed-form steady tip temperature `T(L)` (K) of a uniform circular pin fin with the given geometry, material and boundary conditions. - [`FinTip::Adiabatic`]: `T_∞ + (T_b − T_∞) / cosh(mL)` - [`FinTip::Convective`]: `T_∞ + (T_b − T_∞) / (cosh(mL) + (h/(mk))·sinh(mL))`",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "pin_fin_tip_kelvin",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
     "description": "The 3x3 effective-mass matrix at a joint's pin: how an impulse there changes the bodies' relative velocity.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "pin_matrix",
@@ -93914,6 +94040,18 @@
     "testFile": "site/js/evolution-bridge.test.js"
   },
   {
+    "description": "Reads numeric length, convection, and conductivity values from the cooling-fin DOM inputs.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "readFinControls",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "reads value properties from DOM range and select elements",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Copies the encoded AcousticLayout Float64Array out of flagship render WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipAcousticLayout",
@@ -99255,6 +99393,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Renders `chart` onto a white background with the flat-colour program and returns its flipped meshes, draw-command words, and tick-label JSON.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/view.rs",
+    "name": "render_chart",
+    "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
   },
   {
     "description": "Renders the deterministic generated crates/<name>/README.md markdown with install snippet and docs.rs link.",
@@ -111892,6 +112036,12 @@
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
+    "description": "Solves `net`'s steady-state temperatures and writes them back into `net` so subsequent [`ThermalNetwork::temperature`] and [`ThermalNetwork::flow`] calls read the steady-state solution directly.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "settle_network",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
     "description": "Steps for a drop to land and settle: the free-fall time plus one second.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "settle_steps",
@@ -112948,6 +113098,18 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/failure-card.test.js"
+  },
+  {
+    "description": "Updates the cooling-fin temperature strip gradient, base/mid/tip labels, and network-vs-formula table in the DOM.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "showFinReadouts",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "writes DOM text and style from the tested finRows and finStripGradient helpers",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Names the light (`{ name, hex }` from the bridge) and paints its chip; `null` leaves them. */",
@@ -122311,6 +122473,18 @@
     "testFile": "site/js/wgpu-caustic-map.test.js"
   },
   {
+    "description": "Synchronizes cooling-fin slider values, output labels, and material selector in the DOM from state.",
+    "filePath": "site/demos/thermal/demo.js",
+    "name": "syncFinControls",
+    "tags": [
+      "heat"
+    ],
+    "untestabilityReason": {
+      "justification": "assigns DOM input values and textContent from state",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Synchronizes baked lightmap bytes and state across either a worker-backed flagship client or a main-thread Flagship view.",
     "filePath": "site/demos/flagship-room/room-lifecycle.js",
     "name": "syncFlagshipBakedState",
@@ -123408,6 +123582,12 @@
     "testFile": "site/demos/indirect/readouts.test.js"
   },
   {
+    "description": "Maps a temperature (°C) on [minC, maxC] to an RGB colour from cool blue to hot red-orange.",
+    "filePath": "site/demos/thermal/readouts.js",
+    "name": "tempColor",
+    "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
     "description": "Evaluates the piecewise-linear VS-Lite temperature growth response factor in [0, 1] for a species.",
     "filePath": "crates/simbiguity-plants/src/rings.rs",
     "name": "temp_response",
@@ -124251,6 +124431,12 @@
     "tags": [
       "heat"
     ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Updates scene `h`'s cooling-fin length (m), convection `h` (W/(m²·K)) and thermal conductivity `k` (W/(m·K)), and solves its steady state.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "thermal_set_fin_params",
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
@@ -128556,6 +128742,12 @@
     "filePath": "crates/simbiguity-surf/src/types.rs",
     "name": "validate_params",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Validates every numeric parameter and segment count of `params`.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "validate_pin_fin_params",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
   },
   {
     "description": "Validates that a montage sphere radius is finite and strictly positive.",
@@ -133732,6 +133924,12 @@
     "testFile": "crates/simbiguity-circuits-view/src/layout.rs"
   },
   {
+    "description": "Connects the base boundary, segment chain (`first_seg..first_seg+n`), lateral convection paths, and optional convective tip face, returning the base heat-flow link handle.",
+    "filePath": "crates/simbiguity-thermal/src/fin.rs",
+    "name": "wire_pin_fin_links",
+    "testFile": "crates/simbiguity-thermal/src/fin.rs"
+  },
+  {
     "description": "The one-cell step a newly placed wire takes from its start cell for a board angle, east by default.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs",
     "name": "wire_step",
@@ -136630,6 +136828,12 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Appends the cooling-fin comparison object (simulated vs closed-form heat flow, tip temperature, efficiency and a 25-point axial temperature strip).",
+    "filePath": "crates/simbiguity-thermal-wasm/src/fin.rs",
+    "name": "write_fin_readouts",
+    "testFile": "crates/simbiguity-thermal-wasm/src/fin.rs"
   },
   {
     "description": "Appends 2D foam cell counts, mean area, T1/T2 counters, and scaling history JSON fields.",

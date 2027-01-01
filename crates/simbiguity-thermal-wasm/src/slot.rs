@@ -50,12 +50,8 @@ pub(crate) fn remove(h: u32) -> i32 {
 }
 
 /// Runs `f` on the scene behind `h`; [`ERR_HANDLE`] if there is none.
-pub(crate) fn with_view(h: u32, f: impl FnOnce(&mut View) -> i32) -> i32 {
-    let mut opt = Some(f);
-    with_view_dyn(h, &mut |v| match opt.take() {
-        Some(func) => func(v),
-        None => ERR_HANDLE,
-    })
+pub(crate) fn with_view(h: u32, mut f: impl FnMut(&mut View) -> i32) -> i32 {
+    with_view_dyn(h, &mut f)
 }
 
 #[inline(never)]

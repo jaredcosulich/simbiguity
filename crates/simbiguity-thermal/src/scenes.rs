@@ -14,6 +14,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::error::ThermalError;
+pub use crate::fin::{
+    pin_fin, pin_fin_ml, pin_fin_profile_celsius, settle_network, FinTip, PinFinParams,
+};
 use crate::materials::{
     heat_capacity, heat_capacity_of_volume, radiating_surface, still_air, wall,
 };

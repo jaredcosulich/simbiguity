@@ -51,8 +51,9 @@ use simbiguity_core::{Seconds, Simulation, Snapshot};
 
 use crate::error::{in_range, ThermalError};
 pub use crate::laws::{
-    celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind,
-    NodeId, ThermalInput, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS,
+    celsius_to_kelvin, conduction_watts, fin_efficiency, kelvin_to_celsius, pin_fin_heat_watts,
+    pin_fin_tip_kelvin, radiated_watts, FinTip, LinkId, LinkKind, NodeId, ThermalInput,
+    ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS,
 };
 use crate::solver::{
     add_in_place, assemble_system, free_slots, scatter, solve_steady_state, Link, Node, Slope,
@@ -254,6 +255,12 @@ impl ThermalNetwork {
         for (flow, l) in self.state.flows.iter_mut().zip(&self.links) {
             *flow = l.kind.heat_flow(temps[l.a], temps[l.b]);
         }
+    }
+
+    /// Replaces all node temperatures in one pass and refreshes every link flow.
+    pub(crate) fn apply_temperatures(&mut self, temps: Vec<f64>) {
+        self.state.temperatures = temps;
+        self.refresh_flows();
     }
 
     /// Whether any node is free to change temperature (not a boundary).

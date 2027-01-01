@@ -4,6 +4,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{in_range, ThermalError};
+pub use crate::fin::{fin_efficiency, pin_fin_heat_watts, pin_fin_tip_kelvin, FinTip};
 
 /// The Stefan–Boltzmann constant σ, W/(m²·K⁴): a perfect black body at
 /// temperature `T` kelvin radiates `σ·T⁴` watts from every square metre.

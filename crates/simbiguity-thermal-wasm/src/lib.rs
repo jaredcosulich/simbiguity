@@ -33,6 +33,7 @@
 //! natively.
 
 mod determinism;
+mod fin;
 pub mod readouts;
 mod slot;
 pub mod status;
@@ -49,12 +50,12 @@ fn fail_param(e: simbiguity_thermal::ThermalError) -> i32 {
     fail(ERR_PARAM, e.to_string())
 }
 
-/// Builds scene `kind` (`0` tea, `1` room, `2` lamp) and returns its handle,
-/// or `0` if it could not be built.
+/// Builds scene `kind` (`0` tea, `1` room, `2` lamp, `3` fin) and returns its
+/// handle, or `0` if it could not be built.
 #[no_mangle]
 pub extern "C" fn thermal_new(kind: u32) -> u32 {
     let Some(kind) = Kind::from_code(kind) else {
-        fail(ERR_PARAM, "scene kind must be 0, 1 or 2".to_string());
+        fail(ERR_PARAM, "scene kind must be 0, 1, 2 or 3".to_string());
         return 0;
     };
     match View::new(kind) {
@@ -88,6 +89,23 @@ pub extern "C" fn thermal_set_heater(h: u32, on: i32) -> i32 {
     with_view(h, |v| match v.set_heater(on != 0) {
         Ok(()) => OK,
         Err(e) => fail_param(e),
+    })
+}
+
+/// Updates scene `h`'s cooling-fin length (m), convection `h` (W/(m²·K)) and
+/// thermal conductivity `k` (W/(m·K)), and solves its steady state.
+#[no_mangle]
+pub extern "C" fn thermal_set_fin_params(
+    h: u32,
+    length: f64,
+    convection: f64,
+    conductivity: f64,
+) -> i32 {
+    with_view(h, |v| {
+        match v.set_fin_params(length, convection, conductivity) {
+            Ok(()) => OK,
+            Err(e) => fail_param(e),
+        }
     })
 }
 
@@ -249,7 +267,32 @@ mod tests {
     #[test]
     fn thermal_new_refuses_an_unknown_scene() {
         assert_eq!(thermal_new(9), 0);
-        assert_eq!(last_error(), "scene kind must be 0, 1 or 2");
+        assert_eq!(last_error(), "scene kind must be 0, 1, 2 or 3");
+    }
+
+    /// Cooling-fin exports build the copper pin fin, draw its axial chart,
+    /// emit network-vs-formula readouts, update fin parameters, and reject
+    /// invalid dimensions.
+    #[test]
+    fn exports_run_cooling_fin_and_update_params() {
+        let h = thermal_new(3);
+        assert_ne!(h, 0);
+        assert_eq!(thermal_draw(h, 640.0, 320.0), OK);
+        assert!(thermal_mesh_count(h) > 0);
+        let len = thermal_readouts(h);
+        let text = std::string::String::from_utf8(copy(thermal_text_ptr(h), len)).unwrap();
+        assert!(text.contains("\"simHeat\":\"2.54 W\""), "{text}");
+        assert!(text.contains("\"simTip\":\"84.5 °C\""), "{text}");
+
+        assert_eq!(thermal_set_fin_params(h, 1.0, 25.0, 400.0), OK);
+        let len = thermal_readouts(h);
+        let long = std::string::String::from_utf8(copy(thermal_text_ptr(h), len)).unwrap();
+        assert!(long.contains("\"simHeat\":\"4.16 W\""), "{long}");
+        assert!(long.contains("\"formulaHeat\":\"4.17 W\""), "{long}");
+        assert!(long.contains("\"simEfficiency\":\"0.14\""), "{long}");
+
+        assert_eq!(thermal_set_fin_params(h, -0.1, 25.0, 400.0), ERR_PARAM);
+        assert_eq!(thermal_free(h), OK);
     }
 
     /// The page's whole loop through the exports: build the room, advance

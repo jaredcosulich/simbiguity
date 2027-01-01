@@ -34,6 +34,14 @@ function fakeExports() {
       return 3;
     },
     thermal_set_heater: (h, on) => calls.push(["heater", h, on]) && 0,
+    thermal_set_fin_params: (h, length, convection, conductivity) => {
+      calls.push(["finParams", h, length, convection, conductivity]);
+      if (length <= 0) {
+        errorLen = put(0, "invalid parameter: length");
+        return -2;
+      }
+      return 0;
+    },
     thermal_readouts: () => readoutsLen,
     thermal_text_ptr: () => 256,
     thermal_draw: () => 0,
@@ -60,10 +68,12 @@ describe("ThermalScene", () => {
     const scene = new ThermalScene(w, 1);
     assert.equal(scene.advance(60), 3);
     scene.setHeater(false);
+    scene.setFinParams(0.5, 40, 237);
     scene.free();
     assert.deepEqual(calls, [
       ["advance", 5, 60],
       ["heater", 5, 0],
+      ["finParams", 5, 0.5, 40, 237],
       ["free", 5],
     ]);
   });
@@ -72,10 +82,11 @@ describe("ThermalScene", () => {
   // own words, read out of linear memory.
   it("throws the bridge's message on failure", () => {
     const { w, put, setErrorLen } = fakeExports();
-    setErrorLen(put(0, "scene kind must be 0, 1 or 2"));
-    assert.throws(() => new ThermalScene(w, 9), /scene kind must be 0, 1 or 2/);
+    setErrorLen(put(0, "scene kind must be 0, 1, 2 or 3"));
+    assert.throws(() => new ThermalScene(w, 9), /scene kind must be 0, 1, 2 or 3/);
     const scene = new ThermalScene(w, 0);
     assert.throws(() => scene.advance(-1), /seconds to advance/);
+    assert.throws(() => scene.setFinParams(0, 25, 400), /length/);
   });
 
   // Readouts are parsed JSON, and the chart's meshes, commands and labels are

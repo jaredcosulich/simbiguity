@@ -10,10 +10,10 @@ use simbiguity_core::Seconds;
 use simbiguity_plot::json::labels_json;
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
-use simbiguity_thermal::scenes::{self, Scene};
+use simbiguity_thermal::scenes::{self, PinFinParams, Scene};
 use simbiguity_thermal::{kelvin_to_celsius, NodeId, ThermalError};
 
-use crate::readouts;
+use crate::{fin, readouts};
 
 /// Points kept per temperature curve: one plot window's worth.
 pub const SAMPLES: usize = 600;
@@ -31,7 +31,7 @@ pub const COLORS: [[f32; 4]; 5] = [
     [0.45, 0.45, 0.45, 1.0],
 ];
 
-/// Which ready-made network to build: `0` tea, `1` room, `2` lamp.
+/// Which ready-made network to build: `0` tea, `1` room, `2` lamp, `3` fin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// [`scenes::tea_cup`].
@@ -40,6 +40,8 @@ pub enum Kind {
     Room,
     /// [`scenes::lamp_and_shade`].
     Lamp,
+    /// [`scenes::pin_fin`].
+    Fin,
 }
 
 impl Kind {
@@ -49,6 +51,7 @@ impl Kind {
             0 => Some(Kind::Tea),
             1 => Some(Kind::Room),
             2 => Some(Kind::Lamp),
+            3 => Some(Kind::Fin),
             _ => None,
         }
     }
@@ -58,6 +61,7 @@ impl Kind {
             Kind::Tea => scenes::tea_cup(),
             Kind::Room => scenes::fire_warms_room(),
             Kind::Lamp => scenes::lamp_and_shade(),
+            Kind::Fin => build_settled_fin(PinFinParams::default()),
         }
     }
 
@@ -67,13 +71,14 @@ impl Kind {
             Kind::Tea => 2.0 * 3600.0,
             Kind::Room => 12.0 * 3600.0,
             Kind::Lamp => 30.0 * 60.0,
+            Kind::Fin => 10.0 * 60.0,
         }
     }
 
     /// The plot's time unit: seconds per unit and its name.
     pub fn time_unit(self) -> (f64, &'static str) {
         match self {
-            Kind::Tea | Kind::Lamp => (60.0, "min"),
+            Kind::Tea | Kind::Lamp | Kind::Fin => (60.0, "min"),
             Kind::Room => (3600.0, "h"),
         }
     }
@@ -84,6 +89,7 @@ impl Kind {
             Kind::Tea => (15.0, 85.0),
             Kind::Room => (0.0, 30.0),
             Kind::Lamp => (0.0, 250.0),
+            Kind::Fin => (20.0, 105.0),
         }
     }
 }
@@ -108,6 +114,26 @@ pub fn chart_axes(kind: Kind, time: f64, width: f64, height: f64) -> Axes {
     }
 }
 
+/// Builds a cooling-fin scene with `params` and solves its steady state.
+fn build_settled_fin(params: PinFinParams) -> Result<Scene, ThermalError> {
+    let mut scene = scenes::pin_fin(params)?;
+    scenes::settle_network(&mut scene.network)?;
+    Ok(scene)
+}
+
+/// Renders `chart` onto a white background with the flat-colour program and
+/// returns its flipped meshes, draw-command words, and tick-label JSON.
+fn render_chart(chart: Chart<'_>) -> (Vec<Mesh>, Vec<u32>, String) {
+    let mut cmd = CommandBuffer::new();
+    // A white page, and the flat-colour program chosen before the chart
+    // sets its projection (a uniform needs a program to belong to).
+    cmd.push(&Command::Clear([1.0, 1.0, 1.0, 1.0]));
+    cmd.push(&Command::SetProgram(Program::Unlit));
+    let (mut meshes, labels) = chart.draw(&mut cmd, 0);
+    flip_winding(&mut meshes);
+    (meshes, cmd.words().to_vec(), labels_json(&labels))
+}
+
 /// `seconds` if it is a finite, non-negative amount of time to advance.
 pub fn validate_seconds(seconds: f64) -> Result<f64, ThermalError> {
     if seconds.is_finite() && seconds >= 0.0 {
@@ -121,6 +147,7 @@ pub fn validate_seconds(seconds: f64) -> Result<f64, ThermalError> {
 pub struct View {
     kind: Kind,
     scene: Scene,
+    fin_params: PinFinParams,
     heater_on: bool,
     /// Simulated time asked for but not yet stepped (less than one step), s.
     carry: f64,
@@ -135,12 +162,14 @@ pub struct View {
 impl View {
     /// Builds the scene and records its starting temperatures.
     pub fn new(kind: Kind) -> Result<View, ThermalError> {
+        let fin_params = PinFinParams::default();
         let scene = kind.build()?;
         let heater_on = scene.heater.is_some();
         let series = scene.probes.iter().map(|_| Series::new(SAMPLES)).collect();
         let mut view = View {
             kind,
             scene,
+            fin_params,
             heater_on,
             carry: 0.0,
             next_sample: 0.0,
@@ -152,6 +181,34 @@ impl View {
         };
         view.sample();
         Ok(view)
+    }
+
+    /// Current pin-fin parameters (meaningful when [`Self::kind`] is [`Kind::Fin`]).
+    pub fn fin_params(&self) -> PinFinParams {
+        self.fin_params
+    }
+
+    /// Rebuilds the cooling-fin scene with new length (m), convection `h`
+    /// (W/(m²·K)) and conductivity `k` (W/(m·K)), and solves its steady state.
+    pub fn set_fin_params(
+        &mut self,
+        length: f64,
+        convection: f64,
+        conductivity: f64,
+    ) -> Result<(), ThermalError> {
+        if self.kind != Kind::Fin {
+            return Ok(());
+        }
+        let params = PinFinParams {
+            length,
+            convection,
+            conductivity,
+            ..self.fin_params
+        };
+        let scene = build_settled_fin(params)?;
+        self.fin_params = params;
+        self.scene = scene;
+        Ok(())
     }
 
     /// The scene being run.
@@ -228,8 +285,13 @@ impl View {
     }
 
     /// Builds the chart for a `width` × `height` pixel canvas: one curve per
-    /// probe over the last plot window.
+    /// probe over the last plot window, or the axial temperature profile along
+    /// the rod for [`Kind::Fin`].
     pub fn draw(&mut self, width: f64, height: f64) {
+        if self.kind == Kind::Fin {
+            self.draw_fin(width, height);
+            return;
+        }
         let axes = chart_axes(self.kind, self.time(), width, height);
         let series = self
             .series
@@ -237,17 +299,22 @@ impl View {
             .zip(COLORS.iter().cycle())
             .map(|(s, c)| (s, *c))
             .collect();
-        let chart = Chart { axes, series };
-        let mut cmd = CommandBuffer::new();
-        // A white page, and the flat-colour program chosen before the chart
-        // sets its projection (a uniform needs a program to belong to).
-        cmd.push(&Command::Clear([1.0, 1.0, 1.0, 1.0]));
-        cmd.push(&Command::SetProgram(Program::Unlit));
-        let (mut meshes, labels) = chart.draw(&mut cmd, 0);
-        flip_winding(&mut meshes);
+        let (meshes, commands, labels) = render_chart(Chart { axes, series });
         self.meshes = meshes;
-        self.commands = cmd.words().to_vec();
-        self.labels = labels_json(&labels);
+        self.commands = commands;
+        self.labels = labels;
+    }
+
+    fn draw_fin(&mut self, width: f64, height: f64) {
+        let (sim, exact) = fin::fin_series(self);
+        let axes = fin::fin_axes(self.fin_params.length * 1000.0, width, height);
+        let (meshes, commands, labels) = render_chart(Chart {
+            axes,
+            series: std::vec![(&sim, COLORS[0]), (&exact, COLORS[2])],
+        });
+        self.meshes = meshes;
+        self.commands = commands;
+        self.labels = labels;
     }
 
     /// Writes the readouts JSON into the text buffer and returns it.
@@ -261,14 +328,41 @@ impl View {
 mod tests {
     use super::*;
 
-    /// The page numbers its scenes 0, 1, 2; any other number is not a
+    /// The page numbers its scenes 0, 1, 2, 3; any other number is not a
     /// scene and is refused rather than guessed.
     #[test]
     fn kind_from_code_knows_three_scenes() {
         assert_eq!(Kind::from_code(0), Some(Kind::Tea));
         assert_eq!(Kind::from_code(1), Some(Kind::Room));
         assert_eq!(Kind::from_code(2), Some(Kind::Lamp));
-        assert_eq!(Kind::from_code(3), None);
+        assert_eq!(Kind::from_code(3), Some(Kind::Fin));
+        assert_eq!(Kind::from_code(4), None);
+    }
+
+    /// The cooling-fin view starts settled at steady state, updates its fin
+    /// parameters on demand, ignores parameter updates on other scenes, and
+    /// draws its axial temperature chart.
+    #[test]
+    fn fin_view_settles_updates_params_and_draws_axial_chart() {
+        let mut view = View::new(Kind::Fin).unwrap();
+        assert_eq!(view.kind(), Kind::Fin);
+        assert!((view.fin_params().length - 0.1).abs() < 1e-12);
+        let tip = view.scene().probes[2].node;
+        assert!((view.celsius(tip) - 84.5).abs() < 0.05);
+
+        view.set_fin_params(0.5, 40.0, 237.0).unwrap();
+        assert_eq!(view.fin_params().length, 0.5);
+        assert_eq!(view.fin_params().convection, 40.0);
+        assert_eq!(view.fin_params().conductivity, 237.0);
+        assert!(view.set_fin_params(0.0, 25.0, 400.0).is_err());
+
+        view.draw(640.0, 320.0);
+        assert!(!view.meshes.is_empty());
+        assert!(!view.commands.is_empty());
+        assert!(view.labels.starts_with('['));
+
+        let mut tea = View::new(Kind::Tea).unwrap();
+        assert!(tea.set_fin_params(0.2, 10.0, 100.0).is_ok());
     }
 
     /// Each scene's plot suits its pace: tea in minutes over two hours, a

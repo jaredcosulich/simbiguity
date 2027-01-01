@@ -7,16 +7,23 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::Kind::build",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::advance",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::fin_params",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::kind",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::new",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::scene",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::set_fin_params",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::set_heater",
+        "crates/simbiguity-thermal-wasm/src/view.rs::build_settled_fin",
         "crates/simbiguity-thermal-wasm/src/view.rs::validate_seconds",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::main",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
         "crates/simbiguity-thermal/src/error.rs::ThermalError::fmt",
         "crates/simbiguity-thermal/src/error.rs::ThermalError::from",
         "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::settle_network",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
         "crates/simbiguity-thermal/src/laws.rs::ThermalState",
@@ -155,6 +162,7 @@
     "crates/simbiguity-thermal/src/error.rs::in_range": {
       "filePath": "crates/simbiguity-thermal/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
@@ -179,9 +187,433 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-thermal/src/fin.rs::FinTip": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
+        "crates/simbiguity-thermal/src/laws.rs::__file_root__",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Convective"
+      ],
+      "name": "FinTip"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin"
+      ],
+      "imports": [],
+      "name": "FinTip::Adiabatic"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::FinTip::Convective": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links"
+      ],
+      "imports": [],
+      "name": "FinTip::Convective"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/view.rs::Kind",
+        "crates/simbiguity-thermal-wasm/src/view.rs::Kind::build",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::fin_params",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::kind",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::new",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::scene",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::set_fin_params",
+        "crates/simbiguity-thermal-wasm/src/view.rs::build_settled_fin",
+        "crates/simbiguity-thermal-wasm/src/view.rs::fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::air_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::base_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip"
+      ],
+      "name": "PinFinParams"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::air_c": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius"
+      ],
+      "imports": [],
+      "name": "PinFinParams::air_c"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::base_c": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius"
+      ],
+      "imports": [],
+      "name": "PinFinParams::base_c"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links"
+      ],
+      "imports": [],
+      "name": "PinFinParams::conductivity"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links"
+      ],
+      "imports": [],
+      "name": "PinFinParams::convection"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::air_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::base_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip"
+      ],
+      "name": "PinFinParams::default"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params"
+      ],
+      "imports": [],
+      "name": "PinFinParams::diameter"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params"
+      ],
+      "imports": [],
+      "name": "PinFinParams::length"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links"
+      ],
+      "imports": [],
+      "name": "PinFinParams::segments"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::default",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip"
+      ],
+      "name": "PinFinParams::tip"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::exp_tanh": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::fin_efficiency",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "exp_tanh"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::fin_efficiency": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_metrics",
+        "crates/simbiguity-thermal/src/laws.rs::__file_root__",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-thermal/src/fin.rs::exp_tanh"
+      ],
+      "name": "fin_efficiency"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::air_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::base_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip",
+        "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/scenes.rs::Gauge",
+        "crates/simbiguity-thermal/src/scenes.rs::Probe",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene"
+      ],
+      "name": "pin_fin",
+      "namedMethods": [
+        "add_boundary",
+        "add_mass",
+        "index",
+        "new"
+      ]
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter"
+      ],
+      "name": "pin_fin_factors",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::__file_root__",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Convective",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip",
+        "crates/simbiguity-thermal/src/fin.rs::exp_tanh",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors"
+      ],
+      "name": "pin_fin_heat_watts"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_metrics",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius",
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors"
+      ],
+      "name": "pin_fin_ml",
+      "namedMethods": [
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_metrics",
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_series",
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::air_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::base_c",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml"
+      ],
+      "name": "pin_fin_profile_celsius",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::__file_root__",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Adiabatic",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Convective",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_factors"
+      ],
+      "name": "pin_fin_tip_kelvin"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::settle_network": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/scenes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
+      ],
+      "name": "settle_network",
+      "namedMethods": [
+        "apply_temperatures",
+        "steady_state"
+      ]
+    },
+    "crates/simbiguity-thermal/src/fin.rs::validate_pin_fin_params": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::diameter",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::length",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments"
+      ],
+      "name": "validate_pin_fin_params"
+    },
+    "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links": {
+      "filePath": "crates/simbiguity-thermal/src/fin.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip::Convective",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::conductivity",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::convection",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::segments",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams::tip",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
+      ],
+      "name": "wire_pin_fin_links",
+      "namedMethods": [
+        "link"
+      ]
+    },
     "crates/simbiguity-thermal/src/laws.rs::LinkId": {
       "filePath": "crates/simbiguity-thermal/src/laws.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
         "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
         "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetLink",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
@@ -219,6 +651,7 @@
       "filePath": "crates/simbiguity-thermal/src/laws.rs",
       "importedBy": [
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
@@ -384,6 +817,8 @@
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
         "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
         "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetPower",
         "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetTemperature",
@@ -553,10 +988,22 @@
       "imports": [],
       "name": "ZERO_CELSIUS"
     },
+    "crates/simbiguity-thermal/src/laws.rs::__file_root__": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::fin_efficiency",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin": {
       "filePath": "crates/simbiguity-thermal/src/laws.rs",
       "importedBy": [
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/network.rs::__file_root__",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
@@ -580,6 +1027,8 @@
     "crates/simbiguity-thermal/src/laws.rs::kelvin_to_celsius": {
       "filePath": "crates/simbiguity-thermal/src/laws.rs",
       "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_sample_celsius",
+        "crates/simbiguity-thermal-wasm/src/fin.rs::fin_series",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
@@ -609,6 +1058,10 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::fin_efficiency",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
         "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/laws.rs::LinkKind",
         "crates/simbiguity-thermal/src/laws.rs::NodeId",
@@ -648,6 +1101,7 @@
     "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume": {
       "filePath": "crates/simbiguity-thermal/src/materials.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room"
       ],
       "imports": [
@@ -742,6 +1196,9 @@
         "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::settle_network",
+        "crates/simbiguity-thermal/src/fin.rs::wire_pin_fin_links",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/network.rs::Snapshot",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
@@ -772,6 +1229,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
@@ -873,6 +1331,23 @@
         "set_link",
         "set_power",
         "set_temperature"
+      ]
+    },
+    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures": {
+      "filePath": "crates/simbiguity-thermal/src/network.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "ThermalNetwork::apply_temperatures",
+      "namedMethods": [
+        "refresh_flows"
       ]
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache": {
@@ -1209,6 +1684,7 @@
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
@@ -1355,6 +1831,7 @@
       "importedBy": [
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
@@ -1385,6 +1862,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
@@ -1563,6 +2041,10 @@
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::fin_efficiency",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_heat_watts",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_tip_kelvin",
         "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN",
         "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS",
         "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
@@ -1577,6 +2059,7 @@
       "importedBy": [
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply_temperatures",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
@@ -1600,6 +2083,7 @@
     "crates/simbiguity-thermal/src/scenes.rs::Gauge": {
       "filePath": "crates/simbiguity-thermal/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::gauges",
         "crates/simbiguity-thermal/src/scenes.rs::gauge"
@@ -1659,6 +2143,7 @@
     "crates/simbiguity-thermal/src/scenes.rs::Probe": {
       "filePath": "crates/simbiguity-thermal/src/scenes.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::probes",
         "crates/simbiguity-thermal/src/scenes.rs::probe"
@@ -1705,7 +2190,9 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::kind",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::scene",
+        "crates/simbiguity-thermal-wasm/src/view.rs::build_settled_fin",
         "crates/simbiguity-thermal-wasm/src/view.rs::scene",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
         "crates/simbiguity-thermal/src/scenes.rs::switch_on_heater",
@@ -1807,7 +2294,14 @@
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/view.rs::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/fin.rs::FinTip",
+        "crates/simbiguity-thermal/src/fin.rs::PinFinParams",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_ml",
+        "crates/simbiguity-thermal/src/fin.rs::pin_fin_profile_celsius",
+        "crates/simbiguity-thermal/src/fin.rs::settle_network"
+      ],
       "name": "__file_root__"
     },
     "crates/simbiguity-thermal/src/scenes.rs::convection": {
@@ -2177,7 +2671,8 @@
     "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached": {
       "filePath": "crates/simbiguity-thermal/src/solver.rs",
       "importedBy": [
-        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache"
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
       ],
       "imports": [
         "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
@@ -2208,7 +2703,8 @@
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::invalidate",
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
-        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for"
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
       ],
       "imports": [
         "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
@@ -2326,8 +2822,6 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
       ],
       "imports": [
-        "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
-        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/solver.rs::Link",
         "crates/simbiguity-thermal/src/solver.rs::Link::a",
@@ -2337,6 +2831,8 @@
         "crates/simbiguity-thermal/src/solver.rs::Slope::Newton",
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic",
         "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for",
         "crates/simbiguity-thermal/src/solver.rs::add_in_place",
         "crates/simbiguity-thermal/src/solver.rs::assemble_system",
@@ -2346,12 +2842,7 @@
       "name": "solve_steady_state",
       "namedMethods": [
         "cloned",
-        "factor",
-        "get_or_insert_with",
-        "is_ok",
-        "new",
-        "refactor",
-        "solve",
+        "solve_cached",
         "symbolic_for",
         "to_vec"
       ]
@@ -2380,6 +2871,8 @@
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/lib.rs",
@@ -2397,17 +2890,74 @@
         "crates/simbiguity-math/src/linsolve.rs"
       ]
     },
+    "crates/simbiguity-thermal/src/fin.rs": {
+      "declaredBy": [
+        "crates/simbiguity-thermal/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/fin.rs",
+        "crates/simbiguity-thermal-wasm/src/fin.rs",
+        "crates/simbiguity-thermal-wasm/src/fin.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/materials.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
     "crates/simbiguity-thermal/src/laws.rs": {
       "declaredBy": [
         "crates/simbiguity-thermal/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/determinism.rs",
+        "crates/simbiguity-thermal-wasm/src/fin.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/lib.rs",
@@ -2442,12 +2992,17 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs",
-        "crates/simbiguity-thermal/src/error.rs"
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs"
       ]
     },
     "crates/simbiguity-thermal/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/network.rs",
@@ -2460,6 +3015,11 @@
       "imports": [
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
@@ -2490,6 +3050,7 @@
         "crates/simbiguity-thermal/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
@@ -2513,6 +3074,7 @@
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/determinism.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
@@ -2524,6 +3086,10 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
@@ -2555,11 +3121,20 @@
         "crates/simbiguity-thermal-wasm/src/determinism.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
+        "crates/simbiguity-thermal/src/fin.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/laws.rs",

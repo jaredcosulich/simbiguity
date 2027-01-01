@@ -92,6 +92,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod error;
+pub mod fin;
 mod laws;
 pub mod materials;
 pub mod network;
@@ -100,6 +101,7 @@ mod solver;
 
 pub use error::ThermalError;
 pub use network::{
-    celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind,
-    NodeId, ThermalInput, ThermalNetwork, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS,
+    celsius_to_kelvin, conduction_watts, fin_efficiency, kelvin_to_celsius, pin_fin_heat_watts,
+    pin_fin_tip_kelvin, radiated_watts, FinTip, LinkId, LinkKind, NodeId, ThermalInput,
+    ThermalNetwork, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS,
 };

@@ -19,6 +19,8 @@ use std::string::String;
 
 use simbiguity_plot::json::{hex, push_fixed, push_u64, push_u64_padded2, quote};
 
+use crate::fin::write_fin_readouts;
+use crate::view::Kind;
 use crate::{View, COLORS};
 
 /// A duration as a learner would say it: `"45 s"`, `"12 min 30 s"`,
@@ -80,8 +82,13 @@ pub fn json(view: &View) -> String {
 
     out.push_str("{\"time\":\"");
     write_duration(&mut out, view.time());
-    out.push_str("\",\"axes\":\"Temperature in °C (up) against time in ");
-    out.push_str(unit);
+    out.push_str("\",\"axes\":\"Temperature in °C (up) against ");
+    if view.kind() == Kind::Fin {
+        out.push_str("distance along the fin in mm");
+    } else {
+        out.push_str("time in ");
+        out.push_str(unit);
+    }
     out.push_str(" (across)\",\"heater\":");
     out.push_str(heater_json(scene.heater.is_some(), view.heater_on()));
     out.push_str(",\"heaterWatts\":\"");
@@ -99,7 +106,12 @@ pub fn json(view: &View) -> String {
     write_gauges(view, &mut out, &mut circuit);
     out.push_str("],\"circuit\":[");
     out.push_str(&circuit);
-    out.push_str("]}");
+    out.push(']');
+    if view.kind() == Kind::Fin {
+        out.push_str(",\"fin\":");
+        write_fin_readouts(view, &mut out);
+    }
+    out.push('}');
     out
 }
 
@@ -293,5 +305,17 @@ mod tests {
         );
         assert!(text.contains("\"part\":\"out in draughts\",\"as\":\"resistor\""));
         assert!(text.contains("against time in h"));
+        assert!(!text.contains("\"fin\":"));
+    }
+
+    /// Cooling-fin readouts describe distance axes in mm and attach the fin
+    /// comparison object with network and closed-form values.
+    #[test]
+    fn fin_readouts_include_distance_axes_and_fin_object() {
+        let view = View::new(Kind::Fin).unwrap();
+        let text = json(&view);
+        assert!(text.contains("distance along the fin in mm"), "{text}");
+        assert!(text.contains("\"fin\":{"), "{text}");
+        assert!(text.contains("\"simHeat\":\"2.54 W\""), "{text}");
     }
 }

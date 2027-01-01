@@ -71,6 +71,7 @@ impl ThermalSolverCache {
     /// ordering and attempting numeric [`SparseLu::refactor`] before falling
     /// back to a fresh [`SparseLu::factor`]. On error, leaves the cache
     /// untouched.
+    #[inline(never)]
     pub(crate) fn solve_cached(
         &mut self,
         a: &SparseMatrix,
@@ -158,28 +159,14 @@ pub(crate) fn solve_steady_state(
 ) -> Result<Vec<f64>, ThermalError> {
     let mut temps = initial_temps.to_vec();
     let (slot, n) = free_slots(nodes);
-    let mut local_sym: Option<SymbolicLu> = cache.symbolic_for(n).cloned();
-    let mut local_lu: Option<SparseLu> = None;
+    let mut local_cache = ThermalSolverCache {
+        symbolic: cache.symbolic_for(n).cloned(),
+        lu: None,
+    };
 
     for _ in 0..rounds {
         let (a, b) = assemble_system(nodes, links, &slot, n, 0.0, &temps, Slope::Newton);
-        let delta = if let Some(ref mut lu) = local_lu {
-            if lu.refactor(&a).is_ok() {
-                lu.solve(&b)?
-            } else {
-                let sym = local_sym.get_or_insert_with(|| SymbolicLu::new(&a));
-                let fresh = SparseLu::factor(sym, &a)?;
-                let d = fresh.solve(&b)?;
-                *lu = fresh;
-                d
-            }
-        } else {
-            let sym = local_sym.get_or_insert_with(|| SymbolicLu::new(&a));
-            let fresh = SparseLu::factor(sym, &a)?;
-            let d = fresh.solve(&b)?;
-            local_lu = Some(fresh);
-            d
-        };
+        let delta = local_cache.solve_cached(&a, &b)?;
         let scattered = scatter(&slot, &delta);
         add_in_place(&mut temps, &scattered);
     }

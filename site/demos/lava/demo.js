@@ -8,19 +8,17 @@ import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createLavaController } from "./controller.js";
+import { lavaExecutorOptions } from "./startup.js";
 
 const DEG_TO_RAD = Math.PI / 180;
 
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("rheology-plot");
-  const lava = await loadLava(
-    new URL("../../pkg/simbiguity_lava_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
-  await new Promise((r) => setTimeout(r, 0));
+  const [lava, exec] = await Promise.all([
+    loadLava(new URL("../../pkg/simbiguity_lava_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, lavaExecutorOptions()),
+  ]);
 
   const controller = createLavaController({ canvas, chartCanvas, lava, exec });
 

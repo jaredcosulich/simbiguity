@@ -59,17 +59,32 @@ extern crate std;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
+use simbiguity_core::{Rng, Seconds, Simulation};
 
+mod active_box;
 pub mod bingham;
 pub mod cooling;
 pub mod error;
+#[cfg(not(target_arch = "wasm32"))]
+mod fast_exp;
+mod flow_traits;
 mod params;
 mod queries;
 pub mod rheology;
 mod solver;
+mod solver_boundary;
+mod solver_finalize;
 mod solver_flux;
+mod solver_flux_z;
+#[cfg(any(test, feature = "full-grid-ref"))]
+mod solver_ref_tests;
+mod solver_rheology;
+mod solver_scalar;
+mod solver_update;
 mod state;
+
+use active_box::{ActiveBox, RowSpan};
+use error::validate_grid_inputs;
 
 pub use bingham::{
     bingham_flux, bingham_velocity, jeffreys_velocity, sin_slope, yield_thickness, GRAVITY, H_DRY,
@@ -90,7 +105,7 @@ pub use state::{Boundary, LavaInput, LavaSnapshot, LavaState, Vent};
 pub const DEFAULT_SEED: u64 = 0x4C41_5641_464C_4F57;
 
 /// Maximum adaptive substeps allowed inside a single [`LavaFlow::step`] call.
-const MAX_SUBSTEPS_PER_STEP: usize = 512;
+pub(crate) const MAX_SUBSTEPS_PER_STEP: usize = 512;
 
 /// 2D cooling Bingham gravity-current lava simulation over a terrain heightfield.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +115,13 @@ pub struct LavaFlow {
     pub(crate) vents: Vec<Vent>,
     pub(crate) boundary: Boundary,
     pub(crate) rng: Rng,
+    pub(crate) wet_box: Option<ActiveBox>,
+    pub(crate) touched_box: Option<ActiveBox>,
+    pub(crate) wet_rows: Vec<RowSpan>,
+    pub(crate) touched_rows: Vec<RowSpan>,
+    pub(crate) fin_rows: Vec<RowSpan>,
+    pub(crate) prep_rows: Vec<RowSpan>,
+    pub(crate) sync_dry_ambient: bool,
     // Pre-allocated scratch buffers so `step()` performs zero heap allocations.
     pub(crate) eta: Vec<f64>,
     pub(crate) mu_buf: Vec<f64>,
@@ -127,33 +149,7 @@ impl LavaFlow {
         cell_size: f64,
         lava: LavaKind,
     ) -> Result<Self, LavaError> {
-        if width < 2 || height < 2 {
-            return Err(LavaError::InvalidDimensions {
-                reason: "width and height must both be >= 2",
-            });
-        }
-        let n = width
-            .checked_mul(height)
-            .ok_or(LavaError::InvalidDimensions {
-                reason: "width * height overflows usize",
-            })?;
-        if bed.len() != n {
-            return Err(LavaError::SliceLengthMismatch {
-                expected: n,
-                actual: bed.len(),
-            });
-        }
-        if !(cell_size.is_finite() && cell_size > 0.0) {
-            return Err(LavaError::InvalidParameter {
-                name: "cell_size",
-                value: cell_size,
-            });
-        }
-        for (index, &b) in bed.iter().enumerate() {
-            if !b.is_finite() {
-                return Err(LavaError::InvalidCellValue { index, value: b });
-            }
-        }
+        let n = validate_grid_inputs(width, height, bed, cell_size)?;
         let params = lava.params();
         params.validate()?;
 
@@ -183,7 +179,14 @@ impl LavaFlow {
             vents: Vec::new(),
             boundary: Boundary::Closed,
             rng: Rng::new(DEFAULT_SEED),
-            eta: vec![0.0; n],
+            wet_box: None,
+            touched_box: None,
+            wet_rows: vec![RowSpan::EMPTY; height],
+            touched_rows: vec![RowSpan::EMPTY; height],
+            fin_rows: vec![RowSpan::EMPTY; height],
+            prep_rows: vec![RowSpan::EMPTY; height],
+            sync_dry_ambient: false,
+            eta: bed.to_vec(),
             mu_buf: vec![MAX_VISCOSITY_PA_S; n],
             tau_buf: vec![0.0; n],
             flux_x: vec![0.0; x_faces],
@@ -222,6 +225,9 @@ impl LavaFlow {
     /// Replaces the physical parameters after validation and returns `self`.
     pub fn with_params(mut self, params: LavaParams) -> Result<Self, LavaError> {
         params.validate()?;
+        if params.ambient_temp.to_bits() != self.params.ambient_temp.to_bits() {
+            self.sync_dry_ambient = true;
+        }
         self.params = params;
         Ok(self)
     }
@@ -281,6 +287,9 @@ impl LavaFlow {
     pub fn set_lava_kind(&mut self, lava: LavaKind) -> Result<(), LavaError> {
         let params = lava.params();
         params.validate()?;
+        if params.ambient_temp.to_bits() != self.params.ambient_temp.to_bits() {
+            self.sync_dry_ambient = true;
+        }
         self.params = params;
         Ok(())
     }
@@ -288,7 +297,8 @@ impl LavaFlow {
     /// Sets an initial lava sheet `thickness` (row-major, metres) at uniform
     /// core temperature `temp` (Kelvin) with zero initial crust.
     pub fn set_initial_sheet(&mut self, thickness: &[f64], temp: f64) -> Result<(), LavaError> {
-        let n = self.state.width * self.state.height;
+        let w = self.state.width;
+        let n = w * self.state.height;
         if thickness.len() != n {
             return Err(LavaError::SliceLengthMismatch {
                 expected: n,
@@ -302,21 +312,30 @@ impl LavaFlow {
             });
         }
         let mut vol_cells = 0.0_f64;
+        let mut wet_box = None;
+        self.wet_rows.fill(RowSpan::EMPTY);
         for (index, &h) in thickness.iter().enumerate() {
             if !(h.is_finite() && h >= 0.0) {
                 return Err(LavaError::InvalidCellValue { index, value: h });
             }
             self.state.thickness[index] = h;
-            self.state.temperature[index] = if h > H_DRY {
-                temp
+            self.eta[index] = self.state.bed[index] + h;
+            if h > H_DRY {
+                let x = index % w;
+                let z = index / w;
+                ActiveBox::include_point(&mut wet_box, x, z);
+                self.wet_rows[z].include(x);
+                self.state.temperature[index] = temp;
             } else {
-                self.params.ambient_temp
-            };
+                self.state.temperature[index] = self.params.ambient_temp;
+            }
             self.state.crust[index] = 0.0;
             self.state.vx[index] = 0.0;
             self.state.vz[index] = 0.0;
             vol_cells += h;
         }
+        self.wet_box = wet_box;
+        self.sync_dry_ambient = false;
         let cell_area = self.state.cell_size * self.state.cell_size;
         self.state.initial_volume_m3 = vol_cells * cell_area;
         self.state.vent_input_volume_m3 = 0.0;
@@ -335,7 +354,7 @@ impl LavaFlow {
         self.step_impl::<false>(dt);
     }
 
-    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
+    pub(crate) fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
         let total_dt = dt.get();
         if !(total_dt.is_finite() && total_dt > 0.0) {
             self.state.substeps_last_step = 0;
@@ -385,67 +404,6 @@ impl LavaFlow {
             effusion_rate,
             temperature: temp,
         })
-    }
-}
-
-impl Simulation for LavaFlow {
-    type State = LavaState;
-    type Input = LavaInput;
-
-    fn step(&mut self, dt: Seconds) {
-        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
-    }
-
-    fn apply(&mut self, input: LavaInput) {
-        match input {
-            LavaInput::SetVent {
-                x,
-                z,
-                effusion_rate,
-                temperature,
-            } => {
-                let _ = self.set_vent(x, z, effusion_rate, temperature);
-            }
-            LavaInput::AddVent(v) => {
-                let _ = self.add_vent(v.x, v.z, v.effusion_rate, v.temperature);
-            }
-            LavaInput::ClearVents => self.clear_vents(),
-            LavaInput::SetLavaKind(kind) => {
-                let _ = self.set_lava_kind(kind);
-            }
-            LavaInput::SetCooling(enabled) => {
-                self.params.cooling_enabled = enabled;
-            }
-            LavaInput::SetBoundary(boundary) => {
-                self.boundary = boundary;
-            }
-        }
-    }
-
-    fn state(&self) -> &LavaState {
-        &self.state
-    }
-}
-
-impl Snapshot for LavaFlow {
-    type Snapshot = LavaSnapshot;
-
-    fn snapshot(&self) -> LavaSnapshot {
-        LavaSnapshot {
-            state: self.state.clone(),
-            params: self.params,
-            vents: self.vents.clone(),
-            boundary: self.boundary,
-            rng: self.rng.clone(),
-        }
-    }
-
-    fn restore(&mut self, snapshot: &LavaSnapshot) {
-        self.state = snapshot.state.clone();
-        self.params = snapshot.params;
-        self.vents = snapshot.vents.clone();
-        self.boundary = snapshot.boundary;
-        self.rng = snapshot.rng.clone();
     }
 }
 

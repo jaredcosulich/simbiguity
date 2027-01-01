@@ -39,6 +39,7 @@ import { dunesExecutorOptions } from "../demos/dunes/startup.js";
 import { windExecutorOptions } from "../demos/wind/startup.js";
 import { syncSceneMeshes, syncSceneTextures } from "../demos/avalanche/controller.js";
 import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
+import { lavaExecutorOptions } from "../demos/lava/startup.js";
 import { loadAvalanche } from "../js/engines/avalanche.js";
 import { moistureExecutorOptions } from "../demos/moisture/startup.js";
 import { loadMoisture } from "../js/engines/moisture.js";
@@ -481,6 +482,79 @@ describe("demo-health acceptance checks", () => {
     const overBudget = normalizeDemoEntry(
       {
         slug: "wind",
+        ready: true,
+        loadMs: 950,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 950 ms > 800 ms advisory")));
+  });
+
+  // Target acceptance test lava_load_ms: pins the lava demo load ceiling at <= 800 ms, verifies scoped startup options, and checks bit-exact compiled WASM preset fingerprints.
+  it("lava_load_ms", () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.lava;
+    assert.ok(ceilingMs <= 800, `expected lava load ceiling <= 800 ms, got ${ceilingMs} ms`);
+
+    const opts = lavaExecutorOptions();
+    assert.equal(opts.verifyShaders, false);
+    assert.equal(opts.wgslShaderNames.length, 18);
+    assert.equal(opts.eagerPrograms.length, 15);
+    assert.equal(opts.prewarmKeys("bgra8unorm").length, 15);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_lava_wasm.simd.wasm"),
+    );
+    const exports = new WebAssembly.Instance(new WebAssembly.Module(wasmBytes)).exports;
+    const expectedFingerprints = [
+      [0, 5791263973707794708n],
+      [1, 1178263835542792441n],
+      [2, 1462017084147906817n],
+    ];
+    for (const [code, expectedFp] of expectedFingerprints) {
+      const h = exports.lava_new(code);
+      try {
+        assert.notEqual(h, 0);
+        assert.ok(exports.lava_encode(h, 640, 360) > 10);
+        assert.equal(BigInt.asUintN(64, exports.lava_fingerprint(h)), expectedFp);
+      } finally {
+        exports.lava_free(h);
+      }
+    }
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "lava",
+        ready: true,
+        loadMs: 650,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 800);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "lava",
         ready: true,
         loadMs: 950,
         interactionP50Ms: 16,

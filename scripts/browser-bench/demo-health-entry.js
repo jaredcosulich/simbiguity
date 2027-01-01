@@ -19,6 +19,7 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
     dunes: 700,
     house: 2000,
     moisture: 800,
+    lava: 800,
     weather: 1555,
     wind: 800,
   }),

@@ -91,3 +91,36 @@ pub(crate) fn check_non_negative(name: &'static str, value: f64) -> Result<f64, 
         Err(LavaError::InvalidParameter { name, value })
     }
 }
+
+/// Validates grid dimensions, bed slice length/finiteness, and cell spacing,
+/// returning the total cell count `width * height`.
+pub(crate) fn validate_grid_inputs(
+    width: usize,
+    height: usize,
+    bed: &[f64],
+    cell_size: f64,
+) -> Result<usize, LavaError> {
+    if width < 2 || height < 2 {
+        return Err(LavaError::InvalidDimensions {
+            reason: "width and height must both be >= 2",
+        });
+    }
+    let n = width
+        .checked_mul(height)
+        .ok_or(LavaError::InvalidDimensions {
+            reason: "width * height overflows usize",
+        })?;
+    if bed.len() != n {
+        return Err(LavaError::SliceLengthMismatch {
+            expected: n,
+            actual: bed.len(),
+        });
+    }
+    check_positive("cell_size", cell_size)?;
+    for (index, &b) in bed.iter().enumerate() {
+        if !b.is_finite() {
+            return Err(LavaError::InvalidCellValue { index, value: b });
+        }
+    }
+    Ok(n)
+}

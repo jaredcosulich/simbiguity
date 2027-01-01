@@ -589,3 +589,394 @@ fn lava_live_tick_stage_breakdown() {
     // Keep clippy/compiler happy about `Seconds` import if needed.
     let _ = Seconds(0.0);
 }
+
+fn build_legacy_preset_flows(
+    kind: SceneKind,
+) -> (simbiguity_lava::LavaFlow, Option<simbiguity_lava::LavaFlow>) {
+    use simbiguity_lava::{Boundary, LavaFlow, LavaKind};
+    let bed = crate::presets::build_volcano_bed_legacy(kind);
+    let (vx, vz) = kind.primary_vent();
+    let n = crate::presets::GRID_N;
+    let dx = crate::presets::CELL_SIZE_M;
+
+    match kind {
+        SceneKind::Channel => {
+            let mut flow = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                .expect("legacy channel")
+                .with_boundary(Boundary::Closed);
+            flow.set_vent(vx, vz, kind.default_effusion(), kind.default_temp())
+                .expect("vent");
+            for _ in 0..35 {
+                flow.step_full_grid_reference(Seconds(6.0));
+            }
+            (flow, None)
+        }
+        SceneKind::Stall => {
+            let mut flow = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                .expect("legacy stall")
+                .with_boundary(Boundary::Closed);
+            flow.set_vent(vx, vz, 14.0, 1365.0).expect("vent");
+            for _ in 0..18 {
+                flow.step_full_grid_reference(Seconds(5.0));
+            }
+            flow.clear_vents();
+            for _ in 0..36 {
+                flow.step_full_grid_reference(Seconds(10.0));
+            }
+            (flow, None)
+        }
+        SceneKind::Compare => {
+            let mut basalt = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                .expect("legacy basalt")
+                .with_boundary(Boundary::Closed);
+            basalt
+                .set_vent(vx, vz, kind.default_effusion(), 1440.0)
+                .expect("vent");
+            let (vx2, vz2) = kind.secondary_vent();
+            let mut andesite = LavaFlow::new(n, n, &bed, dx, LavaKind::Andesite)
+                .expect("legacy andesite")
+                .with_boundary(Boundary::Closed);
+            andesite
+                .set_vent(vx2, vz2, kind.default_effusion(), 1273.0)
+                .expect("vent");
+            for _ in 0..36 {
+                basalt.step_full_grid_reference(Seconds(5.0));
+                andesite.step_full_grid_reference(Seconds(5.0));
+            }
+            (basalt, Some(andesite))
+        }
+    }
+}
+
+fn build_legacy_lava_view(kind: SceneKind) -> LavaView {
+    let (primary, secondary) = build_legacy_preset_flows(kind);
+    let entries = crate::blackbody::BlackbodyLut::compute_runtime_entries();
+    std::hint::black_box(&entries);
+    let lut = crate::blackbody::BlackbodyLut::new();
+    let (mut scene, terrain_tex, glow_tex, glow_mesh, glow_scratch) =
+        crate::scene::init_lava_scene_base(&primary, secondary.as_ref(), &lut);
+    let hf = crate::ground::LavaGroundHeightfieldLegacy {
+        primary: &primary,
+        secondary: secondary.as_ref(),
+    };
+    if let Some(t) = scene.terrain.as_mut() {
+        t.clipmap.update_layered(0.0, 0.0, &hf);
+    }
+    crate::textures::bake_lava_textures_legacy(
+        &mut scene,
+        terrain_tex,
+        glow_tex,
+        &primary,
+        secondary.as_ref(),
+        &lut,
+    );
+    crate::presets::apply_volcanic_lighting_runtime(&mut scene, &primary, secondary.as_ref());
+    LavaView::assemble(
+        kind,
+        primary,
+        secondary,
+        lut,
+        scene,
+        terrain_tex,
+        glow_tex,
+        glow_mesh,
+        glow_scratch,
+    )
+}
+
+fn readout_bytes(view: &mut LavaView) -> std::vec::Vec<u8> {
+    let len = view.refresh_readouts();
+    let ptr = view.text_ptr();
+    // SAFETY: `ptr` points to `len` valid bytes owned by `view`.
+    unsafe { slice::from_raw_parts(ptr, len) }.to_vec()
+}
+
+/// Target acceptance test `lava_boot_matches_legacy_boot`: verifies the new
+/// boot produces zero differing fingerprint bits, encoded frame words, mesh
+/// buffers, texture bytes, clipmap words, and readout bytes versus the
+/// full-grid reference across channel, stall, compare, and shared-link hash
+/// overrides (`set_lava_kind`, `set_vent_params`).
+#[test]
+fn lava_boot_matches_legacy_boot() {
+    for kind in [SceneKind::Channel, SceneKind::Stall, SceneKind::Compare] {
+        let mut new_view = LavaView::new(kind).expect("new boot");
+        let mut leg_view = build_legacy_lava_view(kind);
+        assert_eq!(
+            new_view.fingerprint(),
+            leg_view.fingerprint(),
+            "{}: fingerprint mismatch",
+            kind.slug()
+        );
+        assert_views_visuals_bit_identical(&new_view, &leg_view, kind.slug());
+        assert_eq!(
+            readout_bytes(&mut new_view),
+            readout_bytes(&mut leg_view),
+            "{}: readouts mismatch",
+            kind.slug()
+        );
+    }
+
+    // Shared-link hash override path: scene + set_lava_kind + set_vent_params.
+    let mut new_hash = LavaView::new(SceneKind::Channel).expect("hash new");
+    let mut leg_hash = build_legacy_lava_view(SceneKind::Channel);
+    new_hash.set_lava_kind(1).expect("new kind");
+    leg_hash.set_lava_kind(1).expect("leg kind");
+    new_hash.set_vent_params(22.0, 1380.0).expect("new vent");
+    leg_hash.set_vent_params(22.0, 1380.0).expect("leg vent");
+    assert_eq!(new_hash.fingerprint(), leg_hash.fingerprint());
+    assert_views_visuals_bit_identical(&new_hash, &leg_hash, "shared-link-hash");
+    assert_eq!(readout_bytes(&mut new_hash), readout_bytes(&mut leg_hash));
+}
+
+/// Target acceptance test `lava_boot_cost_ratio`: measures the native same-run
+/// interleaved ratio of `LavaView::new(SceneKind::Channel)` against the legacy
+/// full-grid reference boot (target <= 0.45x).
+#[test]
+#[ignore = "same_run_ratio"]
+fn lava_boot_cost_ratio() {
+    let _ = LavaView::new(SceneKind::Channel).expect("warmup new");
+    let _ = build_legacy_lava_view(SceneKind::Channel);
+
+    let measurement = measure_interleaved_ratio(
+        9,
+        || {
+            let v = LavaView::new(SceneKind::Channel).expect("new boot");
+            std::hint::black_box(v.fingerprint());
+        },
+        || {
+            let v = build_legacy_lava_view(SceneKind::Channel);
+            std::hint::black_box(v.fingerprint());
+        },
+    );
+    std::eprintln!(
+        "lava_boot_cost_ratio: median={:.4}x (range {:.4}x..{:.4}x; new={:.3}ms vs legacy={:.3}ms)",
+        measurement.median_ratio,
+        measurement.min_ratio,
+        measurement.max_ratio,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
+    );
+    check_ratio_budget(&measurement, 0.45, true, "lava_boot_cost_ratio")
+        .expect("lava boot cost ratio within 0.45x budget");
+}
+
+/// Prints a per-phase native breakdown of `LavaView::new` across all three
+/// presets (warm-up active vs full-grid + substep counts, LUT, scene init,
+/// textures, lighting, rheology JSON, readouts, first encode).
+#[test]
+#[ignore = "same_run_ratio"]
+fn lava_boot_phase_breakdown() {
+    use simbiguity_lava::{Boundary, LavaFlow, LavaKind};
+    use simbiguity_render::{attach_layered_ground, ClipmapConfig, Look, Maps, Material, Scene};
+
+    for kind in [SceneKind::Channel, SceneKind::Stall, SceneKind::Compare] {
+        let t_leg = Instant::now();
+        let (_lp, _ls) = build_legacy_preset_flows(kind);
+        let leg_warm_ms = t_leg.elapsed().as_secs_f64() * 1000.0;
+
+        let t_warm = Instant::now();
+        let bed = crate::presets::build_volcano_bed(kind);
+        let (vx, vz) = kind.primary_vent();
+        let n = crate::presets::GRID_N;
+        let dx = crate::presets::CELL_SIZE_M;
+        let mut total_substeps = 0usize;
+        let (primary, secondary) = match kind {
+            SceneKind::Channel => {
+                let mut f = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                    .expect("ch")
+                    .with_boundary(Boundary::Closed);
+                f.set_vent(vx, vz, kind.default_effusion(), kind.default_temp())
+                    .expect("v");
+                for _ in 0..35 {
+                    f.step(Seconds(6.0));
+                    total_substeps += f.state().substeps_last_step();
+                }
+                (f, None)
+            }
+            SceneKind::Stall => {
+                let mut f = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                    .expect("st")
+                    .with_boundary(Boundary::Closed);
+                f.set_vent(vx, vz, 14.0, 1365.0).expect("v");
+                for _ in 0..18 {
+                    f.step(Seconds(5.0));
+                    total_substeps += f.state().substeps_last_step();
+                }
+                f.clear_vents();
+                for _ in 0..36 {
+                    f.step(Seconds(10.0));
+                    total_substeps += f.state().substeps_last_step();
+                }
+                (f, None)
+            }
+            SceneKind::Compare => {
+                let mut b = LavaFlow::new(n, n, &bed, dx, LavaKind::Basalt)
+                    .expect("b")
+                    .with_boundary(Boundary::Closed);
+                b.set_vent(vx, vz, kind.default_effusion(), 1440.0)
+                    .expect("vb");
+                let (vx2, vz2) = kind.secondary_vent();
+                let mut a = LavaFlow::new(n, n, &bed, dx, LavaKind::Andesite)
+                    .expect("a")
+                    .with_boundary(Boundary::Closed);
+                a.set_vent(vx2, vz2, kind.default_effusion(), 1273.0)
+                    .expect("va");
+                for _ in 0..36 {
+                    b.step(Seconds(5.0));
+                    a.step(Seconds(5.0));
+                    total_substeps +=
+                        b.state().substeps_last_step() + a.state().substeps_last_step();
+                }
+                (b, Some(a))
+            }
+        };
+        let act_warm_ms = t_warm.elapsed().as_secs_f64() * 1000.0;
+
+        let t_lut = Instant::now();
+        let lut = crate::blackbody::BlackbodyLut::new();
+        let lut_ms = t_lut.elapsed().as_secs_f64() * 1000.0;
+
+        let t_ground = Instant::now();
+        let mut scene = Scene::new();
+        Look::realistic().apply_to_scene(&mut scene);
+        attach_layered_ground(
+            &mut scene,
+            ClipmapConfig {
+                grid_size: 32,
+                levels: 5,
+                base_spacing: 0.48,
+                min_height: -4.0,
+                max_height: 16.0,
+            },
+            240.0,
+            0.88,
+            64,
+            128,
+            701,
+        );
+        let ground_ms = t_ground.elapsed().as_secs_f64() * 1000.0;
+
+        let t_glow = Instant::now();
+        let terrain_tex = crate::textures::create_surface_texture(&mut scene);
+        let glow_tex = crate::textures::create_surface_texture(&mut scene);
+        let mut glow_scratch = crate::geometry::GlowMeshScratch::new();
+        let mut initial_glow = simbiguity_render::Mesh::default();
+        build_glow_mesh_into(
+            &mut initial_glow,
+            &mut glow_scratch,
+            true,
+            &primary,
+            secondary.as_ref(),
+            &lut,
+        );
+        let glow_mesh = scene.add_mesh(initial_glow);
+        scene.dynamic_meshes.push(glow_mesh);
+        let glow_mat = Material::textured(
+            Maps {
+                albedo: Some(glow_tex),
+                ..Maps::NONE
+            },
+            0.94,
+            0.0,
+        )
+        .with_emissive(3.8);
+        scene.add_node(glow_mesh, simbiguity_math::Mat4::IDENTITY, glow_mat);
+        let glow_ms = t_glow.elapsed().as_secs_f64() * 1000.0;
+
+        let t_clip = Instant::now();
+        let hf = LavaGroundHeightfield {
+            primary: &primary,
+            secondary: secondary.as_ref(),
+        };
+        if let Some(t) = scene.terrain.as_mut() {
+            t.clipmap.update_layered(0.0, 0.0, &hf);
+        }
+        let clip_ms = t_clip.elapsed().as_secs_f64() * 1000.0;
+
+        let t_tex = Instant::now();
+        bake_lava_textures(
+            &mut scene,
+            terrain_tex,
+            glow_tex,
+            &primary,
+            secondary.as_ref(),
+            &lut,
+        );
+        let tex_ms = t_tex.elapsed().as_secs_f64() * 1000.0;
+
+        let t_light = Instant::now();
+        apply_volcanic_lighting(&mut scene, &primary, secondary.as_ref());
+        let light_ms = t_light.elapsed().as_secs_f64() * 1000.0;
+
+        let t_rheo = Instant::now();
+        let _rheo = crate::readouts::build_rheology_curves_json();
+        let rheo_ms = t_rheo.elapsed().as_secs_f64() * 1000.0;
+
+        let mut view = LavaView::from_flows(kind, primary, secondary);
+        let t_enc = Instant::now();
+        let _words = view.encode(640, 480);
+        let enc_ms = t_enc.elapsed().as_secs_f64() * 1000.0;
+
+        let scene_non_warm = lut_ms + ground_ms + glow_ms + clip_ms + tex_ms + light_ms + rheo_ms;
+        let est_new = act_warm_ms + scene_non_warm;
+        let est_leg = leg_warm_ms + scene_non_warm;
+        let wet_cells = view
+            .primary
+            .state()
+            .thickness()
+            .iter()
+            .filter(|&&h| h > simbiguity_lava::H_DRY)
+            .count();
+        std::eprintln!(
+            "BOOT_BREAKDOWN\t{}\tsubsteps={}\twet={}\tlegacy_warm={:.3}ms\tactive_warm={:.3}ms\tlut={:.3}\tground={:.3}\tglow={:.3}\tclip={:.3}\ttex={:.3}\tlight={:.3}\trheo={:.3}\tenc={:.3}\test_ratio={:.3}x",
+            kind.slug(),
+            total_substeps,
+            wet_cells,
+            leg_warm_ms,
+            act_warm_ms,
+            lut_ms,
+            ground_ms,
+            glow_ms,
+            clip_ms,
+            tex_ms,
+            light_ms,
+            rheo_ms,
+            enc_ms,
+            est_new / est_leg,
+        );
+    }
+}
+
+/// Verifies precomputed volcanic dusk lighting matches the runtime
+/// `simbiguity-sky` evaluation bit for bit.
+#[test]
+fn volcanic_lighting_constants_match_runtime_bit_for_bit() {
+    let (primary, secondary) =
+        crate::presets::build_preset_flows(SceneKind::Channel).expect("channel flows");
+    let mut fast = simbiguity_render::Scene::new();
+    let mut runtime = simbiguity_render::Scene::new();
+    apply_volcanic_lighting(&mut fast, &primary, secondary.as_ref());
+    crate::presets::apply_volcanic_lighting_runtime(&mut runtime, &primary, secondary.as_ref());
+    assert_eq!(fast.lights, runtime.lights);
+    assert_eq!(fast.ev100.to_bits(), runtime.ev100.to_bits());
+    let fa = fast.atmosphere.as_ref().expect("fast atmo");
+    let ra = runtime.atmosphere.as_ref().expect("runtime atmo");
+    assert_eq!(fa.rayleigh_beta, ra.rayleigh_beta);
+    assert_eq!(fa.aerosol_beta, ra.aerosol_beta);
+    assert_eq!(fa.sun_color, ra.sun_color);
+    assert_eq!(fa.sun_lux.to_bits(), ra.sun_lux.to_bits());
+}
+
+/// Verifies vectorized `build_volcano_bed` matches the scalar legacy terrain
+/// heightfield bit for bit across all three presets.
+#[test]
+fn volcano_bed_fast_matches_legacy_bit_for_bit() {
+    for kind in [SceneKind::Channel, SceneKind::Stall, SceneKind::Compare] {
+        let fast = crate::presets::build_volcano_bed(kind);
+        let legacy = crate::presets::build_volcano_bed_legacy(kind);
+        assert_eq!(fast.len(), legacy.len());
+        for (i, (a, b)) in fast.iter().zip(legacy.iter()).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "{:?} cell {i}", kind);
+        }
+    }
+}

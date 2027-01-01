@@ -4398,6 +4398,15 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Advects conservative temperature and crust thickness for two adjacent wet cells with F64x2.",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
+    "name": "advect_pair",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Compute one scalar semi-Lagrangian advection sample for a coupled pair of cell-centered fields sharing one backtrace",
     "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_cell",
@@ -10272,15 +10281,23 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
-    "description": "Evaluates terrain albedo and incandescent glow RGBA bytes for one lava surface texture pixel.",
+    "description": "Evaluates terrain albedo and incandescent glow RGBA pixels from precomputed bilinear grid coordinates.",
     "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
-    "name": "bake_lava_pixel",
-    "tags": [
-      "lava",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs"
+    "name": "bake_lava_pixel_precomp",
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "tests": [
+      "textures::tests::bake_lava_textures_dirty_matches_full_bake_and_skips_clean_ticks"
+    ]
+  },
+  {
+    "description": "Compact wasm32 pixel baker delegating bilinear field queries to LavaFlow.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "bake_lava_pixel_wasm",
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "untestabilityReason": {
+      "justification": "wasm32-only cfg variant exercised by compiled WASM tests",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Bakes bilinearly upsampled volcanic-terrain plus dark-crust albedo and black-body incandescent glow textures.",
@@ -11894,6 +11911,24 @@
       "demo"
     ],
     "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Bilinearly interpolates a 2x2 grid stencil at precomputed corner indices for the volcanic ground heightfield.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "bilerp",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::lava_ground_heightfield_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Bilinearly interpolates a 2x2 grid stencil at precomputed corner indices for lava surface texture baking.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "bilerp",
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "tests": [
+      "textures::tests::bake_lava_textures_dirty_matches_full_bake_and_skips_clean_ticks"
+    ]
   },
   {
     "description": "Bilinearly interpolates a row-major simulation grid slice using precomputed axis lookup indices and weights.",
@@ -30807,6 +30842,24 @@
     "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
+    "description": "Advances one wet cell's core temperature and surface crust given a pre-evaluated open crust fraction.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "cool_and_grow_crust_with_open",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
+    "description": "Evaluates radiative, conductive, and convective cooling plus crust growth for two wet cells with F64x2.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "cool_and_grow_crust_x2",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Widens a flagship layout Coord to f64 for scene transform construction.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
     "name": "coord_to_f64",
@@ -43838,6 +43891,33 @@
     }
   },
   {
+    "description": "Evaluates effective viscosity and Bingham yield stress for one wet cell with solidus fast-path and paired exp_x2.",
+    "filePath": "crates/simbiguity-lava/src/solver_rheology.rs",
+    "name": "eval_cell_rheology",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
+    "description": "Evaluates viscosity and Bingham yield stress for two adjacent wet cells using exp_x4.",
+    "filePath": "crates/simbiguity-lava/src/solver_rheology.rs",
+    "name": "eval_cell_rheology_pair",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
+    "description": "Evaluates viscosity and Bingham yield stress for four adjacent wet cells using exp_x8.",
+    "filePath": "crates/simbiguity-lava/src/solver_rheology.rs",
+    "name": "eval_cell_rheology_quad",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Analytically evaluates normalized cloud coverage and rain rate at a world coordinate.",
     "filePath": "crates/simbiguity-hurricanes/src/rainbands.rs",
     "name": "eval_cloud_and_rain_at",
@@ -44395,6 +44475,24 @@
     "filePath": "crates/simbiguity-render/src/terrain_atlas/fast_noise.rs",
     "name": "eval_worley_quad",
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Evaluates Bingham gravity-current fluxes across two adjacent X-directed faces in F64x2.",
+    "filePath": "crates/simbiguity-lava/src/solver_flux.rs",
+    "name": "eval_x_face_pair_simd",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
+    "description": "Evaluates Bingham gravity-current fluxes across two adjacent Z-directed faces in F64x2.",
+    "filePath": "crates/simbiguity-lava/src/solver_flux_z.rs",
+    "name": "eval_z_face_pair_simd",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
   },
   {
     "description": "Syncs DOM controls, evaluates the active weather WASM model, and draws the 2D panel charts and readouts.",
@@ -45235,6 +45333,60 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Evaluates the 14-term Horner exponential polynomial on one F64x2 lane pair.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "exp_taylor_x2",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates the 14-term Horner exponential polynomial across two overlapped F64x2 streams.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "exp_taylor_x4",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates two exponentials in parallel with F64x2 matching simbiguity_math::float::exp bit for bit.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "exp_x2",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates four exponentials in parallel by overlapping two F64x2 streams bit-identically to scalar exp.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "exp_x4",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates four in-range exponentials bit-identically to scalar exp for volcanic flank bed construction.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "exp_x4_fast",
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs",
+    "tests": [
+      "tests::volcano_bed_fast_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates eight exponentials in parallel by overlapping four F64x2 streams bit-identically to scalar exp.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "exp_x8",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
   },
   {
     "description": "Expands 1-, 2-, 3-, or 4-channel reconstructed 8-bit PNG pixels into a tightly packed RGBA Uint8Array.",
@@ -48722,13 +48874,25 @@
     "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
   },
   {
+    "description": "Finalizes one cell via finalize_cell_scalar and updates the active row wet span bounds.",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
+    "name": "finalize_cell_and_track",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Helper finalize cell scalar supporting adaptive explicit finite-volume solver steps for crate::LavaFlow.",
-    "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
     "name": "finalize_cell_scalar",
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-lava/src/solver.rs"
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
   },
   {
     "description": "Normalizes a chart's 2D coordinates to its local origin and computes its world-space width and height.",
@@ -48800,6 +48964,15 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
+  },
+  {
+    "description": "Finalizes two or four consecutive wet cells using overlapped SIMD cooling on native targets.",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
+    "name": "finalize_wet_pair_or_quad",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
   },
   {
     "description": "Looks a material up by its stable id such as oak or cast-iron; unknown ids are an error, never a default.",
@@ -62509,6 +62682,15 @@
     "testFile": "crates/simbiguity-optics/src/lens.rs"
   },
   {
+    "description": "Checks whether an exponential input lies within the normal non-overflowing fast range.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "in_fast_range",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
     "description": "Builds an ease-in-out curve: the in curve for the first half, its mirror for the second.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "in_out",
@@ -63091,6 +63273,15 @@
       "scene"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Initializes lava 3D scene resources, layered ground atlas, dynamic surface textures, and glow mesh before clipmap and lighting.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "init_lava_scene_base",
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs",
+    "tests": [
+      "tests::lava_boot_matches_legacy_boot"
+    ]
   },
   {
     "description": "Initializes per-leg hip offsets, foot contact records, and standing IK poses",
@@ -66981,10 +67172,28 @@
     "testFile": "site/js/engines/lava.test.js"
   },
   {
+    "description": "Returns scoped pickExecutor startup options for the lava demo with verifyShaders disabled.",
+    "filePath": "site/demos/lava/startup.js",
+    "name": "lavaExecutorOptions",
+    "testFile": "site/demos/lava/startup.test.js",
+    "tests": [
+      "test › returns scoped pickExecutor options with verifyShaders disabled"
+    ]
+  },
+  {
     "description": "The same API over exports you instantiated yourself.",
     "filePath": "site/js/engines/lava.js",
     "name": "lavaFromExports",
     "testFile": "site/js/engines/lava.test.js"
+  },
+  {
+    "description": "Builds frame-0 WebGPU pipeline prewarm keys scoped to the lava demo passes for a given surface format.",
+    "filePath": "site/demos/lava/startup.js",
+    "name": "lavaPrewarmKeys",
+    "testFile": "site/demos/lava/startup.test.js",
+    "tests": [
+      "test › builds frame 0 WebGPU prewarm keys for default and custom surface formats"
+    ]
   },
   {
     "description": "Returns the browser ABI version spoken by this bridge (`1`).",
@@ -79540,6 +79749,24 @@
     "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
+    "description": "Evaluates exposed incandescent crust crack fractions for two cells in parallel using exp_x2.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "open_crust_fraction_x2",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
+    "description": "Evaluates exposed incandescent crust crack fractions for four cells in parallel using exp_x4.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "open_crust_fraction_x4",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Builds the deterministic 10x10x10 open-top 3D MAC grid and divergent plume velocity field shared by the CG and SparseLu pressure-solve benchmarks.",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "open_top_plume_10_cubed",
@@ -87369,6 +87596,15 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Selects quadrant-signed sin and cos results from F64x2 polynomial lanes.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "pick_sin_cos",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::sin_and_cos_pair_matches_scalar_bit_for_bit"
+    ]
   },
   {
     "description": "Ray-marches and binary-refines a viewport pixel ray against the alpine terrain heightfield to return world coordinates in metres.",
@@ -98041,6 +98277,15 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
+    "description": "Records a single Z-directed face flux, outflow rate, velocity, and speed into borrowed row slices.",
+    "filePath": "crates/simbiguity-lava/src/solver_flux_z.rs",
+    "name": "record_z_face_one",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Deterministically estimates keyword length and recovers each uppercase keyword letter via per-column chi-squared minimization.",
     "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
     "name": "recover_key",
@@ -108129,6 +108374,15 @@
     "testFile": "site/integration/gpu-pr-gallery.test.js"
   },
   {
+    "description": "Computes exact round of x divided by LN_2 using reciprocal multiply with exact-division fallback near half-integers.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "round_div_ln2_exact",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
     "description": "1-ulp correction for sqrt: steps to the lower neighbour when its square is closer.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round_down_if_closer",
@@ -108136,6 +108390,33 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Branchless round-half-away-from-zero for small f64 quadrant arguments in ground trig reduction.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "round_small",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::sin_and_cos_pair_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Rounds small f64 values half-away-from-zero for preset terrain range reduction.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "round_small",
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs",
+    "tests": [
+      "tests::volcano_bed_fast_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Branchless round-half-away-from-zero for small f64 arguments in fast_exp range reduction.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "round_small",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
   },
   {
     "description": "Rounds a floating-point measurement to a fixed number of decimal places for compact JSONL storage.",
@@ -110527,6 +110808,15 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Samples the volcanic bed elevation at clamped world coordinates with a fast corner path outside the flow domain.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "sample_bed_clamped",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::lava_ground_heightfield_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
     "description": "Bilinearly samples a 2D simulation field at normalized UV coordinates for upsampled texture baking.",
     "filePath": "crates/simbiguity-rivers-wasm/src/textures.rs",
     "name": "sample_bilinear",
@@ -110614,17 +110904,6 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "sample_colorchecker_rgb_patch",
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
-  },
-  {
-    "description": "Bilinearly samples bed, thickness, temperature, and crust across primary and optional secondary flows.",
-    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
-    "name": "sample_combined",
-    "tags": [
-      "lava",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Evaluates one of the 76-sample 4 nm Cornell reflectance tables at `nm` by linear interpolation, clamping to the boundary values outside `400..=700 nm`.",
@@ -111468,6 +111747,24 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Scales a normal mantissa by an integer power of two during preset bed exp evaluation.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "scale_pow2_normal",
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs",
+    "tests": [
+      "tests::volcano_bed_fast_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Scales a normal mantissa by an integer power of two during SIMD exp evaluation.",
+    "filePath": "crates/simbiguity-lava/src/fast_exp.rs",
+    "name": "scale_pow2_normal",
+    "testFile": "crates/simbiguity-lava/src/fast_exp.rs",
+    "tests": [
+      "fast_exp::tests::fast_exp_simd_matches_scalar_bit_for_bit"
+    ]
   },
   {
     "description": "Scales an RGB triple by a fixed-point 0..256 brightness factor",
@@ -115753,6 +116050,24 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Evaluates four sin-and-cos pairs in parallel by overlapping four F64x2 polynomial streams.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "sin_and_cos_4pairs",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::lava_ground_heightfield_matches_legacy_bit_for_bit"
+    ]
+  },
+  {
+    "description": "Evaluates sin and cos in one F64x2 polynomial pass matching simbiguity_math scalar trig bit for bit.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "sin_and_cos_pair",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::sin_and_cos_pair_matches_scalar_bit_for_bit"
+    ]
+  },
+  {
     "description": "Deterministic sine and cosine with one shared range reduction.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "sin_cos",
@@ -115779,6 +116094,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_phasor_f32.rs"
+  },
+  {
+    "description": "Evaluates Cody-Waite reduced sin and cos Taylor polynomials across two F64x2 lanes.",
+    "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "name": "sin_cos_poly_x2",
+    "testFile": "crates/simbiguity-lava-wasm/src/ground.rs",
+    "tests": [
+      "ground::tests::sin_and_cos_pair_matches_scalar_bit_for_bit"
+    ]
   },
   {
     "description": "Non-inlined wasm32 wrapper around float::sin_cos so opt-level 3 does not duplicate trig polynomials across FFT twiddle-table constructors.",
@@ -117579,6 +117903,15 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Precomputes constant solidified viscosity and yield stress at or below solidus temperature.",
+    "filePath": "crates/simbiguity-lava/src/solver_rheology.rs",
+    "name": "solid_rheology",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
   },
   {
     "description": "Allocates an RGBA8 sRGB texture filled with a uniform byte value",
@@ -128126,6 +128459,15 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Finalizes four consecutive wet cells with open_crust_fraction_x4 and paired cool_and_grow_crust_x2.",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
+    "name": "try_finalize_quad_simd",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Scene: turns a key in the five-lever demo lock and reports bolt, key angle and highest lever lifts.",
     "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
     "name": "try_key",
@@ -130940,6 +131282,15 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Validates LavaFlow grid dimensions, cell spacing, bed slice length, and finite bed elevations.",
+    "filePath": "crates/simbiguity-lava/src/error.rs",
+    "name": "validate_grid_inputs",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::error_display_and_constructor_validation"
+    ]
   },
   {
     "description": "Validates common pool-floor caustic grid arguments and returns normalized `(cell_size, depth, unit_sun_dir)`.",
@@ -139126,6 +139477,15 @@
     "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
+    "description": "Cools two wet cells via cool_and_grow_crust_x2 and writes updated thickness, temperature, and crust.",
+    "filePath": "crates/simbiguity-lava/src/solver_finalize.rs",
+    "name": "write_cooled_pair",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
+  },
+  {
     "description": "Writes generated crates/<name>/README.md files for all publishable crates when missing or changed.",
     "filePath": "repo-rules/src/publish_readme.rs",
     "name": "write_crate_readmes",
@@ -141023,6 +141383,15 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
+    "description": "Zeroes an active row slice span of a solver scratch buffer.",
+    "filePath": "crates/simbiguity-lava/src/solver.rs",
+    "name": "zero_span",
+    "testFile": "crates/simbiguity-lava/src/tests.rs",
+    "tests": [
+      "tests::lava_active_region_substeps_match_full_grid"
+    ]
   },
   {
     "description": "Outlined helper that allocates a zero-initialized Vec<u8> scratch buffer during SurfTexCache initialization.",

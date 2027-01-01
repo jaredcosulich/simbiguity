@@ -3,6 +3,8 @@
 
 use std::vec;
 
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_core::Simulation;
 use simbiguity_lava::LavaFlow;
 use simbiguity_math::float::{clamp_f64, floor};
 use simbiguity_render::{Scene, Texture, TextureId};
@@ -36,30 +38,6 @@ fn rock_noise(tx: usize, tz: usize) -> f64 {
     u * 2.0 - 1.0
 }
 
-/// Bilinearly samples combined `(bed, thickness, temp, crust)` at world metres `(wx, wz)`.
-#[inline]
-fn sample_combined(
-    wx: f64,
-    wz: f64,
-    primary: &LavaFlow,
-    secondary: Option<&LavaFlow>,
-) -> (f64, f64, f64, f64) {
-    let bed = primary.bed_at(wx, wz);
-    let h1 = primary.thickness_at(wx, wz);
-    if let Some(sec) = secondary {
-        let h2 = sec.thickness_at(wx, wz);
-        if h2 > h1 {
-            return (bed, h2, sec.temperature_at(wx, wz), sec.crust_at(wx, wz));
-        }
-    }
-    (
-        bed,
-        h1,
-        primary.temperature_at(wx, wz),
-        primary.crust_at(wx, wz),
-    )
-}
-
 /// Mutably borrows two distinct texture pixel buffers without allocating.
 fn get_two_pixels_mut(
     textures: &mut [Texture],
@@ -78,11 +56,26 @@ fn get_two_pixels_mut(
     }
 }
 
-/// Evaluates the `(terrain_rgba, glow_rgba)` bytes for one texture pixel
-/// `(tx, tz)` at world metres `(wx, wz)`.
-#[inline]
+/// Bilinear interpolation using precomputed corner indices and fractional weights
+/// matching `LavaState::sample_bilinear` bit for bit.
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+fn bilerp(field: &[f64], i00: usize, i10: usize, i01: usize, i11: usize, tx: f64, tz: f64) -> f64 {
+    let v00 = field[i00];
+    let v10 = field[i10];
+    let v01 = field[i01];
+    let v11 = field[i11];
+    let top = v00 + (v10 - v00) * tx;
+    let bot = v01 + (v11 - v01) * tx;
+    top + (bot - top) * tz
+}
+
+/// Compact `wasm32` pixel evaluator delegating bilinear queries to `LavaFlow`
+/// to avoid duplicating interpolation logic in WASM binaries.
+#[cfg(target_arch = "wasm32")]
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn bake_lava_pixel(
+fn bake_lava_pixel_wasm(
     tx: usize,
     tz: usize,
     wx: f64,
@@ -91,31 +84,151 @@ fn bake_lava_pixel(
     secondary: Option<&LavaFlow>,
     lut: &BlackbodyLut,
 ) -> ([u8; 4], [u8; 4]) {
-    let (bed, h, temp, crust) = sample_combined(wx, wz, primary, secondary);
+    let bed = primary.bed_at(wx, wz);
+    let h1 = primary.thickness_at(wx, wz);
+    let (h, use_sec) = if let Some(sec) = secondary {
+        let h2 = sec.thickness_at(wx, wz);
+        if h2 > h1 {
+            (h2, true)
+        } else {
+            (h1, false)
+        }
+    } else {
+        (h1, false)
+    };
     let elev_norm = clamp_f64(bed / 32.0, 0.0, 1.0);
-    let grain = 0.018 * rock_noise(tx, tz) + 0.014 * rock_noise(tx / 2, tz / 2);
+    let rn = rock_noise(tx, tz);
+    let grain = 0.018 * rn + 0.014 * rock_noise(tx / 2, tz / 2);
+    let mut r = 0.31 + 0.12 * elev_norm + grain;
+    let mut g = 0.29 + 0.10 * elev_norm + grain * 0.9;
+    let mut b = 0.28 + 0.08 * elev_norm + grain * 0.8;
+    if h <= 0.008 {
+        return (
+            [
+                (clamp_f64(r, 0.0, 1.0) * 255.0) as u8,
+                (clamp_f64(g, 0.0, 1.0) * 255.0) as u8,
+                (clamp_f64(b, 0.0, 1.0) * 255.0) as u8,
+                255,
+            ],
+            [10, 8, 9, 255],
+        );
+    }
+    let src = if use_sec {
+        secondary.unwrap_or(primary)
+    } else {
+        primary
+    };
+    let temp = src.temperature_at(wx, wz);
+    let crust = src.crust_at(wx, wz);
+    let (glow_s, glow_rgb) = cell_incandescence(h, temp, crust, tx / 3, tz / 3, lut);
+    let cover = clamp_f64((h - 0.008) / 0.12, 0.0, 1.0);
+    let crust_frac = clamp_f64(crust / h.max(0.01), 0.0, 1.0);
+    let crust_r = 0.075 + 0.03 * (1.0 - crust_frac) + 0.012 * rn;
+    let crust_g = 0.070 + 0.02 * (1.0 - crust_frac) + 0.010 * rn;
+    let crust_b = 0.078 + 0.015 * (1.0 - crust_frac) + 0.010 * rn;
+    r = r * (1.0 - cover) + clamp_f64(crust_r + glow_rgb[0] * 0.85, 0.0, 1.0) * cover;
+    g = g * (1.0 - cover) + clamp_f64(crust_g + glow_rgb[1] * 0.72, 0.0, 1.0) * cover;
+    b = b * (1.0 - cover) + clamp_f64(crust_b + glow_rgb[2] * 0.55, 0.0, 1.0) * cover;
+    let terrain_rgba = [
+        (clamp_f64(r, 0.0, 1.0) * 255.0) as u8,
+        (clamp_f64(g, 0.0, 1.0) * 255.0) as u8,
+        (clamp_f64(b, 0.0, 1.0) * 255.0) as u8,
+        255,
+    ];
+    let glow_rgba = if glow_s > 0.025 && h > 0.02 {
+        let edge_fade = clamp_f64((h - 0.02) / 0.14, 0.0, 1.0);
+        [
+            (clamp_f64(glow_rgb[0] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+            (clamp_f64(glow_rgb[1] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+            (clamp_f64(glow_rgb[2] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+            255,
+        ]
+    } else {
+        [10, 8, 9, 255]
+    };
+    (terrain_rgba, glow_rgba)
+}
+
+/// Evaluates the `(terrain_rgba, glow_rgba)` bytes for one texture pixel
+/// `(tx, tz)` using precomputed bilinear indices/weights, skipping
+/// temperature/crust/incandescence work on dry pixels.
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn bake_lava_pixel_precomp(
+    tx: usize,
+    tz: usize,
+    row0: usize,
+    row1: usize,
+    x0: usize,
+    x1: usize,
+    fx: f64,
+    fz: f64,
+    coarse_grain: f64,
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) -> ([u8; 4], [u8; 4]) {
+    let ps = primary.state();
+    let i00 = row0 + x0;
+    let i10 = row0 + x1;
+    let i01 = row1 + x0;
+    let i11 = row1 + x1;
+
+    let bed = bilerp(ps.bed(), i00, i10, i01, i11, fx, fz);
+    let h1 = bilerp(ps.thickness(), i00, i10, i01, i11, fx, fz);
+    let (h, use_sec) = if let Some(sec) = secondary {
+        let h2 = bilerp(sec.state().thickness(), i00, i10, i01, i11, fx, fz);
+        if h2 > h1 {
+            (h2, true)
+        } else {
+            (h1, false)
+        }
+    } else {
+        (h1, false)
+    };
+
+    let elev_norm = clamp_f64(bed / 32.0, 0.0, 1.0);
+    let rn = rock_noise(tx, tz);
+    let grain = 0.018 * rn + coarse_grain;
 
     let mut r = 0.31 + 0.12 * elev_norm + grain;
     let mut g = 0.29 + 0.10 * elev_norm + grain * 0.9;
     let mut b = 0.28 + 0.08 * elev_norm + grain * 0.8;
 
+    if h <= 0.008 {
+        let terrain_rgba = [
+            (clamp_f64(r, 0.0, 1.0) * 255.0) as u8,
+            (clamp_f64(g, 0.0, 1.0) * 255.0) as u8,
+            (clamp_f64(b, 0.0, 1.0) * 255.0) as u8,
+            255,
+        ];
+        return (terrain_rgba, [10, 8, 9, 255]);
+    }
+
+    let st = if use_sec {
+        secondary.map_or(ps, Simulation::state)
+    } else {
+        ps
+    };
+    let temp = bilerp(st.temperature(), i00, i10, i01, i11, fx, fz);
+    let crust = bilerp(st.crust(), i00, i10, i01, i11, fx, fz);
+
     let (glow_s, glow_rgb) = cell_incandescence(h, temp, crust, tx / 3, tz / 3, lut);
 
-    if h > 0.008 {
-        let cover = clamp_f64((h - 0.008) / 0.12, 0.0, 1.0);
-        let crust_frac = clamp_f64(crust / h.max(0.01), 0.0, 1.0);
-        let crust_r = 0.075 + 0.03 * (1.0 - crust_frac) + 0.012 * rock_noise(tx, tz);
-        let crust_g = 0.070 + 0.02 * (1.0 - crust_frac) + 0.010 * rock_noise(tx, tz);
-        let crust_b = 0.078 + 0.015 * (1.0 - crust_frac) + 0.010 * rock_noise(tx, tz);
+    let cover = clamp_f64((h - 0.008) / 0.12, 0.0, 1.0);
+    let crust_frac = clamp_f64(crust / h.max(0.01), 0.0, 1.0);
+    let crust_r = 0.075 + 0.03 * (1.0 - crust_frac) + 0.012 * rn;
+    let crust_g = 0.070 + 0.02 * (1.0 - crust_frac) + 0.010 * rn;
+    let crust_b = 0.078 + 0.015 * (1.0 - crust_frac) + 0.010 * rn;
 
-        let lava_r = clamp_f64(crust_r + glow_rgb[0] * 0.85, 0.0, 1.0);
-        let lava_g = clamp_f64(crust_g + glow_rgb[1] * 0.72, 0.0, 1.0);
-        let lava_b = clamp_f64(crust_b + glow_rgb[2] * 0.55, 0.0, 1.0);
+    let lava_r = clamp_f64(crust_r + glow_rgb[0] * 0.85, 0.0, 1.0);
+    let lava_g = clamp_f64(crust_g + glow_rgb[1] * 0.72, 0.0, 1.0);
+    let lava_b = clamp_f64(crust_b + glow_rgb[2] * 0.55, 0.0, 1.0);
 
-        r = r * (1.0 - cover) + lava_r * cover;
-        g = g * (1.0 - cover) + lava_g * cover;
-        b = b * (1.0 - cover) + lava_b * cover;
-    }
+    r = r * (1.0 - cover) + lava_r * cover;
+    g = g * (1.0 - cover) + lava_g * cover;
+    b = b * (1.0 - cover) + lava_b * cover;
 
     let terrain_rgba = [
         (clamp_f64(r, 0.0, 1.0) * 255.0) as u8,
@@ -167,14 +280,133 @@ pub(crate) fn bake_lava_textures(
         glow_px.resize(expected, 0);
     }
 
+    #[cfg(target_arch = "wasm32")]
+    {
+        let step_w = domain / ts as f64;
+        for tz in 0..ts {
+            let wz = (tz as f64 + 0.5) * step_w;
+            for tx in 0..ts {
+                let wx = (tx as f64 + 0.5) * step_w;
+                let off = (tz * ts + tx) * 4;
+                let (t_rgba, g_rgba) =
+                    bake_lava_pixel_wasm(tx, tz, wx, wz, primary, secondary, lut);
+                terrain_px[off..off + 4].copy_from_slice(&t_rgba);
+                glow_px[off..off + 4].copy_from_slice(&g_rgba);
+            }
+        }
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let max_idx = (GRID_N - 1) as f64;
+        let step_w = domain / ts as f64;
+        let mut x_coords = [(0usize, 0usize, 0.0f64); LAVA_TEX_SIZE as usize];
+        for (tx, slot) in x_coords.iter_mut().enumerate() {
+            let wx = (tx as f64 + 0.5) * step_w;
+            let gx = clamp_f64(wx / CELL_SIZE_M - 0.5, 0.0, max_idx);
+            let x0 = gx as usize;
+            *slot = (x0, (x0 + 1).min(GRID_N - 1), gx - x0 as f64);
+        }
+
+        for tz in 0..ts {
+            let wz = (tz as f64 + 0.5) * step_w;
+            let gz = clamp_f64(wz / CELL_SIZE_M - 0.5, 0.0, max_idx);
+            let z0 = gz as usize;
+            let z1 = (z0 + 1).min(GRID_N - 1);
+            let fz = gz - z0 as f64;
+            let row0 = z0 * GRID_N;
+            let row1 = z1 * GRID_N;
+            for (tx, &(x0, x1, fx)) in x_coords.iter().enumerate() {
+                let coarse = 0.014 * rock_noise(tx / 2, tz / 2);
+                let off = (tz * ts + tx) * 4;
+                let (t_rgba, g_rgba) = bake_lava_pixel_precomp(
+                    tx, tz, row0, row1, x0, x1, fx, fz, coarse, primary, secondary, lut,
+                );
+                terrain_px[off..off + 4].copy_from_slice(&t_rgba);
+                glow_px[off..off + 4].copy_from_slice(&g_rgba);
+            }
+        }
+    }
+}
+
+/// Reference pre-change texture bake calling `bed_at`/`thickness_at`/
+/// `temperature_at`/`crust_at` per pixel, used by legacy boot cost baselines.
+#[cfg(test)]
+pub(crate) fn bake_lava_textures_legacy(
+    scene: &mut Scene,
+    terrain_tex: TextureId,
+    glow_tex: TextureId,
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) {
+    let ts = LAVA_TEX_SIZE as usize;
+    let domain = (GRID_N as f64) * CELL_SIZE_M;
+    let expected = ts * ts * 4;
+    let Some((terrain_px, glow_px)) = get_two_pixels_mut(
+        &mut scene.textures,
+        terrain_tex.0 as usize,
+        glow_tex.0 as usize,
+    ) else {
+        return;
+    };
+    if terrain_px.len() != expected {
+        terrain_px.resize(expected, 0);
+    }
+    if glow_px.len() != expected {
+        glow_px.resize(expected, 0);
+    }
     for tz in 0..ts {
         let wz = (tz as f64 + 0.5) * (domain / ts as f64);
         for tx in 0..ts {
             let wx = (tx as f64 + 0.5) * (domain / ts as f64);
+            let bed = primary.bed_at(wx, wz);
+            let h1 = primary.thickness_at(wx, wz);
+            let (h, temp, crust) = if let Some(sec) = secondary {
+                let h2 = sec.thickness_at(wx, wz);
+                if h2 > h1 {
+                    (h2, sec.temperature_at(wx, wz), sec.crust_at(wx, wz))
+                } else {
+                    (h1, primary.temperature_at(wx, wz), primary.crust_at(wx, wz))
+                }
+            } else {
+                (h1, primary.temperature_at(wx, wz), primary.crust_at(wx, wz))
+            };
+            let elev_norm = clamp_f64(bed / 32.0, 0.0, 1.0);
+            let grain = 0.018 * rock_noise(tx, tz) + 0.014 * rock_noise(tx / 2, tz / 2);
+            let mut r = 0.31 + 0.12 * elev_norm + grain;
+            let mut g = 0.29 + 0.10 * elev_norm + grain * 0.9;
+            let mut b = 0.28 + 0.08 * elev_norm + grain * 0.8;
+            let (glow_s, glow_rgb) = cell_incandescence(h, temp, crust, tx / 3, tz / 3, lut);
+            if h > 0.008 {
+                let cover = clamp_f64((h - 0.008) / 0.12, 0.0, 1.0);
+                let crust_frac = clamp_f64(crust / h.max(0.01), 0.0, 1.0);
+                let crust_r = 0.075 + 0.03 * (1.0 - crust_frac) + 0.012 * rock_noise(tx, tz);
+                let crust_g = 0.070 + 0.02 * (1.0 - crust_frac) + 0.010 * rock_noise(tx, tz);
+                let crust_b = 0.078 + 0.015 * (1.0 - crust_frac) + 0.010 * rock_noise(tx, tz);
+                r = r * (1.0 - cover) + clamp_f64(crust_r + glow_rgb[0] * 0.85, 0.0, 1.0) * cover;
+                g = g * (1.0 - cover) + clamp_f64(crust_g + glow_rgb[1] * 0.72, 0.0, 1.0) * cover;
+                b = b * (1.0 - cover) + clamp_f64(crust_b + glow_rgb[2] * 0.55, 0.0, 1.0) * cover;
+            }
             let off = (tz * ts + tx) * 4;
-            let (t_rgba, g_rgba) = bake_lava_pixel(tx, tz, wx, wz, primary, secondary, lut);
-            terrain_px[off..off + 4].copy_from_slice(&t_rgba);
-            glow_px[off..off + 4].copy_from_slice(&g_rgba);
+            terrain_px[off..off + 4].copy_from_slice(&[
+                (clamp_f64(r, 0.0, 1.0) * 255.0) as u8,
+                (clamp_f64(g, 0.0, 1.0) * 255.0) as u8,
+                (clamp_f64(b, 0.0, 1.0) * 255.0) as u8,
+                255,
+            ]);
+            let glow_rgba = if glow_s > 0.025 && h > 0.02 {
+                let edge_fade = clamp_f64((h - 0.02) / 0.14, 0.0, 1.0);
+                [
+                    (clamp_f64(glow_rgb[0] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+                    (clamp_f64(glow_rgb[1] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+                    (clamp_f64(glow_rgb[2] * edge_fade, 0.0, 1.0) * 255.0) as u8,
+                    255,
+                ]
+            } else {
+                [10, 8, 9, 255]
+            };
+            glow_px[off..off + 4].copy_from_slice(&glow_rgba);
         }
     }
 }
@@ -251,14 +483,16 @@ pub(crate) fn bake_lava_textures_dirty(
     for tz in tz_lo..=tz_hi {
         let wz = (tz as f64 + 0.5) * (domain / ts as f64);
         let gz = clamp_f64(wz / CELL_SIZE_M - 0.5, 0.0, max_idx);
-        let z0 = floor(gz) as usize;
+        let z0 = gz as usize;
         let z1 = (z0 + 1).min(GRID_N - 1);
+        #[cfg(not(target_arch = "wasm32"))]
+        let fz = gz - z0 as f64;
         let row0 = z0 * GRID_N;
         let row1 = z1 * GRID_N;
         for tx in tx_lo..=tx_hi {
             let wx = (tx as f64 + 0.5) * (domain / ts as f64);
             let gx = clamp_f64(wx / CELL_SIZE_M - 0.5, 0.0, max_idx);
-            let x0 = floor(gx) as usize;
+            let x0 = gx as usize;
             let x1 = (x0 + 1).min(GRID_N - 1);
             if !(dirty_cells[row0 + x0]
                 || dirty_cells[row0 + x1]
@@ -268,7 +502,23 @@ pub(crate) fn bake_lava_textures_dirty(
                 continue;
             }
             let off = (tz * ts + tx) * 4;
-            let (t_rgba, g_rgba) = bake_lava_pixel(tx, tz, wx, wz, primary, secondary, lut);
+            #[cfg(target_arch = "wasm32")]
+            let (t_rgba, g_rgba) = bake_lava_pixel_wasm(tx, tz, wx, wz, primary, secondary, lut);
+            #[cfg(not(target_arch = "wasm32"))]
+            let (t_rgba, g_rgba) = bake_lava_pixel_precomp(
+                tx,
+                tz,
+                row0,
+                row1,
+                x0,
+                x1,
+                gx - x0 as f64,
+                fz,
+                0.014 * rock_noise(tx / 2, tz / 2),
+                primary,
+                secondary,
+                lut,
+            );
             if terrain_px[off..off + 4] != t_rgba {
                 terrain_px[off..off + 4].copy_from_slice(&t_rgba);
                 changed = true;

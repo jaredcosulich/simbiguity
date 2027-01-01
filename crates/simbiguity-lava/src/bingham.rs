@@ -112,7 +112,8 @@ pub fn bingham_flux(
 ///
 /// Returns `(q_n, speed_mag)` where `q_n > 0` flows from left/back cell to
 /// right/front cell.
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn face_bingham_flux(
     grad_n: f64,
     grad_t: f64,
@@ -140,6 +141,7 @@ pub(crate) fn face_bingham_flux(
 
 /// Two-lane SIMD [`face_bingham_flux`], bit-identical per lane.
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn face_bingham_flux_x2(
     grad_n: F64x2,
     grad_t: F64x2,
@@ -166,6 +168,9 @@ pub(crate) fn face_bingham_flux_x2(
     let rho_g = F64x2::splat(density * GRAVITY);
     let tau_b = rho_g * donor_h * sin_a;
     let valid_visc = valid_slope & viscosity.gt(zero) & sin_a.gt(zero) & yield_stress_pa.lt(tau_b);
+    if !valid_visc.any() {
+        return (zero, zero);
+    }
     let safe_tau_b = F64x2::select(valid_visc, tau_b, one);
     let r = F64x2::select(yield_stress_pa.le(zero), zero, yield_stress_pa / safe_tau_b);
     let factor = one - F64x2::splat(1.5) * r + F64x2::splat(0.5) * r * r * r;

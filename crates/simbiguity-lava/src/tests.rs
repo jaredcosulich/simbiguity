@@ -451,3 +451,196 @@ fn flow_queries_inputs_snapshot_restore_and_lockstep_determinism() {
     lockstep.advance(Seconds(5.0), &mut [&mut a, &mut b]);
     assert_eq!(a.state(), b.state());
 }
+
+fn build_test_flank_bed(n: usize, dx: f64, compare: bool) -> alloc::vec::Vec<f64> {
+    let mut bed = vec![0.0; n * n];
+    let domain = (n as f64) * dx;
+    for iz in 0..n {
+        let wz = (iz as f64 + 0.5) * dx;
+        for ix in 0..n {
+            let wx = (ix as f64 + 0.5) * dx;
+            let u = wx / domain;
+            let base_slope = 23.0 * (1.0 - u) + 5.0 * (1.0 - u) * (1.0 - u);
+            let rough = 0.45 * simbiguity_math::float::sin(wx * 0.048 + wz * 0.036)
+                + 0.30 * simbiguity_math::float::cos(wx * 0.082 - wz * 0.068);
+            let elev = if compare {
+                let dz_l = wz - 71.0;
+                let dz_r = wz - 193.0;
+                let dz_mid = wz - 132.0;
+                let chute_l =
+                    -2.2 * simbiguity_math::float::exp(-(dz_l * dz_l) / (2.0 * 22.0 * 22.0));
+                let chute_r =
+                    -2.2 * simbiguity_math::float::exp(-(dz_r * dz_r) / (2.0 * 22.0 * 22.0));
+                let divider =
+                    5.5 * simbiguity_math::float::exp(-(dz_mid * dz_mid) / (2.0 * 11.0 * 11.0));
+                base_slope + chute_l + chute_r + divider + 0.35 * rough
+            } else {
+                let z_center = 0.5 * domain + 14.0 * simbiguity_math::float::sin((u - 0.12) * 3.8);
+                let dz = wz - z_center;
+                let gully = -2.4 * simbiguity_math::float::exp(-(dz * dz) / (2.0 * 24.0 * 24.0));
+                let dx_c = wx - 16.0;
+                let dz_c = wz - 0.5 * domain;
+                let rim = 3.8
+                    * simbiguity_math::float::exp(
+                        -(dx_c * dx_c + dz_c * dz_c) / (2.0 * 22.0 * 22.0),
+                    );
+                base_slope + gully + rim + rough
+            };
+            bed[iz * n + ix] = elev;
+        }
+    }
+    bed
+}
+
+fn count_differing_state_words(a: &LavaFlow, b: &LavaFlow) -> usize {
+    let sa = a.state();
+    let sb = b.state();
+    let mut diffs = 0usize;
+    let slices: [(&[f64], &[f64]); 5] = [
+        (sa.thickness(), sb.thickness()),
+        (sa.temperature(), sb.temperature()),
+        (sa.crust(), sb.crust()),
+        (sa.vx(), sb.vx()),
+        (sa.vz(), sb.vz()),
+    ];
+    for (xs, ys) in slices {
+        for (&x, &y) in xs.iter().zip(ys.iter()) {
+            if x.to_bits() != y.to_bits() {
+                diffs += 1;
+            }
+        }
+    }
+    for (x, y) in [
+        (sa.time(), sb.time()),
+        (sa.vent_input_volume_m3(), sb.vent_input_volume_m3()),
+        (sa.outflow_volume_m3(), sb.outflow_volume_m3()),
+    ] {
+        if x.to_bits() != y.to_bits() {
+            diffs += 1;
+        }
+    }
+    if sa.substeps_last_step() != sb.substeps_last_step() {
+        diffs += 1;
+    }
+    diffs
+}
+
+/// Target acceptance test `lava_active_region_substeps_match_full_grid`: proves
+/// active-region substeps produce zero differing state words against the
+/// full-grid reference across every preset's warm-up, 200 live seconds with a
+/// mid-way vent shutoff, Open and Closed boundaries, ambient-temp changes, and
+/// both SIMD and scalar paths.
+#[test]
+fn lava_active_region_substeps_match_full_grid() {
+    let n = 48;
+    let dx = 5.5;
+    let channel_bed = build_test_flank_bed(n, dx, false);
+    let compare_bed = build_test_flank_bed(n, dx, true);
+
+    // 1. Channel warm-up (35 x 6 s) + 200 live s with vent shut mid-way (SIMD + scalar).
+    let mut ch_act = LavaFlow::new(n, n, &channel_bed, dx, LavaKind::Basalt)
+        .expect("channel active")
+        .with_boundary(Boundary::Closed);
+    ch_act.set_vent(7, 24, 12.0, 1440.0).expect("vent");
+    let mut ch_ref = ch_act.clone();
+    let mut ch_sca = ch_act.clone();
+    for _ in 0..35 {
+        ch_act.step(Seconds(6.0));
+        ch_ref.step_full_grid_reference(Seconds(6.0));
+        ch_sca.step_scalar(Seconds(6.0));
+    }
+    assert_eq!(count_differing_state_words(&ch_act, &ch_ref), 0);
+    assert_eq!(count_differing_state_words(&ch_sca, &ch_ref), 0);
+    for _ in 0..20 {
+        ch_act.step(Seconds(5.0));
+        ch_ref.step_full_grid_reference(Seconds(5.0));
+    }
+    ch_act.clear_vents();
+    ch_ref.clear_vents();
+    for _ in 0..20 {
+        ch_act.step(Seconds(5.0));
+        ch_ref.step_full_grid_reference(Seconds(5.0));
+    }
+    assert_eq!(count_differing_state_words(&ch_act, &ch_ref), 0);
+
+    // 2. Stall warm-up (18 x 5 s + 36 x 10 s vent shut) + 200 live s.
+    let mut st_act = LavaFlow::new(n, n, &channel_bed, dx, LavaKind::Basalt)
+        .expect("stall active")
+        .with_boundary(Boundary::Closed);
+    st_act.set_vent(7, 24, 14.0, 1365.0).expect("vent");
+    let mut st_ref = st_act.clone();
+    for _ in 0..18 {
+        st_act.step(Seconds(5.0));
+        st_ref.step_full_grid_reference(Seconds(5.0));
+    }
+    st_act.clear_vents();
+    st_ref.clear_vents();
+    for _ in 0..36 {
+        st_act.step(Seconds(10.0));
+        st_ref.step_full_grid_reference(Seconds(10.0));
+    }
+    assert_eq!(count_differing_state_words(&st_act, &st_ref), 0);
+    for _ in 0..20 {
+        st_act.step(Seconds(10.0));
+        st_ref.step_full_grid_reference(Seconds(10.0));
+    }
+    assert_eq!(count_differing_state_words(&st_act, &st_ref), 0);
+
+    // 3. Compare warm-up (basalt + andesite, 36 x 5 s) + 200 live s with vent shut mid-way.
+    for (kind, vz, temp) in [
+        (LavaKind::Basalt, 13, 1440.0),
+        (LavaKind::Andesite, 35, 1273.0),
+    ] {
+        let mut cmp_act = LavaFlow::new(n, n, &compare_bed, dx, kind)
+            .expect("compare active")
+            .with_boundary(Boundary::Closed);
+        cmp_act.set_vent(7, vz, 14.0, temp).expect("vent");
+        let mut cmp_ref = cmp_act.clone();
+        for _ in 0..36 {
+            cmp_act.step(Seconds(5.0));
+            cmp_ref.step_full_grid_reference(Seconds(5.0));
+        }
+        assert_eq!(count_differing_state_words(&cmp_act, &cmp_ref), 0);
+        for _ in 0..20 {
+            cmp_act.step(Seconds(5.0));
+            cmp_ref.step_full_grid_reference(Seconds(5.0));
+        }
+        cmp_act.clear_vents();
+        cmp_ref.clear_vents();
+        for _ in 0..20 {
+            cmp_act.step(Seconds(5.0));
+            cmp_ref.step_full_grid_reference(Seconds(5.0));
+        }
+        assert_eq!(count_differing_state_words(&cmp_act, &cmp_ref), 0);
+    }
+
+    // 4. Open boundary edge drainage + ambient temperature sync + initial sheet.
+    let small_n = 12;
+    let mut slope_bed = vec![0.0; small_n * small_n];
+    for iz in 0..small_n {
+        for ix in 0..small_n {
+            slope_bed[iz * small_n + ix] = 12.0 - 0.8 * ix as f64 - 0.2 * iz as f64;
+        }
+    }
+    let mut open_act = LavaFlow::new(small_n, small_n, &slope_bed, 4.0, LavaKind::Basalt)
+        .expect("open active")
+        .with_boundary(Boundary::Open);
+    open_act.set_vent(2, 2, 35.0, 1440.0).expect("open vent");
+    let mut open_ref = open_act.clone();
+    for _ in 0..12 {
+        open_act.step(Seconds(5.0));
+        open_ref.step_full_grid_reference(Seconds(5.0));
+    }
+    let mut custom = LavaParams::basalt();
+    custom.ambient_temp = 310.0;
+    open_act = open_act.with_params(custom).expect("custom act");
+    open_ref = open_ref.with_params(custom).expect("custom ref");
+    open_act.clear_vents();
+    open_ref.clear_vents();
+    for _ in 0..6 {
+        open_act.step(Seconds(5.0));
+        open_ref.step_full_grid_reference(Seconds(5.0));
+    }
+    assert_eq!(count_differing_state_words(&open_act, &open_ref), 0);
+    assert!(open_act.state().outflow_volume_m3() > 0.0);
+}

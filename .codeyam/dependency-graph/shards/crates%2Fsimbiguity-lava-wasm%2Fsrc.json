@@ -3,9 +3,9 @@
     "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN": {
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BLACKBODY_LUT_ENTRIES",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::entries",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample"
       ],
       "imports": [],
@@ -15,7 +15,7 @@
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample"
       ],
       "imports": [],
@@ -25,7 +25,7 @@
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::cell_incandescence",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::FlowVisualSnapshot",
@@ -35,6 +35,18 @@
       "imports": [],
       "name": "BB_MIN_K"
     },
+    "crates/simbiguity-lava-wasm/src/blackbody.rs::BLACKBODY_LUT_ENTRIES": {
+      "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::LutElem"
+      ],
+      "name": "BLACKBODY_LUT_ENTRIES"
+    },
     "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut": {
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
@@ -42,60 +54,67 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh_into",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lut",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty"
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy"
       ],
       "imports": [
-        "crates/simbiguity-colour/src/blackbody.rs::blackbody_rgb",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MAX_K",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MIN_K",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::entries",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BLACKBODY_LUT_ENTRIES",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::powf"
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
       ],
-      "name": "BlackbodyLut"
+      "name": "BlackbodyLut",
+      "namedMethods": [
+        "useless_conversion"
+      ]
     },
-    "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::entries": {
+    "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries": {
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample"
-      ],
-      "imports": [
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN"
-      ],
-      "name": "BlackbodyLut::entries"
-    },
-    "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new": {
-      "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
-      "importedBy": [
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut"
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs::blackbody_rgb",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MAX_K",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MIN_K",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::entries",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::powf"
       ],
       "inherentMethod": true,
-      "name": "BlackbodyLut::new",
+      "name": "BlackbodyLut::compute_runtime_entries",
       "namedMethods": [
         "enumerate",
         "iter_mut"
       ]
+    },
+    "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new": {
+      "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "BlackbodyLut::new"
     },
     "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::sample": {
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
@@ -107,20 +126,31 @@
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_LUT_LEN",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MAX_K",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MIN_K",
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::entries",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BLACKBODY_LUT_ENTRIES",
         "crates/simbiguity-math/src/float.rs::clamp_f64"
       ],
       "inherentMethod": true,
       "name": "BlackbodyLut::sample",
       "namedMethods": [
+        "from",
         "min"
       ]
+    },
+    "crates/simbiguity-lava-wasm/src/blackbody.rs::LutElem": {
+      "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BLACKBODY_LUT_ENTRIES"
+      ],
+      "imports": [],
+      "name": "LutElem"
     },
     "crates/simbiguity-lava-wasm/src/blackbody.rs::cell_incandescence": {
       "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh_into",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel"
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BB_MIN_K",
@@ -242,10 +272,13 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh_into",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch::initialized",
@@ -284,7 +317,8 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::fill_glow_vertices",
-        "crates/simbiguity-lava-wasm/src/geometry.rs::hottest_glow_position"
+        "crates/simbiguity-lava-wasm/src/geometry.rs::hottest_glow_position",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch::initialized",
@@ -351,7 +385,8 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::timed_incremental_tick"
       ],
       "imports": [
@@ -478,17 +513,28 @@
         "new"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/ground.rs::HALF_MINUS_ULP": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::round_small"
+      ],
+      "imports": [],
+      "name": "HALF_MINUS_ULP"
+    },
     "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield": {
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
         "crates/simbiguity-lava-wasm/src/tests.rs::force_full_rebuild_visuals",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::timed_incremental_tick"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow"
       ],
       "name": "LavaGroundHeightfield"
@@ -497,9 +543,15 @@
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim"
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
       ],
       "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow"
       ],
       "name": "LavaGroundHeightfield::primary"
@@ -508,20 +560,39 @@
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim"
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
       ],
       "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow"
       ],
       "name": "LavaGroundHeightfield::secondary"
     },
     "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at": {
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at"
+      ],
       "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_4pairs",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::HORIZ_SCALE",
+        "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -533,6 +604,168 @@
       ],
       "name": "LavaGroundHeightfield<'_>::ground_layers_at",
       "namedMethods": [
+        "bed",
+        "clamp",
+        "default",
+        "height_at",
+        "max",
+        "new",
+        "normalize",
+        "outside_height_with_wx_wz",
+        "sample_sim",
+        "splat",
+        "state",
+        "to_array",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
+      ],
+      "name": "LavaGroundHeightfield<'_>::height_at",
+      "namedMethods": [
+        "sample_sim"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sample_bed_clamped",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::HORIZ_SCALE",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VERT_SCALE",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
+      "namedMethods": [
+        "bed",
+        "clamp",
+        "state",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::bilerp",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::HORIZ_SCALE",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VERT_SCALE",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "LavaGroundHeightfield<'_>::sample_sim",
+      "namedMethods": [
+        "bed",
+        "bed_at",
+        "clamp",
+        "contains",
+        "max",
+        "min",
+        "state",
+        "thickness",
+        "thickness_at"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
+      ],
+      "name": "LavaGroundHeightfieldLegacy"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
+      ],
+      "name": "LavaGroundHeightfieldLegacy::primary"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
+      ],
+      "name": "LavaGroundHeightfieldLegacy::secondary"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/ground_layers.rs::GroundFieldSample",
+        "crates/simbiguity-render/src/ground_layers.rs::GroundLayerWeights",
+        "crates/simbiguity-render/src/ground_layers.rs::eval_ground_layers"
+      ],
+      "name": "LavaGroundHeightfieldLegacy<'_>::ground_layers_at",
+      "namedMethods": [
         "clamp",
         "default",
         "height_at",
@@ -543,28 +776,38 @@
         "unwrap_or"
       ]
     },
-    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at": {
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at": {
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
       "importedBy": [
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at"
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at"
       ],
       "imports": [
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim"
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim"
       ],
-      "name": "LavaGroundHeightfield<'_>::height_at",
+      "name": "LavaGroundHeightfieldLegacy<'_>::height_at",
       "namedMethods": [
         "sample_sim"
       ]
     },
-    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim": {
+    "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim": {
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at"
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::height_at"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::primary",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield::secondary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::primary",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy::secondary",
         "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
         "crates/simbiguity-lava-wasm/src/presets.rs::HORIZ_SCALE",
@@ -575,7 +818,7 @@
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
       "inherentMethod": true,
-      "name": "LavaGroundHeightfield<'_>::sample_sim",
+      "name": "LavaGroundHeightfieldLegacy<'_>::sample_sim",
       "namedMethods": [
         "bed_at",
         "clamp",
@@ -584,13 +827,146 @@
         "thickness_at"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_1": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2"
+      ],
+      "imports": [],
+      "name": "PIO2_1"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_2": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2"
+      ],
+      "imports": [],
+      "name": "PIO2_2"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_3": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2"
+      ],
+      "imports": [],
+      "name": "PIO2_3"
+    },
     "crates/simbiguity-lava-wasm/src/ground.rs::__file_root__": {
       "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view"
+      ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-render/src/clipmap.rs::Heightfield"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::bilerp": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sample_bed_clamped"
+      ],
+      "imports": [],
+      "name": "bilerp"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::pick_sin_cos": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_4pairs",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "pick_sin_cos",
+      "namedMethods": [
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::round_small": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_4pairs",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::HALF_MINUS_ULP",
+        "crates/simbiguity-math/src/float.rs::copysign"
+      ],
+      "name": "round_small"
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::sample_bed_clamped": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::bilerp",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "sample_bed_clamped",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_4pairs": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::pick_sin_cos",
+        "crates/simbiguity-lava-wasm/src/ground.rs::round_small",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "sin_and_cos_4pairs",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::pick_sin_cos",
+        "crates/simbiguity-lava-wasm/src/ground.rs::round_small",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "sin_and_cos_pair",
+      "namedMethods": [
+        "cos",
+        "new",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/ground.rs::sin_cos_poly_x2": {
+      "filePath": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_4pairs",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_1",
+        "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_2",
+        "crates/simbiguity-lava-wasm/src/ground.rs::PIO2_3",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "sin_cos_poly_x2",
+      "namedMethods": [
+        "splat"
+      ]
     },
     "crates/simbiguity-lava-wasm/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
@@ -1158,15 +1534,23 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::fill_glow_vertices",
         "crates/simbiguity-lava-wasm/src/geometry.rs::hottest_glow_position",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sample_bed_clamped",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::world_to_render",
         "crates/simbiguity-lava-wasm/src/readouts.rs::compare_metrics",
         "crates/simbiguity-lava-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-lava-wasm/src/readouts.rs::front_temperature",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff::render_dirty_rect"
       ],
@@ -1182,13 +1566,21 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-lava-wasm/src/geometry.rs::fill_glow_vertices",
         "crates/simbiguity-lava-wasm/src/geometry.rs::hottest_glow_position",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::sample_bed_clamped",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::world_to_render",
         "crates/simbiguity-lava-wasm/src/readouts.rs::front_temperature",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy",
         "crates/simbiguity-lava-wasm/src/textures.rs::dirty_texel_bounds",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff::render_dirty_rect",
@@ -1203,7 +1595,10 @@
     "crates/simbiguity-lava-wasm/src/presets.rs::HORIZ_SCALE": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
         "crates/simbiguity-lava-wasm/src/presets.rs::world_to_render",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualDiff::render_dirty_rect"
@@ -1211,27 +1606,53 @@
       "imports": [],
       "name": "HORIZ_SCALE"
     },
+    "crates/simbiguity-lava-wasm/src/presets.rs::LN2_HI": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast"
+      ],
+      "imports": [],
+      "name": "LN2_HI"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::LN2_LO": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast"
+      ],
+      "imports": [],
+      "name": "LN2_LO"
+    },
     "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/lib.rs::lava_new",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-lava-wasm/src/readouts.rs::compare_metrics",
         "crates/simbiguity-lava-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_vents",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_cost_ratio",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_incremental_visuals_match_full_rebuild",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_cost_ratio",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_stage_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_unchanged_tick_bumps_no_version",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_view_fingerprints_are_bit_deterministic_and_compare_shows_contrast",
         "crates/simbiguity-lava-wasm/src/tests.rs::scene_kind_codes_and_metadata_round_trip",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcano_bed_fast_matches_legacy_bit_for_bit",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
       "imports": [
@@ -1259,6 +1680,7 @@
         "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::slug",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera"
       ],
       "imports": [],
@@ -1275,6 +1697,7 @@
         "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::slug",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera"
       ],
       "imports": [],
@@ -1291,6 +1714,7 @@
         "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::slug",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
         "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera"
       ],
       "imports": [],
@@ -1386,11 +1810,71 @@
     "crates/simbiguity-lava-wasm/src/presets.rs::VERT_SCALE": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::outside_height_with_wx_wz",
         "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield<'_>::sample_sim",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfieldLegacy<'_>::sample_sim",
         "crates/simbiguity-lava-wasm/src/presets.rs::world_to_render"
       ],
       "imports": [],
       "name": "VERT_SCALE"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_COLOR": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting"
+      ],
+      "imports": [],
+      "name": "VOLCANIC_SUN_COLOR"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_DIR": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "VOLCANIC_SUN_DIR",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_LUX": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting"
+      ],
+      "imports": [],
+      "name": "VOLCANIC_SUN_LUX"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TAU_A": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting"
+      ],
+      "imports": [],
+      "name": "VOLCANIC_TAU_A"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TAU_R": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting"
+      ],
+      "imports": [],
+      "name": "VOLCANIC_TAU_R"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TURB": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting_runtime"
+      ],
+      "imports": [],
+      "name": "VOLCANIC_TURB"
     },
     "crates/simbiguity-lava-wasm/src/presets.rs::__file_root__": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
@@ -1405,9 +1889,37 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/presets.rs::update_volcanic_point_light",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
-        "crates/simbiguity-lava-wasm/src/tests.rs::force_full_rebuild_visuals"
+        "crates/simbiguity-lava-wasm/src/tests.rs::force_full_rebuild_visuals",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit"
       ],
       "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_COLOR",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_DIR",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_SUN_LUX",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TAU_A",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TAU_R",
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TURB",
+        "crates/simbiguity-lava-wasm/src/presets.rs::lava_glow_point_light",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-render/src/outdoor_ground.rs::apply_outdoor_atmosphere",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "apply_volcanic_lighting",
+      "namedMethods": [
+        "last_mut",
+        "push"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting_runtime": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::VOLCANIC_TURB",
         "crates/simbiguity-lava-wasm/src/presets.rs::lava_glow_point_light",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-math/src/float.rs::sin_cos",
@@ -1427,7 +1939,7 @@
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
         "crates/simbiguity-sky/src/sun.rs::solar_position"
       ],
-      "name": "apply_volcanic_lighting",
+      "name": "apply_volcanic_lighting_runtime",
       "namedMethods": [
         "clamp",
         "last_mut",
@@ -1446,7 +1958,8 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -1482,7 +1995,29 @@
     "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows"
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcano_bed_fast_matches_legacy_bit_for_bit"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/ground.rs::sin_and_cos_pair",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::Channel",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::Compare",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind::Stall",
+        "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "name": "build_volcano_bed"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/tests.rs::volcano_bed_fast_matches_legacy_bit_for_bit"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
@@ -1495,12 +2030,32 @@
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-math/src/float.rs::sin"
       ],
-      "name": "build_volcano_bed"
+      "name": "build_volcano_bed_legacy"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::LN2_HI",
+        "crates/simbiguity-lava-wasm/src/presets.rs::LN2_LO",
+        "crates/simbiguity-lava-wasm/src/presets.rs::round_small",
+        "crates/simbiguity-lava-wasm/src/presets.rs::scale_pow2_normal",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "exp_x4_fast",
+      "namedMethods": [
+        "new",
+        "splat",
+        "to_array"
+      ]
     },
     "crates/simbiguity-lava-wasm/src/presets.rs::lava_glow_point_light": {
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting_runtime",
         "crates/simbiguity-lava-wasm/src/presets.rs::update_volcanic_point_light"
       ],
       "imports": [
@@ -1525,8 +2080,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
@@ -1544,6 +2099,28 @@
       "namedMethods": [
         "default",
         "new"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::round_small": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::copysign"
+      ],
+      "name": "round_small"
+    },
+    "crates/simbiguity-lava-wasm/src/presets.rs::scale_pow2_normal": {
+      "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::exp_x4_fast"
+      ],
+      "imports": [],
+      "name": "scale_pow2_normal",
+      "namedMethods": [
+        "from_bits"
       ]
     },
     "crates/simbiguity-lava-wasm/src/presets.rs::update_volcanic_point_light": {
@@ -1615,8 +2192,9 @@
       "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/readouts.rs::N_PTS",
@@ -1734,14 +2312,19 @@
         "crates/simbiguity-lava-wasm/src/lib.rs::ptr_ref",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/tests.rs::assert_views_visuals_bit_identical",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
         "crates/simbiguity-lava-wasm/src/tests.rs::cool_until_stalled",
         "crates/simbiguity-lava-wasm/src/tests.rs::encode_fresh_words",
         "crates/simbiguity-lava-wasm/src/tests.rs::force_full_rebuild_visuals",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_cost_ratio",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_incremental_visuals_match_full_rebuild",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_cost_ratio",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_stage_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_unchanged_tick_bumps_no_version",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_view_fingerprints_are_bit_deterministic_and_compare_shows_contrast",
+        "crates/simbiguity-lava-wasm/src/tests.rs::readout_bytes",
         "crates/simbiguity-lava-wasm/src/tests.rs::timed_incremental_tick",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
@@ -1754,6 +2337,7 @@
         "crates/simbiguity-lava-wasm/src/readouts.rs::build_rheology_curves_json",
         "crates/simbiguity-lava-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::advance_seconds",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::buf",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::camera",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::commands_ptr",
@@ -1761,6 +2345,7 @@
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::encode",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::eruption_temp",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::fingerprint",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
@@ -1827,13 +2412,75 @@
         "sync_visuals"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble": {
+      "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera",
+        "crates/simbiguity-lava-wasm/src/readouts.rs::build_rheology_curves_json",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::buf",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::camera",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::effusion_rate",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::eruption_temp",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::kind",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lava_code",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lut",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::out",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::primary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::rheology_curves_json",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::secondary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::terrain_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::text",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::vent_open",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
+        "crates/simbiguity-lava-wasm/src/scene.rs::mesh_version",
+        "crates/simbiguity-lava-wasm/src/scene.rs::texture_version",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::capture",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::diff_and_update",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::diff_flow",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::dirty_cells",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::primary",
+        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::secondary",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "inherentMethod": true,
+      "name": "LavaView::assemble",
+      "namedMethods": [
+        "as_ref",
+        "capture",
+        "default_effusion",
+        "default_lava_code",
+        "default_temp",
+        "new",
+        "refresh_readouts"
+      ]
+    },
     "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::buf": {
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::encode",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-render/src/frame.rs::FrameBuf"
@@ -1844,9 +2491,9 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::encode",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::OrbitCamera"
@@ -1872,8 +2519,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_vent_params",
@@ -1906,8 +2553,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_vent_params",
@@ -1932,15 +2579,49 @@
         "as_ref"
       ]
     },
-    "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh": {
+    "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows": {
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::kind",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lut",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::primary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::secondary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::terrain_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
+      ],
+      "inherentMethod": true,
+      "name": "LavaView::from_flows",
+      "namedMethods": [
+        "as_ref",
+        "assemble",
+        "new"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh": {
+      "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -1951,11 +2632,13 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch"
@@ -1966,11 +2649,13 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -1981,6 +2666,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
@@ -1998,8 +2685,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_lava_kind"
@@ -2011,11 +2698,13 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut"
@@ -2026,7 +2715,7 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::mesh_version"
       ],
@@ -2039,10 +2728,12 @@
         "crates/simbiguity-lava-wasm/src/readouts.rs::build_rheology_curves_json",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::advance_seconds",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::buf",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::camera",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::effusion_rate",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::eruption_temp",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
@@ -2078,79 +2769,51 @@
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::primary",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::secondary",
         "crates/simbiguity-lava/src/error.rs::LavaError",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
-        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "inherentMethod": true,
-      "name": "LavaView::mesh_version"
+      "name": "LavaView::mesh_version",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new": {
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
-        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
         "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
-        "crates/simbiguity-lava-wasm/src/presets.rs::preset_camera",
-        "crates/simbiguity-lava-wasm/src/readouts.rs::build_rheology_curves_json",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::buf",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::camera",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::effusion_rate",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::eruption_temp",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::kind",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lava_code",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lut",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::out",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::primary",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::rheology_curves_json",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::scene",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::secondary",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::terrain_tex",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::text",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::vent_open",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
-        "crates/simbiguity-lava-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::texture_version",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::capture",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::diff_and_update",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::diff_flow",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::dirty_cells",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::primary",
-        "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::secondary",
-        "crates/simbiguity-lava/src/error.rs::LavaError",
-        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
-        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+        "crates/simbiguity-lava/src/error.rs::LavaError"
       ],
       "inherentMethod": true,
       "name": "LavaView::new",
       "namedMethods": [
-        "as_ref",
-        "capture",
-        "default_effusion",
-        "default_lava_code",
-        "default_temp",
-        "new",
-        "refresh_readouts"
+        "from_flows"
       ]
     },
     "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::out": {
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::commands_ptr",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::encode",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::CommandBuffer"
@@ -2161,7 +2824,9 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::fingerprint",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
@@ -2174,6 +2839,7 @@
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/scene.rs::flow_fingerprint",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
         "crates/simbiguity-lava-wasm/src/scene.rs::step_flow_chunks"
       ],
       "imports": [
@@ -2185,8 +2851,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_vent_params",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals"
@@ -2214,8 +2880,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts"
       ],
       "imports": [],
@@ -2225,12 +2891,14 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::encode",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -2241,7 +2909,9 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::fingerprint",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
@@ -2252,6 +2922,7 @@
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/scene.rs::flow_fingerprint",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
         "crates/simbiguity-lava-wasm/src/scene.rs::step_flow_chunks"
       ],
       "imports": [
@@ -2361,11 +3032,13 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2376,8 +3049,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::text_ptr"
       ],
@@ -2402,8 +3075,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::refresh_readouts",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_lava_kind",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::set_vent_params",
@@ -2416,8 +3089,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff"
       ],
@@ -2560,15 +3233,45 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new"
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::from_flows",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::lut",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::primary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::scene",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::secondary",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::terrain_tex",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "init_lava_scene",
+      "namedMethods": [
+        "as_mut",
+        "update_layered"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base": {
+      "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
         "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch",
         "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh_into",
-        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
-        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_mesh",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_scratch",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::glow_tex",
@@ -2578,7 +3281,6 @@
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::scene",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::secondary",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::terrain_tex",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
         "crates/simbiguity-lava-wasm/src/textures.rs::create_surface_texture",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -2592,18 +3294,16 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
-      "name": "init_lava_scene",
+      "name": "init_lava_scene_base",
       "namedMethods": [
         "add_mesh",
         "add_node",
         "apply_to_scene",
-        "as_mut",
         "default",
         "new",
         "push",
         "realistic",
         "textured",
-        "update_layered",
         "with_emissive"
       ]
     },
@@ -2611,8 +3311,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals"
       ],
       "imports": [
@@ -2645,8 +3345,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::sync_visuals"
       ],
       "imports": [],
@@ -2776,6 +3476,7 @@
       "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/tests.rs::StageBreakdownMs",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_stage_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::timed_incremental_tick"
       ],
@@ -2786,6 +3487,7 @@
       "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/tests.rs::StageBreakdownMs",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_live_tick_stage_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::timed_incremental_tick"
       ],
@@ -2823,6 +3525,7 @@
     "crates/simbiguity-lava-wasm/src/tests.rs::assert_views_visuals_bit_identical": {
       "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
       "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_incremental_visuals_match_full_rebuild"
       ],
       "imports": [
@@ -2851,6 +3554,70 @@
         "to_bits",
         "vec",
         "zip"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_cost_ratio",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::compute_runtime_entries",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
+        "crates/simbiguity-lava-wasm/src/ground.rs::__file_root__",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting_runtime",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy"
+      ],
+      "name": "build_legacy_lava_view",
+      "namedMethods": [
+        "apply_volcanic_lighting_runtime",
+        "as_mut",
+        "as_ref",
+        "assemble",
+        "bake_lava_textures_legacy",
+        "black_box",
+        "compute_runtime_entries",
+        "ground",
+        "init_lava_scene_base",
+        "new",
+        "update_layered"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/params.rs::LavaKind",
+        "crates/simbiguity-lava/src/state.rs::Boundary"
+      ],
+      "name": "build_legacy_preset_flows",
+      "namedMethods": [
+        "build_volcano_bed_legacy",
+        "clear_vents",
+        "default_effusion",
+        "default_temp",
+        "expect",
+        "new",
+        "primary_vent",
+        "secondary_vent",
+        "set_vent",
+        "step_full_grid_reference",
+        "with_boundary"
       ]
     },
     "crates/simbiguity-lava-wasm/src/tests.rs::c_abi_handles_invalid_codes_and_null_handles_safely": {
@@ -3004,6 +3771,128 @@
         "refresh_readouts",
         "update_layered",
         "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_cost_ratio": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view"
+      ],
+      "name": "lava_boot_cost_ratio",
+      "namedMethods": [
+        "black_box",
+        "eprintln",
+        "expect",
+        "fingerprint",
+        "max_ratio",
+        "median_ratio",
+        "median_reference_ms",
+        "median_subject_ms",
+        "min_ratio",
+        "new"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/tests.rs::assert_views_visuals_bit_identical",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view",
+        "crates/simbiguity-lava-wasm/src/tests.rs::readout_bytes"
+      ],
+      "name": "lava_boot_matches_legacy_boot",
+      "namedMethods": [
+        "expect",
+        "fingerprint",
+        "new",
+        "set_lava_kind",
+        "set_vent_params",
+        "slug"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut::new",
+        "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch",
+        "crates/simbiguity-lava-wasm/src/geometry.rs::GlowMeshScratch::new",
+        "crates/simbiguity-lava-wasm/src/geometry.rs::build_glow_mesh_into",
+        "crates/simbiguity-lava-wasm/src/ground.rs::LavaGroundHeightfield",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/readouts.rs::build_rheology_curves_json",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/tests.rs::StageBreakdownMs::glow_ms",
+        "crates/simbiguity-lava-wasm/src/tests.rs::StageBreakdownMs::light_ms",
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_preset_flows",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
+        "crates/simbiguity-lava-wasm/src/textures.rs::create_surface_texture",
+        "crates/simbiguity-lava/src/bingham.rs::H_DRY",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-lava/src/params.rs::LavaKind",
+        "crates/simbiguity-lava/src/state.rs::Boundary",
+        "crates/simbiguity-math/src/mat.rs::IDENTITY",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
+        "crates/simbiguity-render/src/look.rs::Look",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/outdoor_ground.rs::attach_layered_ground",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "lava_boot_phase_breakdown",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "apply_to_scene",
+        "as_mut",
+        "as_ref",
+        "as_secs_f64",
+        "build_rheology_curves_json",
+        "build_volcano_bed",
+        "clear_vents",
+        "count",
+        "create_surface_texture",
+        "default",
+        "default_effusion",
+        "default_temp",
+        "elapsed",
+        "encode",
+        "eprintln",
+        "expect",
+        "filter",
+        "from_flows",
+        "iter",
+        "new",
+        "now",
+        "primary_vent",
+        "push",
+        "realistic",
+        "secondary_vent",
+        "set_vent",
+        "slug",
+        "state",
+        "step",
+        "substeps_last_step",
+        "textured",
+        "thickness",
+        "update_layered",
+        "with_boundary",
+        "with_emissive"
       ]
     },
     "crates/simbiguity-lava-wasm/src/tests.rs::lava_incremental_visuals_match_full_rebuild": {
@@ -3162,6 +4051,23 @@
         "string"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/tests.rs::readout_bytes": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_matches_legacy_boot"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView"
+      ],
+      "name": "readout_bytes",
+      "namedMethods": [
+        "from_raw_parts",
+        "refresh_readouts",
+        "text_ptr",
+        "to_vec",
+        "vec"
+      ]
+    },
     "crates/simbiguity-lava-wasm/src/tests.rs::scene_kind_codes_and_metadata_round_trip": {
       "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
       "importedBy": [],
@@ -3216,6 +4122,52 @@
         "wrapping_add"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
+        "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting_runtime",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_preset_flows",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Scene::new"
+      ],
+      "name": "volcanic_lighting_constants_match_runtime_bit_for_bit",
+      "namedMethods": [
+        "aerosol_beta",
+        "apply_volcanic_lighting_runtime",
+        "as_ref",
+        "build_preset_flows",
+        "ev100",
+        "expect",
+        "lights",
+        "new",
+        "rayleigh_beta",
+        "sun_color",
+        "sun_lux",
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/tests.rs::volcano_bed_fast_matches_legacy_bit_for_bit": {
+      "filePath": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed",
+        "crates/simbiguity-lava-wasm/src/presets.rs::build_volcano_bed_legacy"
+      ],
+      "name": "volcano_bed_fast_matches_legacy_bit_for_bit",
+      "namedMethods": [
+        "build_volcano_bed",
+        "build_volcano_bed_legacy",
+        "enumerate",
+        "iter",
+        "len",
+        "to_bits",
+        "zip"
+      ]
+    },
     "crates/simbiguity-lava-wasm/src/textures.rs::LAVA_TEX_SIZE": {
       "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
       "importedBy": [
@@ -3223,12 +4175,39 @@
         "crates/simbiguity-lava-wasm/src/tests.rs::c_abi_lifecycle_encodes_meshes_textures_readouts_and_controls",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy",
         "crates/simbiguity-lava-wasm/src/textures.rs::create_surface_texture"
       ],
       "imports": [],
       "name": "LAVA_TEX_SIZE"
     },
-    "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel": {
+    "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp": {
+      "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::cell_incandescence",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bilerp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "bake_lava_pixel_precomp",
+      "namedMethods": [
+        "bed",
+        "crust",
+        "map_or",
+        "max",
+        "state",
+        "temperature",
+        "thickness"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm": {
       "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
@@ -3238,13 +4217,17 @@
         "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
         "crates/simbiguity-lava-wasm/src/blackbody.rs::cell_incandescence",
         "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise",
-        "crates/simbiguity-lava-wasm/src/textures.rs::sample_combined",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-math/src/float.rs::clamp_f64"
       ],
-      "name": "bake_lava_pixel",
+      "name": "bake_lava_pixel_wasm",
       "namedMethods": [
-        "max"
+        "bed_at",
+        "crust_at",
+        "max",
+        "temperature_at",
+        "thickness_at",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures": {
@@ -3252,6 +4235,7 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene",
         "crates/simbiguity-lava-wasm/src/tests.rs::force_full_rebuild_visuals",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty"
       ],
       "imports": [
@@ -3259,16 +4243,23 @@
         "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
         "crates/simbiguity-lava-wasm/src/textures.rs::LAVA_TEX_SIZE",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm",
         "crates/simbiguity-lava-wasm/src/textures.rs::get_two_pixels_mut",
+        "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "bake_lava_textures",
       "namedMethods": [
         "copy_from_slice",
+        "enumerate",
+        "iter",
+        "iter_mut",
         "len",
+        "min",
         "resize"
       ]
     },
@@ -3283,13 +4274,14 @@
         "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
         "crates/simbiguity-lava-wasm/src/textures.rs::LAVA_TEX_SIZE",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm",
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
         "crates/simbiguity-lava-wasm/src/textures.rs::dirty_texel_bounds",
         "crates/simbiguity-lava-wasm/src/textures.rs::get_two_pixels_mut",
+        "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
@@ -3300,10 +4292,49 @@
         "min"
       ]
     },
+    "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy": {
+      "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/tests.rs::build_legacy_lava_view"
+      ],
+      "imports": [
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::BlackbodyLut",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs::cell_incandescence",
+        "crates/simbiguity-lava-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-lava-wasm/src/presets.rs::GRID_N",
+        "crates/simbiguity-lava-wasm/src/textures.rs::LAVA_TEX_SIZE",
+        "crates/simbiguity-lava-wasm/src/textures.rs::get_two_pixels_mut",
+        "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise",
+        "crates/simbiguity-lava/src/lib.rs::LavaFlow",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "bake_lava_textures_legacy",
+      "namedMethods": [
+        "bed_at",
+        "copy_from_slice",
+        "crust_at",
+        "len",
+        "max",
+        "resize",
+        "temperature_at",
+        "thickness_at"
+      ]
+    },
+    "crates/simbiguity-lava-wasm/src/textures.rs::bilerp": {
+      "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp"
+      ],
+      "imports": [],
+      "name": "bilerp"
+    },
     "crates/simbiguity-lava-wasm/src/textures.rs::create_surface_texture": {
       "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
       "importedBy": [
-        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene"
+        "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
+        "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown"
       ],
       "imports": [
         "crates/simbiguity-lava-wasm/src/textures.rs::LAVA_TEX_SIZE",
@@ -3335,7 +4366,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty"
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Texture"
@@ -3349,28 +4381,16 @@
     "crates/simbiguity-lava-wasm/src/textures.rs::rock_noise": {
       "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
       "importedBy": [
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel"
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_precomp",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel_wasm",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_dirty",
+        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_textures_legacy"
       ],
       "imports": [],
       "name": "rock_noise",
       "namedMethods": [
         "wrapping_mul"
-      ]
-    },
-    "crates/simbiguity-lava-wasm/src/textures.rs::sample_combined": {
-      "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
-      "importedBy": [
-        "crates/simbiguity-lava-wasm/src/textures.rs::bake_lava_pixel"
-      ],
-      "imports": [
-        "crates/simbiguity-lava/src/lib.rs::LavaFlow"
-      ],
-      "name": "sample_combined",
-      "namedMethods": [
-        "bed_at",
-        "crust_at",
-        "temperature_at",
-        "thickness_at"
       ]
     },
     "crates/simbiguity-lava-wasm/src/visual_cache.rs::FlowVisualSnapshot": {
@@ -3590,8 +4610,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::FlowVisualSnapshot",
@@ -3619,8 +4639,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff"
       ],
@@ -3652,8 +4672,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::diff_and_update"
@@ -3697,8 +4717,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::capture",
@@ -3723,8 +4743,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::capture",
@@ -3740,8 +4760,8 @@
       "filePath": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView",
+        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::assemble",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::mesh_version",
-        "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::new",
         "crates/simbiguity-lava-wasm/src/scene.rs::LavaView::visual_cache",
         "crates/simbiguity-lava-wasm/src/scene.rs::apply_visual_diff",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs::VisualInputCache::capture",
@@ -3785,6 +4805,9 @@
         "crates/simbiguity-lava-wasm/src/geometry.rs",
         "crates/simbiguity-lava-wasm/src/lib.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/visual_cache.rs"
@@ -3829,6 +4852,7 @@
         "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs"
       ],
       "imports": [
@@ -3851,10 +4875,13 @@
       ],
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/lib.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
@@ -3866,11 +4893,21 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/clipmap.rs",
         "crates/simbiguity-render/src/ground_layers.rs",
         "crates/simbiguity-render/src/ground_layers.rs",
         "crates/simbiguity-render/src/ground_layers.rs"
+      ],
+      "namedMethods": [
+        "excessive_precision"
       ]
     },
     "crates/simbiguity-lava-wasm/src/lib.rs": {
@@ -3987,6 +5024,17 @@
         "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
@@ -4002,6 +5050,7 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lava-wasm/src/geometry.rs",
+        "crates/simbiguity-lava-wasm/src/ground.rs",
         "crates/simbiguity-lava/src/error.rs",
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/params.rs",
@@ -4010,6 +5059,9 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/outdoor_ground.rs",
@@ -4022,6 +5074,9 @@
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs"
+      ],
+      "namedMethods": [
+        "excessive_precision"
       ]
     },
     "crates/simbiguity-lava-wasm/src/readouts.rs": {
@@ -4031,7 +5086,8 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/lib.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
-        "crates/simbiguity-lava-wasm/src/scene.rs"
+        "crates/simbiguity-lava-wasm/src/scene.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
@@ -4059,6 +5115,7 @@
       "importedBy": [
         "crates/simbiguity-lava-wasm/src/lib.rs",
         "crates/simbiguity-lava-wasm/src/lib.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
@@ -4144,8 +5201,13 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs",
+        "crates/simbiguity-lava-wasm/src/blackbody.rs",
         "crates/simbiguity-lava-wasm/src/geometry.rs",
         "crates/simbiguity-lava-wasm/src/geometry.rs",
+        "crates/simbiguity-lava-wasm/src/geometry.rs",
+        "crates/simbiguity-lava-wasm/src/ground.rs",
         "crates/simbiguity-lava-wasm/src/ground.rs",
         "crates/simbiguity-lava-wasm/src/lib.rs",
         "crates/simbiguity-lava-wasm/src/lib.rs",
@@ -4180,14 +5242,47 @@
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/presets.rs",
+        "crates/simbiguity-lava-wasm/src/readouts.rs",
+        "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/status.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
         "crates/simbiguity-lava-wasm/src/textures.rs",
+        "crates/simbiguity-lava-wasm/src/textures.rs",
+        "crates/simbiguity-lava-wasm/src/textures.rs",
+        "crates/simbiguity-lava-wasm/src/textures.rs",
+        "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/params.rs",
+        "crates/simbiguity-lava/src/state.rs",
+        "crates/simbiguity-lava/src/state.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-render/src/clipmap.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs"
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/outdoor_ground.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-lava-wasm/src/textures.rs": {
@@ -4202,9 +5297,13 @@
         "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
+        "crates/simbiguity-lava-wasm/src/tests.rs",
         "crates/simbiguity-lava-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lava-wasm/src/blackbody.rs",

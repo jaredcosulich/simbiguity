@@ -75,7 +75,8 @@ pub fn vft_melt_viscosity(temp_k: f64, params: &LavaParams) -> f64 {
 /// Effective bulk lava viscosity `μ(T)` in Pa·s, combining the Giordano et al.
 /// (2008) VFT melt viscosity with the Einstein–Roscoe crystal-suspension factor
 /// `(1 - φ / φ_max)^(-2.5)`.
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn effective_viscosity(temp_k: f64, params: &LavaParams) -> f64 {
     if let Some(mu) = params.fixed_viscosity {
         return mu;
@@ -93,13 +94,17 @@ pub fn effective_viscosity(temp_k: f64, params: &LavaParams) -> f64 {
 
 /// Bingham yield stress `τ_y(T)` in Pa growing with crystal fraction `φ(T)`
 /// (Dragoni 1989 / Pinkerton & Stevenson 1992).
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn yield_stress(temp_k: f64, params: &LavaParams) -> f64 {
     if let Some(ty) = params.fixed_yield_stress {
         return ty;
     }
     let phi = crystal_fraction(temp_k, params);
     let rel = clamp_f64(phi / params.max_crystal_fraction, 0.0, 1.0);
+    if rel == 0.0 {
+        return clamp_f64(params.base_yield_stress, 0.0, MAX_YIELD_STRESS_PA);
+    }
     let rel3 = rel * rel * rel;
     let ty = params.base_yield_stress
         + params.yield_stress_scale * rel3 * exp(params.yield_stress_exp * rel);

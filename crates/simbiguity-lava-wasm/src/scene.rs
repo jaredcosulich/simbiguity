@@ -29,6 +29,24 @@ fn init_lava_scene(
     secondary: Option<&LavaFlow>,
     lut: &BlackbodyLut,
 ) -> (Scene, TextureId, TextureId, MeshId, GlowMeshScratch) {
+    let (mut scene, terrain_tex, glow_tex, glow_mesh, glow_scratch) =
+        init_lava_scene_base(primary, secondary, lut);
+    let hf = LavaGroundHeightfield { primary, secondary };
+    if let Some(t) = scene.terrain.as_mut() {
+        t.clipmap.update_layered(0.0, 0.0, &hf);
+    }
+    bake_lava_textures(&mut scene, terrain_tex, glow_tex, primary, secondary, lut);
+    apply_volcanic_lighting(&mut scene, primary, secondary);
+    (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch)
+}
+
+/// Initializes the 3D scene resources before clipmap sampling, texture baking,
+/// and lighting (shared with legacy-boot parity tests).
+pub(crate) fn init_lava_scene_base(
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) -> (Scene, TextureId, TextureId, MeshId, GlowMeshScratch) {
     let mut scene = Scene::new();
     Look::realistic().apply_to_scene(&mut scene);
 
@@ -66,13 +84,6 @@ fn init_lava_scene(
     let glow_mat = Material::textured(glow_maps, 0.94, 0.0).with_emissive(3.8);
     scene.add_node(glow_mesh, Mat4::IDENTITY, glow_mat);
 
-    let hf = LavaGroundHeightfield { primary, secondary };
-    if let Some(t) = scene.terrain.as_mut() {
-        t.clipmap.update_layered(0.0, 0.0, &hf);
-    }
-
-    bake_lava_textures(&mut scene, terrain_tex, glow_tex, primary, secondary, lut);
-    apply_volcanic_lighting(&mut scene, primary, secondary);
     (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch)
 }
 
@@ -273,15 +284,49 @@ impl LavaView {
     /// Constructs one of the three lava presets and warms it into a readable
     /// initial state.
     pub fn new(kind: SceneKind) -> Result<Self, LavaError> {
+        let (primary, secondary) = build_preset_flows(kind)?;
+        Ok(Self::from_flows(kind, primary, secondary))
+    }
+
+    /// Assembles a [`LavaView`] from pre-warmed primary/secondary flows.
+    pub(crate) fn from_flows(
+        kind: SceneKind,
+        primary: LavaFlow,
+        secondary: Option<LavaFlow>,
+    ) -> Self {
+        let lut = BlackbodyLut::new();
+        let (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch) =
+            init_lava_scene(&primary, secondary.as_ref(), &lut);
+        Self::assemble(
+            kind,
+            primary,
+            secondary,
+            lut,
+            scene,
+            terrain_tex,
+            glow_tex,
+            glow_mesh,
+            glow_scratch,
+        )
+    }
+
+    /// Assembles a [`LavaView`] from already-initialized scene resources.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn assemble(
+        kind: SceneKind,
+        primary: LavaFlow,
+        secondary: Option<LavaFlow>,
+        lut: BlackbodyLut,
+        scene: Scene,
+        terrain_tex: TextureId,
+        glow_tex: TextureId,
+        glow_mesh: MeshId,
+        glow_scratch: GlowMeshScratch,
+    ) -> Self {
         let lava_code = kind.default_lava_code();
         let effusion_rate = kind.default_effusion();
         let eruption_temp = kind.default_temp();
         let vent_open = effusion_rate > 0.0;
-
-        let (primary, secondary) = build_preset_flows(kind)?;
-        let lut = BlackbodyLut::new();
-        let (scene, terrain_tex, glow_tex, glow_mesh, glow_scratch) =
-            init_lava_scene(&primary, secondary.as_ref(), &lut);
         let visual_cache = VisualInputCache::capture(&primary, secondary.as_ref());
 
         let mut view = Self {
@@ -308,7 +353,7 @@ impl LavaView {
             text: String::new(),
         };
         view.refresh_readouts();
-        Ok(view)
+        view
     }
 
     /// Advances only the underlying lava simulation(s) by `dt_s` simulated

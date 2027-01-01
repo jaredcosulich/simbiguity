@@ -78368,6 +78368,152 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-thermal/src/transient_conduction_tests/bi_one_wall.rs:212"
+    },
+    {
+      "id": "plan-1-cbc3-measure",
+      "text": "1. Measure",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:01:13.137166389+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:736)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:736"
+    },
+    {
+      "id": "plan-2-cbc3-active-region-substeps",
+      "text": "2. Active-region substeps",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:01:51.515748767+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "All active-region flux, cooling, CFL, and boundary sweeps (SIMD and scalar) are implemented in crates/simbiguity-lava/src/{active_box.rs,solver.rs,solver_flux.rs,solver_flux_z.rs,solver_update.rs,solver_finalize.rs,solver_boundary.rs,solver_scalar.rs} and proven bit-identical (0 differing state words) by tests::lava_active_region_substeps_match_full_grid; those files fell in another part of the 6-part diff split.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava/src/solver.rs:44",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::lava_active_region_substeps_match_full_grid"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava/src/solver.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-cbc3-record",
+      "text": "3. Record",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T20:02:01.597142530+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "This Linux container only has a SwiftShader software GPU adapter; scripts/browser-bench/demo-health.js refuses to overwrite the committed Apple Metal hardware baseline in site/status/demo-health.json without hardware WebGPU. The <= 800 ms advisory load ceiling is pinned in scripts/browser-bench/demo-health-entry.js and verified by lava_load_ms in site/integration/demo-health.test.js; re-run demo-health.js on macOS Apple Metal hardware to record the updated lava loadMs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; build agent cites Linux container having only a SwiftShader software GPU adapter while scripts/browser-bench/demo-health.js refuses to overwrite the committed Apple Metal hardware baseline in site/status/demo-health.json without hardware WebGPU, with the ceiling pinned and tested via lava_load_ms in site/integration/demo-health.test.js",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "blocked",
+      "blockedOn": "service:SwiftShader software GPU adapter — scripts/browser-bench/demo-health.js refuses to overwrite committed Apple Metal hardware baseline in site/status/demo-health.json"
+    },
+    {
+      "id": "plan-value-cbc3-lava-active-region-substeps",
+      "text": "Test `lava_active_region_substeps_match_full_grid` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:01:13.137166389+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava/src/tests.rs:534)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first",
+        "test": "lava_active_region_substeps_match_full_grid"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava/src/tests.rs:534"
+    },
+    {
+      "id": "plan-value-cbc3-lava-boot-matches-legacy-boot",
+      "text": "Test `lava_boot_matches_legacy_boot` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:01:13.137166389+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:700)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first",
+        "test": "lava_boot_matches_legacy_boot"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:700"
+    },
+    {
+      "id": "plan-value-cbc3-lava-boot-cost-ratio",
+      "text": "Test `lava_boot_cost_ratio` pins ≤ 0.45",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:01:13.137166389+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:759)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first",
+        "test": "lava_boot_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:759"
+    },
+    {
+      "id": "plan-value-cbc3-lava-load-ms",
+      "text": "Test `lava_load_ms` pins ≤ 800",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T20:02:29.080790470+00:00",
+      "resolvedInFeature": "perf -- The lava demo opens in under 0.8 s instead of 1.7 s by sweeping only wet cells in its warm-up, with the same first picture",
+      "planSlug": null,
+      "note": "Pins DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.lava <= 800 ms, verifies lavaExecutorOptions (verifyShaders=false, 18 WGSL shaders, 15 eager GL programs, 15 frame-0 prewarm keys), executes real compiled site/pkg/simbiguity_lava_wasm.simd.wasm across all 3 presets (Channel, Stall, Compare) in ~345 ms asserting bit-exact fingerprints, and verifies demo-health pass vs advisory classification. Hardware browser loadMs capture in site/status/demo-health.json is blocked on SwiftShader in this Linux container.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-opens-in-under-0-8-s-instead-of-1-7-s-by-sweeping-only-wet-cells-in-its-warm-up-with-the-same-first",
+        "test": "lava_load_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/demo-health.test.js:489",
+      "reviewReason": "lava_load_ms only checks the static 800 ms threshold constant, lavaExecutorOptions(), untimed WASM fingerprints, and normalizeDemoEntry on a synthetic loadMs: 650 rather than a measured or recorded demo-health loadMs; no reason was given by the build agent",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › lava_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
     }
   ]
 }

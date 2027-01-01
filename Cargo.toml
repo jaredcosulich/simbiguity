@@ -331,6 +331,12 @@ opt-level = 3
 [profile.dev.package.simbiguity-avalanche-wasm]
 opt-level = 3
 
+# The 3D lava bridge bakes 128x128 surface/glow textures, updates the layered
+# clipmap, and warms the 48x48 flow during boot; optimise in dev/test builds so
+# native same-run ratio tests reflect optimised code (release WASM also uses 3).
+[profile.dev.package.simbiguity-lava-wasm]
+opt-level = 3
+
 # Procedural texture baking evaluates 512x512 multi-octave noise tiles within a
 # 30 ms budget; optimise simbiguity-texture in dev/test builds (release WASM
 # keeps workspace "z").

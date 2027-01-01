@@ -102,6 +102,10 @@ house.rs: pub use crate::house_trace::{house_trace_scene_pack, house_trace_scene
 house_acoustic.rs: pub fn build_house_acoustic_layout(level: &Level, doors: &[Door], scanned_slots: &[ScannedSlot]) -> AcousticLayout
 house_acoustic.rs: pub extern "C" fn house_acoustic_layout_len(h: u32) -> i32
 house_acoustic.rs: pub extern "C" fn house_acoustic_layout_ptr(h: u32) -> *const f64
+house_probes.rs: impl HouseView :: pub fn with_seed_lazy_probes(seed: u64) -> HouseView
+house_probes.rs: impl HouseView :: pub fn bake_probes(&mut self) -> bool
+house_probes.rs: pub extern "C" fn house_new_with_seed_lazy(seed: u32) -> u32
+house_probes.rs: pub extern "C" fn house_bake_probes(h: u32) -> i32
 house_scene.rs: pub const COLUMNS: usize = 5
 house_scene.rs: pub const ROWS: usize = 2
 house_scene.rs: pub const ROOM: f64 = 4.0
@@ -159,6 +163,7 @@ lib.rs: pub mod house_scene
 lib.rs: pub mod house_trace
 lib.rs: pub mod status
 lib.rs: pub use house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr}
+lib.rs: pub use house_probes::{house_bake_probes, house_new_with_seed_lazy}
 lib.rs: pub use house_trace::{house_photo_max_spp, house_photo_noise_estimate, house_photo_noise_target, house_photo_still, house_trace_camera, house_trace_camera_ptr, house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr, house_trace_scene_refit}
 lib.rs: pub extern "C" fn house_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn house_det_probe(scenario: u32, seed: u32, steps: u32) -> u64

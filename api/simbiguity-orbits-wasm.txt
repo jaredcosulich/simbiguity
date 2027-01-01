@@ -61,7 +61,7 @@ presets.rs: impl ScaleMode :: pub const fn label(self) -> &'static str
 presets.rs: pub fn ecliptic_m_to_scene(pos_m: Vec3, scale_mode: ScaleMode) -> Vec3
 presets.rs: pub fn body_visual_radius(planet_idx: Option<usize>, scale_mode: ScaleMode) -> f64
 presets.rs: pub fn preset_camera(kind: PresetKind, scale_mode: ScaleMode) -> OrbitCamera
-readouts.rs: pub struct OrbitsReadoutData
+readouts.rs: pub struct OrbitsReadoutData<'a>
 readouts.rs: struct OrbitsReadoutData :: pub preset: PresetKind
 readouts.rs: struct OrbitsReadoutData :: pub scale_mode: ScaleMode
 readouts.rs: struct OrbitsReadoutData :: pub integrator_name: &'static str
@@ -93,8 +93,8 @@ readouts.rs: struct OrbitsReadoutData :: pub resonance_angle_deg: f64
 readouts.rs: struct OrbitsReadoutData :: pub resonance_half_amp_deg: f64
 readouts.rs: struct OrbitsReadoutData :: pub resonance_status: &'static str
 readouts.rs: struct OrbitsReadoutData :: pub neptune_pluto_min_au: f64
-readouts.rs: struct OrbitsReadoutData :: pub resonance_series: Vec<(f64, f64)>
-readouts.rs: struct OrbitsReadoutData :: pub showdown_series: Vec<(f64, f64, f64, f64)>
+readouts.rs: struct OrbitsReadoutData :: pub resonance_series: &'a [(f64, f64)]
+readouts.rs: struct OrbitsReadoutData :: pub showdown_series: &'a [(f64, f64, f64, f64)]
 readouts.rs: struct OrbitsReadoutData :: pub kozai_init_incl_deg: f64
 readouts.rs: struct OrbitsReadoutData :: pub kozai_eccentricity: f64
 readouts.rs: struct OrbitsReadoutData :: pub kozai_inclination_deg: f64
@@ -102,8 +102,8 @@ readouts.rs: struct OrbitsReadoutData :: pub kozai_constant: f64
 readouts.rs: struct OrbitsReadoutData :: pub kozai_constant_drift: f64
 readouts.rs: struct OrbitsReadoutData :: pub kozai_predicted_e_max: f64
 readouts.rs: struct OrbitsReadoutData :: pub kozai_observed_e_max: f64
-readouts.rs: struct OrbitsReadoutData :: pub kozai_series: Vec<(f64, f64, f64)>
-readouts.rs: pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String)
+readouts.rs: struct OrbitsReadoutData :: pub kozai_series: &'a [(f64, f64, f64)]
+readouts.rs: pub fn format_readouts(data: &OrbitsReadoutData<'_>, out: &mut String)
 scene.rs: pub struct OrbitsView
 scene.rs: struct OrbitsView :: pub preset: PresetKind
 scene.rs: struct OrbitsView :: pub scale_mode: ScaleMode

@@ -29,6 +29,12 @@ int32_t house_acoustic_layout_len(uint32_t h);
 /* Pointer to the house's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
 const double* house_acoustic_layout_ptr(uint32_t h);
 
+/*
+ * Lazily bakes CPU irradiance probes for handle `h` if deferred; returns `1`
+ * if newly baked, `0` if already present, or a negative error code.
+ */
+int32_t house_bake_probes(uint32_t h);
+
 /* Address of the frame [`house_encode`] wrote. */
 const uint32_t* house_commands_ptr(uint32_t h);
 
@@ -131,6 +137,12 @@ uint32_t house_new(void);
  * returns a handle (never `0`).
  */
 uint32_t house_new_with_seed(uint32_t seed);
+
+/*
+ * Builds a seeded house view with lazy (deferred) CPU irradiance probes for
+ * WebGPU ReSTIR GI boot; returns a handle (never `0`).
+ */
+uint32_t house_new_with_seed_lazy(uint32_t seed);
 
 /* Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`). */
 uint32_t house_photo_max_spp(void);

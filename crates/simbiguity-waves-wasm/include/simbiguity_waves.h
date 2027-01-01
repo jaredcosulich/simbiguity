@@ -227,8 +227,9 @@ int32_t waves_render_spectrum(uint32_t h, uint32_t width, uint32_t height);
 /*
  * Draws the open water of the tank (one pixel per cell, crests light,
  * troughs dark, walls grey; the absorbing sponge round the edge is left
- * out) with the screen's averaged brightness as a strip on the right.
- * Returns the byte length at `waves_image_ptr`; size from `waves_image_width/height`.
+ * out) with the screen's averaged brightness as a strip on the right for
+ * double-slit tanks. Returns the byte length at `waves_image_ptr`; size from
+ * `waves_image_width/height`.
  */
 int32_t waves_render_tank(uint32_t h);
 
@@ -265,6 +266,14 @@ uint32_t waves_string_new(double length, double wave_speed, double damping, doub
 int32_t waves_tank_advance(uint32_t h, uint32_t steps);
 
 /*
+ * A closed rectangular ripple tank (`width × height` m, `h = 0.005 m`,
+ * `c = 1 m/s`) struck off-centre so its lowest standing modes `(1,1)` and
+ * `(2,1)` ring together (for `1.0 × 0.8 m`, `f21 / f11 = 1.473`). Returns a
+ * handle, or 0 on a refused parameter.
+ */
+uint32_t waves_tank_closed_rect(double width, double height, double courant);
+
+/*
  * A two-slit ripple tank: wavelength `wavelength` m, slits `separation` m
  * apart, a screen 0.9 m behind them, stepped at Courant number `courant`.
  * A `courant` above √3/2 is refused with the CFL explanation. Returns a
@@ -273,19 +282,45 @@ int32_t waves_tank_advance(uint32_t h, uint32_t steps);
 uint32_t waves_tank_double_slit(double separation, double wavelength, double courant);
 
 /*
+ * A circular drum built out of ripple-tank walls inside a 1.0 × 1.0 m closed
+ * tank (`h = 0.005 m`, `c = 1 m/s`), struck with a smooth impulse at
+ * `strike_offset · radius` from the centre (`0.48` excites both `(0,1)` and
+ * `(1,1)` modes; `0.0` excites only axisymmetric `(0,n)` modes). Returns a
+ * handle, or 0 on a refused parameter (such as a CFL violation).
+ */
+uint32_t waves_tank_drum(double radius, double strike_offset, double courant);
+
+/*
+ * Measured overtone ratio from the resonant tank's probe spectrum (`NaN`
+ * until enough periods have elapsed or if the overtone is unexcited, e.g. a
+ * circular drum struck dead centre).
+ */
+double waves_tank_measured_overtone_ratio(uint32_t h);
+
+/*
  * The fringe spacing measured on the screen, in metres. NaN until the
  * pattern has settled and been averaged for two periods, or if fewer than
  * three bright fringes are on the screen.
  */
 double waves_tank_measured_spacing(uint32_t h);
 
-/* Young's predicted fringe spacing `λL/d` in metres. */
+/*
+ * Expected textbook overtone ratio (`f11 / f01 = 1.59334` for a circular drum,
+ * `f21 / f11` for a rectangular closed tank; `NaN` for a double-slit tank).
+ */
+double waves_tank_predicted_overtone_ratio(uint32_t h);
+
+/* Young's predicted fringe spacing `λL/d` in metres (`NaN` for non-slit tanks). */
 double waves_tank_predicted_spacing(uint32_t h);
 
 /* Forgets the averaged intensity (start measuring afresh). */
 int32_t waves_tank_reset_intensity(uint32_t h);
 
-/* Seconds for the waves to cross from the source to the screen and settle. */
+/*
+ * Seconds for the waves to cross from the source to the screen and settle
+ * (or for a resonant drum/box tank to accumulate enough periods for a peak
+ * frequency ratio readout).
+ */
 double waves_tank_settle_time(uint32_t h);
 
 /* Simulated seconds in the tank. */

@@ -7283,6 +7283,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies invalid migration rates, non-positive selection, and non-finite coordinates are rejected with typed `InvalidParameter` errors.",
+      "file": "crates/simbiguity-evolution/src/cline_theory.rs",
+      "format": "cargo",
+      "key": "cline_theory::tests::step_cline_formulas_reject_invalid_parameters",
+      "line": 161,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `step_cline_frequency` is exactly `0.5` at the step `x = 0`, satisfies odd symmetry `p(-x) + p(x) == 1`, and matches Haldane-Nagylaki analytical values across centre and tail positions.",
+      "file": "crates/simbiguity-evolution/src/cline_theory.rs",
+      "format": "cargo",
+      "key": "cline_theory::tests::step_cline_frequency_midpoint_and_odd_symmetry",
+      "line": 128,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the zero-dispersal limit `m = 0` collapses to an exact step function (`1` for `x < 0`, `0.5` at `x = 0`, `0` for `x > 0`).",
+      "file": "crates/simbiguity-evolution/src/cline_theory.rs",
+      "format": "cargo",
+      "key": "cline_theory::tests::step_cline_frequency_zero_migration_step_limit",
+      "line": 152,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `step_cline_width` matches Nagylaki's exact `sqrt(3m/s)` at the benchmark regimes and returns zero width in the no-migration limit.",
+      "file": "crates/simbiguity-evolution/src/cline_theory.rs",
+      "format": "cargo",
+      "key": "cline_theory::tests::step_cline_width_exact_and_zero_migration",
+      "line": 112,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Stepping-stone spatial cline width scales as `w ∝ σ / √s` (`σ = √m`): doubling `σ` (4× `m`) at fixed `s` doubles cline width (`2.0 ± 5%`), and quartering `s` at fixed `σ` also doubles cline width (`2.0 ± 5%`).",
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
@@ -12623,7 +12659,7 @@
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
       "key": "evolution_deterministic_replay",
-      "line": 452,
+      "line": 556,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -34903,7 +34939,7 @@
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
       "key": "public_accessors_and_setters_contract",
-      "line": 567,
+      "line": 671,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -41252,7 +41288,7 @@
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
       "key": "selection_and_error_validation_contracts",
-      "line": 528,
+      "line": 632,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -46052,6 +46088,51 @@
       "runner": "cargo"
     },
     {
+      "description": "At `m = 0.32, s = 0.005` (160 demes, 6,000 generations), the first deme right of the step (deme 80, `x = 0.5`) matches Haldane-Nagylaki's closed form `0.464891` within `±0.5%`.",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "step_cline_centre_frequency_matches_closed_form",
+      "line": 490,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Across all 80 symmetric deme pairs around the environmental step of a 160-deme cline (`m = 0.32, s = 0.005`, 6,000 generations), the steady-state profile is odd about `1/2` (`max |p(79 - k) + p(80 + k) - 1| <= 1e-12`).",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "step_cline_is_symmetric_about_one_half",
+      "line": 524,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At `m = 0.32, s = 0.005` (160 demes, 6,000 generations), deme 90 in the exponential tail (`x = 10.5`) matches the closed-form frequency `0.091799` within `±0.5%`.",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "step_cline_tail_frequency_matches_closed_form",
+      "line": 507,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At `m = 0.32, s = 0.005` on a 160-deme stepping-stone chain run 6,000 generations to steady state, the measured cline width matches Nagylaki's `sqrt(3m/s) = 13.856406` within both the `±1%` required band and the `±0.2%` target band.",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "step_cline_width_matches_nagylaki",
+      "line": 454,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reference width formula `step_cline_width(0.32, 0.005)` returns exact `sqrt(192) = 13.856406460551018` within `±1e-9`.",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "step_cline_width_reference_formula",
+      "line": 543,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that ADI on a tapering cylinder (asymmetric axial fluxes and varying circumference) conserves finite bounded solutions even far above the narrow tip's explicit CFL limit.",
       "format": "cargo",
       "key": "stepper::tests::adi_handles_asymmetric_tapered_cylinder_stably",
@@ -48028,7 +48109,7 @@
       "file": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
       "format": "cargo",
       "key": "tank_cylinder::tests::cylinder_wake_demo_stays_steady_at_re40_and_measures_strouhal_at_re100_re150",
-      "line": 317,
+      "line": 323,
       "registeredAt": "2027-01-01T07:19:33.613655691+00:00",
       "runner": "cargo"
     },
@@ -48037,7 +48118,7 @@
       "file": "crates/simbiguity-fluids-wasm/src/tank_cylinder.rs",
       "format": "cargo",
       "key": "tank_cylinder::tests::cylinder_wake_validates_params_renders_solid_and_updates_reynolds",
-      "line": 262,
+      "line": 268,
       "registeredAt": "2027-01-01T07:19:33.613655691+00:00",
       "runner": "cargo"
     },
@@ -49117,7 +49198,7 @@
       "file": "site/demos/evolution/controller.test.js",
       "format": "junit-xml",
       "key": "test › applies non-default parameters and explicit year or soot overrides",
-      "line": 71,
+      "line": 72,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -49576,7 +49657,7 @@
       "file": "site/demos/evolution/controls.test.js",
       "format": "junit-xml",
       "key": "test › binds tabs, action buttons, drift N shortcuts, and sliders to handlers",
-      "line": 92,
+      "line": 93,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -57024,6 +57105,15 @@
       "runner": "node"
     },
     {
+      "description": "Populates clineTheoryWidth and clineTheory from bridge helpers when cline readouts lack them.",
+      "file": "site/demos/evolution/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › enriches cline readouts with Nagylaki width and closed-form curve",
+      "line": 174,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "node"
+    },
+    {
       "description": "error_panel_hides_the_running_world_parts: with no world there is nothing to draw, read out or drop again, so those parts are hidden.",
       "file": "site/examples/box-drop/error-panel.test.js",
       "format": "junit-xml",
@@ -57660,6 +57750,15 @@
       "key": "test › exposes setThreads threads fingerprint and copies SharedArrayBuffer views",
       "line": 274,
       "registeredAt": "2026-12-30T04:22:24.348667879+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exposes stepClineWidth and stepClineFrequency helpers on the engine API and export list.",
+      "file": "site/js/engines/evolution.test.js",
+      "format": "junit-xml",
+      "key": "test › exposes stepClineWidth and stepClineFrequency on evolutionApi",
+      "line": 48,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
       "runner": "node"
     },
     {
@@ -59526,6 +59625,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats measured cline width beside Nagylaki theoretical width when available and falls back cleanly otherwise.",
+      "file": "site/demos/evolution/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats cline width with Nagylaki theory and handles missing theory width",
+      "line": 77,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Cloth readouts format porosity, sorptivity, Magnus VPD and coffee-ring ratio.",
       "file": "site/demos/moisture/readouts.test.js",
       "format": "junit-xml",
@@ -61222,7 +61330,7 @@
       "file": "site/js/evolution-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards scene controls and copies typed arrays from linear memory",
-      "line": 66,
+      "line": 74,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61314,6 +61422,15 @@
       "key": "test › forwards simulation camera and idempotent free calls",
       "line": 96,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Forwards stepClineWidth and stepClineFrequency to the underlying WASM exports.",
+      "file": "site/js/evolution-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards stepClineWidth and stepClineFrequency bridge calls",
+      "line": 137,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
       "runner": "node"
     },
     {
@@ -67284,6 +67401,15 @@
       "runner": "node"
     },
     {
+      "description": "Overlays the dashed Nagylaki closed-form profile and theory width label in cline mode.",
+      "file": "site/demos/evolution/allele-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › overlays dashed Nagylaki closed-form curve and theory width label",
+      "line": 82,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "node"
+    },
+    {
       "description": "An UpdateMesh rewrites the whole vertex buffer in place, from offset 0, without touching the triangles.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -70798,7 +70924,7 @@
       "file": "site/js/evolution-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads optional skin buffers and textures via readEvolutionMeshes and readEvolutionTextures",
-      "line": 108,
+      "line": 116,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71059,7 +71185,7 @@
       "file": "site/demos/evolution/controller.test.js",
       "format": "junit-xml",
       "key": "test › rebuilds scenes from hash state and disposes cleanly",
-      "line": 115,
+      "line": 116,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71446,7 +71572,7 @@
       "file": "site/js/engines/evolution.test.js",
       "format": "junit-xml",
       "key": "test › refuses a wasm binary that is not a evolution bridge",
-      "line": 50,
+      "line": 68,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80086,7 +80212,7 @@
       "file": "site/demos/evolution/controller.test.js",
       "format": "junit-xml",
       "key": "test › synchronizes GPU meshes on version bump and uploads scene textures",
-      "line": 95,
+      "line": 96,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80626,7 +80752,7 @@
       "file": "site/js/evolution-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded UTF-8 error message on bridge failure",
-      "line": 97,
+      "line": 105,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -84845,7 +84971,7 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::abi_version_and_invalid_preset_error",
-      "line": 36,
+      "line": 40,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -84953,7 +85079,7 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::all_five_presets_encode_and_report_readouts",
-      "line": 50,
+      "line": 54,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -85505,8 +85631,17 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::c_abi_setters_and_determinism_fingerprint",
-      "line": 90,
+      "line": 94,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `evolution_step_cline_width`, `evolution_step_cline_frequency`, `cline_effective_selection`, and the cline preset JSON readouts expose Nagylaki's closed-form width and profile while rejecting invalid inputs.",
+      "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::c_abi_step_cline_theory_and_readouts",
+      "line": 180,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
       "runner": "cargo"
     },
     {
@@ -86333,7 +86468,7 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::evolution_abi_exposes_hero_moth_skin_buffer",
-      "line": 143,
+      "line": 147,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
       "runner": "cargo"
     },
@@ -87847,7 +87982,7 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::moth_woodland_frame_encode",
-      "line": 176,
+      "line": 220,
       "registeredAt": "2026-12-16T04:24:59.787683341+00:00",
       "runner": "realtime-budget"
     },
@@ -88367,7 +88502,7 @@
       "file": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::preset_kind_metadata_defaults",
-      "line": 129,
+      "line": 133,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
       "runner": "cargo"
     },
@@ -95189,6 +95324,15 @@
       "runner": "cargo"
     },
     {
+      "description": "In the wider continuum regime `m = 0.5, s = 0.002` (240 demes, 15,000 generations), measured cline width matches `sqrt(3m/s) = 27.386128` within `±0.1%`.",
+      "file": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "wide_step_cline_width_matches_nagylaki",
+      "line": 474,
+      "registeredAt": "2027-01-01T08:54:12.925565646+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Advisory real-time budget: a single step on a 512x512 wildfire landscape completes within 4 ms.",
       "file": "crates/simbiguity-wildfire/tests/realtime_budget.rs",
       "format": "cargo",
@@ -96432,7 +96576,7 @@
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
       "key": "wright_fisher_10000_lines_generation",
-      "line": 632,
+      "line": 736,
       "registeredAt": "2026-12-16T04:24:59.791107331+00:00",
       "runner": "realtime-budget"
     },

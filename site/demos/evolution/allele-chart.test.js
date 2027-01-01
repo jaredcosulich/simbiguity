@@ -77,4 +77,26 @@ describe("drawAlleleChart", () => {
     assert.ok(ops.some((o) => o[0] === "arc"));
     assert.ok(ops.some((o) => o[0] === "fillText" && String(o[1]).includes("6.2 demes")));
   });
+
+  // Overlays the dashed Nagylaki closed-form profile and theory width label in cline mode.
+  it("overlays dashed Nagylaki closed-form curve and theory width label", () => {
+    const { canvas, ops } = makeMockCanvas();
+    drawAlleleChart(canvas, {
+      preset: "cline",
+      clineWidth: 13.87,
+      clineTheoryWidth: 13.856406,
+      cline: [0.95, 0.85, 0.54, 0.46, 0.15, 0.05],
+      clineTheory: [0.96, 0.86, 0.535, 0.465, 0.14, 0.04],
+    });
+    assert.ok(
+      ops.some(
+        (o) =>
+          o[0] === "fillText" &&
+          String(o[1]) === "width 13.9 demes (theory √(3m/s) = 13.86)",
+      ),
+    );
+    assert.ok(
+      ops.some((o) => o[0] === "setLineDash" && Array.isArray(o[1]) && o[1][0] === 4 && o[1][1] === 3),
+    );
+  });
 });

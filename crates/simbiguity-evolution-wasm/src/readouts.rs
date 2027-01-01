@@ -3,7 +3,10 @@
 use std::fmt::Write;
 use std::string::String;
 
-use simbiguity_evolution::{expected_genotypes, fixation_probability, mean_fixation_time_neutral};
+use simbiguity_evolution::{
+    expected_genotypes, fixation_probability, mean_fixation_time_neutral, step_cline_frequency,
+    step_cline_width,
+};
 
 use crate::presets::{PresetKind, MANCHESTER_MARKERS};
 
@@ -45,6 +48,7 @@ pub(crate) struct ReadoutData<'a> {
     pub cline_freqs: &'a [f64],
     pub cline_width: f64,
     pub cline_sigma: f64,
+    pub cline_selection_s: f64,
 }
 
 /// Formats the current evolution state, Hardy-Weinberg expectations, Kimura
@@ -62,7 +66,7 @@ pub(crate) fn format_readouts(data: &ReadoutData<'_>, out: &mut String) {
 
     let _ = write!(
         out,
-        "{{\"preset\":\"{}\",\"year\":{:.1},\"generation\":{},\"soot\":{:.4},\"barkLightness\":{:.4},\"n\":{},\"predation\":{:.4},\"dominance\":{:.4},\"migration\":{:.4},\"alleleP\":{:.5},\"melanic\":{:.5},\"hwAA\":{:.5},\"hwAa\":{:.5},\"hwaa\":{:.5},\"survivalTypica\":{:.4},\"survivalCarbonaria\":{:.4},\"selectionS\":{:.4},\"kimuraU\":{:.5},\"neutralFixProb\":{:.5},\"neutralFixTime\":{:.1},\"driftFixedFrac\":{:.5},\"driftFixedCount\":{},\"driftLostCount\":{},\"driftPolyCount\":{},\"driftHistMaxGen\":{:.1},\"clineWidth\":{:.3},\"clineSigma\":{:.4},",
+        "{{\"preset\":\"{}\",\"year\":{:.1},\"generation\":{},\"soot\":{:.4},\"barkLightness\":{:.4},\"n\":{},\"predation\":{:.4},\"dominance\":{:.4},\"migration\":{:.4},\"alleleP\":{:.5},\"melanic\":{:.5},\"hwAA\":{:.5},\"hwAa\":{:.5},\"hwaa\":{:.5},\"survivalTypica\":{:.4},\"survivalCarbonaria\":{:.4},\"selectionS\":{:.4},\"kimuraU\":{:.5},\"neutralFixProb\":{:.5},\"neutralFixTime\":{:.1},\"driftFixedFrac\":{:.5},\"driftFixedCount\":{},\"driftLostCount\":{},\"driftPolyCount\":{},\"driftHistMaxGen\":{:.1},\"clineWidth\":{:.3},\"clineSigma\":{:.4},\"clineSelectionS\":{:.6},",
         data.kind.slug(),
         data.year,
         data.generation,
@@ -90,7 +94,14 @@ pub(crate) fn format_readouts(data: &ReadoutData<'_>, out: &mut String) {
         data.drift_hist_max_gen,
         data.cline_width,
         data.cline_sigma,
+        data.cline_selection_s,
     );
+
+    if let Ok(theory_w) = step_cline_width(data.migration, data.cline_selection_s) {
+        let _ = write!(out, "\"clineTheoryWidth\":{theory_w:.4},");
+    } else {
+        out.push_str("\"clineTheoryWidth\":null,");
+    }
 
     if let Some(t) = data.drift_mean_fix_time {
         let _ = write!(out, "\"driftMeanFixTime\":{t:.1},");
@@ -149,5 +160,29 @@ pub(crate) fn format_readouts(data: &ReadoutData<'_>, out: &mut String) {
         }
         let _ = write!(out, "{p:.4}");
     }
+    out.push_str("],\"clineTheory\":[");
+    write_cline_theory_array(
+        out,
+        data.cline_freqs.len(),
+        data.migration,
+        data.cline_selection_s,
+    );
     out.push_str("]}");
+}
+
+/// Appends the comma-separated Haldane-Nagylaki closed-form frequency curve
+/// evaluated at each deme centre `x = (i + 0.5) - deme_count / 2`.
+fn write_cline_theory_array(out: &mut String, deme_count: usize, migration: f64, selection_s: f64) {
+    if selection_s <= 0.0 {
+        return;
+    }
+    let split = (deme_count / 2) as f64;
+    for i in 0..deme_count {
+        if i > 0 {
+            out.push(',');
+        }
+        let x = (i as f64 + 0.5) - split;
+        let p = step_cline_frequency(migration, selection_s, x).unwrap_or(0.5);
+        let _ = write!(out, "{p:.4}");
+    }
 }

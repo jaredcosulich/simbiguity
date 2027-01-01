@@ -18,8 +18,8 @@ use crate::moths::{moth_wing_palette, MothSlot};
 use crate::presets::{preset_camera, PresetKind};
 use crate::readouts::{format_readouts, HistoryPoint, ReadoutData};
 use crate::scene_presets::{
-    build_initial_sims, cline_fitness_vector, push_history_point, record_drift_traces_step,
-    replay_historical_year, warmup_preset_state,
+    build_initial_sims, cline_effective_selection, cline_fitness_vector, push_history_point,
+    record_drift_traces_step, replay_historical_year, warmup_preset_state,
 };
 use crate::scene_visuals::{
     build_woodland_scene, rebake_woodland_textures, refresh_moth_instances,
@@ -420,6 +420,9 @@ impl EvolutionView {
             cline_freqs: self.cline.frequencies(),
             cline_width: self.cline.cline_width(),
             cline_sigma: self.cline.dispersal_sigma(),
+            cline_selection_s: PredatorModel::new(self.predation, 0.24)
+                .map(|p| cline_effective_selection(p, self.dominance))
+                .unwrap_or(0.0),
         };
         format_readouts(&data, &mut self.text);
     }

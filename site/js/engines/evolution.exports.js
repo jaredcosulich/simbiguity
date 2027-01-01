@@ -34,6 +34,8 @@ export const EXPORTS = Object.freeze([
   "evolution_set_predation",
   "evolution_set_soot",
   "evolution_set_year",
+  "evolution_step_cline_frequency",
+  "evolution_step_cline_width",
   "evolution_text_ptr",
   "evolution_texture_count",
   "evolution_texture_height",

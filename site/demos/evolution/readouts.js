@@ -10,6 +10,15 @@ function pct(v) {
   return `${(v * 100).toFixed(1)}%`;
 }
 
+/** Formats the measured cline width alongside Nagylaki's `√(3m/s)` reference when finite. */
+export function formatClineWidthLabel(width, theoryWidth, fallbackPrefix = "") {
+  const measured = Number.isFinite(width) ? width : 0;
+  if (Number.isFinite(theoryWidth)) {
+    return `width ${measured.toFixed(1)} demes (theory √(3m/s) = ${theoryWidth.toFixed(2)})`;
+  }
+  return `${fallbackPrefix}${measured.toFixed(1)} demes`;
+}
+
 /** Populates every readout element from the JSON payload returned by WASM. */
 export function writeReadouts(doc, r) {
   if (!r) return;
@@ -49,6 +58,6 @@ export function writeReadouts(doc, r) {
 
   const clineBox = doc.getElementById("cline-box");
   if (clineBox) clineBox.hidden = r.preset !== "cline";
-  setText(doc, "r-cline-width", `${r.clineWidth.toFixed(1)} demes`);
+  setText(doc, "r-cline-width", formatClineWidthLabel(r.clineWidth, r.clineTheoryWidth));
   setText(doc, "r-cline-sigma", `σ = √m = ${r.clineSigma.toFixed(2)} demes`);
 }

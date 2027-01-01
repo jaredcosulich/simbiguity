@@ -174,6 +174,14 @@ export class EvolutionScene {
     );
   }
 
+  stepClineWidth(migration, s) {
+    return this.w.evolution_step_cline_width(migration, s);
+  }
+
+  stepClineFrequency(migration, s, x) {
+    return this.w.evolution_step_cline_frequency(migration, s, x);
+  }
+
   free() {
     if (this.handle) {
       this.w.evolution_free(this.handle);

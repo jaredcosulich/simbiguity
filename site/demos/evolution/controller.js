@@ -98,6 +98,35 @@ function buildHandlers(ctx) {
   };
 }
 
+/** Enriches cline-mode readouts with Nagylaki width and closed-form profile via the bridge. */
+export function enrichClineTheoryReadouts(sim, r) {
+  if (
+    !r ||
+    r.preset !== "cline" ||
+    typeof sim?.stepClineWidth !== "function" ||
+    !Number.isFinite(r.clineSelectionS) ||
+    r.clineSelectionS <= 0
+  ) {
+    return r;
+  }
+  const theoryWidth = sim.stepClineWidth(r.migration, r.clineSelectionS);
+  if (Number.isFinite(theoryWidth)) {
+    r.clineTheoryWidth = theoryWidth;
+  }
+  if (
+    typeof sim.stepClineFrequency === "function" &&
+    Array.isArray(r.cline) &&
+    r.cline.length > 0 &&
+    (!Array.isArray(r.clineTheory) || r.clineTheory.length !== r.cline.length)
+  ) {
+    const split = r.cline.length / 2;
+    r.clineTheory = r.cline.map((_, i) =>
+      sim.stepClineFrequency(r.migration, r.clineSelectionS, i + 0.5 - split),
+    );
+  }
+  return r;
+}
+
 /** Applies any non-default URL/UI state parameters onto a fresh scene. */
 export function applyStateToScene(sim, state) {
   const defaults = defaultStateForPreset(state.preset);
@@ -174,7 +203,7 @@ export function createEvolutionController({
       canvas.height = h;
     }
     exec.execute(sim.frame(w, h));
-    const r = sim.readouts();
+    const r = enrichClineTheoryReadouts(sim, sim.readouts());
     writeReadouts(doc, r);
     drawAlleleChart(chartCanvas, r);
   };

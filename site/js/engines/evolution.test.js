@@ -43,6 +43,24 @@ describe("evolutionFromExports", () => {
   it("refuses an unsupported evolution ABI version", () => {
     assert.throws(() => evolutionFromExports(fakeExports(ABI_VERSION + 1)), BridgeVersionError);
   });
+
+  // Exposes stepClineWidth and stepClineFrequency helpers on the engine API and export list.
+  it("exposes stepClineWidth and stepClineFrequency on evolutionApi", () => {
+    assert.ok(EXPORTS.includes("evolution_step_cline_width"));
+    assert.ok(EXPORTS.includes("evolution_step_cline_frequency"));
+
+    const api = evolutionFromExports(
+      fakeExports(ABI_VERSION, {
+        evolution_step_cline_width: (m, s) => Math.sqrt((3 * m) / s),
+        evolution_step_cline_frequency: (m, s, x) => (x === 0 ? 0.5 : m * 100 + s * 10 + x),
+      }),
+    );
+
+    const width = api.stepClineWidth(0.32, 0.005);
+    assert.ok(Math.abs(width - Math.sqrt(192)) < 1e-12);
+    assert.equal(api.stepClineFrequency(0.32, 0.005, 0), 0.5);
+    assert.ok(Math.abs(api.stepClineFrequency(0.32, 0.005, 0.5) - 32.55) < 1e-12);
+  });
 });
 
 describe("loadEvolution", () => {

@@ -31,5 +31,16 @@ describe("evolution_deterministic", () => {
 
     a.free();
     b.free();
+
+    // Verify Nagylaki step-cline closed-form exports and cline preset readouts in WASM.
+    assert.ok(Math.abs(api.stepClineWidth(0.32, 0.005) - Math.sqrt(192)) <= 1e-9);
+    assert.equal(api.stepClineFrequency(0.32, 0.005, 0), 0.5);
+    assert.ok(Math.abs(api.stepClineFrequency(0.32, 0.005, 0.5) - 0.464891) <= 1e-5);
+    const cline = api.scene("cline");
+    const clineRo = cline.readouts();
+    assert.equal(clineRo.preset, "cline");
+    assert.ok(Number.isFinite(clineRo.clineTheoryWidth) && clineRo.clineTheoryWidth > 0);
+    assert.equal(clineRo.clineTheory.length, clineRo.cline.length);
+    cline.free();
   });
 });

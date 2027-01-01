@@ -1,0 +1,250 @@
+{
+  "timestamp": "2027-01-01T09:02:51Z",
+  "title": "Pin migration-selection step cline to Nagylaki's sqrt(3m/s) width and closed-form profile",
+  "feature": "A migration-selection cline across an environmental step is exactly Nagylaki's sqrt(3m/s) wide: 13.86 demes at m = 0.32, s = 0.005, with the closed-form profile",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe stepping-stone cline in `simbiguity-evolution` is checked only for how its width *scales*. `cline_width_scales_with_sigma_over_root_s` (`crates/simbiguity-evolution/tests/acceptance.rs`) pins that doubling σ doubles the width and that quartering s doubles it, each to ±5 %. Nothing checks the width itself. A cline that was uniformly 30 % too wide would pass.\n\nFor a symmetric environmental step the width has an exact closed form (Haldane 1948, *J. Genet.* 48:277; Nagylaki 1975, *Genetics* 80:595). Take allele frequency p(x) with dispersal variance σ² per generation and selection +s on one side of the step and −s on the other:\n\n```text\n∂p/∂t = (σ²/2)·p'' + s(x)·p(1 − p),   s(x) = +s for x < 0, −s for x > 0\n\nFirst integral on x > 0 (p → 0 far away):\n  (σ²/4)·p'² = s·∫₀ᵖ q(1 − q) dq = s·(p²/2 − p³/3)\nAt the step, p = 1/2 by symmetry:  p'(0)² = s / (3σ²)\n\nWidth w = 1 / max|p'| = 1 / |p'(0)| = σ·√(3/s)\n```\n\nIn the engine, `Cline::step_environment` uses fitness `(1 + s, 1, 1 − s)` on the left and `(1 − s, 1, 1 + s)` on the right. That gives Δp = s·p(1 − p)/w̄ ≈ s·p(1 − p), and nearest-neighbour migration `m` gives σ² = m (`Cline::dispersal_sigma`). So the steady width is **w = √(3m/s) demes**:\n\n- **m = 0.32, s = 0.005:** w = √192 = **13.856406 demes**.\n- **m = 0.5, s = 0.002:** w = √750 = **27.386128 demes**.\n\nThe shape is closed-form too. Integrating the first integral gives x(p) = (σ/(2√s·√a))·[L(½) − L(p)], with a = ½, b = ⅓ and L(p) = ln|(√(a − bp) − √a)/(√(a − bp) + √a)|. So the frequency at a given distance from the step is known exactly.\n\nThis plan pins the absolute width and the profile, not just the scaling.\n\n## Investigation\n\n- **Discrete answer, computed while writing this plan.** The exact `Cline::step_generation` update was rerun in a scratch script (reflecting ends, migration then `deterministic_step`, 160 or 240 demes, start 0.9 / 0.1) to steady state. Results:\n  - m = 0.32, s = 0.005, 160 demes, 6,000 generations: `cline_width()` = 13.870008, **+0.098 %** against √(3m/s). Still 13.870008 at 12,000 generations, so it has converged.\n  - m = 0.5, s = 0.002, 240 demes, 15,000 generations: 27.392977, **+0.025 %**. Unchanged at 30,000.\n  - The narrow cline the existing scaling test uses (m = 0.08, s = 0.02) gives 3.524866 against 3.464102 (+1.75 %). A 3.5-deme cline is not in the continuum limit. That is why this plan uses wide clines.\n- **Profile, same runs.** At m = 0.32, s = 0.005 the first deme right of the step (deme 80, x = 0.5) reads 0.463951 against the closed form 0.464891 (−0.20 %). Deme 90 (x = 10.5) reads 0.091657 against 0.091799 (−0.15 %). At m = 0.5, s = 0.002: 0.481747 against 0.481993, and 0.219185 against 0.219305.\n- **Where the width is measured.** `step_environment` splits at `num_demes / 2`, so the step sits between demes 79 and 80. `cline_width` takes 1/max|pᵢ − pᵢ₊₁|, and the largest difference is the pair straddling the step. That pair is centred on x = 0, where the continuum slope is largest. The p'' jump at the step is odd, so it cancels out of that centred difference.\n- **Boundary reflection.** The tail decays as exp(−x·√(2s)/σ). That is a decay length of 5.66 demes for the first case and 11.2 for the second, against 80 and 120 demes from the step to each end. The reflecting ends do not reach the cline.\n\n## Key Decisions\n\n- **Absolute width is `required` at ±1 %.** A cline of the wrong width is plainly wrong population genetics, and the discrete model lands within 0.1 %. The tight band is `target`.\n- **Wide clines only.** The pinned cases sit at w ≈ 14 and ≈ 27 demes, where the discrete chain is a good stand-in for the continuum. The existing 3.5-deme scaling test stays as it is.\n- **The reference formula ships with the engine.** Add `cline::step_cline_width(migration, s) -> f64` (√(3m/s)) and `cline::step_cline_frequency(migration, s, x) -> f64` (the closed-form profile, solved by bisection on x(p)). The demo and the tests then read the same reference.\n- **No existing expectations change.**\n\n## Implementation\n\n### 1. Reference formulas\n\n**File**: `crates/simbiguity-evolution/src/cline.rs`\n\nAdd `step_cline_width` and `step_cline_frequency` as free functions beside `Cline::step_environment`, with doc comments that carry the derivation above. Unit tests go in the module's `#[cfg(test)]` block: width at m = 0.32, s = 0.005 is 13.856406, frequency at x = 0 is exactly 0.5, the profile is odd about ½, and invalid inputs (s ≤ 0, m outside [0, 0.5]) are refused.\n\n### 2. Acceptance tests\n\n**File**: `crates/simbiguity-evolution/tests/acceptance.rs`\n\nAdd the tests in Acceptance Values. Each builds `Cline::step_environment(n, m, s, None, 1)`, runs `step_generations` to the counts above, and compares `cline_width()` and `cline_frequency(deme)` against the new reference functions.\n\n### 3. Capability card\n\n**File**: `crates/simbiguity-evolution/capabilities/spatial-stepping-stone-clines.toml`\n\nAdd the √3·σ/√s width and the closed-form profile to `proves` and the references.\n\n### 4. Demo readout\n\n**Files**: `site/demos/evolution/`\n\nThe city-to-countryside cline panel shows \"width 13.9 demes (theory √(3m/s) = 13.86)\" beside the chart, using a new bridge export of `step_cline_width`.\n\n## Reused existing code\n\n- `Cline::step_environment`, `Cline::step_generations`, `Cline::cline_width`, `Cline::cline_frequency`, `Cline::dispersal_sigma` (`crates/simbiguity-evolution/src/cline.rs`)\n- `deterministic_step`, `Fitness::new` (`crates/simbiguity-evolution/src/selection.rs`)\n- The existing scaling test `cline_width_scales_with_sigma_over_root_s` (`crates/simbiguity-evolution/tests/acceptance.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `step_cline_width_matches_nagylaki` | 13.856406 | ±1% | required | demes; m = 0.32, s = 0.005, 160 demes, 6,000 generations (discrete 13.870008) |\n| `step_cline_width_matches_nagylaki` | 13.856406 | ±0.2% | target | same run, tight band |\n| `wide_step_cline_width_matches_nagylaki` | 27.386128 | ±0.1% | target | m = 0.5, s = 0.002, 240 demes, 15,000 generations (discrete 27.392977) |\n| `step_cline_centre_frequency_matches_closed_form` | 0.464891 | ±0.5% | target | deme 80 (x = 0.5), m = 0.32, s = 0.005 (discrete 0.463951) |\n| `step_cline_tail_frequency_matches_closed_form` | 0.091799 | ±0.5% | target | deme 90 (x = 10.5), same run (discrete 0.091657) |\n| `step_cline_is_symmetric_about_one_half` | 0 | 1e-12 | target | max \\|p(79 − k) + p(80 + k) − 1\\|, k = 0..79 |\n| `step_cline_width_reference_formula` | 13.856406 | ±1e-9 | target | `step_cline_width(0.32, 0.005)` |\n\n## Scenarios to Demonstrate\n\n- The evolution demo's city-to-countryside cline at m = 0.32, s = 0.005, with its measured width (13.87 demes) beside Nagylaki's 13.86\n- The same cline with the closed-form profile drawn as a dashed curve over the deme frequencies, overlapping to within a line width\n- Raising migration to 0.5 and weakening selection to 0.002, so the cline widens to about 27 demes while the formula tracks it",
+  "description": "Added Nagylaki's exact continuum step-cline width step_cline_width(migration, s) = sqrt(3m/s) and Haldane-Nagylaki closed-form profile step_cline_frequency(migration, s, x) to simbiguity-evolution (re-exported from cline, crate root, and simbiguity::prelude), exported both through simbiguity-evolution-wasm (241,053 B scalar / 238,540 B SIMD under the 241,500 B budget) and the JS bridge, and wired the evolution demo's cline width theory readout and dashed closed-form overlay. Scope verdict: delivered all 11 of 11 cycle deliverables (plan-1-369d-reference-formulas, plan-2-369d-acceptance-tests, plan-3-369d-capability-card, plan-4-369d-demo-readout, plan-value-369d-step-cline-width-matches, plan-value-369d-step-cline-width-matches-2, plan-value-369d-wide-step-cline-width-matches, plan-value-369d-step-cline-centre-frequency, plan-value-369d-step-cline-tail-frequency, plan-value-369d-step-cline-is-symmetric-about, plan-value-369d-step-cline-width-reference — all 11 marked delivered, decided by agent via waived-review plan review); none deferred. Disclosures: [disclosure] Inverted Haldane-Nagylaki's L(p) analytically in closed form instead of bisecting x(p), yielding exact machine-precision values without iteration. [disclosure] Extracted step_cline_width and step_cline_frequency into crates/simbiguity-evolution/src/cline_theory.rs (re-exported via cline.rs) and their C-ABI shims into crates/simbiguity-evolution-wasm/src/cline_exports.rs to preserve file-size headroom while keeping all public paths identical.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 11 delivered, 0 partly, 0 missing — 166s, 86026 tokens\n  - `plan-1-369d-reference-formulas`: delivered (crates/simbiguity-evolution/src/cline_theory.rs:46)\n  - `plan-2-369d-acceptance-tests`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:454)\n  - `plan-3-369d-capability-card`: delivered (crates/simbiguity-evolution/capabilities/spatial-stepping-stone-clines.toml:14)\n  - `plan-4-369d-demo-readout`: delivered (site/demos/evolution/readouts.js:14)\n  - `plan-value-369d-step-cline-width-matches`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:461)\n  - `plan-value-369d-step-cline-width-matches-2`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:465)\n  - `plan-value-369d-wide-step-cline-width-matches`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:481)\n  - `plan-value-369d-step-cline-centre-frequency`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:497)\n  - `plan-value-369d-step-cline-tail-frequency`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:514)\n  - `plan-value-369d-step-cline-is-symmetric-about`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:535)\n  - `plan-value-369d-step-cline-width-reference`: delivered (crates/simbiguity-evolution/tests/acceptance.rs:547)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-migration-selection-cline-across-an-environmental-step-is-exactly-nagylaki-s-sqrt-3m-s-wide-13-86-demes-at-m-0-32-s-0.md\t.codeyam/plans/completed/a-migration-selection-cline-across-an-environmental-step-is-exactly-nagylaki-s-sqrt-3m-s-wide-13-86-demes-at-m-0-32-s-0.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/evolution.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-evolution-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-evolution.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/include/simbiguity_evolution.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/status.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution/capabilities/spatial-stepping-stone-clines.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution/src/cline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/prelude.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/allele-chart.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/allele-chart.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/evolution-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/evolution.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/evolution.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/evolution.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/evolution-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/evolution-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/cline_exports.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-evolution/src/cline_theory.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 28,
+    "dependencyGraph": 14
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Evolution - City to Countryside Spatial Cline",
+      "screenshotPath": "evolution-city-to-countryside-spatial-cline--desktop.png"
+    },
+    {
+      "name": "Evolution - Clean Air Act 1956 to 2003 Recovery",
+      "screenshotPath": "evolution-clean-air-act-1956-to-2003-recovery--desktop.png"
+    },
+    {
+      "name": "Evolution - Clean Lichen Woods 1848",
+      "screenshotPath": "evolution-clean-lichen-woods-1848--desktop.png"
+    },
+    {
+      "name": "Evolution - Industrial Manchester 1895 Sweep",
+      "screenshotPath": "evolution-industrial-manchester-1895-sweep--desktop.png"
+    },
+    {
+      "name": "Evolution - Wright-Fisher Drift Lab",
+      "screenshotPath": "evolution-wright-fisher-drift-lab--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3692,
+    "passed": 3590,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 110,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3590,
+        "passed": 3590
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 3,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

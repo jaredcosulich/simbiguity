@@ -100,11 +100,14 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy",
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/ocean.rs::__file_root__",
         "crates/simbiguity-waves/tests/alloc_free.rs::warm_ocean_step_allocates_nothing"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
         "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -113,16 +116,24 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clear_executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::foam_coverage",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::height_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::parallel_scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_im",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_re",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::set_executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::threads",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed",
@@ -134,6 +145,10 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::executor",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::SCRATCH_PAIR_PAD",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
@@ -147,13 +162,17 @@
       "filePath": "crates/simbiguity-waves/src/cascades.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::foam_coverage",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::height_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
@@ -165,20 +184,34 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
         "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clear_executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::parallel_scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_im",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_re",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::set_executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::threads",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::executor",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::SCRATCH_PAIR_PAD",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
@@ -231,12 +264,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::dominant_phase_speed_for"
       ],
       "inherentMethod": true,
@@ -250,12 +285,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_wavelength"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::dominant_wavelength_for"
       ],
       "inherentMethod": true,
@@ -339,12 +376,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::foam_coverage"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::foam_coverage",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::foam_coverage"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::foam_coverage",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascades::foam_coverage",
@@ -358,12 +397,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::height_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::height_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::height_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::height_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascades::height_at",
@@ -376,22 +417,28 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::parallel_scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_im",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_re",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::executor",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
@@ -425,13 +472,18 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade"
       ],
@@ -446,8 +498,11 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade"
       ],
       "imports": [],
@@ -458,8 +513,12 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::set_executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade"
       ],
       "imports": [],
@@ -492,13 +551,15 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascades::significant_wave_height",
@@ -515,25 +576,29 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::parallel_scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::plan",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_im",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::scratch_re",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::threads",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::executor",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascades::step",
       "namedMethods": [
-        "fft_buffers_mut",
-        "finalize_surface",
-        "ifft2d_batch_soa_unnormalized",
-        "params",
-        "prepare_spectrum"
+        "as_deref",
+        "step_serial",
+        "threads"
       ]
     },
     "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial": {
@@ -586,7 +651,8 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -598,7 +664,8 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascades::velocity_at",
@@ -614,6 +681,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_f32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/tests/alloc_free.rs::warm_ocean_step_allocates_nothing"
       ],
       "imports": [
@@ -645,6 +713,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32",
@@ -660,13 +729,17 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::foam_coverage",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::height_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed",
@@ -677,6 +750,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::significant_wave_height",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades"
       ],
       "imports": [
@@ -690,6 +764,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32",
@@ -704,12 +779,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::dominant_phase_speed_for"
       ],
       "inherentMethod": true,
@@ -723,12 +800,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::dominant_wavelength_for"
       ],
       "inherentMethod": true,
@@ -742,12 +821,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::foam_coverage",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::foam_coverage",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascadesF32::foam_coverage",
@@ -761,12 +842,14 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::height_at",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::height_at",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascadesF32::height_at",
@@ -779,11 +862,13 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::velocity_at",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/fft/f32_plan.rs::FftPlanF32",
@@ -796,6 +881,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::scratch",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
@@ -817,13 +903,18 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::clone",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::fmt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step_serial",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade"
       ],
@@ -840,6 +931,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade"
       ],
@@ -851,13 +943,15 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::significant_wave_height",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::significant_wave_height",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascadesF32::significant_wave_height",
@@ -874,7 +968,8 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
@@ -883,6 +978,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::scratch",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades"
       ],
       "inherentMethod": true,
@@ -893,7 +989,8 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -905,7 +1002,8 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::velocity_at",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "inherentMethod": true,
       "name": "OceanCascadesF32::velocity_at",
@@ -1025,6 +1123,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::step",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::step"
@@ -1036,6 +1135,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::scratch",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32"
       ],
@@ -1047,6 +1147,7 @@
     "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade": {
       "filePath": "crates/simbiguity-waves/src/cascades.rs",
       "importedBy": [
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
@@ -1609,6 +1710,8 @@
       "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::set_executor",
@@ -1774,7 +1877,10 @@
       "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::step"
       ],
       "imports": [
@@ -2083,10 +2189,12 @@
         "crates/simbiguity-waves/examples/waves_quickstart.rs::run",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::executor",
@@ -3289,7 +3397,8 @@
     "crates/simbiguity-waves/src/ocean.rs::Input": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Input"
@@ -3299,12 +3408,24 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::Stage1Job",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::Stage1Job::SparseCascade",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_finalize_surfaces",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_prepare_and_row_ffts",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_run_column_ffts",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::run_sparse_cascade_rows",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades",
         "crates/simbiguity-waves/src/lib.rs::__file_root__",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::split_dense_spectrum_bands",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean",
         "crates/simbiguity-waves/tests/alloc_free.rs::warm_ocean_step_allocates_nothing",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_ocean_fixture"
       ],
@@ -3313,7 +3434,6 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-core/src/simulation.rs::Snapshot",
         "crates/simbiguity-math/src/fft.rs::FftPlan",
-        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -3321,7 +3441,9 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Input",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::active_max_z",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::apply",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
@@ -3334,46 +3456,55 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_scratch_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_scratch_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_coverage",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::h0_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::h0_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::h0c_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::h0c_re",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::initialized",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::omega",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::plan",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::significant_wave_height",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::state",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Active",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Flat",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Skipped",
         "crates/simbiguity-waves/src/ocean.rs::Snapshot",
         "crates/simbiguity-waves/src/ocean.rs::State",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dx",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dz",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::h",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_end",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_start",
         "crates/simbiguity-waves/src/ocean.rs::foam",
         "crates/simbiguity-waves/src/ocean.rs::normals",
         "crates/simbiguity-waves/src/ocean.rs::params",
+        "crates/simbiguity-waves/src/ocean.rs::run_banded_ffts_raw",
         "crates/simbiguity-waves/src/ocean.rs::time",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_f64",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanSnapshot",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::rotate_and_fill_packed_spectra_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::orbital_horizontal_velocity"
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::detect_active_max_z"
       ],
       "name": "Ocean"
     },
@@ -3437,12 +3568,17 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_buffers_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed"
       ],
       "imports": [],
       "name": "Ocean::buf_a_im"
@@ -3451,12 +3587,16 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_buffers_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::buf_a_re"
@@ -3465,12 +3605,14 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_buffers_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::buf_b_im"
@@ -3479,12 +3621,17 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::fft_buffers_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed"
       ],
       "imports": [],
       "name": "Ocean::buf_b_re"
@@ -3496,7 +3643,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::chop_kx"
@@ -3508,7 +3656,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::chop_kz"
@@ -3519,30 +3668,15 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::displacement",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::significant_wave_height",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::state",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "Ocean::disp"
-    },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::displacement": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3550,7 +3684,25 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp"
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp"
+      ],
+      "name": "Ocean::disp"
+    },
+    "crates/simbiguity-waves/src/ocean.rs::Ocean::displacement": {
+      "filePath": "crates/simbiguity-waves/src/ocean.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp"
       ],
       "inherentMethod": true,
       "name": "Ocean::displacement"
@@ -3560,7 +3712,8 @@
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
@@ -3577,7 +3730,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::fft_scratch_im"
@@ -3588,7 +3742,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::fft_scratch_re"
@@ -3598,7 +3753,8 @@
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
@@ -3607,6 +3763,10 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::foam",
         "crates/simbiguity-waves/src/ocean.rs::normals",
         "crates/simbiguity-waves/src/ocean.rs::params",
@@ -3618,43 +3778,6 @@
         "fill"
       ]
     },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::foam",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_f64",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::foam_at",
-      "namedMethods": [
-        "invert_chop"
-      ]
-    },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_coverage": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean.rs::foam"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::foam_coverage",
-      "namedMethods": [
-        "count",
-        "filter",
-        "is_empty",
-        "iter",
-        "len"
-      ]
-    },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::h0_im": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
@@ -3662,7 +3785,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::h0_im"
@@ -3674,7 +3798,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::h0_re"
@@ -3686,7 +3811,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::h0c_im"
@@ -3698,69 +3824,33 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::h0c_re"
-    },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::height_at",
-      "namedMethods": [
-        "invert_chop"
-      ]
     },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::initialized": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::initialized"
-    },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::invert_chop"
     },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::new": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::restore"
       ],
       "imports": [
         "crates/simbiguity-math/src/fft.rs::FftPlan",
@@ -3771,6 +3861,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::active_max_z",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
@@ -3790,13 +3881,19 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::plan",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::foam",
         "crates/simbiguity-waves/src/ocean.rs::normals",
         "crates/simbiguity-waves/src/ocean.rs::params",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum"
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::detect_active_max_z"
       ],
       "inherentMethod": true,
       "name": "Ocean::new",
@@ -3810,42 +3907,18 @@
         "validate"
       ]
     },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::normals",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::normal_at",
-      "namedMethods": [
-        "invert_chop",
-        "length",
-        "new"
-      ]
-    },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::normals": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize",
         "crates/simbiguity-waves/src/ocean.rs::normals"
       ],
       "imports": [
@@ -3857,6 +3930,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::active_max_z",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
@@ -3880,34 +3955,51 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::plan",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Active",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Flat",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Skipped",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dx",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dz",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::h",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_end",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_start",
         "crates/simbiguity-waves/src/ocean.rs::foam",
         "crates/simbiguity-waves/src/ocean.rs::normals",
         "crates/simbiguity-waves/src/ocean.rs::params",
+        "crates/simbiguity-waves/src/ocean.rs::run_banded_ffts_raw",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::rotate_and_fill_packed_spectra_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::detect_active_max_z"
       ],
       "inherentMethod": true,
-      "name": "Ocean::normals",
-      "namedMethods": [
-        "fill",
-        "finalize_surface",
-        "ifft2d_soa_unnormalized",
-        "prepare_spectrum"
-      ]
+      "name": "Ocean::normals"
     },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::omega": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "Ocean::omega"
@@ -3916,18 +4008,20 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize",
         "crates/simbiguity-waves/src/ocean.rs::params"
       ],
       "imports": [
@@ -3939,6 +4033,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-waves/src/error.rs::WaveError",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::active_max_z",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
@@ -3961,16 +4057,37 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::plan",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Active",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Flat",
+        "crates/simbiguity-waves/src/ocean.rs::ParallelStepPlan::Skipped",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dx",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::dz",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::h",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_end",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::z_start",
         "crates/simbiguity-waves/src/ocean.rs::foam",
         "crates/simbiguity-waves/src/ocean.rs::normals",
         "crates/simbiguity-waves/src/ocean.rs::params",
+        "crates/simbiguity-waves/src/ocean.rs::run_banded_ffts_raw",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::rotate_and_fill_packed_spectra_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum",
+        "crates/simbiguity-waves/src/ocean_spectrum.rs::detect_active_max_z"
       ],
       "inherentMethod": true,
       "name": "Ocean::params"
@@ -3979,13 +4096,15 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64"
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64"
       ],
       "name": "Ocean::phasors"
     },
@@ -3995,7 +4114,10 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::run_banded_ffts_raw"
       ],
       "imports": [
         "crates/simbiguity-math/src/fft.rs::FftPlan"
@@ -4007,9 +4129,11 @@
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::active_max_z",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_im",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_a_re",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
@@ -4024,15 +4148,18 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::omega",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::params",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::rotate_and_fill_packed_spectra_f64"
       ],
       "inherentMethod": true,
       "name": "Ocean::prepare_spectrum",
       "namedMethods": [
-        "advance"
+        "fill",
+        "prepare_fused_step"
       ]
     },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut": {
@@ -4082,6 +4209,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::state",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::params",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanSnapshot"
@@ -4116,44 +4245,6 @@
       "inherentMethod": true,
       "name": "Ocean::run_banded_ffts"
     },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::sample_displacement"
-    },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::significant_wave_height": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::significant_wave_height",
-      "namedMethods": [
-        "iter",
-        "len",
-        "map",
-        "sqrt",
-        "sum"
-      ]
-    },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
@@ -4161,6 +4252,7 @@
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::params",
         "crates/simbiguity-waves/src/ocean.rs::time",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanSnapshot"
@@ -4179,7 +4271,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::disp"
       ],
       "name": "Ocean::state"
     },
@@ -4265,35 +4358,6 @@
         "too_many_arguments"
       ]
     },
-    "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at": {
-      "filePath": "crates/simbiguity-waves/src/ocean.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::buf_b_im",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::disp",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::params",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_f64",
-        "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::orbital_horizontal_velocity"
-      ],
-      "inherentMethod": true,
-      "name": "Ocean::velocity_at",
-      "namedMethods": [
-        "invert_chop",
-        "new"
-      ]
-    },
     "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
@@ -4323,8 +4387,11 @@
         "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_run_column_ffts",
         "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
@@ -4388,7 +4455,8 @@
     "crates/simbiguity-waves/src/ocean.rs::State": {
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4404,7 +4472,10 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_finalize_surfaces",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
@@ -4639,13 +4710,18 @@
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_coverage",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::foam"
+      ],
       "name": "foam"
     },
     "crates/simbiguity-waves/src/ocean.rs::normals": {
@@ -4654,9 +4730,13 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4664,7 +4744,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::normals"
       ],
       "name": "normals"
     },
@@ -4672,22 +4753,25 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::push_finalize_bands_mut",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::run_banded_ffts",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::zero_choppiness_if_needed",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams"
       ],
       "name": "params"
@@ -4714,12 +4798,14 @@
       "filePath": "crates/simbiguity-waves/src/ocean.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::begin_parallel_step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::restore",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::snapshot",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [],
       "name": "time"
@@ -5347,6 +5433,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
@@ -6112,9 +6199,9 @@
     "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_f64": {
       "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::foam_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::velocity_at"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_coords"
@@ -6124,12 +6211,12 @@
     "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_vec3": {
       "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::sample_displacement",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at",
-        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop"
+        "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::height_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::normal_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::sample_displacement",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::velocity_at"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -6147,12 +6234,12 @@
     "crates/simbiguity-waves/src/ocean_grid.rs::invert_chop": {
       "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::foam_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::height_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::invert_chop",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normal_at",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at"
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::foam_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::height_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::invert_chop",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::normal_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::velocity_at"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -6769,7 +6856,7 @@
     "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64": {
       "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::simd_interior_row_f64"
       ],
@@ -6807,6 +6894,7 @@
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64::new",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64"
       ],
       "imports": [],
@@ -6871,7 +6959,7 @@
       "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64",
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::simd_interior_row_f64"
       ],
       "imports": [
@@ -6935,7 +7023,8 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::finalize_surface",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -6943,22 +7032,16 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64::foam_threshold",
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::NormalFoamParamsF64::new",
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64",
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::simd_interior_row_f64"
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows"
       ],
-      "name": "compute_normals_and_foam_soa_f64",
-      "namedMethods": [
-        "new",
-        "saturating_sub"
-      ]
+      "name": "compute_normals_and_foam_soa_f64"
     },
     "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows": {
       "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand<'_>::finalize",
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64"
       ],
       "imports": [
@@ -6982,7 +7065,7 @@
     "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64": {
       "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64"
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
@@ -7009,7 +7092,7 @@
     "crates/simbiguity-waves/src/ocean_normals_f64.rs::simd_interior_row_f64": {
       "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64"
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs::compute_normals_and_foam_soa_f64_rows"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -7046,10 +7129,12 @@
         "crates/simbiguity-waves-wasm/src/ocean_layer.rs::build_ocean_cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::executor",
@@ -7059,6 +7144,9 @@
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand",
+        "crates/simbiguity-waves/src/ocean.rs::SurfaceFinalizeBand::params",
         "crates/simbiguity-waves/src/ocean.rs::params",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32::new",
@@ -7946,15 +8034,6 @@
         "to_array"
       ]
     },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PHASOR_RENORM_INTERVAL": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd"
-      ],
-      "imports": [],
-      "name": "PHASOR_RENORM_INTERVAL"
-    },
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorSourceF64": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
@@ -7999,202 +8078,6 @@
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::RotatePhasorsF64<'_, RENORM>::next_simd"
       ],
       "name": "PhasorSourceF64::next_simd"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sin_cos",
-        "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PHASOR_RENORM_INTERVAL",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::cached_dt",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::is_same_dt"
-      ],
-      "name": "PhasorStateF64"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::cached_dt",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega",
-        "crates/simbiguity-waves/src/ocean_spectrum.rs::is_same_dt"
-      ],
-      "inherentMethod": true,
-      "name": "PhasorStateF64::advance",
-      "namedMethods": [
-        "fill",
-        "is_finite",
-        "rotate_simd",
-        "seed_exact"
-      ]
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::c"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::cached_dt": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::cached_dt"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::cached_dt",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps"
-      ],
-      "inherentMethod": true,
-      "name": "PhasorStateF64::new"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PHASOR_RENORM_INTERVAL",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2"
-      ],
-      "inherentMethod": true,
-      "name": "PhasorStateF64::rotate_simd",
-      "namedMethods": [
-        "len",
-        "splat"
-      ]
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_c": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::rotor_c"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_s": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::rotor_s"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2_rev"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::s"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::sin_cos",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::cached_dt",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotor_s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega"
-      ],
-      "inherentMethod": true,
-      "name": "PhasorStateF64::seed_exact",
-      "namedMethods": [
-        "enumerate",
-        "is_finite",
-        "iter",
-        "sin_cos"
-      ]
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::steps": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact"
-      ],
-      "imports": [],
-      "name": "PhasorStateF64::steps"
     },
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
@@ -8369,12 +8252,22 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
+        "crates/simbiguity-waves/src/cascades_parallel.rs::run_sparse_cascade_rows",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::SpectrumRowBand",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::SpectrumRowBand::tbl",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::eval_mode_scalar",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::fill_pair_row_simd",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs::split_dense_spectrum_bands",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_with",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::rotate_and_fill_packed_spectra_f64"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::chop_kx",
@@ -8383,9 +8276,7 @@
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0_re",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_im",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_re",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_s"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega"
       ],
       "name": "SpectrumTablesF64"
     },
@@ -8393,8 +8284,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::chop_kx"
@@ -8403,8 +8294,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::chop_kz"
@@ -8413,8 +8304,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::h0_im"
@@ -8423,8 +8314,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::h0_re"
@@ -8433,8 +8324,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::h0c_im"
@@ -8443,8 +8334,8 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::h0c_re"
@@ -8452,68 +8343,31 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::seed_exact",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [],
       "name": "SpectrumTablesF64::omega"
     },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_c": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
-      ],
-      "imports": [],
-      "name": "SpectrumTablesF64::phasor_c"
-    },
-    "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_s": {
-      "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64"
-      ],
-      "imports": [],
-      "name": "SpectrumTablesF64::phasor_s"
-    },
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
+        "crates/simbiguity-waves/src/cascades_parallel.rs::run_sparse_cascade_rows",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum"
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::c",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::s",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::chop_kx",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::chop_kz",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0_im",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0_re",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_im",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_re",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_s",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2_rev"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_with"
       ],
-      "name": "fill_packed_spectra_f64",
-      "namedMethods": [
-        "saturating_sub",
-        "splat"
-      ]
+      "name": "fill_packed_spectra_f64"
     },
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_with": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
@@ -8548,11 +8402,11 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_scalar_bin_f64": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_with"
       ],
       "imports": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::c",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::s",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::chop_kx",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::chop_kz",
@@ -8560,9 +8414,7 @@
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0_re",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_im",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::h0c_re",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_c",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::phasor_s"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::SpectrumTablesF64::omega"
       ],
       "name": "fill_scalar_bin_f64"
     },
@@ -8592,14 +8444,13 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ld2": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64<'_>::next_simd",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::RotatePhasorsF64<'_, RENORM>::next_simd",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::new",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::s"
       ],
       "name": "ld2",
       "namedMethods": [
@@ -8611,8 +8462,12 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades_parallel.rs::run_sparse_cascade_rows",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::prepare_spectrum",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::step"
       ],
@@ -8634,13 +8489,12 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::rotate_simd",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::RotatePhasorsF64<'_, RENORM>::next_simd",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::s"
       ],
       "name": "st2",
       "namedMethods": [
@@ -8650,11 +8504,11 @@
     "crates/simbiguity-waves/src/ocean_phasor_f64.rs::st2_rev": {
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_packed_spectra_f64"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::fill_simd_pair_f64"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::s"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::ReadPhasorsF64::s"
       ],
       "name": "st2_rev",
       "namedMethods": [
@@ -8675,9 +8529,14 @@
       "filePath": "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::phasors",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::RotatePhasorsF64",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs::RotatePhasorsF64::phasors",
@@ -9124,10 +8983,12 @@
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
-        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new"
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
+        "crates/simbiguity-waves/src/cascades.rs::cascades"
       ],
       "imports": [
         "crates/simbiguity-waves/src/ocean_params.rs::OceanParams"
@@ -9157,8 +9018,12 @@
       "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
       "importedBy": [
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::new",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::normals",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::params",
         "crates/simbiguity-waves/src/ocean.rs::Ocean::params"
       ],
       "imports": [],
@@ -9176,6 +9041,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_phase_speed",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_phase_speed",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::dominant_phase_speed"
       ],
@@ -9193,6 +9059,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascades::dominant_wavelength",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::dominant_wavelength",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::dominant_wavelength",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::dominant_phase_speed_for"
@@ -9223,8 +9090,9 @@
       "importedBy": [
         "crates/simbiguity-waves/src/ocean_phasor_f32.rs::PhasorStateF32",
         "crates/simbiguity-waves/src/ocean_phasor_f32.rs::PhasorStateF32::advance",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs::PhasorStateF64::advance"
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64::advance",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs::PhasorStateF64::prepare_fused_step"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs"
@@ -9238,10 +9106,10 @@
     "crates/simbiguity-waves/src/ocean_spectrum.rs::orbital_horizontal_velocity": {
       "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/ocean.rs::Ocean",
-        "crates/simbiguity-waves/src/ocean.rs::Ocean::velocity_at",
         "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32",
-        "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32::velocity_at"
+        "crates/simbiguity-waves/src/ocean_f32.rs::OceanF32::velocity_at",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean_query.rs::Ocean::velocity_at"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos",
@@ -10832,97 +10700,6 @@
       ],
       "name": "Tank"
     },
-    "crates/simbiguity-waves/src/tank.rs::Tank::add_barrier": {
-      "filePath": "crates/simbiguity-waves/src/tank.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/error.rs::positive",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cur",
-        "crates/simbiguity-waves/src/tank.rs::Tank::has_walls",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params",
-        "crates/simbiguity-waves/src/tank.rs::Tank::prev",
-        "crates/simbiguity-waves/src/tank.rs::Tank::wall",
-        "crates/simbiguity-waves/src/tank.rs::nx",
-        "crates/simbiguity-waves/src/tank.rs::ny",
-        "crates/simbiguity-waves/src/tank.rs::params"
-      ],
-      "inherentMethod": true,
-      "name": "Tank::add_barrier",
-      "namedMethods": [
-        "abs",
-        "any",
-        "cell_at",
-        "iter"
-      ]
-    },
-    "crates/simbiguity-waves/src/tank.rs::Tank::add_line_source": {
-      "filePath": "crates/simbiguity-waves/src/tank.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/error.rs::positive",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
-        "crates/simbiguity-waves/src/tank.rs::Tank::wall",
-        "crates/simbiguity-waves/src/tank.rs::nx",
-        "crates/simbiguity-waves/src/tank.rs::ny",
-        "crates/simbiguity-waves/src/tank.rs::sources",
-        "crates/simbiguity-waves/src/tank_params.rs::Source"
-      ],
-      "inherentMethod": true,
-      "name": "Tank::add_line_source",
-      "namedMethods": [
-        "cell_at",
-        "push"
-      ]
-    },
-    "crates/simbiguity-waves/src/tank.rs::Tank::add_point_source": {
-      "filePath": "crates/simbiguity-waves/src/tank.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank",
-        "crates/simbiguity-waves/src/tank.rs::Tank::apply"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/error.rs::positive",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
-        "crates/simbiguity-waves/src/tank.rs::sources",
-        "crates/simbiguity-waves/src/tank_params.rs::Source"
-      ],
-      "inherentMethod": true,
-      "name": "Tank::add_point_source",
-      "namedMethods": [
-        "cell_at",
-        "push"
-      ]
-    },
-    "crates/simbiguity-waves/src/tank.rs::Tank::add_wall": {
-      "filePath": "crates/simbiguity-waves/src/tank.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cur",
-        "crates/simbiguity-waves/src/tank.rs::Tank::has_walls",
-        "crates/simbiguity-waves/src/tank.rs::Tank::prev",
-        "crates/simbiguity-waves/src/tank.rs::Tank::wall",
-        "crates/simbiguity-waves/src/tank.rs::nx"
-      ],
-      "inherentMethod": true,
-      "name": "Tank::add_wall",
-      "namedMethods": [
-        "cell_at",
-        "max",
-        "min"
-      ]
-    },
     "crates/simbiguity-waves/src/tank.rs::Tank::advance": {
       "filePath": "crates/simbiguity-waves/src/tank.rs",
       "importedBy": [
@@ -11050,38 +10827,6 @@
       ],
       "imports": [],
       "name": "Tank::cur"
-    },
-    "crates/simbiguity-waves/src/tank.rs::Tank::drop_impulse": {
-      "filePath": "crates/simbiguity-waves/src/tank.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::floor",
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-waves/src/error.rs::WaveError",
-        "crates/simbiguity-waves/src/error.rs::positive",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cell_at",
-        "crates/simbiguity-waves/src/tank.rs::Tank::cur",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params",
-        "crates/simbiguity-waves/src/tank.rs::Tank::prev",
-        "crates/simbiguity-waves/src/tank.rs::Tank::wall",
-        "crates/simbiguity-waves/src/tank.rs::nx",
-        "crates/simbiguity-waves/src/tank.rs::ny",
-        "crates/simbiguity-waves/src/tank.rs::params"
-      ],
-      "inherentMethod": true,
-      "name": "Tank::drop_impulse",
-      "namedMethods": [
-        "cell_at",
-        "cos",
-        "floor",
-        "is_finite",
-        "max",
-        "min",
-        "sqrt"
-      ]
     },
     "crates/simbiguity-waves/src/tank.rs::Tank::field": {
       "filePath": "crates/simbiguity-waves/src/tank.rs",
@@ -12200,7 +11945,10 @@
         "crates/simbiguity-waves/src/tank_modes_tests.rs::mode_analysis_helpers_recover_synthetic_frequency_and_orthogonality"
       ],
       "imports": [],
-      "name": "mode_shape"
+      "name": "mode_shape",
+      "namedMethods": [
+        "sin"
+      ]
     },
     "crates/simbiguity-waves/src/tank_modes_helpers.rs::nine_point_eigenvalue": {
       "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
@@ -12209,7 +11957,10 @@
         "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode"
       ],
       "imports": [],
-      "name": "nine_point_eigenvalue"
+      "name": "nine_point_eigenvalue",
+      "namedMethods": [
+        "cos"
+      ]
     },
     "crates/simbiguity-waves/src/tank_modes_helpers.rs::project_mode": {
       "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
@@ -12219,7 +11970,13 @@
         "crates/simbiguity-waves/src/tank_modes_tests.rs::mode_analysis_helpers_recover_synthetic_frequency_and_orthogonality"
       ],
       "imports": [],
-      "name": "project_mode"
+      "name": "project_mode",
+      "namedMethods": [
+        "iter",
+        "map",
+        "sum",
+        "zip"
+      ]
     },
     "crates/simbiguity-waves/src/tank_modes_helpers.rs::spectral_peak_hz": {
       "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
@@ -13286,6 +13043,9 @@
         "crates/simbiguity-waves/tests/alloc_free.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel/pool.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
@@ -13296,6 +13056,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/error.rs",
         "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
@@ -13347,11 +13109,15 @@
     },
     "crates/simbiguity-waves/src/cascades_parallel.rs": {
       "declaredBy": [
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "imports": [
@@ -13438,10 +13204,12 @@
         "crates/simbiguity-waves/src/audio.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/double_slit.rs",
         "crates/simbiguity-waves/src/error.rs",
         "crates/simbiguity-waves/src/line.rs",
         "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
         "crates/simbiguity-waves/src/ocean_grid.rs",
         "crates/simbiguity-waves/src/ocean_normals_f32.rs",
@@ -13449,6 +13217,8 @@
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs",
         "crates/simbiguity-waves/src/pipe.rs",
         "crates/simbiguity-waves/src/spectrum.rs",
@@ -13473,6 +13243,7 @@
         "crates/simbiguity-waves/src/cascades4.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/double_slit.rs",
         "crates/simbiguity-waves/src/double_slit.rs",
         "crates/simbiguity-waves/src/double_slit.rs",
@@ -13485,6 +13256,7 @@
         "crates/simbiguity-waves/src/line.rs",
         "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
         "crates/simbiguity-waves/src/ocean_grid.rs",
@@ -13495,6 +13267,8 @@
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs",
         "crates/simbiguity-waves/src/pipe.rs",
         "crates/simbiguity-waves/src/pipe.rs",
@@ -13601,9 +13375,14 @@
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs",
         "crates/simbiguity-waves/tests/alloc_free.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs"
       ],
@@ -13617,31 +13396,29 @@
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/error.rs",
-        "crates/simbiguity-waves/src/ocean_grid.rs",
-        "crates/simbiguity-waves/src/ocean_grid.rs",
-        "crates/simbiguity-waves/src/ocean_grid.rs",
+        "crates/simbiguity-waves/src/ocean_normals_f64.rs",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs",
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/ocean_params.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs",
         "crates/simbiguity-waves/src/spectrum.rs"
-      ],
-      "namedMethods": [
-        "step"
       ]
     },
     "crates/simbiguity-waves/src/ocean_band_f64.rs": {
       "declaredBy": [
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "imports": [
@@ -13689,11 +13466,11 @@
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/lib.rs",
-        "crates/simbiguity-waves/src/ocean.rs",
-        "crates/simbiguity-waves/src/ocean.rs",
-        "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
-        "crates/simbiguity-waves/src/ocean_f32.rs"
+        "crates/simbiguity-waves/src/ocean_f32.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -13727,6 +13504,7 @@
       "importedBy": [
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean_normals_f32.rs"
       ],
       "imports": [
@@ -13755,6 +13533,7 @@
         "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs",
         "crates/simbiguity-waves/tests/alloc_free.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
@@ -13791,14 +13570,19 @@
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/ocean.rs",
         "crates/simbiguity-waves/src/ocean.rs",
-        "crates/simbiguity-waves/src/ocean.rs"
+        "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean_band_f64.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-waves/src/ocean_params.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
         "crates/simbiguity-waves/src/ocean_spectrum.rs"
       ],
       "namedMethods": [
@@ -13807,11 +13591,15 @@
     },
     "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs": {
       "declaredBy": [
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/lib.rs",
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
       ],
       "imports": [
@@ -13822,9 +13610,11 @@
     },
     "crates/simbiguity-waves/src/ocean_query.rs": {
       "declaredBy": [
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "imports": [
@@ -13854,7 +13644,9 @@
         "crates/simbiguity-waves/src/ocean_f32.rs",
         "crates/simbiguity-waves/src/ocean_f32.rs",
         "crates/simbiguity-waves/src/ocean_phasor_f32.rs",
-        "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+        "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+        "crates/simbiguity-waves/src/ocean_phasor_state_f64.rs",
+        "crates/simbiguity-waves/src/ocean_query.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -14075,14 +13867,6 @@
       "imports": [
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank_params.rs"
-      ],
-      "namedMethods": [
-        "cos",
-        "iter",
-        "map",
-        "sin",
-        "sum",
-        "zip"
       ]
     },
     "crates/simbiguity-waves/src/tank_modes_tests.rs": {

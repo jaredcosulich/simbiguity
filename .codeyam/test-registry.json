@@ -27363,6 +27363,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies exact energy-budget closure `|R_sp + Rd + Tt + A - 1.0| <= 1e-9` with zero truncated photons on both MCML Table 6.1 and Table 6.2 benchmarks.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::benchmark_runs_close_their_energy_budget",
+      "line": 172,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Re-runs MCML Table 6.1 across three independent seeds and asserts that every seed reproduces van de Hulst's `Rd = 0.09739 ± 0.0010`, proving agreement does not depend on one lucky seed.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::matched_slab_agrees_across_seeds",
+      "line": 112,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reproduces MCML Table 6.1 (van de Hulst 1980) total diffuse reflectance `Rd = 0.09739 ± 0.0010` for the matched slab (`n = 1`, `μa = 10 cm⁻¹`, `μs = 90 cm⁻¹`, `g = 0.75`, `d = 0.02 cm`) with 10⁶ photon packets.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::matched_slab_diffuse_reflectance_matches_van_de_hulst",
+      "line": 27,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reproduces MCML Table 6.1 (van de Hulst 1980) total transmittance `Tt = 0.66096 ± 0.0010` (including the unscattered ballistic component `exp(-2) = 0.13534`) for the matched slab with 10⁶ photon packets.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::matched_slab_total_transmittance_matches_van_de_hulst",
+      "line": 54,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the ballistic unscattered transmittance `exp(-μ_t d) = exp(-2) = 0.13534 ± 0.0015` on the 0.02 cm matched slab as a pure absorber (`μa = 100 cm⁻¹`, `μs = 0`), pinning the unscattered part of Table 6.1 Tt.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::matched_slab_unscattered_transmittance_is_exp_minus_two",
+      "line": 80,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Reproduces MCML Table 6.2 (Giovanelli 1955; Wang, Jacques & Zheng 1995, Table 2) total reflectance `R_t = R_sp + R_d = 0.2600 ± 0.0030` for a semi-infinite medium (`n = 1.5` under air, `μa = 10 cm⁻¹`, `μs = 90 cm⁻¹`, `g = 0`) with 2×10⁵ photon packets, where normal-incidence specular reflectance is `R_sp = 0.04` and internal diffuse reflectance is `R_d ≈ 0.2200`.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::semi_infinite_index_matched_1_5_reflectance_matches_giovanelli",
+      "line": 141,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that when `max_steps` cuts off photon packets early, the run reports `truncated_photons > 0` and credits their remaining weight to `total_absorption` so total energy `R_sp + Rd + Tt + A` remains conserved to machine precision.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_benchmark_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_benchmark_tests::step_cap_truncation_counts_photons_and_conserves_energy",
+      "line": 216,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Far into the Arctic winter the full moon never sets (it rides high opposite the absent Sun), so there is no moonset to report.",
       "file": "crates/simbiguity-sky/src/moon.rs",
       "format": "cargo",
@@ -46284,6 +46347,33 @@
       "key": "taa_acceptance_tests::upscaled_67pct_vs_native_flip",
       "line": 169,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that radial reflectance density, weighted mean pathlength, and per-layer sensitivity fractions are normalized per concentric ring area.",
+      "file": "crates/simbiguity-turbid/src/tally.rs",
+      "format": "cargo",
+      "key": "tally::tests::tally_normalizes_radial_bins_and_layer_sensitivity",
+      "line": 312,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that sample-path recording reserves half its budget for detector-ring hits and marks `hit_detector` accurately.",
+      "file": "crates/simbiguity-turbid/src/tally.rs",
+      "format": "cargo",
+      "key": "tally::tests::tally_prioritizes_detector_ring_sample_paths",
+      "line": 354,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that `MonteCarloTally` sums reflected, transmitted, absorbed, and truncated photon totals and normalizes them by launched photon count.",
+      "file": "crates/simbiguity-turbid/src/tally.rs",
+      "format": "cargo",
+      "key": "tally::tests::tally_tracks_outcomes_and_truncated_count",
+      "line": 244,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
     {
@@ -89949,6 +90039,33 @@
       "key": "traced_mirror_latitude_matches_dipole_formula",
       "line": 153,
       "registeredAt": "2026-12-30T15:38:25.954426389+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies MCML §2.7 Russian roulette is unbiased: killed packet weight is NOT added to `absorbed`, and mean surviving weight equals the pre-roulette weight.",
+      "file": "crates/simbiguity-turbid/src/tracer.rs",
+      "format": "cargo",
+      "key": "tracer::tests::absorption_and_roulette_is_unbiased_and_does_not_double_count",
+      "line": 311,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that a pure absorber (`mu_a == mu_t`) drops weight to zero and terminates immediately without consuming roulette randomness.",
+      "file": "crates/simbiguity-turbid/src/tracer.rs",
+      "format": "cargo",
+      "key": "tracer::tests::absorption_and_roulette_terminates_pure_absorber",
+      "line": 296,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies ray-to-interface distance for upward, downward, parallel, and semi-infinite bottom layer directions.",
+      "file": "crates/simbiguity-turbid/src/tracer.rs",
+      "format": "cargo",
+      "key": "tracer::tests::distance_to_boundary_covers_all_directions",
+      "line": 285,
+      "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
     {

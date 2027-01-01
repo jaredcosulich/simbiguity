@@ -11,9 +11,18 @@ assumptions = [
 valid_range = "Any non-empty stack of planar layers with finite positive optical coefficients, g in (-1, 1), and n >= 1."
 references = [
     { title = "Wang, Jacques & Zheng, MCML - Monte Carlo modeling of light transport in multi-layered tissues, Comput. Methods Programs Biomed. 47:131-146 (1995)", url = "https://omlc.org/software/mc/" },
+    { title = "Wang & Jacques, Monte Carlo Modeling of Light Transport in Multi-layered Tissues in Standard C, Chapter 6 (1992)", url = "https://omlc.org/software/mc/" },
+    { title = "van de Hulst, Multiple Light Scattering: Tables, Formulas, and Applications, Vol. II (Academic Press, 1980)", url = "https://www.sciencedirect.com/book/9780127107028/multiple-light-scattering" },
+    { title = "Giovanelli, Reflection by semi-infinite diffusers, Optica Acta 2:153-162 (1955)", url = "https://doi.org/10.1080/713821040" },
 ]
 proves = [
     "monte_carlo::tests::diffusion_matches_monte_carlo",
     "monte_carlo::tests::short_channel_sees_only_scalp",
     "monte_carlo::tests::same_seed_same_photons",
+    "monte_carlo_benchmark_tests::matched_slab_diffuse_reflectance_matches_van_de_hulst",
+    "monte_carlo_benchmark_tests::matched_slab_total_transmittance_matches_van_de_hulst",
+    "monte_carlo_benchmark_tests::matched_slab_unscattered_transmittance_is_exp_minus_two",
+    "monte_carlo_benchmark_tests::matched_slab_agrees_across_seeds",
+    "monte_carlo_benchmark_tests::semi_infinite_index_matched_1_5_reflectance_matches_giovanelli",
+    "monte_carlo_benchmark_tests::benchmark_runs_close_their_energy_budget",
 ]

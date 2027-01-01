@@ -14,7 +14,6 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use core::f64::consts::PI;
 
 use simbiguity_core::Rng;
 use simbiguity_math::float;
@@ -22,6 +21,7 @@ use simbiguity_math::float;
 use crate::diffusion::specular_reflectance;
 use crate::error::TurbidError;
 use crate::medium::LayeredSlab;
+use crate::tally::MonteCarloTally;
 pub use crate::tracer::sample_henyey_greenstein_cos;
 use crate::tracer::trace_single_photon;
 
@@ -146,6 +146,10 @@ pub struct PhotonPath {
 pub struct MonteCarloResult {
     /// Number of photon packets launched.
     pub photons_launched: usize,
+    /// Number of photon packets terminated early by reaching
+    /// [`MonteCarloConfig::max_steps`]. Their remaining weight is counted in
+    /// [`Self::total_absorption`] so photon weight is never silently dropped.
+    pub truncated_photons: usize,
     /// Specular reflectance `R_sp` at normal incidence on the top boundary.
     pub specular_reflectance: f64,
     /// Total diffuse reflectance fraction (sum of escaped top weights / N).
@@ -237,35 +241,15 @@ pub fn run_monte_carlo(
     let n_layers = slab.layers.len();
     let r_sp = specular_reflectance(slab.layers[0].medium.n, slab.ambient_n_top);
     let initial_weight = 1.0 - r_sp;
-    let dr = config.max_radius_m / config.radial_bins as f64;
 
-    let mut bin_weight = vec![0.0; config.radial_bins];
-    let mut bin_total_path = vec![0.0; config.radial_bins];
-    let mut bin_layer_path = vec![vec![0.0; n_layers]; config.radial_bins];
-
-    let mut total_rd = 0.0;
-    let mut total_t = 0.0;
-    let mut total_a = 0.0;
-
-    let mut sample_paths: Vec<PhotonPath> = Vec::with_capacity(config.record_paths);
-    let mut general_budget = if config.detector_ring.is_some() {
-        config.record_paths / 2
-    } else {
-        config.record_paths
-    };
-    let mut general_saved = 0usize;
-    let mut detector_saved = 0usize;
-    let detector_budget = config.record_paths.saturating_sub(general_budget);
-
+    let mut tally = MonteCarloTally::new(config, n_layers, r_sp);
     let mut rng = Rng::new(config.seed);
     let mut layer_paths = vec![0.0; n_layers];
     let mut scratch_pts: Vec<(f64, f64)> = Vec::with_capacity(128);
 
     for _ in 0..config.photons {
-        let need_path = general_saved < general_budget
-            || (config.detector_ring.is_some() && detector_saved < detector_budget);
-
-        let (outcome, rho, w_exit, abs_w) = trace_single_photon(
+        let need_path = tally.need_sample_path();
+        let trace = trace_single_photon(
             slab,
             &bounds,
             &mut rng,
@@ -278,102 +262,14 @@ pub fn run_monte_carlo(
                 None
             },
         );
-
-        total_a += abs_w;
-        match outcome {
-            PhotonOutcome::Reflected => {
-                total_rd += w_exit;
-                let idx = float::floor(rho / dr) as usize;
-                if idx < config.radial_bins {
-                    bin_weight[idx] += w_exit;
-                    let total_l: f64 = layer_paths.iter().sum();
-                    bin_total_path[idx] += w_exit * total_l;
-                    for (slot, &lp) in bin_layer_path[idx].iter_mut().zip(layer_paths.iter()) {
-                        *slot += w_exit * lp;
-                    }
-                }
-            }
-            PhotonOutcome::Transmitted => {
-                total_t += w_exit;
-            }
-            PhotonOutcome::Absorbed => {}
-        }
-
-        if need_path {
-            let hit_detector = match (outcome, config.detector_ring) {
-                (PhotonOutcome::Reflected, Some((centre, half_w))) => {
-                    float::abs(rho - centre) <= half_w
-                }
-                _ => false,
-            };
-            if hit_detector && detector_saved < detector_budget {
-                detector_saved += 1;
-                sample_paths.push(PhotonPath {
-                    points_xz: scratch_pts.clone(),
-                    outcome,
-                    exit_radius_m: rho,
-                    exit_weight: w_exit,
-                    hit_detector: true,
-                });
-            } else if !hit_detector && general_saved < general_budget {
-                general_saved += 1;
-                sample_paths.push(PhotonPath {
-                    points_xz: scratch_pts.clone(),
-                    outcome,
-                    exit_radius_m: rho,
-                    exit_weight: w_exit,
-                    hit_detector: false,
-                });
-            }
-            if detector_saved >= detector_budget {
-                general_budget = config.record_paths.saturating_sub(detector_saved);
-            }
-        }
+        tally.record_trace(
+            &trace,
+            &layer_paths,
+            if need_path { Some(&scratch_pts) } else { None },
+        );
     }
 
-    let inv_n = 1.0 / config.photons as f64;
-    let norm_transmitted = if initial_weight > 0.0 {
-        config.photons as f64 * initial_weight
-    } else {
-        config.photons as f64
-    };
-
-    let mut reflectance_bins = vec![0.0; config.radial_bins];
-    let mut mean_path_bins = vec![0.0; config.radial_bins];
-    let mut layer_mean_path_bins = vec![vec![0.0; n_layers]; config.radial_bins];
-    let mut layer_sensitivity_bins = vec![vec![0.0; n_layers]; config.radial_bins];
-
-    for i in 0..config.radial_bins {
-        let r_inner = i as f64 * dr;
-        let r_outer = (i + 1) as f64 * dr;
-        let area = PI * (r_outer * r_outer - r_inner * r_inner);
-        reflectance_bins[i] = bin_weight[i] / (norm_transmitted * area);
-        if bin_weight[i] > 0.0 {
-            mean_path_bins[i] = bin_total_path[i] / bin_weight[i];
-            for l in 0..n_layers {
-                layer_mean_path_bins[i][l] = bin_layer_path[i][l] / bin_weight[i];
-            }
-        }
-        if bin_total_path[i] > 0.0 {
-            for l in 0..n_layers {
-                layer_sensitivity_bins[i][l] = bin_layer_path[i][l] / bin_total_path[i];
-            }
-        }
-    }
-
-    Ok(MonteCarloResult {
-        photons_launched: config.photons,
-        specular_reflectance: r_sp,
-        total_diffuse_reflectance: total_rd * inv_n,
-        total_transmittance: total_t * inv_n,
-        total_absorption: total_a * inv_n,
-        bin_width_m: dr,
-        reflectance_bins,
-        mean_path_bins,
-        layer_mean_path_bins,
-        layer_sensitivity_bins,
-        sample_paths,
-    })
+    Ok(tally.into_result())
 }
 
 #[cfg(test)]

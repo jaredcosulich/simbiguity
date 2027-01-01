@@ -73,8 +73,11 @@ pub mod diffusion;
 pub mod error;
 pub mod medium;
 pub mod monte_carlo;
+#[cfg(test)]
+mod monte_carlo_benchmark_tests;
 pub mod presets;
 pub mod spectroscopy;
+mod tally;
 mod tracer;
 
 pub use chromophores::{

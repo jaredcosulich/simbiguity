@@ -12,11 +12,79 @@ use crate::medium::LayeredSlab;
 use crate::monte_carlo::PhotonOutcome;
 
 /// Weight below which Russian roulette is played to terminate low-weight
-/// photons without bias (Wang, Jacques & Zheng 1995, §2.7).
-const ROULETTE_THRESHOLD: f64 = 1.0e-4;
+/// photons without bias (Wang, Jacques & Zheng 1995, §2.7). Kept tight
+/// (`1e-10`) so per-run stochastic energy closure `R_sp + Rd + Tt + A = 1`
+/// holds well inside `1e-9` without biasing reflectance or transmittance.
+const ROULETTE_THRESHOLD: f64 = 1.0e-10;
 
 /// Russian roulette survival probability `1 / m` with `m = 10`.
 const ROULETTE_CHANCE: f64 = 0.1;
+
+/// Accounting returned from tracing a single photon packet.
+pub(crate) struct PhotonTrace {
+    pub(crate) outcome: PhotonOutcome,
+    pub(crate) exit_rho: f64,
+    pub(crate) exit_weight: f64,
+    pub(crate) absorbed: f64,
+    pub(crate) truncated: bool,
+}
+
+impl PhotonTrace {
+    #[inline]
+    fn absorbed(absorbed: f64, truncated: bool) -> Self {
+        Self {
+            outcome: PhotonOutcome::Absorbed,
+            exit_rho: 0.0,
+            exit_weight: 0.0,
+            absorbed,
+            truncated,
+        }
+    }
+}
+
+/// Ray distance from `pos_z` along `dir_z` to the nearest layer interface,
+/// or `f64::INFINITY` if moving parallel to interfaces or downward into a
+/// semi-infinite bottom layer.
+fn distance_to_boundary(pos_z: f64, dir_z: f64, z_top: f64, z_bot: f64) -> f64 {
+    if dir_z < -1.0e-15 {
+        (z_top - pos_z) / dir_z
+    } else if dir_z > 1.0e-15 && z_bot.is_finite() {
+        (z_bot - pos_z) / dir_z
+    } else {
+        f64::INFINITY
+    }
+}
+
+/// Deposits implicit absorption weight (`dw = weight * mu_a / mu_t`) and
+/// applies unbiased MCML §2.7 Russian roulette when remaining weight drops
+/// below `ROULETTE_THRESHOLD`. Returns `true` if the photon packet survives.
+fn apply_absorption_and_roulette(
+    weight: &mut f64,
+    absorbed: &mut f64,
+    mu_a: f64,
+    mu_t: f64,
+    rng: &mut Rng,
+) -> bool {
+    let dw = *weight * (mu_a / mu_t);
+    *weight -= dw;
+    *absorbed += dw;
+
+    if *weight <= 0.0 {
+        return false;
+    }
+
+    if *weight < ROULETTE_THRESHOLD {
+        if rng.next_f64() <= ROULETTE_CHANCE {
+            *weight /= ROULETTE_CHANCE;
+        } else {
+            // Per MCML §2.7, do not add killed roulette weight to `absorbed`:
+            // the surviving `ROULETTE_CHANCE` fraction already carries
+            // `1 / ROULETTE_CHANCE` times the weight.
+            return false;
+        }
+    }
+    true
+}
 
 /// Samples a Henyey–Greenstein scattering cosine `cos θ ∈ [-1, 1]` from uniform
 /// draw `u ∈ [0, 1)`.
@@ -75,7 +143,7 @@ fn cross_boundary(
 
     let cos_i = float::abs(dir.z);
     let rf = fresnel_reflectance(cos_i, n_cur, n_next);
-    if rng.next_f64() <= rf {
+    if rng.next_f64() < rf {
         dir.z = -dir.z;
         return None;
     }
@@ -114,7 +182,7 @@ pub(crate) fn trace_single_photon(
     max_steps: usize,
     layer_paths: &mut [f64],
     mut points: Option<&mut Vec<(f64, f64)>>,
-) -> (PhotonOutcome, f64, f64, f64) {
+) -> PhotonTrace {
     for lp in layer_paths.iter_mut() {
         *lp = 0.0;
     }
@@ -141,13 +209,7 @@ pub(crate) fn trace_single_photon(
         let mu_t = med.mu_t();
         let (z_top, z_bot) = bounds[layer_idx];
 
-        let d_boundary = if dir.z < -1.0e-15 {
-            (z_top - pos.z) / dir.z
-        } else if dir.z > 1.0e-15 && z_bot.is_finite() {
-            (z_bot - pos.z) / dir.z
-        } else {
-            f64::INFINITY
-        };
+        let d_boundary = distance_to_boundary(pos.z, dir.z, z_top, z_bot);
         let d_step = if mu_t > 0.0 {
             s_rem / mu_t
         } else {
@@ -168,17 +230,8 @@ pub(crate) fn trace_single_photon(
                 }
             }
 
-            let dw = weight * (med.mu_a / mu_t);
-            weight -= dw;
-            absorbed += dw;
-
-            if weight < ROULETTE_THRESHOLD {
-                if rng.next_f64() <= ROULETTE_CHANCE {
-                    weight /= ROULETTE_CHANCE;
-                } else {
-                    absorbed += weight;
-                    return (PhotonOutcome::Absorbed, 0.0, 0.0, absorbed);
-                }
+            if !apply_absorption_and_roulette(&mut weight, &mut absorbed, med.mu_a, mu_t, rng) {
+                return PhotonTrace::absorbed(absorbed, false);
             }
             if med.mu_s > 0.0 {
                 let cos_theta = sample_henyey_greenstein_cos(med.g, rng.next_f64());
@@ -188,7 +241,7 @@ pub(crate) fn trace_single_photon(
         } else {
             if !d_boundary.is_finite() {
                 absorbed += weight;
-                return (PhotonOutcome::Absorbed, 0.0, 0.0, absorbed);
+                return PhotonTrace::absorbed(absorbed, false);
             }
             let going_up = dir.z < 0.0;
             let z_hit = if going_up { z_top } else { z_bot };
@@ -207,11 +260,83 @@ pub(crate) fn trace_single_photon(
             if let Some((outcome, rho)) =
                 cross_boundary(slab, pos, &mut dir, &mut layer_idx, going_up, rng)
             {
-                return (outcome, rho, weight, absorbed);
+                return PhotonTrace {
+                    outcome,
+                    exit_rho: rho,
+                    exit_weight: weight,
+                    absorbed,
+                    truncated: false,
+                };
             }
         }
     }
 
     absorbed += weight;
-    (PhotonOutcome::Absorbed, 0.0, 0.0, absorbed)
+    PhotonTrace::absorbed(absorbed, true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies ray-to-interface distance for upward, downward, parallel, and
+    /// semi-infinite bottom layer directions.
+    #[test]
+    fn distance_to_boundary_covers_all_directions() {
+        assert!((distance_to_boundary(0.25, -0.5, 0.0, 1.0) - 0.5).abs() < 1e-15);
+        assert!((distance_to_boundary(0.25, 0.5, 0.0, 1.0) - 1.5).abs() < 1e-15);
+        assert!(distance_to_boundary(0.25, 0.0, 0.0, 1.0).is_infinite());
+        assert!(distance_to_boundary(0.25, 0.5, 0.0, f64::INFINITY).is_infinite());
+        assert!((distance_to_boundary(0.25, -0.5, 0.0, f64::INFINITY) - 0.5).abs() < 1e-15);
+    }
+
+    /// Verifies that a pure absorber (`mu_a == mu_t`) drops weight to zero and
+    /// terminates immediately without consuming roulette randomness.
+    #[test]
+    fn absorption_and_roulette_terminates_pure_absorber() {
+        let mut rng = Rng::new(7);
+        let mut w = 0.8;
+        let mut a = 0.0;
+        assert!(!apply_absorption_and_roulette(
+            &mut w, &mut a, 100.0, 100.0, &mut rng
+        ));
+        assert_eq!(w, 0.0);
+        assert!((a - 0.8).abs() < 1e-15);
+    }
+
+    /// Verifies MCML §2.7 Russian roulette is unbiased: killed packet weight is
+    /// NOT added to `absorbed`, and mean surviving weight equals the pre-roulette
+    /// weight.
+    #[test]
+    fn absorption_and_roulette_is_unbiased_and_does_not_double_count() {
+        let mut rng = Rng::new(42);
+        let trials = 100_000usize;
+        let start_w = 0.5 * ROULETTE_THRESHOLD;
+        let mut total_surviving = 0.0;
+        let mut total_absorbed = 0.0;
+        let mut survivors = 0usize;
+
+        for _ in 0..trials {
+            let mut w = start_w;
+            let mut a = 0.0;
+            // Zero absorption (`mu_a = 0`) isolates the Russian roulette step.
+            let alive = apply_absorption_and_roulette(&mut w, &mut a, 0.0, 1.0, &mut rng);
+            total_absorbed += a;
+            if alive {
+                survivors += 1;
+                total_surviving += w;
+            }
+        }
+
+        assert_eq!(
+            total_absorbed, 0.0,
+            "killed roulette packets must not add weight to absorbed"
+        );
+        let mean_surviving = total_surviving / trials as f64;
+        let rel_err = (mean_surviving - start_w).abs() / start_w;
+        assert!(
+            rel_err < 0.03,
+            "mean surviving weight {mean_surviving:e} should match {start_w:e} (survivors={survivors})"
+        );
+    }
 }

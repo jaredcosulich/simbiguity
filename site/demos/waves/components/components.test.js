@@ -6,7 +6,12 @@ import { RangeControl } from "./range-control.js";
 import { RadioGroup } from "./radio-group.js";
 import { CflError } from "./cfl-error.js";
 import { Tabs } from "./tabs.js";
-import { StringPanel } from "./string-panel.js";
+import {
+  STRING_PRESETS,
+  StringPanel,
+  normalizeStringPreset,
+  partialOffsetCents,
+} from "./string-panel.js";
 import { PipePanel } from "./pipe-panel.js";
 import { TankPanel } from "./tank-panel.js";
 import { showStartError } from "./start-error.js";
@@ -36,6 +41,7 @@ function fakeDocument() {
   const tabs = ["string", "pipe", "tank"].map((view) => fakeElement({ dataset: { view } }));
   const sections = ["string", "pipe", "tank"].map((view) => fakeElement({ dataset: { view } }));
   const radios = ["open", "closed"].map((value) => fakeElement({ value }));
+  const stringRadios = ["guitar", "piano"].map((value) => fakeElement({ value }));
   const tankRadios = ["slits", "drum", "rect"].map((value) => fakeElement({ value }));
   const strikeRadios = ["off-centre", "centre"].map((value) => fakeElement({ value }));
   const prepended = [];
@@ -44,6 +50,7 @@ function fakeDocument() {
     tabs,
     sections,
     radios,
+    stringRadios,
     tankRadios,
     strikeRadios,
     prepended,
@@ -52,6 +59,7 @@ function fakeDocument() {
       if (selector === ".tabs button") return tabs;
       if (selector === "section[data-view]") return sections;
       if (selector === 'input[name="pipe"]') return radios;
+      if (selector === 'input[name="string-preset"]') return stringRadios;
       if (selector === 'input[name="tank-preset"]') return tankRadios;
       if (selector === 'input[name="drum-strike"]') return strikeRadios;
       return [];
@@ -70,13 +78,23 @@ function fakeWaves() {
     drawSpectrum: (canvas, f, bins) => log.push([kind, "spectrum", f, bins]),
     drawShape: () => log.push([kind, "shape"]),
     advance: (n) => log.push([kind, "advance", n]),
-    resonance: (n) => (spec.closed ? 140 * (2 * n - 1) : 280 * n),
-    measuredFundamental: () => (spec.closed ? 140.02 : 280.04),
+    resonance: (n) => {
+      if (kind === "string" && spec.stiffness > 0) return n === 1 ? 261.68 : 2666.63;
+      return spec.closed ? 140 * (2 * n - 1) : 280 * n;
+    },
+    measuredFundamental: () => {
+      if (kind === "string" && spec.stiffness > 0) return 261.6808;
+      return spec.closed ? 140.02 : 280.04;
+    },
+    measuredPartial: (n) => {
+      if (kind === "string" && spec.stiffness > 0 && n === 10) return 2666.6313;
+      return n * 280.04;
+    },
     free: () => log.push([kind, "free"]),
   });
   return {
     log,
-    string: (spec) => instrument("string", spec),
+    string: (spec) => { log.push(["string", "new", spec]); return instrument("string", spec); },
     pipe: (spec) => { log.push(["pipe", "new", spec.closed, spec.length]); return instrument("pipe", spec); },
     doubleSlit({ separation, courant }) {
       if (courant > 0.866) throw new WavesError(`time step too large: ${courant.toFixed(3)} cells per step`);
@@ -202,6 +220,41 @@ describe("StringPanel", () => {
     assert.equal(state.pluck, 0.5);
     assert.equal(saves, 1);
     assert.ok(waves.log.some((e) => e[1] === "excite" && e[2] === 0.5));
+  });
+
+  // Selecting the piano preset builds the stiff steel C4 wire and displays its +32.7 cents 10th-partial stretch.
+  it("switches to the piano C4 preset with steel stiffness and cents readout", () => {
+    const state = { string: "guitar", pluck: 0.2 };
+    let saves = 0;
+    const waves = fakeWaves();
+    const panel = new StringPanel(waves, state, { listen: () => {}, saved: () => saves++ });
+    panel.pluck(false);
+    assert.equal(doc.ids["string-inharmonicity"].textContent, "0.0 cents");
+
+    doc.stringRadios[1].onchange();
+    assert.equal(state.string, "piano");
+    assert.equal(state.pluck, STRING_PRESETS.piano.defaultPluck);
+    assert.equal(saves, 1);
+    assert.equal(doc.ids["string-heading"].textContent, STRING_PRESETS.piano.heading);
+    assert.equal(doc.ids["string-predicted"].textContent, "261.7 Hz");
+    assert.equal(doc.ids["string-inharmonicity"].textContent, "+32.7 cents");
+    assert.ok(
+      waves.log.some(
+        (e) => e[0] === "string" && e[1] === "new" && e[2].stiffness === 1.261886,
+      ),
+    );
+  });
+
+  // String preset normalization and partial cents helper guard invalid inputs cleanly.
+  it("normalizes string preset keys and computes partial offset in cents", () => {
+    assert.equal(normalizeStringPreset("piano"), "piano");
+    assert.equal(normalizeStringPreset("guitar"), "guitar");
+    assert.equal(normalizeStringPreset("harp"), "guitar");
+    const stretch = partialOffsetCents(261.6808, 2666.6313, 10);
+    assert.ok(Math.abs(stretch - 32.65) < 0.01);
+    assert.ok(Number.isNaN(partialOffsetCents(261.68, NaN, 10)));
+    assert.ok(Number.isNaN(partialOffsetCents(0, 2666.63, 10)));
+    assert.ok(Number.isNaN(partialOffsetCents(261.68, 2666.63, 0)));
   });
 });
 

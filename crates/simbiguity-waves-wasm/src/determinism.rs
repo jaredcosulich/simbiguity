@@ -13,9 +13,9 @@ fn build_sim(scenario: u32, seed: u32) -> Option<WaveString> {
         length: 0.65,
         wave_speed: 130.0,
         damping: if scenario == 1 { 0.0 } else { 1.2 },
-        stiffness: 0.0,
         segments: 64,
         dt: DT_VAL,
+        ..StringParams::default()
     };
     let mut sim = WaveString::new(params).ok()?;
     let pos = (0.2 + f64::from(seed % 5) * 0.1) * params.length;

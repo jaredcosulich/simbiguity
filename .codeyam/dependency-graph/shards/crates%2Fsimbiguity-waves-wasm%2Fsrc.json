@@ -42,6 +42,7 @@
       ],
       "name": "build_sim",
       "namedMethods": [
+        "default",
         "from",
         "new",
         "ok",
@@ -317,6 +318,21 @@
         "resonance"
       ]
     },
+    "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_partial": {
+      "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_partial",
+        "crates/simbiguity-waves-wasm/src/session.rs::with_line",
+        "crates/simbiguity-waves-wasm/src/status.rs::OK"
+      ],
+      "name": "waves_measured_partial",
+      "namedMethods": [
+        "max",
+        "measured_partial",
+        "resonance"
+      ]
+    },
     "crates/simbiguity-waves-wasm/src/lib.rs::waves_pipe_new": {
       "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
       "importedBy": [],
@@ -459,7 +475,7 @@
       "name": "waves_string_new",
       "namedMethods": [
         "and_then",
-        "for_audio",
+        "for_audio_stiff",
         "new"
       ]
     },
@@ -516,6 +532,14 @@
       "imports": [],
       "name": "OVERTONE_MIN_RELATIVE_AMPLITUDE"
     },
+    "crates/simbiguity-waves-wasm/src/measure.rs::PARTIAL_MIN_RELATIVE_AMPLITUDE": {
+      "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_partial"
+      ],
+      "imports": [],
+      "name": "PARTIAL_MIN_RELATIVE_AMPLITUDE"
+    },
     "crates/simbiguity-waves-wasm/src/measure.rs::RESONANT_MIN_PERIODS": {
       "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
       "importedBy": [
@@ -549,19 +573,34 @@
         "min"
       ]
     },
+    "crates/simbiguity-waves-wasm/src/measure.rs::half_second_window": {
+      "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_fundamental",
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_partial"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/audio.rs::SAMPLE_RATE"
+      ],
+      "name": "half_second_window",
+      "namedMethods": [
+        "len",
+        "min"
+      ]
+    },
     "crates/simbiguity-waves-wasm/src/measure.rs::measured_fundamental": {
       "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
       "importedBy": [
-        "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_fundamental"
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_fundamental",
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_partial"
       ],
       "imports": [
         "crates/simbiguity-waves-wasm/src/measure.rs::HALF_OCTAVE",
+        "crates/simbiguity-waves-wasm/src/measure.rs::half_second_window",
         "crates/simbiguity-waves/src/audio.rs::SAMPLE_RATE"
       ],
       "name": "measured_fundamental",
       "namedMethods": [
-        "len",
-        "min",
         "peak_frequency"
       ]
     },
@@ -578,6 +617,26 @@
       "namedMethods": [
         "amplitude_at",
         "len",
+        "peak_frequency"
+      ]
+    },
+    "crates/simbiguity-waves-wasm/src/measure.rs::measured_partial": {
+      "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "importedBy": [
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_partial"
+      ],
+      "imports": [
+        "crates/simbiguity-waves-wasm/src/measure.rs::PARTIAL_MIN_RELATIVE_AMPLITUDE",
+        "crates/simbiguity-waves-wasm/src/measure.rs::half_second_window",
+        "crates/simbiguity-waves-wasm/src/measure.rs::measured_fundamental",
+        "crates/simbiguity-waves/src/audio.rs::SAMPLE_RATE"
+      ],
+      "name": "measured_partial",
+      "namedMethods": [
+        "amplitude_at",
+        "is_finite",
+        "max",
+        "min",
         "peak_frequency"
       ]
     },
@@ -4998,6 +5057,7 @@
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_audio_ptr",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_fundamental",
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_partial",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_record",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_render_line",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_render_spectrum",
@@ -5175,6 +5235,7 @@
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_audio_ptr",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_excite",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_fundamental",
+        "crates/simbiguity-waves-wasm/src/lib.rs::waves_measured_partial",
         "crates/simbiguity-waves-wasm/src/lib.rs::waves_resonance",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_free",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs::waves_ocean_set_camera",
@@ -5806,6 +5867,7 @@
         "crates/simbiguity-waves-wasm/src/measure.rs",
         "crates/simbiguity-waves-wasm/src/measure.rs",
         "crates/simbiguity-waves-wasm/src/measure.rs",
+        "crates/simbiguity-waves-wasm/src/measure.rs",
         "crates/simbiguity-waves-wasm/src/ocean_accessors.rs",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
         "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
@@ -5865,6 +5927,7 @@
         "crates/simbiguity-waves-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-waves-wasm/src/lib.rs",
         "crates/simbiguity-waves-wasm/src/lib.rs",
         "crates/simbiguity-waves-wasm/src/lib.rs",
         "crates/simbiguity-waves-wasm/src/lib.rs",

@@ -78,6 +78,7 @@ mod ocean_spectrum;
 pub mod pipe;
 pub mod spectrum;
 pub mod string;
+mod string_prewarp;
 pub mod tank;
 #[cfg(test)]
 mod tank_drum_tests;

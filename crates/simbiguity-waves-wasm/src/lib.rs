@@ -64,7 +64,9 @@ const HEADROOM: f64 = 0.8;
 
 /// A string `length` metres long with wave speed `wave_speed` m/s, damping
 /// rate `damping` (1/s) and bending stiffness `stiffness` (m²/s), stepped
-/// once per 44.1 kHz sample. Returns a handle, or 0 on a refused parameter.
+/// once per 44.1 kHz sample. Stiff strings (`stiffness > 0`) use
+/// [`StringParams::for_audio_stiff`] so real piano wires stay stable and
+/// accurate at audio rate. Returns a handle, or 0 on a refused parameter.
 #[no_mangle]
 pub extern "C" fn waves_string_new(
     length: f64,
@@ -72,11 +74,12 @@ pub extern "C" fn waves_string_new(
     damping: f64,
     stiffness: f64,
 ) -> u32 {
-    let made = StringParams::for_audio(length, wave_speed, SAMPLE_RATE).and_then(|mut p| {
-        p.damping = damping;
-        p.stiffness = stiffness;
-        WaveString::new(p)
-    });
+    let made = StringParams::for_audio_stiff(length, wave_speed, stiffness, SAMPLE_RATE).and_then(
+        |mut p| {
+            p.damping = damping;
+            WaveString::new(p)
+        },
+    );
     match made {
         Ok(s) => new_line(Instrument::String(s)),
         Err(e) => refuse(e),
@@ -186,6 +189,26 @@ pub extern "C" fn waves_measured_fundamental(h: u32) -> f64 {
     let mut f = f64::NAN;
     with_line(h, |l| {
         if let Some(peak) = measure::measured_fundamental(&l.recorded, l.instrument.resonance(1)) {
+            f = peak;
+        }
+        OK
+    });
+    f
+}
+
+/// The `n`-th partial frequency measured from the recording (1 = fundamental),
+/// in Hz. Returns NaN if nothing has been recorded, `n == 0`, or that partial
+/// is absent (for example at a pluck-point node).
+#[no_mangle]
+pub extern "C" fn waves_measured_partial(h: u32, n: u32) -> f64 {
+    let mut f = f64::NAN;
+    with_line(h, |l| {
+        if let Some(peak) = measure::measured_partial(
+            &l.recorded,
+            l.instrument.resonance(1),
+            l.instrument.resonance(n.max(1)),
+            n,
+        ) {
             f = peak;
         }
         OK
@@ -465,5 +488,38 @@ mod tests {
         assert_eq!(waves_image_width(999), 0);
         assert_eq!(guitar(), s);
         waves_free(tank);
+    }
+
+    /// A plain-steel C4 piano wire builds at audio rate through
+    /// `waves_string_new`, reports Fletcher's sharp 10th partial, measures
+    /// +32.65 cents sharp when plucked off-node at 14%, returns NaN when
+    /// plucked on the 10th-partial node at 20%, and refuses negative stiffness.
+    #[test]
+    fn a_piano_steel_wire_builds_at_audio_rate_and_measures_sharp_tenth_partial() {
+        let h = waves_string_new(0.62, 324.4212, 1.2, 1.261886);
+        assert_ne!(h, 0, "{}", last_error());
+        assert!((waves_resonance(h, 1) - 261.6808).abs() < 5e-4);
+        assert!((waves_resonance(h, 10) - 2666.6313).abs() < 5e-4);
+        assert!(waves_measured_partial(h, 10).is_nan());
+
+        assert_eq!(waves_excite(h, 0.14, 0.005), OK);
+        assert_eq!(waves_record(h, 44_100), 44_100);
+        let f1 = waves_measured_fundamental(h);
+        let f10 = waves_measured_partial(h, 10);
+        let cents = 1200.0 * (f10 / (10.0 * f1)).log2();
+        assert!(
+            (cents - 32.65).abs() <= 1.0,
+            "measured f1={f1:.3} f10={f10:.3} ({cents:.2} cents)"
+        );
+        assert!(waves_measured_partial(h, 0).is_nan());
+
+        // Plucking at 20% sits on a node of the 10th partial, so it vanishes.
+        assert_eq!(waves_excite(h, 0.20, 0.005), OK);
+        assert_eq!(waves_record(h, 44_100), 44_100);
+        assert!(waves_measured_partial(h, 10).is_nan());
+        assert_eq!(waves_free(h), OK);
+
+        // Negative stiffness is refused with handle 0.
+        assert_eq!(waves_string_new(0.62, 324.4212, 1.2, -0.5), 0);
     }
 }

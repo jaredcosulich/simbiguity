@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { hz, metres, shortMetres, percent, courant, ratio, series } from "./format.js";
+import { hz, metres, shortMetres, percent, courant, ratio, cents, series } from "./format.js";
 
 describe("hz", () => {
   // The guitar string's 110 Hz shows with one decimal, enough to see 0.5% errors.
@@ -70,6 +70,22 @@ describe("ratio", () => {
   it("shows a dash for missing or non-finite ratios", () => {
     assert.equal(ratio(NaN), "–");
     assert.equal(ratio(Infinity), "–");
+  });
+});
+
+describe("cents", () => {
+  // Piano partial stretch like +32.653 cents shows with a leading sign to one decimal place.
+  it("formats signed pitch offsets in cents", () => {
+    assert.equal(cents(32.653), "+32.7 cents");
+    assert.equal(cents(-1.24), "-1.2 cents");
+    assert.equal(cents(0), "0.0 cents");
+    assert.equal(cents(-0.02), "0.0 cents");
+  });
+
+  // Missing or non-finite offsets (e.g. a pluck-point node) show as a dash.
+  it("shows a dash for non-finite cents", () => {
+    assert.equal(cents(NaN), "–");
+    assert.equal(cents(Infinity), "–");
   });
 });
 

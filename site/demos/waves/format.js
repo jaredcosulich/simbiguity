@@ -34,6 +34,13 @@ export function ratio(r) {
   return Number.isFinite(r) ? r.toFixed(3) : DASH;
 }
 
+/** A pitch offset in cents to one decimal place: 32.65 → "+32.7 cents", 0 → "0.0 cents". */
+export function cents(c) {
+  if (!Number.isFinite(c)) return DASH;
+  if (Math.abs(c) < 0.05) return "0.0 cents";
+  return `${c > 0 ? "+" : ""}${c.toFixed(1)} cents`;
+}
+
 /**
  * The first few resonances as a series: [286, 857, 1429, 2000] →
  * "286, 857, 1429, 2000, … Hz". Each is rounded to the nearest hertz.

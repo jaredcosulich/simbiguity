@@ -20,24 +20,47 @@
 
 use simbiguity_core::Seconds;
 
-use crate::error::{positive, WaveError};
+use crate::error::{non_negative, positive, WaveError};
 use crate::line::{End, Line, LineInput, LineParams};
+use crate::string_prewarp::{discrete_mode_frequency, fletcher_frequency, search_audio_stiff_grid};
 
 /// How to build a [`WaveString`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StringParams {
     /// Length between the two fixed ends, in metres.
     pub length: f64,
-    /// Wave speed `c = √(T/ρ)` in metres per second.
+    /// Physical wave speed `c = √(T/ρ)` in metres per second.
     pub wave_speed: f64,
     /// Damping rate in 1/s (amplitude falls as `e^(−σt)`); zero rings forever.
     pub damping: f64,
-    /// Bending stiffness `κ` in m²/s; zero is an ideal flexible string.
+    /// Physical bending stiffness `κ` in m²/s; zero is an ideal flexible string.
     pub stiffness: f64,
     /// Number of grid segments.
     pub segments: usize,
-    /// Time step in seconds. For audio, one sample: `1 / sample_rate`.
+    /// Solver time step in seconds. When `substeps == 1` at audio rate, this
+    /// is one audio sample: `1 / sample_rate`.
     pub dt: f64,
+    /// Internal solver substeps per [`WaveString::advance`] call (minimum 1).
+    pub substeps: usize,
+    /// Optional pre-warped `(wave_speed, stiffness)` passed to the discrete
+    /// leapfrog grid so its discrete modes match the physical Fletcher
+    /// partials. `None` runs the solver with the physical parameters directly.
+    pub solver_warp: Option<(f64, f64)>,
+}
+
+impl Default for StringParams {
+    fn default() -> Self {
+        Self {
+            length: 0.0,
+            wave_speed: 0.0,
+            damping: 0.0,
+            stiffness: 0.0,
+            segments: 0,
+            dt: 0.0,
+            substeps: 1,
+            solver_warp: None,
+        }
+    }
 }
 
 impl StringParams {
@@ -69,7 +92,44 @@ impl StringParams {
             stiffness: 0.0,
             segments: segments as usize,
             dt: 1.0 / sample_rate,
+            substeps: 1,
+            solver_warp: None,
         })
+    }
+
+    /// Parameters for an audio-rate stiff string (such as a steel piano wire):
+    /// picks a segment count, internal substep count `substeps`, and
+    /// pre-warped solver `(c', κ')` so `C'² + 4μ'² ≤ 1` and the discrete
+    /// partials match Fletcher's stiff-string formula within 1 cent while
+    /// [`WaveString::advance`] still steps one audio sample.
+    ///
+    /// When `stiffness == 0.0`, returns the exact same flexible-string grid as
+    /// [`StringParams::for_audio`] (`substeps = 1`, no pre-warp).
+    ///
+    /// # Errors
+    /// [`WaveError::InvalidParameter`] for a non-positive length, speed or
+    /// sample rate, a negative or non-finite stiffness, or a string that
+    /// cannot fit at least two stable segments at `sample_rate`.
+    pub fn for_audio_stiff(
+        length: f64,
+        wave_speed: f64,
+        stiffness: f64,
+        sample_rate: f64,
+    ) -> Result<StringParams, WaveError> {
+        positive(length, "length")?;
+        positive(wave_speed, "wave speed")?;
+        non_negative(stiffness, "stiffness")?;
+        positive(sample_rate, "sample rate")?;
+        if stiffness == 0.0 {
+            return Self::for_audio(length, wave_speed, sample_rate);
+        }
+        let base_segments = simbiguity_math::float::floor(length * sample_rate / wave_speed);
+        if base_segments > 1.0e6 {
+            return Err(WaveError::InvalidParameter(
+                "segments (string too short or too long for this sample rate)",
+            ));
+        }
+        search_audio_stiff_grid(length, wave_speed, stiffness, sample_rate)
     }
 
     /// The wave speed of a string with `tension` newtons and `linear_density`
@@ -88,6 +148,9 @@ impl StringParams {
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaveString {
     line: Line,
+    substeps: usize,
+    physical_wave_speed: f64,
+    physical_stiffness: f64,
 }
 
 impl WaveString {
@@ -95,30 +158,47 @@ impl WaveString {
     ///
     /// # Errors
     /// Anything [`Line::new`] refuses, notably [`WaveError::CflViolated`]
-    /// when `dt` is too large for the grid.
+    /// when `dt` is too large for the grid, or [`WaveError::InvalidParameter`]
+    /// if `substeps == 0`.
     pub fn new(params: StringParams) -> Result<WaveString, WaveError> {
+        if params.substeps == 0 {
+            return Err(WaveError::InvalidParameter("substeps (need at least 1)"));
+        }
+        positive(params.wave_speed, "wave speed")?;
+        non_negative(params.stiffness, "stiffness")?;
+        let (line_speed, line_stiffness) = params
+            .solver_warp
+            .unwrap_or((params.wave_speed, params.stiffness));
         let line = Line::new(LineParams {
             length: params.length,
-            wave_speed: params.wave_speed,
+            wave_speed: line_speed,
             segments: params.segments,
             dt: params.dt,
             damping: params.damping,
-            stiffness: params.stiffness,
+            stiffness: line_stiffness,
             left: End::Fixed,
             right: End::Fixed,
         })?;
-        Ok(WaveString { line })
+        Ok(WaveString {
+            line,
+            substeps: params.substeps,
+            physical_wave_speed: params.wave_speed,
+            physical_stiffness: params.stiffness,
+        })
     }
 
     /// The textbook frequency of harmonic `n` (1 = the fundamental),
     /// including the stiffness stretch: `n·c/2L·√(1 + B·n²)`.
+    ///
+    /// Always reports the physical (un-warped) Fletcher partial even when the
+    /// underlying grid is pre-warped for audio-rate accuracy.
     pub fn harmonic(&self, n: u32) -> f64 {
-        let p = self.line.params();
-        let n = f64::from(n);
-        let pi = core::f64::consts::PI;
-        let b = pi * pi * p.stiffness * p.stiffness
-            / (p.wave_speed * p.wave_speed * p.length * p.length);
-        n * p.wave_speed / (2.0 * p.length) * simbiguity_math::float::sqrt(1.0 + b * n * n)
+        fletcher_frequency(
+            self.line.params().length,
+            self.physical_wave_speed,
+            self.physical_stiffness,
+            n,
+        )
     }
 
     /// The frequency of harmonic `n` (1 = the fundamental) produced by the
@@ -146,6 +226,11 @@ impl WaveString {
         self.harmonic(1)
     }
 
+    /// Number of internal solver substeps taken per [`WaveString::advance`].
+    pub fn substeps(&self) -> usize {
+        self.substeps
+    }
+
     /// Plucks the string at `position` metres from the left end.
     pub fn pluck(&mut self, position: f64, amplitude: f64) {
         use simbiguity_core::Simulation;
@@ -160,27 +245,12 @@ impl WaveString {
         &self.line
     }
 
-    /// Advances one time step.
+    /// Advances one audio sample (`substeps` internal solver steps).
     pub fn advance(&mut self) {
-        self.line.advance();
+        for _ in 0..self.substeps {
+            self.line.advance();
+        }
     }
-}
-
-/// Leapfrog discrete harmonic frequency in Hz for mode `n` on a fixed-fixed
-/// grid of `segments` cells with time step `dt`, Courant number `courant`, and
-/// stiffness number `mu = κ·dt/dx²`.
-fn discrete_mode_frequency(segments: usize, dt: f64, courant: f64, mu: f64, n: u32) -> f64 {
-    let pi = core::f64::consts::PI;
-    let theta = f64::from(n) * pi / (2.0 * segments as f64);
-    let s = simbiguity_math::float::abs(simbiguity_math::float::sin(theta));
-    let arg = if mu > 0.0 {
-        let s2 = s * s;
-        simbiguity_math::float::sqrt(courant * courant * s2 + 4.0 * mu * mu * s2 * s2)
-    } else {
-        courant * s
-    };
-    let clamped = simbiguity_math::clamp_f64(arg, 0.0, 1.0);
-    simbiguity_math::float::asin(clamped) / (pi * dt)
 }
 
 impl simbiguity_core::Simulation for WaveString {
@@ -356,10 +426,9 @@ mod tests {
         let exact_cfl = WaveString::new(StringParams {
             length,
             wave_speed,
-            damping: 0.0,
-            stiffness: 0.0,
             segments,
             dt: dx / wave_speed,
+            ..StringParams::default()
         })
         .unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(exact_cfl.discrete_harmonic(0), 0.0);
@@ -373,10 +442,9 @@ mod tests {
         let half_cfl = WaveString::new(StringParams {
             length,
             wave_speed,
-            damping: 0.0,
-            stiffness: 0.0,
             segments,
             dt: 0.5 * dx / wave_speed,
+            ..StringParams::default()
         })
         .unwrap_or_else(|e| panic!("{e}"));
         let pi = core::f64::consts::PI;
@@ -397,47 +465,116 @@ mod tests {
         let stiff = WaveString::new(StringParams {
             length: 0.65,
             wave_speed: 143.0,
-            damping: 0.0,
             stiffness: 0.01,
             segments: 150,
             dt: 1.0 / SAMPLE_RATE,
+            ..StringParams::default()
         })
         .unwrap_or_else(|e| panic!("{e}"));
         let flex_same_grid = WaveString::new(StringParams {
             length: 0.65,
             wave_speed: 143.0,
-            damping: 0.0,
-            stiffness: 0.0,
             segments: 150,
             dt: 1.0 / SAMPLE_RATE,
+            ..StringParams::default()
         })
         .unwrap_or_else(|e| panic!("{e}"));
         assert!(stiff.discrete_harmonic(5) > flex_same_grid.discrete_harmonic(5));
     }
 
-    /// `discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist
-    /// frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range
-    /// `asin` arguments without producing NaN, and raises pitch when `mu > 0`.
+    /// `for_audio_stiff` collapses to `for_audio` verbatim when stiffness is
+    /// zero: one step per sample and no solver pre-warp.
     #[test]
-    fn discrete_mode_frequency_handles_zero_nyquist_and_stiffness() {
-        let dt = 1.0e-3;
-        assert_eq!(discrete_mode_frequency(32, dt, 0.5, 0.0, 0), 0.0);
+    fn for_audio_stiff_matches_for_audio_at_zero_stiffness() {
+        let expected =
+            StringParams::for_audio(0.65, 143.0, SAMPLE_RATE).unwrap_or_else(|e| panic!("{e}"));
+        let got = StringParams::for_audio_stiff(0.65, 143.0, 0.0, SAMPLE_RATE)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(got, expected);
+        assert_eq!(got.substeps, 1);
+        assert_eq!(got.solver_warp, None);
+    }
 
-        let nyquist = 0.5 / dt;
-        let at_nyquist = discrete_mode_frequency(32, dt, 1.0, 0.0, 32);
-        assert!(
-            (at_nyquist - nyquist).abs() < 1e-12,
-            "at_nyquist={at_nyquist} expected={nyquist}"
+    /// `for_audio_stiff` refuses negative or non-finite stiffness as well as
+    /// non-positive length, speed, or sample rate.
+    #[test]
+    fn for_audio_stiff_refuses_invalid_parameters() {
+        assert_eq!(
+            StringParams::for_audio_stiff(0.62, 324.4212, -0.1, SAMPLE_RATE),
+            Err(WaveError::InvalidParameter("stiffness"))
         );
-
-        let clamped = discrete_mode_frequency(32, dt, 1.0 + 1e-9, 0.0, 32);
-        assert!(
-            clamped.is_finite() && (clamped - nyquist).abs() < 1e-12,
-            "clamped={clamped}"
+        assert_eq!(
+            StringParams::for_audio_stiff(0.62, 324.4212, f64::NAN, SAMPLE_RATE),
+            Err(WaveError::InvalidParameter("stiffness"))
         );
+        assert_eq!(
+            StringParams::for_audio_stiff(0.62, 324.4212, f64::INFINITY, SAMPLE_RATE),
+            Err(WaveError::InvalidParameter("stiffness"))
+        );
+        assert!(StringParams::for_audio_stiff(0.0, 324.4212, 1.26, SAMPLE_RATE).is_err());
+        assert!(StringParams::for_audio_stiff(0.62, 0.0, 1.26, SAMPLE_RATE).is_err());
+        assert!(StringParams::for_audio_stiff(0.62, 324.4212, 1.26, 0.0).is_err());
+    }
 
-        let flex = discrete_mode_frequency(32, dt, 0.5, 0.0, 4);
-        let stiff = discrete_mode_frequency(32, dt, 0.5, 0.2, 4);
-        assert!(stiff > flex, "stiff={stiff} should exceed flex={flex}");
+    /// `WaveString::new` refuses `substeps == 0` and negative physical
+    /// stiffness so callers cannot construct a frozen or unphysical string.
+    #[test]
+    fn wave_string_refuses_zero_substeps_and_invalid_physical_params() {
+        let mut p =
+            StringParams::for_audio(0.65, 143.0, SAMPLE_RATE).unwrap_or_else(|e| panic!("{e}"));
+        p.substeps = 0;
+        assert!(matches!(
+            WaveString::new(p),
+            Err(WaveError::InvalidParameter(_))
+        ));
+
+        let mut bad_stiff =
+            StringParams::for_audio(0.65, 143.0, SAMPLE_RATE).unwrap_or_else(|e| panic!("{e}"));
+        bad_stiff.stiffness = -1.0;
+        assert_eq!(
+            WaveString::new(bad_stiff),
+            Err(WaveError::InvalidParameter("stiffness"))
+        );
+    }
+
+    /// Acceptance test: the audio-rate steel C4 piano wire uses at most 200
+    /// node updates per audio sample (`segments * substeps <= 200`), matching
+    /// the cost of the 200-segment guitar string.
+    #[test]
+    fn for_audio_stiff_costs_no_more_than_the_guitar_string() {
+        let p = StringParams::for_audio_stiff(0.62, 324.4212, 1.261886, SAMPLE_RATE)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let cost = p.segments * p.substeps;
+        assert!(
+            cost <= 200,
+            "expected segments*substeps <= 200, got {}*{}={cost}",
+            p.segments,
+            p.substeps
+        );
+        let s = WaveString::new(p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(s.substeps(), p.substeps);
+    }
+
+    /// On a pre-warped audio-rate piano string, `harmonic(n)` continues to
+    /// report the physical Fletcher frequency while `discrete_harmonic(n)`
+    /// tracks the pre-warped leapfrog solver within 0.15 cents across the
+    /// first ten partials.
+    #[test]
+    fn harmonic_reports_physical_fletcher_while_discrete_harmonic_tracks_warped_grid() {
+        let p = StringParams::for_audio_stiff(0.62, 324.4212, 1.261886, SAMPLE_RATE)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(p.solver_warp.is_some());
+        let s = WaveString::new(p).unwrap_or_else(|e| panic!("{e}"));
+        assert!((s.harmonic(1) - 261.6808).abs() < 5e-4);
+        assert!((s.harmonic(10) - 2666.6313).abs() < 5e-4);
+        for n in 1..=10 {
+            let phys = s.harmonic(n);
+            let disc = s.discrete_harmonic(n);
+            let cents = (1200.0 * (disc / phys).log2()).abs();
+            assert!(
+                cents <= 0.15,
+                "n={n}: phys={phys} disc={disc} ({cents:.4} cents)"
+            );
+        }
     }
 }

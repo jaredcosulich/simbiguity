@@ -12,9 +12,10 @@ describe("stateFromHash", () => {
   // A link can choose a view and settings directly.
   it("reads every setting", () => {
     assert.deepEqual(
-      stateFromHash("#view=pipe&pluck=0.3&pipe=closed&length=0.9&tank=drum&strike=centre&d=0.12&courant=0.95"),
+      stateFromHash("#view=pipe&string=piano&pluck=0.3&pipe=closed&length=0.9&tank=drum&strike=centre&d=0.12&courant=0.95"),
       {
         view: "pipe",
+        string: "piano",
         pluck: 0.3,
         pipe: "closed",
         pipeLength: 0.9,
@@ -24,6 +25,18 @@ describe("stateFromHash", () => {
         courant: 0.95,
       },
     );
+  });
+
+  // Selecting the piano preset without an explicit pluck defaults to 14% to avoid the 10th-partial node.
+  it("defaults piano pluck to fourteen percent and rejects unknown string presets", () => {
+    const piano = stateFromHash("#string=piano");
+    assert.equal(piano.view, "string");
+    assert.equal(piano.string, "piano");
+    assert.equal(piano.pluck, 0.14);
+
+    const unknown = stateFromHash("#string=harpsichord");
+    assert.equal(unknown.string, "guitar");
+    assert.equal(unknown.pluck, DEFAULTS.pluck);
   });
 
   // Without a view, a link that sets a tank setting opens the tank, and one
@@ -76,6 +89,7 @@ describe("hashFromState", () => {
   it("round-trips a waves link through stateFromHash", () => {
     const s = {
       view: "pipe",
+      string: "piano",
       pluck: 0.35,
       pipe: "closed",
       pipeLength: 1.2,
@@ -85,5 +99,14 @@ describe("hashFromState", () => {
       courant: 0.7,
     };
     assert.deepEqual(stateFromHash(hashFromState(s)), s);
+
+    // Piano preset with its 0.14 default pluck omits pluck; explicit 0.2 round-trips intact.
+    const pianoDefault = { ...DEFAULTS, string: "piano", pluck: 0.14 };
+    assert.equal(hashFromState(pianoDefault), "#string=piano");
+    assert.deepEqual(stateFromHash(hashFromState(pianoDefault)), pianoDefault);
+
+    const pianoAtTwenty = { ...DEFAULTS, string: "piano", pluck: 0.2 };
+    assert.equal(hashFromState(pianoAtTwenty), "#string=piano&pluck=0.2");
+    assert.deepEqual(stateFromHash(hashFromState(pianoAtTwenty)), pianoAtTwenty);
   });
 });

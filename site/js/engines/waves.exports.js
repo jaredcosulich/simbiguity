@@ -17,6 +17,7 @@ export const EXPORTS = Object.freeze([
   "waves_last_error_len",
   "waves_last_error_ptr",
   "waves_measured_fundamental",
+  "waves_measured_partial",
   "waves_ocean_atlas_f16_ptr",
   "waves_ocean_atlas_height",
   "waves_ocean_atlas_ptr",

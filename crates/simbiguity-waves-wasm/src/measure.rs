@@ -27,6 +27,11 @@ pub const RESONANT_MIN_PERIODS: f64 = 8.0;
 /// strike with no nodal-diameter mode from locking onto spectral sidelobes).
 const OVERTONE_MIN_RELATIVE_AMPLITUDE: f64 = 0.05;
 
+/// Minimum relative amplitude of partial `n` vs the fundamental required
+/// before reporting its measured frequency (filters out pluck-point nodes
+/// where partial `n` has zero energy).
+const PARTIAL_MIN_RELATIVE_AMPLITUDE: f64 = 1e-4;
+
 /// How far either side of the textbook note to look for the measured one:
 /// half an octave (a factor of √2).
 const HALF_OCTAVE: f64 = core::f64::consts::SQRT_2;
@@ -74,17 +79,57 @@ pub fn measured_overtone_ratio(
     Some(f_high / f_low)
 }
 
+/// The first half second of a recording, used when measuring fundamental and
+/// partial pitches.
+fn half_second_window(recorded: &[f64]) -> &[f64] {
+    &recorded[..recorded.len().min((SAMPLE_RATE / 2.0) as usize)]
+}
+
 /// The fundamental heard in `recorded`: the loudest frequency within half an
 /// octave of the `expected` textbook one, using the first half second.
 /// `None` if nothing has been recorded.
 pub fn measured_fundamental(recorded: &[f64], expected: f64) -> Option<f64> {
-    let window = recorded.len().min((SAMPLE_RATE / 2.0) as usize);
     audio::peak_frequency(
-        &recorded[..window],
+        half_second_window(recorded),
         SAMPLE_RATE,
         expected / HALF_OCTAVE,
         expected * HALF_OCTAVE,
     )
+}
+
+/// The `n`-th partial frequency heard in `recorded` around `fn_expected`,
+/// searching a `±0.35·f1_expected` band over the first half second so
+/// neighbouring partials `n − 1` and `n + 1` stay outside the window.
+///
+/// Returns `None` if nothing has been recorded, `n == 0`, or partial `n` is
+/// absent (for example when the string was plucked right on a node of mode `n`).
+pub fn measured_partial(
+    recorded: &[f64],
+    f1_expected: f64,
+    fn_expected: f64,
+    n: u32,
+) -> Option<f64> {
+    if n == 0 || !(f1_expected > 0.0 && fn_expected > 0.0) {
+        return None;
+    }
+    if n == 1 {
+        return measured_fundamental(recorded, fn_expected);
+    }
+    let window = half_second_window(recorded);
+    let f1 = measured_fundamental(window, f1_expected)?;
+    let a1 = audio::amplitude_at(window, SAMPLE_RATE, f1);
+    if !a1.is_finite() || a1 <= 0.0 {
+        return None;
+    }
+    let half_band = 0.35 * f1_expected;
+    let low = (fn_expected - half_band).max(0.0);
+    let high = (fn_expected + half_band).min(0.49 * SAMPLE_RATE);
+    let f_n = audio::peak_frequency(window, SAMPLE_RATE, low, high)?;
+    let a_n = audio::amplitude_at(window, SAMPLE_RATE, f_n);
+    if a_n < PARTIAL_MIN_RELATIVE_AMPLITUDE * a1 {
+        return None;
+    }
+    Some(f_n)
 }
 
 /// The part of a recording a spectrum is computed over: the first quarter
@@ -232,5 +277,37 @@ mod tests {
         assert_eq!(measured_overtone_ratio(&two_tone, 0.0, f01, f11), None);
         assert_eq!(measured_overtone_ratio(&two_tone, dt, f11, f01), None);
         assert_eq!(measured_overtone_ratio(&[0.0; 1800], dt, f01, f11), None);
+    }
+
+    /// `measured_partial` recovers a sharp 10th partial from a two-tone
+    /// recording, delegates `n == 1` to `measured_fundamental`, returns `None`
+    /// when the target partial is absent (such as at a pluck node), and guards
+    /// against `n == 0`, empty buffers, and non-positive expected frequencies.
+    #[test]
+    fn measured_partial_recovers_stiff_tenth_partial_and_guards_absent_modes() {
+        let f1 = 261.6808;
+        let f10 = 2666.6313;
+        let sig: Vec<f64> = (0..(SAMPLE_RATE as usize))
+            .map(|i| {
+                let t = i as f64 / SAMPLE_RATE;
+                (2.0 * core::f64::consts::PI * f1 * t).sin()
+                    + 0.1 * (2.0 * core::f64::consts::PI * f10 * t).sin()
+            })
+            .collect();
+        let got_1 = measured_partial(&sig, f1, f1, 1).unwrap_or(f64::NAN);
+        assert!((got_1 - f1).abs() < 0.1, "got_1={got_1}");
+        let got_10 = measured_partial(&sig, f1, f10, 10).unwrap_or(f64::NAN);
+        assert!((got_10 - f10).abs() < 0.1, "got_10={got_10}");
+
+        // Pure fundamental has no 10th partial energy, so measured_partial returns None.
+        let fundamental_only = tone(f1, 1.0);
+        assert_eq!(measured_partial(&fundamental_only, f1, f10, 10), None);
+
+        // Guard rails: mode 0, empty audio, or non-positive frequencies return None.
+        assert_eq!(measured_partial(&sig, f1, f10, 0), None);
+        assert_eq!(measured_partial(&[], f1, f10, 10), None);
+        assert_eq!(measured_partial(&sig, 0.0, f10, 10), None);
+        assert_eq!(measured_partial(&sig, f1, -10.0, 10), None);
+        assert_eq!(half_second_window(&sig).len(), 22_050);
     }
 }

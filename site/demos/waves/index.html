@@ -62,19 +62,22 @@
   </nav>
 
   <section id="string-section" data-view="string">
-    <h2>A plucked string</h2>
-    <p>A 65 cm guitar string with waves at 143 m/s. Held at both ends it can only ring at <i>n</i>·c/2L: 110 Hz and its harmonics.
+    <h2 id="string-heading">A plucked string</h2>
+    <p id="string-description">A 65 cm guitar string with waves at 143 m/s. Held at both ends it can only ring at <i>n</i>·c/2L: 110 Hz and its harmonics.
       Where you pluck decides which harmonics you hear. Pluck in the middle and the even ones vanish.</p>
     <canvas id="string-shape" class="shape" width="720" height="150"></canvas>
     <canvas id="string-spectrum" class="spectrum" width="720" height="110"></canvas>
-    <p class="caption">Top: the string in slow motion (1/50 speed). Bottom: the spectrum of its sound, 0–1500 Hz; blue lines mark the textbook harmonics.</p>
+    <p id="string-caption" class="caption">Top: the string in slow motion (1/50 speed). Bottom: the spectrum of its sound, 0–1500 Hz; blue lines mark the textbook harmonics.</p>
     <div class="controls">
       <button id="pluck" class="primary">Pluck and listen</button>
+      <label><input type="radio" name="string-preset" value="guitar"> Guitar A2 (110 Hz)</label>
+      <label><input type="radio" name="string-preset" value="piano"> Piano C4 (steel)</label>
       <label>Pluck point <input id="pluck-pos" type="range" min="0.05" max="0.5" step="0.01"> <span id="pluck-pos-out"></span></label>
     </div>
     <div class="readouts">
-      <span>Textbook c/2L: <b id="string-predicted">–</b></span>
+      <span>Textbook fundamental: <b id="string-predicted">–</b></span>
       <span>Measured from the sound: <b id="string-measured">–</b></span>
+      <span>10th partial vs 10·f₁: <b id="string-inharmonicity">–</b></span>
     </div>
   </section>
 

@@ -24029,7 +24029,7 @@
       "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "format": "cargo",
       "key": "line::line_dispersion_tests::leapfrog_converges_at_second_order_in_dx",
-      "line": 126,
+      "line": 171,
       "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
       "runner": "cargo"
     },
@@ -24038,7 +24038,7 @@
       "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "format": "cargo",
       "key": "line::line_dispersion_tests::leapfrog_is_exact_at_courant_one",
-      "line": 156,
+      "line": 201,
       "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
       "runner": "cargo"
     },
@@ -24047,8 +24047,53 @@
       "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "format": "cargo",
       "key": "line::line_dispersion_tests::leapfrog_mode_frequency_matches_discrete_dispersion",
-      "line": 108,
+      "line": 153,
       "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: at audio rate (44.1 kHz), `StringParams::for_audio_stiff` plays all ten partials `n = 1..=10` of the steel C4 piano wire within 1.0 cent of Fletcher's continuum formula when timed directly from the solver.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::piano_string_at_audio_rate_partials_match_fletcher",
+      "line": 299,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: the same fine-grid steel C4 piano wire's fundamental matches Fletcher's 261.6808 Hz within ±0.01%.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::stiff_string_fundamental_matches_fletcher",
+      "line": 248,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: the simulated 10th-partial inharmonicity `1200·log2(f10 / 10·f1)` on the fine grid lands within ±1.0 cent of Fletcher's +32.65 cents.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::stiff_string_inharmonicity_in_cents_matches_fletcher",
+      "line": 262,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: the fine-grid stiff string's measured 10th partial matches `WaveString::discrete_harmonic(10)` (the scheme's own closed-form dispersion prediction) to within 1e-4 relative error.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::stiff_string_mode_matches_discrete_dispersion",
+      "line": 276,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test: a plain-steel middle-C piano wire's 10th partial simulated on the fine grid (N = 400, dt = 1/1,102,500 s) matches Fletcher's continuum prediction 2666.6313 Hz within ±0.05%.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::stiff_string_tenth_partial_matches_fletcher",
+      "line": 235,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
       "runner": "cargo"
     },
     {
@@ -25668,7 +25713,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::fade_out_handles_short_recordings",
-      "line": 170,
+      "line": 215,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -25677,7 +25722,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::fade_out_ramps_the_last_fifty_milliseconds",
-      "line": 158,
+      "line": 203,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -25695,7 +25740,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::measured_fundamental_finds_a_note_near_the_expected_one",
-      "line": 135,
+      "line": 180,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -25704,7 +25749,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::measured_fundamental_of_silence_is_none",
-      "line": 142,
+      "line": 187,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -25713,8 +25758,17 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::measured_overtone_ratio_recovers_bessel_ratio_and_guards_edges",
-      "line": 201,
+      "line": 246,
       "registeredAt": "2027-01-01T00:54:44.325329712+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`measured_partial` recovers a sharp 10th partial from a two-tone recording, delegates `n == 1` to `measured_fundamental`, returns `None` when the target partial is absent (such as at a pluck node), and guards against `n == 0`, empty buffers, and non-positive expected frequencies.",
+      "file": "crates/simbiguity-waves-wasm/src/measure.rs",
+      "format": "cargo",
+      "key": "measure::tests::measured_partial_recovers_stiff_tenth_partial_and_guards_absent_modes",
+      "line": 287,
+      "registeredAt": "2027-01-01T07:29:21.639669330+00:00",
       "runner": "cargo"
     },
     {
@@ -25722,7 +25776,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::no_fringe_spacing_before_the_pattern_settles",
-      "line": 181,
+      "line": 226,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -25731,7 +25785,7 @@
       "file": "crates/simbiguity-waves-wasm/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::spectrum_window_is_a_quarter_second",
-      "line": 149,
+      "line": 194,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -40261,7 +40315,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_browser_ratio",
-      "line": 683,
+      "line": 692,
       "registeredAt": "2027-01-01T06:11:04.193754259+00:00",
       "runner": "cargo"
     },
@@ -40279,7 +40333,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_live_frame_cost_ratio",
-      "line": 683,
+      "line": 742,
       "registeredAt": "2026-12-30T17:05:54.454164198+00:00",
       "runner": "cargo"
     },
@@ -45962,16 +46016,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::discrete_harmonic_matches_ideal_at_courant_one_and_flattens_below",
-      "line": 350,
-      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range `asin` arguments without producing NaN, and raises pitch when `mu > 0`.",
-      "file": "crates/simbiguity-waves/src/string.rs",
-      "format": "cargo",
-      "key": "string::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness",
-      "line": 422,
+      "line": 420,
       "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
       "runner": "cargo"
     },
@@ -45980,8 +46025,44 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::for_audio_chooses_the_finest_stable_grid",
-      "line": 336,
+      "line": 406,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test: the audio-rate steel C4 piano wire uses at most 200 node updates per audio sample (`segments * substeps <= 200`), matching the cost of the 200-segment guitar string.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::for_audio_stiff_costs_no_more_than_the_guitar_string",
+      "line": 544,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`for_audio_stiff` collapses to `for_audio` verbatim when stiffness is zero: one step per sample and no solver pre-warp.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::for_audio_stiff_matches_for_audio_at_zero_stiffness",
+      "line": 488,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`for_audio_stiff` refuses negative or non-finite stiffness as well as non-positive length, speed, or sample rate.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::for_audio_stiff_refuses_invalid_parameters",
+      "line": 501,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "On a pre-warped audio-rate piano string, `harmonic(n)` continues to report the physical Fletcher frequency while `discrete_harmonic(n)` tracks the pre-warped leapfrog solver within 0.15 cents across the first ten partials.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::harmonic_reports_physical_fletcher_while_discrete_harmonic_tracks_warped_grid",
+      "line": 563,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
       "runner": "cargo"
     },
     {
@@ -45989,7 +46070,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::plucking_the_middle_silences_even_harmonics",
-      "line": 259,
+      "line": 329,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -45998,7 +46079,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::stiff_string_energy_is_conserved",
-      "line": 289,
+      "line": 359,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -46007,7 +46088,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::stiffness_makes_high_harmonics_sharp",
-      "line": 308,
+      "line": 378,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -46016,7 +46097,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::string_energy_without_damping",
-      "line": 274,
+      "line": 344,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -46025,7 +46106,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::string_fundamental_frequency",
-      "line": 247,
+      "line": 317,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -46034,8 +46115,71 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::wave_speed_from_tension_is_root_t_over_rho",
-      "line": 324,
+      "line": 394,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`WaveString::new` refuses `substeps == 0` and negative physical stiffness so callers cannot construct a frozen or unphysical string.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::wave_string_refuses_zero_substeps_and_invalid_physical_params",
+      "line": 522,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range `asin` arguments without producing NaN, and raises pitch when `mu > 0`.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness",
+      "line": 327,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_prewarped_grid` selects `N = 100` at `k = 2` for the steel C4 piano string with max partial error well below 0.15 cents across partials 1..=10, and returns `None` when the fundamental exceeds Nyquist.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::find_prewarped_grid_picks_steel_c4_within_point_one_five_cents",
+      "line": 415,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Fletcher's stiff-string formula reproduces the published middle-C steel wire partials (f1 = 261.6808 Hz, f5 = 1314.4866 Hz, f10 = 2666.6313 Hz, f15 = 4092.3601 Hz) and collapses to `n·c/2L` when stiffness is zero.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::fletcher_frequency_matches_steel_c4_reference_partials",
+      "line": 353,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`max_partial_error_cents` is zero for an exact Courant-1 flexible grid and strictly positive when solver parameters are detuned.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::max_partial_error_cents_is_zero_for_exact_ideal_grid",
+      "line": 447,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`max_stable_segments` returns the largest segment count satisfying `C² + 4μ² ≤ 1` and ensures `N + 1` exceeds the stability bound.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::max_stable_segments_stays_within_stiff_cfl_limit",
+      "line": 371,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`solve_prewarp` pins both anchor partials (1 and 10) of the steel C4 string to Fletcher's continuum values within sub-nanohertz accuracy on `N = 100, k = 2`, while rejecting degenerate mode pairs.",
+      "file": "crates/simbiguity-waves/src/string_prewarp.rs",
+      "format": "cargo",
+      "key": "string_prewarp::tests::solve_prewarp_pins_low_and_high_partials_within_stability_limit",
+      "line": 391,
+      "registeredAt": "2027-01-01T07:31:45.763583422+00:00",
       "runner": "cargo"
     },
     {
@@ -49504,7 +49648,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › builds circular drum and closed rect tanks and reads overtone ratios",
-      "line": 98,
+      "line": 99,
       "registeredAt": "2027-01-01T00:54:44.325329712+00:00",
       "runner": "node"
     },
@@ -50395,7 +50539,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › checks the initial option and forwards changes",
-      "line": 304,
+      "line": 357,
       "registeredAt": "2027-01-01T00:54:44.325329712+00:00",
       "runner": "node"
     },
@@ -50935,7 +51079,7 @@
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps out-of-range values and ignores nonsense",
-      "line": 44,
+      "line": 57,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54045,6 +54189,15 @@
       "runner": "node"
     },
     {
+      "description": "Selecting the piano preset without an explicit pluck defaults to 14% to avoid the 10th-partial node.",
+      "file": "site/demos/waves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults piano pluck to fourteen percent and rejects unknown string presets",
+      "line": 31,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A missing ratio counts as one and a collapsed canvas is still one pixel.",
       "file": "site/demos/circuit-3d/pointer.test.js",
       "format": "junit-xml",
@@ -57100,7 +57253,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › exposes setThreads threads fingerprint and copies SharedArrayBuffer views",
-      "line": 257,
+      "line": 274,
       "registeredAt": "2026-12-30T04:22:24.348667879+00:00",
       "runner": "node"
     },
@@ -57973,7 +58126,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › fills the readouts without sound on a silent pluck",
-      "line": 176,
+      "line": 194,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59877,6 +60030,15 @@
       "runner": "node"
     },
     {
+      "description": "Piano partial stretch like +32.653 cents shows with a leading sign to one decimal place.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › formats signed pitch offsets in cents",
+      "line": 78,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats positive offsets with a leading plus, negative with minus, and non-finite as em-dash.",
       "file": "site/status/latency-section.test.js",
       "format": "junit-xml",
@@ -60711,6 +60873,15 @@
       "key": "test › forwards simulation camera and idempotent free calls",
       "line": 96,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Stiff piano strings forward stiffness to waves_string_new and expose measuredPartial.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards string stiffness and reads measured partials",
+      "line": 112,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
       "runner": "node"
     },
     {
@@ -62194,7 +62365,7 @@
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
       "key": "test › ignores an unknown view and pipe type",
-      "line": 53,
+      "line": 66,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -62590,7 +62761,7 @@
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
       "key": "test › infers the view from the settings in the link",
-      "line": 31,
+      "line": 44,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -66150,11 +66321,20 @@
       "runner": "node-browser"
     },
     {
+      "description": "String preset normalization and partial cents helper guard invalid inputs cleanly.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › normalizes string preset keys and computes partial offset in cents",
+      "line": 249,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Normalizes preset and strike keys, falling back to safe defaults for unknown values.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › normalizes tank preset and drum strike keys",
-      "line": 316,
+      "line": 369,
       "registeredAt": "2027-01-01T00:54:44.325329712+00:00",
       "runner": "node"
     },
@@ -67909,7 +68089,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › passes a closed pipe as 1 and an open one as 0",
-      "line": 58,
+      "line": 59,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68377,7 +68557,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › plays the recording when the button is pressed",
-      "line": 186,
+      "line": 204,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68656,7 +68836,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › predicts, waits, then measures",
-      "line": 236,
+      "line": 289,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69349,7 +69529,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › puts a banner at the top of the page",
-      "line": 329,
+      "line": 382,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69412,7 +69592,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › queues the samples in a mono buffer and starts it",
-      "line": 114,
+      "line": 131,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69493,7 +69673,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › re-plucks where the slider says",
-      "line": 196,
+      "line": 214,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -70375,7 +70555,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › rebuilds at a new length",
-      "line": 223,
+      "line": 276,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -70600,7 +70780,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › records the right number of samples and copies them out",
-      "line": 79,
+      "line": 80,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -70645,7 +70825,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › recovers when the step is made stable again",
-      "line": 258,
+      "line": 311,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -73012,7 +73192,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › reports and shows each new value",
-      "line": 134,
+      "line": 152,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75316,7 +75496,7 @@
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips a waves link through stateFromHash",
-      "line": 76,
+      "line": 89,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75739,7 +75919,7 @@
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
       "key": "test › rounds and joins the first few resonances",
-      "line": 78,
+      "line": 94,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77454,6 +77634,15 @@
       "runner": "node"
     },
     {
+      "description": "Missing or non-finite offsets (e.g. a pluck-point node) show as a dash.",
+      "file": "site/demos/waves/format.test.js",
+      "format": "junit-xml",
+      "key": "test › shows a dash for non-finite cents",
+      "line": 86,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Infinity or NaN is shown as a dash, not as \"NaN\".",
       "file": "site/demos/camera/readouts.test.js",
       "format": "junit-xml",
@@ -77647,7 +77836,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows its starting value",
-      "line": 127,
+      "line": 145,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77764,7 +77953,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows the CFL box for an unstable step",
-      "line": 247,
+      "line": 300,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77800,7 +77989,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows the engine's message and hides again",
-      "line": 146,
+      "line": 164,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77881,7 +78070,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows the starting view only",
-      "line": 158,
+      "line": 176,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -78124,7 +78313,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › skips blitting an image that has no size yet",
-      "line": 90,
+      "line": 91,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -78205,7 +78394,7 @@
       "file": "site/demos/waves/format.test.js",
       "format": "junit-xml",
       "key": "test › skips non-numbers and shows a dash for nothing",
-      "line": 83,
+      "line": 99,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79267,7 +79456,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › switches between drum off-centre, drum centre, and rectangular presets",
-      "line": 269,
+      "line": 322,
       "registeredAt": "2027-01-01T00:54:44.325329712+00:00",
       "runner": "node"
     },
@@ -79321,7 +79510,7 @@
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › switches to a stopped pipe with odd harmonics",
-      "line": 210,
+      "line": 263,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79335,11 +79524,20 @@
       "runner": "node"
     },
     {
+      "description": "Selecting the piano preset builds the stiff steel C4 wire and displays its +32.7 cents 10th-partial stretch.",
+      "file": "site/demos/waves/components/components.test.js",
+      "format": "junit-xml",
+      "key": "test › switches to the piano C4 preset with steel stiffness and cents readout",
+      "line": 226,
+      "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Clicking a tab switches the visible section and reports the choice.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
       "key": "test › switches view on click",
-      "line": 165,
+      "line": 183,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80068,7 +80266,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › throws on a negative status",
-      "line": 70,
+      "line": 71,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80752,7 +80950,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › turns a refused build into a WavesError with the engine's message",
-      "line": 48,
+      "line": 49,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -81382,7 +81580,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › uploads half-float ocean atlas caches cellular foam texture and sets shore",
-      "line": 209,
+      "line": 226,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -82723,7 +82921,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › wraps ocean exports and uploads meshes, textures and encoded commands",
-      "line": 134,
+      "line": 151,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83227,7 +83425,7 @@
       "file": "site/demos/waves/state.test.js",
       "format": "junit-xml",
       "key": "test › writes only what changed",
-      "line": 70,
+      "line": 83,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -84035,8 +84233,17 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_nonsense_spectrum_is_refused",
-      "line": 444,
+      "line": 467,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A plain-steel C4 piano wire builds at audio rate through `waves_string_new`, reports Fletcher's sharp 10th partial, measures +32.65 cents sharp when plucked off-node at 14%, returns NaN when plucked on the 10th-partial node at 20%, and refuses negative stiffness.",
+      "file": "crates/simbiguity-waves-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::a_piano_steel_wire_builds_at_audio_rate_and_measures_sharp_tenth_partial",
+      "line": 498,
+      "registeredAt": "2027-01-01T07:29:21.639669330+00:00",
       "runner": "cargo"
     },
     {
@@ -84044,7 +84251,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_plucked_string_records_110_hz",
-      "line": 308,
+      "line": 331,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -84107,7 +84314,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_tank_predicts_at_once_and_measures_later",
-      "line": 373,
+      "line": 396,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -84339,7 +84546,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
-      "line": 362,
+      "line": 385,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -86393,7 +86600,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::handles_are_checked_and_reused",
-      "line": 456,
+      "line": 479,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -87217,7 +87424,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::no_recording_means_no_measured_note",
-      "line": 339,
+      "line": 362,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -87548,7 +87755,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pipes_report_their_textbook_resonances",
-      "line": 349,
+      "line": 372,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -87836,7 +88043,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::recordings_are_normalised_with_headroom",
-      "line": 324,
+      "line": 347,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -87863,7 +88070,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::rendering_the_tank_crops_the_sponge_and_shows_the_barrier",
-      "line": 408,
+      "line": 431,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -87872,7 +88079,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
-      "line": 387,
+      "line": 410,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },

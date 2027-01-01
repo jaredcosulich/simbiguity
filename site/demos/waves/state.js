@@ -2,11 +2,13 @@
 // can be linked to: e.g. #pipe=closed&d=0.12&courant=0.95.
 
 export const VIEWS = Object.freeze(["string", "pipe", "tank"]);
+export const STRING_PRESETS = Object.freeze(["guitar", "piano"]);
 export const TANK_PRESETS = Object.freeze(["slits", "drum", "rect"]);
 export const DRUM_STRIKES = Object.freeze(["off-centre", "centre"]);
 
 export const DEFAULTS = Object.freeze({
   view: "string",       // which panel is showing
+  string: "guitar",     // "guitar" (110 Hz) or "piano" (C4 steel wire)
   pluck: 0.2,           // pluck point, as a fraction of the string's length
   pipe: "open",         // "open" or "closed" (stopped at the left end)
   pipeLength: 0.6,      // metres
@@ -15,6 +17,12 @@ export const DEFAULTS = Object.freeze({
   d: 0.2,               // slit separation, metres
   courant: 0.6,         // ripple tank Courant number c·dt/h
 });
+
+const PIANO_DEFAULT_PLUCK = 0.14;
+
+function defaultPluckFor(string) {
+  return string === "piano" ? PIANO_DEFAULT_PLUCK : DEFAULTS.pluck;
+}
 
 const RANGES = {
   pluck: [0.05, 0.5],
@@ -39,13 +47,17 @@ export function stateFromHash(hash) {
     else if (params.has("pipe") || params.has("length")) view = "pipe";
     else view = DEFAULTS.view;
   }
+  const rawString = params.get("string");
+  const string = STRING_PRESETS.includes(rawString) ? rawString : DEFAULTS.string;
   const rawTank = params.get("tank");
   const tank = TANK_PRESETS.includes(rawTank) ? rawTank : DEFAULTS.tank;
   const rawStrike = params.get("strike");
   const strike = DRUM_STRIKES.includes(rawStrike) ? rawStrike : DEFAULTS.strike;
+  const defaultPluck = defaultPluckFor(string);
   return {
     view,
-    pluck: params.has("pluck") ? number(params.get("pluck"), "pluck") : DEFAULTS.pluck,
+    string,
+    pluck: params.has("pluck") ? number(params.get("pluck"), "pluck") : defaultPluck,
     pipe: params.get("pipe") === "closed" ? "closed" : "open",
     pipeLength: params.has("length") ? number(params.get("length"), "pipeLength") : DEFAULTS.pipeLength,
     tank,
@@ -57,8 +69,10 @@ export function stateFromHash(hash) {
 
 export function hashFromState(state) {
   const parts = [];
+  const string = STRING_PRESETS.includes(state.string) ? state.string : DEFAULTS.string;
   if (state.view && state.view !== DEFAULTS.view) parts.push(`view=${state.view}`);
-  if (state.pluck !== DEFAULTS.pluck) parts.push(`pluck=${state.pluck}`);
+  if (string !== DEFAULTS.string) parts.push(`string=${string}`);
+  if (state.pluck !== defaultPluckFor(string)) parts.push(`pluck=${state.pluck}`);
   if (state.pipe === "closed") parts.push("pipe=closed");
   if (state.pipeLength !== DEFAULTS.pipeLength) parts.push(`length=${state.pipeLength}`);
   if (state.tank && state.tank !== DEFAULTS.tank) parts.push(`tank=${state.tank}`);

@@ -79,6 +79,13 @@ const uint8_t* waves_last_error_ptr(void);
  */
 double waves_measured_fundamental(uint32_t h);
 
+/*
+ * The `n`-th partial frequency measured from the recording (1 = fundamental),
+ * in Hz. Returns NaN if nothing has been recorded, `n == 0`, or that partial
+ * is absent (for example at a pluck-point node).
+ */
+double waves_measured_partial(uint32_t h, uint32_t n);
+
 /* Pointer to the packed `4N × 2N` IEEE-754 half-float (`u16`) ocean cascade atlas. */
 const uint16_t* waves_ocean_atlas_f16_ptr(uint32_t h);
 
@@ -258,7 +265,9 @@ int32_t waves_spectrum(uint32_t h, double max_frequency, uint32_t bins);
 /*
  * A string `length` metres long with wave speed `wave_speed` m/s, damping
  * rate `damping` (1/s) and bending stiffness `stiffness` (m²/s), stepped
- * once per 44.1 kHz sample. Returns a handle, or 0 on a refused parameter.
+ * once per 44.1 kHz sample. Stiff strings (`stiffness > 0`) use
+ * [`StringParams::for_audio_stiff`] so real piano wires stay stable and
+ * accurate at audio rate. Returns a handle, or 0 on a refused parameter.
  */
 uint32_t waves_string_new(double length, double wave_speed, double damping, double stiffness);
 

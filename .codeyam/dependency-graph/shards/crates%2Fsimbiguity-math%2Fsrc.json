@@ -431,14 +431,6 @@
         "zip"
       ]
     },
-    "crates/simbiguity-math/src/fft.rs::BLOCK": {
-      "filePath": "crates/simbiguity-math/src/fft.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/fft.rs::transpose_square"
-      ],
-      "imports": [],
-      "name": "BLOCK"
-    },
     "crates/simbiguity-math/src/fft.rs::FftPlan": {
       "filePath": "crates/simbiguity-math/src/fft.rs",
       "importedBy": [
@@ -589,68 +581,6 @@
       "namedMethods": [
         "ifft_unnormalized",
         "iter_mut"
-      ]
-    },
-    "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_batch_soa_unnormalized": {
-      "filePath": "crates/simbiguity-math/src/fft.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_soa_unnormalized",
-        "crates/simbiguity-math/src/fft/complex.rs::FftError"
-      ],
-      "inherentMethod": true,
-      "name": "FftPlan::ifft2d_batch_soa_unnormalized",
-      "namedMethods": [
-        "ifft2d_soa_unnormalized",
-        "iter_mut"
-      ]
-    },
-    "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_soa_unnormalized": {
-      "filePath": "crates/simbiguity-math/src/fft.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_batch_soa_unnormalized"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan::core",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::len",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::scratch_len_2d",
-        "crates/simbiguity-math/src/fft.rs::validate_len",
-        "crates/simbiguity-math/src/fft.rs::validate_min_len",
-        "crates/simbiguity-math/src/fft/complex.rs::FftError"
-      ],
-      "inherentMethod": true,
-      "name": "FftPlan::ifft2d_soa_unnormalized",
-      "namedMethods": [
-        "column_single",
-        "column_strip_8",
-        "len",
-        "scratch_len_2d",
-        "transform_1d"
-      ]
-    },
-    "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_square_unnormalized": {
-      "filePath": "crates/simbiguity-math/src/fft.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan::core",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::len",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::transform_aos",
-        "crates/simbiguity-math/src/fft.rs::transpose_square",
-        "crates/simbiguity-math/src/fft.rs::validate_len",
-        "crates/simbiguity-math/src/fft.rs::validate_min_len",
-        "crates/simbiguity-math/src/fft/complex.rs::Complex",
-        "crates/simbiguity-math/src/fft/complex.rs::FftError"
-      ],
-      "inherentMethod": true,
-      "name": "FftPlan::ifft2d_square_unnormalized",
-      "namedMethods": [
-        "len",
-        "transform_aos"
       ]
     },
     "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_soa": {
@@ -1026,21 +956,6 @@
         "new",
         "saturating_mul",
         "transform_1d"
-      ]
-    },
-    "crates/simbiguity-math/src/fft.rs::transpose_square": {
-      "filePath": "crates/simbiguity-math/src/fft.rs",
-      "importedBy": [
-        "crates/simbiguity-math/src/fft.rs::FftPlan",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_square_unnormalized"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/fft.rs::BLOCK",
-        "crates/simbiguity-math/src/fft/complex.rs::Complex"
-      ],
-      "name": "transpose_square",
-      "namedMethods": [
-        "min"
       ]
     },
     "crates/simbiguity-math/src/fft.rs::validate_len": {
@@ -1618,7 +1533,8 @@
         "crates/simbiguity-waves-wasm/src/status.rs::push_fixed3",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::is_same_dt",
-        "crates/simbiguity-waves/src/string.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::max_partial_error_cents",
         "crates/simbiguity-wind/src/mass_consistent/fluxes.rs::reconstruct_cell_velocities",
         "crates/simbiguity-wind/src/mass_consistent/pcg.rs::max_physical_divergence",
         "crates/simbiguity-wind/src/mass_consistent/pcg.rs::solve_poisson_pcg",
@@ -1686,7 +1602,6 @@
         "crates/simbiguity-math/tests/agm.rs::agm_handles_zero_negative_and_non_finite_inputs",
         "crates/simbiguity-math/tests/agm.rs::agm_matches_exact_identities_and_gauss_constant",
         "crates/simbiguity-physics/src/escapement.rs::pendulum_period_at_amplitude",
-        "crates/simbiguity-physics/src/escapement.rs::pendulum_period_at_amplitude",
         "crates/simbiguity-physics/src/rigid/free_top.rs::free_top_elliptic"
       ],
       "imports": [
@@ -1726,7 +1641,7 @@
         "crates/simbiguity-sky/src/sun.rs::declination_and_eot",
         "crates/simbiguity-sky/src/sun.rs::horizon_coordinates",
         "crates/simbiguity-surf/src/dispersion.rs::refract_angle",
-        "crates/simbiguity-waves/src/string.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::discrete_mode_frequency",
         "xtask/src/shader_parity_p1_vol.rs::eval_sky_dome"
       ],
       "imports": [
@@ -2411,6 +2326,9 @@
         "crates/simbiguity-stigmergy/src/trail.rs::TrailField::deposit",
         "crates/simbiguity-stigmergy/src/trail.rs::TrailField::interp_axis",
         "crates/simbiguity-stigmergy/src/trail.rs::TrailField::set_cell",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_x_lut",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_z_lut",
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs::ErodedClipmapField<'a>::grid_coords",
         "crates/simbiguity-terrain/src/pipe.rs::PipeState::advect_sediment",
         "crates/simbiguity-texture/src/lib.rs::smoothstep",
@@ -2436,7 +2354,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::FloatingBuoy::step_surface",
         "crates/simbiguity-waves/src/line.rs::Line::apply",
         "crates/simbiguity-waves/src/ocean_normals_f64.rs::scalar_normal_foam_f64",
-        "crates/simbiguity-waves/src/string.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::discrete_mode_frequency",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::sample_terrain_height",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::active_fire_clusters",
@@ -2665,8 +2583,6 @@
         "crates/simbiguity-surf-wasm/src/geometry.rs::beach_surface_y",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/markers.rs::build_spray_offsets_into",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
         "crates/simbiguity-surf/src/currents.rs::radiation_stress",
         "crates/simbiguity-surf/src/dispersion.rs::refraction_coefficient",
         "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
@@ -2992,9 +2908,8 @@
         "crates/simbiguity-snow/src/pack.rs::compact_snow",
         "crates/simbiguity-snow/src/pack.rs::fresh_snow_density",
         "crates/simbiguity-snow/src/pack.rs::snow_albedo",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::exp2_frac_lut",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::dry_floor_color",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_depth_color",
         "crates/simbiguity-surf/src/bathymetry.rs::sandbar_rip_beach",
         "crates/simbiguity-surf/src/breaking.rs::battjes_janssen_fraction",
         "crates/simbiguity-surf/src/currents.rs::wave_setdown",
@@ -3373,6 +3288,8 @@
         "crates/simbiguity-waves/src/ocean_grid.rs::bilerp_coords",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::new",
         "crates/simbiguity-waves/src/string.rs::StringParams::for_audio",
+        "crates/simbiguity-waves/src/string.rs::StringParams::for_audio_stiff",
+        "crates/simbiguity-waves/src/string_prewarp.rs::max_stable_segments",
         "crates/simbiguity-waves/src/tank.rs::Tank",
         "crates/simbiguity-waves/src/tank.rs::Tank::build_sponge",
         "crates/simbiguity-waves/src/tank.rs::Tank::params",
@@ -3457,6 +3374,7 @@
         "crates/simbiguity-core/src/rng.rs::box_muller",
         "crates/simbiguity-epidemics/src/gillespie.rs::GillespieSir::params",
         "crates/simbiguity-epidemics/src/gillespie.rs::draw_unit_exp",
+        "crates/simbiguity-epidemics/src/network/graph.rs::erdos_renyi_sparse",
         "crates/simbiguity-evolution/src/binomial.rs::ln_factorial",
         "crates/simbiguity-evolution/src/binomial.rs::sample_btpe_prepared",
         "crates/simbiguity-evolution/src/selection.rs::mean_fixation_time_neutral",
@@ -4191,11 +4109,9 @@
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_falling_flakes",
         "crates/simbiguity-surf-wasm/src/geometry.rs::beach_surface_y",
-        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache",
-        "crates/simbiguity-surf-wasm/src/textures.rs::SurfTexCache::new",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs::SurfTexCache",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs::build_beach_dry_color",
         "crates/simbiguity-surf-wasm/src/textures.rs::bake_beach_textures",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
         "crates/simbiguity-surf/src/currents.rs::radiation_stress",
         "crates/simbiguity-surf/src/dispersion.rs::refract_angle",
         "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
@@ -4210,7 +4126,10 @@
         "crates/simbiguity-walk-wasm/src/props.rs::props",
         "crates/simbiguity-waves-wasm/src/ocean_shore.rs::beach_height",
         "crates/simbiguity-waves-wasm/src/ocean_shore.rs::shore_curve",
-        "crates/simbiguity-waves/src/string.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::closed_form_prewarp",
+        "crates/simbiguity-waves/src/string_prewarp.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::max_partial_error_cents",
+        "crates/simbiguity-waves/src/string_prewarp.rs::solve_prewarp",
         "crates/simbiguity-waves/src/tank.rs::Tank",
         "crates/simbiguity-waves/src/tank.rs::Tank::advance",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_valley_texture",
@@ -4518,6 +4437,7 @@
         "crates/simbiguity-stigmergy/src/physarum_agents.rs::SlimeMould::step_once",
         "crates/simbiguity-stigmergy/src/physarum_agents.rs::SlimeMould::trail",
         "crates/simbiguity-surf-wasm/src/lighting.rs::apply_coastal_lighting",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-texture/src/stats.rs::fft_1d",
         "crates/simbiguity-texture/src/wallpaper.rs::motif",
@@ -5308,8 +5228,11 @@
         "crates/simbiguity-waves/src/spectrum.rs::wave_spectrum_2d",
         "crates/simbiguity-waves/src/spectrum.rs::wavelength",
         "crates/simbiguity-waves/src/string.rs::StringParams::wave_speed_from_tension",
-        "crates/simbiguity-waves/src/string.rs::WaveString::harmonic",
-        "crates/simbiguity-waves/src/string.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::closed_form_prewarp",
+        "crates/simbiguity-waves/src/string_prewarp.rs::discrete_mode_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::fletcher_frequency",
+        "crates/simbiguity-waves/src/string_prewarp.rs::max_partial_error_cents",
+        "crates/simbiguity-waves/src/string_prewarp.rs::max_stable_segments",
         "crates/simbiguity-waves/src/tank_geometry.rs::Tank",
         "crates/simbiguity-waves/src/tank_geometry.rs::Tank::drop_impulse",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::build_valley_texture",
@@ -10031,6 +9954,41 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-surf-wasm/src/noise.rs::NoiseLattice::eval_x2",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx::time_x_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterBakeCtx::time_z_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow::za_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow::zb_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow::zea_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::WaterRow::zeb_v",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::capillary_pair_for",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs::shade_wet_texel_pair",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::time_x",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::time_z",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::xa",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::xb",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::xea",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::xeb",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::za",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::zb",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::zea",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::CapillaryPair::zeb",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FoamDyePair",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FoamDyePair::depth",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FoamDyeRow",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::FoamDyeRow::tz_v",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::apply_dye_pair",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::bilerp_x2",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::cap_height_x2",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::eval_foam_and_dye_pair",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::exp_neg_x2",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::value_noise_x2_fallback",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::water_depth_color_x2",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs::write_capillary_normal_pair",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
         "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::bf_v",
         "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::four",
@@ -11502,12 +11460,6 @@
       ],
       "name": "Raw64"
     },
-    "crates/simbiguity-math/src/simd.rs::__file_root__": {
-      "filePath": "crates/simbiguity-math/src/simd.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "__file_root__"
-    },
     "crates/simbiguity-math/src/simd.rs::f32_add": {
       "filePath": "crates/simbiguity-math/src/simd.rs",
       "importedBy": [
@@ -12190,23 +12142,6 @@
       ],
       "name": "m64_and"
     },
-    "crates/simbiguity-math/src/simd.rs::sqrt_f32_fallback": {
-      "filePath": "crates/simbiguity-math/src/simd.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
-        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
-        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
-        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
-        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
-        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
-        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f32_scalar"
-      ],
-      "name": "sqrt_f32_fallback",
-      "namedMethods": [
-        "sqrt"
-      ]
-    },
     "crates/simbiguity-math/src/simd.rs::sqrt_f64": {
       "filePath": "crates/simbiguity-math/src/simd.rs",
       "importedBy": [
@@ -12232,23 +12167,6 @@
       "namedMethods": [
         "lane",
         "new",
-        "sqrt"
-      ]
-    },
-    "crates/simbiguity-math/src/simd.rs::sqrt_f64_fallback": {
-      "filePath": "crates/simbiguity-math/src/simd.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-math/src/simd.rs::F32x4::sqrt",
-        "crates/simbiguity-math/src/simd.rs::F64x2::sqrt",
-        "crates/simbiguity-math/src/simd.rs::Mask32x4::all",
-        "crates/simbiguity-math/src/simd.rs::Mask32x4::not",
-        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
-        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
-        "crates/simbiguity-math/src/simd.rs::sqrt_ieee_f64_scalar"
-      ],
-      "name": "sqrt_f64_fallback",
-      "namedMethods": [
         "sqrt"
       ]
     },
@@ -16773,6 +16691,7 @@
         "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::update_water_mesh",
@@ -16790,11 +16709,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
@@ -20607,6 +20523,7 @@
         "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::update_water_mesh",
@@ -20624,11 +20541,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
@@ -24436,6 +24350,7 @@
         "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::update_water_mesh",
@@ -24453,11 +24368,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
@@ -28257,6 +28169,7 @@
         "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::update_water_mesh",
@@ -28274,11 +28187,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
@@ -32074,6 +31984,7 @@
         "crates/simbiguity-snow/src/tests.rs::steep_roof_sheds_snow",
         "crates/simbiguity-snow/src/tests.rs::warm_day_falls_as_rain_not_snow",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs::axial_transforms_and_point_queries_match_lattice",
+        "crates/simbiguity-surf-wasm/src/geometry.rs::beach_vertex_pos",
         "crates/simbiguity-surf-wasm/src/geometry.rs::build_beach_mesh",
         "crates/simbiguity-surf-wasm/src/geometry.rs::compute_water_positions",
         "crates/simbiguity-surf-wasm/src/geometry.rs::update_water_mesh",
@@ -32091,11 +32002,8 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::mesh_version",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::sun_dir",
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_positions",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::bake_water_textures_cached",
         "crates/simbiguity-surf-wasm/src/water_textures.rs::precompute_cell_subsurface",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::shade_water_texel",
-        "crates/simbiguity-surf-wasm/src/water_textures.rs::water_capillary_normal",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
@@ -34050,7 +33958,12 @@
         "crates/simbiguity-surf-wasm/src/lighting.rs",
         "crates/simbiguity-surf-wasm/src/markers.rs",
         "crates/simbiguity-surf-wasm/src/noise.rs",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
+        "crates/simbiguity-surf-wasm/src/tex_cache.rs",
         "crates/simbiguity-surf-wasm/src/textures.rs",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf-wasm/src/water_textures.rs",
@@ -34168,11 +34081,12 @@
         "crates/simbiguity-waves/src/string.rs",
         "crates/simbiguity-waves/src/string.rs",
         "crates/simbiguity-waves/src/string.rs",
-        "crates/simbiguity-waves/src/string.rs",
-        "crates/simbiguity-waves/src/string.rs",
-        "crates/simbiguity-waves/src/string.rs",
-        "crates/simbiguity-waves/src/string.rs",
-        "crates/simbiguity-waves/src/string.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
+        "crates/simbiguity-waves/src/string_prewarp.rs",
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank_geometry.rs",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
@@ -34913,6 +34827,10 @@
         "crates/simbiguity-render/src/cloud_noise.rs",
         "crates/simbiguity-render/src/cloud_noise_worley.rs",
         "crates/simbiguity-rivers/src/field.rs",
+        "crates/simbiguity-surf-wasm/src/noise.rs",
+        "crates/simbiguity-surf-wasm/src/water_bake_prep.rs",
+        "crates/simbiguity-surf-wasm/src/water_kernels.rs",
+        "crates/simbiguity-surf-wasm/src/water_textures.rs",
         "crates/simbiguity-surf/src/circulation.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/surface.rs",

@@ -219,13 +219,17 @@ string.rs: struct StringParams :: pub damping: f64
 string.rs: struct StringParams :: pub stiffness: f64
 string.rs: struct StringParams :: pub segments: usize
 string.rs: struct StringParams :: pub dt: f64
+string.rs: struct StringParams :: pub substeps: usize
+string.rs: struct StringParams :: pub solver_warp: Option<(f64, f64)>
 string.rs: impl StringParams :: pub fn for_audio(length: f64, wave_speed: f64, sample_rate: f64) -> Result<StringParams, WaveError>
+string.rs: impl StringParams :: pub fn for_audio_stiff(length: f64, wave_speed: f64, stiffness: f64, sample_rate: f64) -> Result<StringParams, WaveError>
 string.rs: impl StringParams :: pub fn wave_speed_from_tension(tension: f64, linear_density: f64) -> Result<f64, WaveError>
 string.rs: pub struct WaveString
 string.rs: impl WaveString :: pub fn new(params: StringParams) -> Result<WaveString, WaveError>
 string.rs: impl WaveString :: pub fn harmonic(&self, n: u32) -> f64
 string.rs: impl WaveString :: pub fn discrete_harmonic(&self, n: u32) -> f64
 string.rs: impl WaveString :: pub fn fundamental(&self) -> f64
+string.rs: impl WaveString :: pub fn substeps(&self) -> usize
 string.rs: impl WaveString :: pub fn pluck(&mut self, position: f64, amplitude: f64)
 string.rs: impl WaveString :: pub fn line(&self) -> &Line
 string.rs: impl WaveString :: pub fn advance(&mut self)

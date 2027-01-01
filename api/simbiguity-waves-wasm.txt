@@ -26,6 +26,7 @@ lib.rs: pub extern "C" fn waves_audio_ptr(h: u32) -> *const f32
 lib.rs: pub extern "C" fn waves_sample_rate() -> f64
 lib.rs: pub extern "C" fn waves_resonance(h: u32, n: u32) -> f64
 lib.rs: pub extern "C" fn waves_measured_fundamental(h: u32) -> f64
+lib.rs: pub extern "C" fn waves_measured_partial(h: u32, n: u32) -> f64
 lib.rs: pub extern "C" fn waves_spectrum(h: u32, max_frequency: f64, bins: u32) -> i32
 lib.rs: pub extern "C" fn waves_render_line(h: u32, width: u32, height: u32) -> i32
 lib.rs: pub extern "C" fn waves_render_spectrum(h: u32, width: u32, height: u32) -> i32
@@ -40,6 +41,7 @@ measure.rs: pub const DRUM_OVERTONE_RATIO: f64 = BESSEL_J11 / BESSEL_J01
 measure.rs: pub const RESONANT_MIN_PERIODS: f64 = 8.0
 measure.rs: pub fn measured_overtone_ratio(samples: &[f64], dt_sample: f64, f_low_expected: f64, f_high_expected: f64) -> Option<f64>
 measure.rs: pub fn measured_fundamental(recorded: &[f64], expected: f64) -> Option<f64>
+measure.rs: pub fn measured_partial(recorded: &[f64], f1_expected: f64, fn_expected: f64, n: u32) -> Option<f64>
 measure.rs: pub fn spectrum_window(recorded: &[f64]) -> &[f64]
 measure.rs: pub fn fade_out(samples: &mut [f32])
 measure.rs: pub fn measured_spacing(tank: &Tank, setup: &DoubleSlit, settled: bool) -> Option<f64>

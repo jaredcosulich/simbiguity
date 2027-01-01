@@ -110,6 +110,7 @@ class Instrument {
   advance(steps) { this.waves.status(this.waves.w.waves_advance(this.handle, steps)); }
   resonance(n) { return this.waves.w.waves_resonance(this.handle, n); }
   measuredFundamental() { return this.waves.w.waves_measured_fundamental(this.handle); }
+  measuredPartial(n) { return this.waves.w.waves_measured_partial(this.handle, n); }
 
   /** Steps `seconds` of sound and returns the samples (a copy). */
   record(seconds) {

@@ -30,6 +30,7 @@ function fakeBridge(overrides = {}) {
     waves_excite: log("waves_excite", 0),
     waves_record: log("waves_record", (h, n) => n),
     waves_audio_ptr: () => 1024,
+    waves_measured_partial: log("waves_measured_partial", 2666.63),
     waves_free: log("waves_free", 0),
     waves_tank_advance: log("waves_tank_advance", -2),
     waves_tank_predicted_spacing: () => 0.18,
@@ -105,6 +106,22 @@ describe("Waves", () => {
     assert.equal(drum.predictedOvertoneRatio(), 1.59334);
     assert.equal(drum.measuredOvertoneRatio(), 1.5931);
     assert.equal(rect.predictedOvertoneRatio(), 1.59334);
+  });
+
+  // Stiff piano strings forward stiffness to waves_string_new and expose measuredPartial.
+  it("forwards string stiffness and reads measured partials", () => {
+    const { w, calls } = fakeBridge();
+    const piano = new Waves(w).string({
+      length: 0.62,
+      waveSpeed: 324.4212,
+      damping: 1.2,
+      stiffness: 1.261886,
+    });
+    assert.deepEqual(calls.filter((c) => c[0] === "waves_string_new"), [
+      ["waves_string_new", 0.62, 324.4212, 1.2, 1.261886],
+    ]);
+    assert.equal(piano.measuredPartial(10), 2666.63);
+    assert.deepEqual(calls.at(-1), ["waves_measured_partial", 1, 10]);
   });
 });
 

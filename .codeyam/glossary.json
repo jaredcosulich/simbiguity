@@ -10443,17 +10443,6 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
-    "description": "Reference full-rebuild coastal water texture baker used in tests to verify bit-identical cached water baking.",
-    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
-    "name": "bake_water_textures",
-    "tags": [
-      "surf",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
-  },
-  {
     "description": "Bakes coastal ocean water albedo, roughness, and capillary normal textures in place without heap allocations using cached lookup tables and scanline noise caches.",
     "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
     "name": "bake_water_textures_cached",
@@ -21621,6 +21610,12 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "A pitch offset in cents to one decimal place: 32.65 → \"+32.7 cents\", 0 → \"0.0 cents\".",
+    "filePath": "site/demos/waves/format.js",
+    "name": "cents",
+    "testFile": "site/demos/waves/format.test.js"
+  },
+  {
     "description": "Builds a period wooden chair at exact 0.45 m seat height with turned legs, raked backrest and seeded variation.",
     "filePath": "crates/simbiguity-props/src/furniture/seating.rs",
     "name": "chair",
@@ -26755,6 +26750,12 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Exact algebraic inversion of `sin²(π·f·dt) = C'²·s² + 4μ'²·s⁴` at two anchor modes, checking positivity and the stiff CFL bound.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "closed_form_prewarp",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
   },
   {
     "description": "Critical damping 2*sqrt(k*I) for the door closer: the fastest close that never overshoots.",
@@ -35407,6 +35408,15 @@
     "testFile": "site/demos/softbodies/state.test.js"
   },
   {
+    "description": "Returns the default pluck position fraction for a string preset (0.14 for piano, 0.20 for guitar).",
+    "filePath": "site/demos/waves/state.js",
+    "name": "defaultPluckFor",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "site/demos/waves/state.test.js"
+  },
+  {
     "description": "Returns the default preset key for a given clouds demo panel (parcel, night or jar).",
     "filePath": "site/demos/clouds/state.js",
     "name": "defaultPresetForPanel",
@@ -36918,15 +36928,15 @@
   },
   {
     "description": "Computes the explicit leapfrog discrete harmonic frequency in Hz for mode n on a fixed-fixed string grid from segment count, time step, Courant number, and bending stiffness number.",
-    "filePath": "crates/simbiguity-waves/src/string.rs",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
     "name": "discrete_mode_frequency",
     "tags": [
       "waves"
     ],
-    "testFile": "crates/simbiguity-waves/src/string.rs",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs",
     "tests": [
       "string::tests::discrete_harmonic_matches_ideal_at_courant_one_and_flattens_below",
-      "string::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness"
+      "string_prewarp::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness"
     ]
   },
   {
@@ -48434,6 +48444,12 @@
     "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
+    "description": "Finds the finest pre-warped stable segment count `≤ n_hi` for substep `dt`.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "find_prewarped_grid",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
+  },
+  {
     "description": "Finds the closing delimiter of a Rust raw string literal matching the given hash count.",
     "filePath": "repo-rules/src/test_descriptions_lex.rs",
     "name": "find_raw_close",
@@ -50252,6 +50268,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
+  },
+  {
+    "description": "Fletcher's stiff-string partial frequency `n·(c/2L)·√(1 + B·n²)` in Hz, where `B = π²κ²/(c²L²)`.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "fletcher_frequency",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
   },
   {
     "description": "How deep a flame flicker is: zero when steps are too long to see it, otherwise 2 percent in still air growing toward the blow-out speed.",
@@ -57433,6 +57455,12 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
+  },
+  {
+    "description": "The first half second of a recording, used when measuring fundamental and partial pitches.",
+    "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
+    "name": "half_second_window",
+    "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
     "description": "Evaluates the exact closed-form periodic steady-state PulseSummary (systolic, diastolic, mean, and pulse pressure) for a two- or three-element Windkessel driven by a half-sine CardiacWave.",
@@ -73781,6 +73809,12 @@
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
   },
   {
+    "description": "Worst absolute pitch error in cents across partials `1..=anchor` between the pre-warped discrete grid `(c_prime, kappa_prime)` and Fletcher's physical formula, evaluated via the exact `sin(π·f·dt)` dispersion residual linearized around each target partial (no `asin` or `ln`).",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "max_partial_error_cents",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
+  },
+  {
     "description": "Computes the maximum physical velocity divergence across all cells of the terrain-following wind grid.",
     "filePath": "crates/simbiguity-wind/src/mass_consistent/pcg.rs",
     "name": "max_physical_divergence",
@@ -73837,6 +73871,12 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-aeolian/src/slope.rs"
+  },
+  {
+    "description": "Largest segment count `N` satisfying `C² + 4μ² ≤ 1` for un-warped `(length, wave_speed, stiffness, dt)`.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "max_stable_segments",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
   },
   {
     "description": "Computes the maximum Euclidean vertex position displacement between two meshes of matching vertex count.",
@@ -74554,6 +74594,12 @@
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "measured_pair_kinetic",
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "The `n`-th partial frequency heard in `recorded` around `fn_expected`, searching a `±0.35·f1_expected` band over the first half second so neighbouring partials `n − 1` and `n + 1` stay outside the window. Returns `None` if nothing has been recorded, `n == 0`, or partial `n` is absent (for example when the string was plucked right on a node of mode `n`).",
+    "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
+    "name": "measured_partial",
+    "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
     "description": "Measures the fringe spacing on a double-slit tank's screen once the pattern has settled and been averaged.",
@@ -77755,6 +77801,15 @@
     "description": "Normalizes a circular drum strike position key to off-centre or centre.",
     "filePath": "site/demos/waves/tank-presets.js",
     "name": "normalizeStrike",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "site/demos/waves/components/components.test.js"
+  },
+  {
+    "description": "Normalizes a string preset key to piano or guitar, falling back to guitar for unknown values.",
+    "filePath": "site/demos/waves/components/string-panel.js",
+    "name": "normalizeStringPreset",
     "tags": [
       "waves"
     ],
@@ -83493,6 +83548,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Computes the pitch offset in cents of partial n relative to n times the fundamental frequency f1.",
+    "filePath": "site/demos/waves/components/string-panel.js",
+    "name": "partialOffsetCents",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "site/demos/waves/components/components.test.js"
   },
   {
     "description": "Computes the closed-form equilibrium frequency mu / (h * s) for a partially dominant deleterious allele.",
@@ -110778,6 +110842,12 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
+    "description": "Searches `substeps = 1..=MAX_AUDIO_SUBSTEPS` for a pre-warped stable grid whose discrete partials match Fletcher's formula at `sample_rate`.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "search_audio_stiff_grid",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
+  },
+  {
     "description": "Returns the nearest named season key for `doy` (or `\"custom\"`).",
     "filePath": "site/demos/forest/state.js",
     "name": "seasonSlugForDoy",
@@ -112823,17 +112893,6 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
-  },
-  {
-    "description": "Reference per-texel coastal ocean water shader used in tests to verify bit-identical cached water baking.",
-    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
-    "name": "shade_water_texel",
-    "tags": [
-      "surf",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Shades a pair of wet water texels by evaluating bilinear depth, Beer-Lambert absorption, foam and dye layers, and sRGB RGBA/MR packing.",
@@ -116202,6 +116261,12 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Solves for pre-warped `(c', κ')` so [`discrete_mode_frequency`] matches `(f_low, f_high)` at modes `(n_low, n_high)` by exact algebraic inversion of `sin²(π·f·dt) = C'²·s² + 4μ'²·s⁴`.",
+    "filePath": "crates/simbiguity-waves/src/string_prewarp.rs",
+    "name": "solve_prewarp",
+    "testFile": "crates/simbiguity-waves/src/string_prewarp.rs"
   },
   {
     "description": "Finds a positive root of a 5th-degree Euler collinear polynomial by safeguarded Newton iteration.",
@@ -130979,17 +131044,6 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
-    "description": "Evaluates the tangent-space capillary ripple and whitewater foam bump normal using scanline lattice-cell noise caches.",
-    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
-    "name": "water_capillary_normal",
-    "tags": [
-      "surf",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
-  },
-  {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
     "filePath": "crates/simbiguity-waves-wasm/src/render.rs",
     "name": "water_colour",
@@ -130997,17 +131051,6 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
-  },
-  {
-    "description": "Evaluates Beer-Lambert depth-dependent coastal water color with exact fast paths for dry-floor and deep-sea depths.",
-    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
-    "name": "water_depth_color",
-    "tags": [
-      "surf",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Computes 2-wide Beer-Lambert depth-attenuated water RGB colour and alpha for two adjacent wet water texels.",
@@ -131035,17 +131078,6 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
-  },
-  {
-    "description": "Blends backlit subsurface turquoise glow, lacy whitewater foam, and Rhodamine WT dye into a water texel color.",
-    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
-    "name": "water_foam_and_dye",
-    "tags": [
-      "surf",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Computes paraxial focal depth f = n*R/(n-1) below a spherical air-water bump.",
@@ -131363,6 +131395,12 @@
     "tags": [
       "waves"
     ],
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "The `n`-th partial frequency measured from the recording (1 = fundamental), in Hz. Returns NaN if nothing has been recorded, `n == 0`, or that partial is absent (for example at a pluck-point node).",
+    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "name": "waves_measured_partial",
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {

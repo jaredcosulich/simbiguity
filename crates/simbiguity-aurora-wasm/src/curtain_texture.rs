@@ -27,7 +27,7 @@ pub(crate) struct CurtainBakeCache {
     params_key: Option<(u64, u64)>,
     /// Flat `[r, g, b, edge_fade, v]` quintuples per altitude row.
     alt_samples: Vec<f64>,
-    /// Flat `[weight, u, ph]` triples per horizontal texel column.
+    /// Flat `[weight, sin_col, cos_col]` triples per horizontal texel column.
     ray_weights: Vec<f64>,
     inv_norm: f64,
     aurora_tint: [f32; 3],
@@ -128,7 +128,8 @@ pub(crate) fn compute_curtain_ray_weights(state: &AuroraState, w: usize, out: &m
         let smooth_end = end_taper * end_taper;
         let boost = (1.0 + 0.55 * curl + 0.5 * state.substorm_pulse) * fine_beam.max(0.15);
         let weight = flux * boost * smooth_end;
-        out.extend_from_slice(&[weight, u, ph]);
+        let (sin_c, cos_c) = float::sin_cos(u * 30.0 + ph);
+        out.extend_from_slice(&[weight, sin_c, cos_c]);
     }
 }
 
@@ -145,10 +146,12 @@ pub(crate) fn rasterize_curtain_pixels(
     let mut px_chunks = tex.pixels.chunks_exact_mut(4);
     for alt in cache.alt_samples.chunks_exact(5) {
         let (r0, g0, b0, fade, v) = (alt[0], alt[1], alt[2], alt[3], alt[4]);
+        let (sin_r, cos_r) = float::sin_cos(v * 14.0 - t * 3.2);
+        let fade_inv = fade * inv_norm;
         for rw in cache.ray_weights.chunks_exact(3) {
-            let (weight, u, ph) = (rw[0], rw[1], rw[2]);
-            let vertical_shimmer = 0.85 + 0.15 * float::sin(v * 14.0 - t * 3.2 + u * 30.0 + ph);
-            let gain = weight * fade * vertical_shimmer * inv_norm;
+            let (weight, sin_c, cos_c) = (rw[0], rw[1], rw[2]);
+            let vertical_shimmer = 0.85 + 0.15 * (sin_r * cos_c + cos_r * sin_c);
+            let gain = weight * fade_inv * vertical_shimmer;
             let rr = float::clamp_f64(r0 * gain, 0.0, 1.0);
             let gg = float::clamp_f64(g0 * gain, 0.0, 1.0);
             let bb = float::clamp_f64(b0 * gain, 0.0, 1.0);

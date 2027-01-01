@@ -8,6 +8,18 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/demos/aurora/controller.js::applyStateToScene": {
+      "filePath": "site/demos/aurora/controller.js",
+      "importedBy": [
+        "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/controller.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/aurora/state.js::PRESET_INFO"
+      ],
+      "name": "applyStateToScene"
+    },
     "site/demos/aurora/controller.js::createAuroraController": {
       "filePath": "site/demos/aurora/controller.js",
       "importedBy": [
@@ -15,18 +27,40 @@
         "site/demos/aurora/demo.js::main"
       ],
       "imports": [
+        "site/demos/aurora/controller.js::applyStateToScene",
+        "site/demos/aurora/controller.js::createControlHandlers",
+        "site/demos/aurora/controller.js::resetUploadedResourcesForPresetSwitch",
         "site/demos/aurora/controller.js::syncSceneGpuResources",
         "site/demos/aurora/controls.js::bindControls",
         "site/demos/aurora/controls.js::syncControls",
         "site/demos/aurora/controls.js::syncInputs",
         "site/demos/aurora/profile-chart.js::drawProfileChart",
         "site/demos/aurora/readouts.js::writeReadouts",
-        "site/demos/aurora/state.js::PRESET_INFO",
         "site/demos/aurora/state.js::hashFromState",
         "site/demos/aurora/state.js::stateFromHash",
         "site/demos/circuit-3d/pointer.js::canvasSize"
       ],
       "name": "createAuroraController"
+    },
+    "site/demos/aurora/controller.js::createControlHandlers": {
+      "filePath": "site/demos/aurora/controller.js",
+      "importedBy": [
+        "site/demos/aurora/controller.js::createAuroraController"
+      ],
+      "imports": [
+        "site/demos/aurora/state.js::PRESET_INFO"
+      ],
+      "name": "createControlHandlers"
+    },
+    "site/demos/aurora/controller.js::resetUploadedResourcesForPresetSwitch": {
+      "filePath": "site/demos/aurora/controller.js",
+      "importedBy": [
+        "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/controller.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "resetUploadedResourcesForPresetSwitch"
     },
     "site/demos/aurora/controller.js::syncDirtyMeshes": {
       "filePath": "site/demos/aurora/controller.js",
@@ -40,7 +74,8 @@
       "filePath": "site/demos/aurora/controller.js",
       "importedBy": [
         "site/demos/aurora/controller.js::createAuroraController",
-        "site/demos/aurora/controller.test.js::__file_root__"
+        "site/demos/aurora/controller.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/aurora/controller.js::syncDirtyMeshes"
@@ -52,7 +87,9 @@
       "importedBy": [],
       "imports": [
         "site/demos/aurora/controller.js::__file_root__",
+        "site/demos/aurora/controller.js::applyStateToScene",
         "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/controller.js::resetUploadedResourcesForPresetSwitch",
         "site/demos/aurora/controller.js::syncSceneGpuResources"
       ],
       "name": "__file_root__"
@@ -112,10 +149,14 @@
       "importedBy": [],
       "imports": [
         "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.js::scheduleDeferredPrewarm",
+        "site/demos/aurora/state.js::stateFromHash",
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/js/engines/aurora.js::loadAurora",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
@@ -174,10 +215,107 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/aurora/startup.js::AURORA_GL_SHADERS": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "AURORA_GL_SHADERS"
+    },
+    "site/demos/aurora/startup.js::AURORA_WGSL_SHADERS": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "AURORA_WGSL_SHADERS"
+    },
+    "site/demos/aurora/startup.js::auroraDeferredGlPrograms": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::scheduleDeferredPrewarm",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "auroraDeferredGlPrograms"
+    },
+    "site/demos/aurora/startup.js::auroraDeferredPrewarmKeys": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::scheduleDeferredPrewarm",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "auroraDeferredPrewarmKeys"
+    },
+    "site/demos/aurora/startup.js::auroraExecutorOptions": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/demo.js::main",
+        "site/demos/aurora/startup.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/aurora/startup.js::AURORA_GL_SHADERS",
+        "site/demos/aurora/startup.js::AURORA_WGSL_SHADERS",
+        "site/demos/aurora/startup.js::auroraInitialGlPrograms",
+        "site/demos/aurora/startup.js::auroraPrewarmKeys"
+      ],
+      "name": "auroraExecutorOptions"
+    },
+    "site/demos/aurora/startup.js::auroraInitialGlPrograms": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "auroraInitialGlPrograms"
+    },
+    "site/demos/aurora/startup.js::auroraPrewarmKeys": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "auroraPrewarmKeys"
+    },
+    "site/demos/aurora/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/aurora/startup.js",
+      "importedBy": [
+        "site/demos/aurora/demo.js::main",
+        "site/demos/aurora/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/aurora/startup.js::auroraDeferredGlPrograms",
+        "site/demos/aurora/startup.js::auroraDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/aurora/startup.test.js::__file_root__": {
+      "filePath": "site/demos/aurora/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/aurora/startup.js::AURORA_GL_SHADERS",
+        "site/demos/aurora/startup.js::AURORA_WGSL_SHADERS",
+        "site/demos/aurora/startup.js::auroraDeferredGlPrograms",
+        "site/demos/aurora/startup.js::auroraDeferredPrewarmKeys",
+        "site/demos/aurora/startup.js::auroraExecutorOptions",
+        "site/demos/aurora/startup.js::auroraInitialGlPrograms",
+        "site/demos/aurora/startup.js::auroraPrewarmKeys",
+        "site/demos/aurora/startup.js::scheduleDeferredPrewarm"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/aurora/state.js::PRESET_INFO": {
       "filePath": "site/demos/aurora/state.js",
       "importedBy": [
-        "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/controller.js::applyStateToScene",
+        "site/demos/aurora/controller.js::createControlHandlers",
         "site/demos/aurora/controls.js::syncControls",
         "site/demos/aurora/controls.test.js::__file_root__",
         "site/demos/aurora/state.js::VALID_PRESETS",
@@ -229,6 +367,7 @@
       "filePath": "site/demos/aurora/state.js",
       "importedBy": [
         "site/demos/aurora/controller.js::createAuroraController",
+        "site/demos/aurora/demo.js::main",
         "site/demos/aurora/state.test.js::__file_root__"
       ],
       "imports": [
@@ -254,7 +393,8 @@
     "site/demos/aurora/controller.js": {
       "importedBy": [
         "site/demos/aurora/controller.test.js",
-        "site/demos/aurora/demo.js"
+        "site/demos/aurora/demo.js",
+        "site/integration/demo-health.test.js"
       ],
       "imports": [
         "site/demos/aurora/controls.js",
@@ -292,6 +432,8 @@
       ],
       "imports": [
         "site/demos/aurora/controller.js",
+        "site/demos/aurora/startup.js",
+        "site/demos/aurora/state.js",
         "site/demos/circuit-3d/pointer.js",
         "site/js/boot.js",
         "site/js/engines/aurora.js",
@@ -334,11 +476,26 @@
         "site/demos/aurora/readouts.js"
       ]
     },
+    "site/demos/aurora/startup.js": {
+      "importedBy": [
+        "site/demos/aurora/demo.js",
+        "site/demos/aurora/startup.test.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/aurora/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/aurora/startup.js"
+      ]
+    },
     "site/demos/aurora/state.js": {
       "importedBy": [
         "site/demos/aurora/controller.js",
         "site/demos/aurora/controls.js",
         "site/demos/aurora/controls.test.js",
+        "site/demos/aurora/demo.js",
         "site/demos/aurora/state.test.js"
       ],
       "imports": []

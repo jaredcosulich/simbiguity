@@ -184,6 +184,7 @@ pub(crate) fn rebuild_curtain_mesh_into(
 /// Builds a double-sided 3D folded curtain ribbon mesh from `AuroraCurtainSim`'s
 /// live Kelvin-Helmholtz rays, tilted along Earth's high-latitude magnetic dip
 /// angle (~79° inclination) so rays stream convincingly along field lines.
+#[cfg(test)]
 pub(crate) fn build_curtain_mesh(sim: &AuroraCurtainSim, placement: CurtainPlacement) -> Mesh {
     let mut mesh = Mesh::default();
     let mut base_pos = Vec::with_capacity(sim.state().rays.len() * 3);

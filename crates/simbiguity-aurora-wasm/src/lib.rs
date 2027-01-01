@@ -6,6 +6,8 @@
 //! (`aurora_fingerprint`).
 #![deny(missing_docs)]
 
+#[cfg(test)]
+mod boot_tests;
 mod curtain_mesh;
 mod curtain_texture;
 mod determinism;
@@ -13,6 +15,7 @@ mod dipole_mesh;
 mod dipole_scene;
 mod dipole_view;
 mod fjord;
+mod fjord_noise;
 mod fjord_view;
 mod presets;
 mod readouts;
@@ -31,6 +34,7 @@ pub use presets::PresetKind;
 pub use scene::AuroraView;
 pub use status::ABI_VERSION;
 
+#[inline(never)]
 fn ptr_ref<'a>(handle: usize) -> Option<&'a AuroraView> {
     if handle == 0 {
         status::set_error("null aurora scene handle");
@@ -41,7 +45,9 @@ fn ptr_ref<'a>(handle: usize) -> Option<&'a AuroraView> {
     Some(unsafe { &*(handle as *const AuroraView) })
 }
 
+#[inline(never)]
 fn ptr_mut<'a>(handle: usize) -> Option<&'a mut AuroraView> {
+    status::clear_error();
     if handle == 0 {
         status::set_error("null aurora scene handle");
         return None;
@@ -49,6 +55,16 @@ fn ptr_mut<'a>(handle: usize) -> Option<&'a mut AuroraView> {
     // SAFETY: Handles are created exclusively by `aurora_new` via
     // `Box::into_raw` and freed once by `aurora_free`.
     Some(unsafe { &mut *(handle as *mut AuroraView) })
+}
+
+#[inline(never)]
+fn mesh_ref<'a>(handle: usize, id: u32) -> Option<&'a simbiguity_render::Mesh> {
+    ptr_ref(handle).and_then(|v| v.scene.meshes.get(id as usize))
+}
+
+#[inline(never)]
+fn tex_ref<'a>(handle: usize, id: u32) -> Option<&'a simbiguity_render::Texture> {
+    ptr_ref(handle).and_then(|v| v.scene.textures.get(id as usize))
 }
 
 /// Returns the browser ABI version spoken by this bridge (`1`).
@@ -99,7 +115,6 @@ pub extern "C" fn aurora_free(handle: usize) {
 /// Advances the aurora curtain or dipole bottle simulation by `dt_s` seconds.
 #[no_mangle]
 pub extern "C" fn aurora_step(handle: usize, dt_s: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -110,7 +125,6 @@ pub extern "C" fn aurora_step(handle: usize, dt_s: f64) -> i32 {
 /// Updates geomagnetic `kp` (`0..=9`) and characteristic electron energy `e0_kev`.
 #[no_mangle]
 pub extern "C" fn aurora_set_params(handle: usize, kp: f64, e0_kev: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -121,7 +135,6 @@ pub extern "C" fn aurora_set_params(handle: usize, kp: f64, e0_kev: f64) -> i32 
 /// Triggers a geomagnetic substorm injection pulse of `strength` (`> 0`).
 #[no_mangle]
 pub extern "C" fn aurora_trigger_substorm(handle: usize, strength: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -132,7 +145,6 @@ pub extern "C" fn aurora_trigger_substorm(handle: usize, strength: f64) -> i32 {
 /// Orbits the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn aurora_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -143,7 +155,6 @@ pub extern "C" fn aurora_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32 {
 /// Zooms the camera by multiplicative `factor`.
 #[no_mangle]
 pub extern "C" fn aurora_zoom(handle: usize, factor: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -154,7 +165,6 @@ pub extern "C" fn aurora_zoom(handle: usize, factor: f64) -> i32 {
 /// Sets orbit camera angles (`yaw`, `pitch` in radians) and `distance`.
 #[no_mangle]
 pub extern "C" fn aurora_set_camera(handle: usize, yaw: f64, pitch: f64, distance: f64) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
@@ -210,49 +220,37 @@ pub extern "C" fn aurora_mesh_count(handle: usize) -> i32 {
 /// Pointer to mesh `id` vertex buffer (`[px, py, pz, nx, ny, nz]`).
 #[no_mangle]
 pub extern "C" fn aurora_mesh_vertices_ptr(handle: usize, id: u32) -> *const f32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
+    mesh_ref(handle, id).map_or(core::ptr::null(), |m| m.vertices.as_ptr())
 }
 
 /// Length (in `f32` elements) of mesh `id` vertex buffer.
 #[no_mangle]
 pub extern "C" fn aurora_mesh_vertices_len(handle: usize, id: u32) -> usize {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(0, |m| m.vertices.len())
+    mesh_ref(handle, id).map_or(0, |m| m.vertices.len())
 }
 
 /// Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`).
 #[no_mangle]
 pub extern "C" fn aurora_mesh_surface_ptr(handle: usize, id: u32) -> *const f32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(core::ptr::null(), |m| m.surface.as_ptr())
+    mesh_ref(handle, id).map_or(core::ptr::null(), |m| m.surface.as_ptr())
 }
 
 /// Length (in `f32` elements) of mesh `id` surface attribute buffer.
 #[no_mangle]
 pub extern "C" fn aurora_mesh_surface_len(handle: usize, id: u32) -> usize {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(0, |m| m.surface.len())
+    mesh_ref(handle, id).map_or(0, |m| m.surface.len())
 }
 
 /// Pointer to mesh `id` triangle index buffer (`u32`).
 #[no_mangle]
 pub extern "C" fn aurora_mesh_indices_ptr(handle: usize, id: u32) -> *const u32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(core::ptr::null(), |m| m.indices.as_ptr())
+    mesh_ref(handle, id).map_or(core::ptr::null(), |m| m.indices.as_ptr())
 }
 
 /// Length (in `u32` elements) of mesh `id` index buffer.
 #[no_mangle]
 pub extern "C" fn aurora_mesh_indices_len(handle: usize, id: u32) -> usize {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.meshes.get(id as usize))
-        .map_or(0, |m| m.indices.len())
+    mesh_ref(handle, id).map_or(0, |m| m.indices.len())
 }
 
 /// Number of textures in the scene.
@@ -264,48 +262,37 @@ pub extern "C" fn aurora_texture_count(handle: usize) -> i32 {
 /// Width (texels) of texture `id`.
 #[no_mangle]
 pub extern "C" fn aurora_texture_width(handle: usize, id: u32) -> u32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.textures.get(id as usize))
-        .map_or(0, |t| t.width)
+    tex_ref(handle, id).map_or(0, |t| t.width)
 }
 
 /// Height (texels) of texture `id`.
 #[no_mangle]
 pub extern "C" fn aurora_texture_height(handle: usize, id: u32) -> u32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.textures.get(id as usize))
-        .map_or(0, |t| t.height)
+    tex_ref(handle, id).map_or(0, |t| t.height)
 }
 
 /// Returns `1` if texture `id` is sRGB-encoded, `0` for linear data, `-1` on error.
 #[no_mangle]
 pub extern "C" fn aurora_texture_srgb(handle: usize, id: u32) -> i32 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.textures.get(id as usize))
-        .map_or(-1, |t| i32::from(t.srgb))
+    tex_ref(handle, id).map_or(-1, |t| i32::from(t.srgb))
 }
 
 /// Pointer to RGBA8 pixel buffer for texture `id`.
 #[no_mangle]
 pub extern "C" fn aurora_texture_pixels_ptr(handle: usize, id: u32) -> *const u8 {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.textures.get(id as usize))
-        .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
+    tex_ref(handle, id).map_or(core::ptr::null(), |t| t.pixels.as_ptr())
 }
 
 /// Byte length of RGBA8 pixel buffer for texture `id`.
 #[no_mangle]
 pub extern "C" fn aurora_texture_pixels_len(handle: usize, id: u32) -> usize {
-    ptr_ref(handle)
-        .and_then(|v| v.scene.textures.get(id as usize))
-        .map_or(0, |t| t.pixels.len())
+    tex_ref(handle, id).map_or(0, |t| t.pixels.len())
 }
 
 /// Encodes one draw-command buffer frame for viewport `width × height` and
 /// returns its length in `u32` words (or `-1` on error).
 #[no_mangle]
 pub extern "C" fn aurora_encode(handle: usize, width: u32, height: u32) -> i32 {
-    status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };

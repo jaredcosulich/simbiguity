@@ -12,6 +12,7 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
   longFrameMedianFactor: 2,
   loadAdvisoryMsBySlug: Object.freeze({
     air: 1500,
+    aurora: 700,
     avalanche: 800,
     clouds: 1500,
     breakage: 900,

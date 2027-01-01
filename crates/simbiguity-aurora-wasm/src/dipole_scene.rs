@@ -42,6 +42,17 @@ pub(crate) struct DipoleBottleState {
 }
 
 impl DipoleBottleState {
+    /// Deterministic initial fingerprint of `DipoleBottleState::new()`, used
+    /// by fjord presets to skip unused Boris trajectory warm-up while
+    /// preserving bit-exact `AuroraView::fingerprint` parity.
+    pub(crate) const INITIAL_FINGERPRINT: u64 = 0x5623_44c7_8f58_1528;
+    /// Deterministic initial relative energy drift of `DipoleBottleState::new()`.
+    pub(crate) const INITIAL_ENERGY_DRIFT: f64 = 1.708_984_375e-15;
+    /// Deterministic initial mirror-bounce count of `DipoleBottleState::new()`.
+    pub(crate) const INITIAL_BOUNCES: u32 = 0;
+    /// Deterministic initial precipitation count of `DipoleBottleState::new()`.
+    pub(crate) const INITIAL_PRECIP: u32 = 0;
+
     /// Initializes 4 trapped bouncing electrons and 2 loss-cone precipitating
     /// electrons across L-shells `4.2` to `5.4`.
     pub(crate) fn new() -> Self {
@@ -177,5 +188,30 @@ impl DipoleBottleState {
             mix(&mut h, bp.particle.vel_m_s.z.to_bits());
         }
         h
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `DipoleBottleState::new()` matches the compile-time initial
+    /// fingerprint, energy drift, mirror-bounce, and precipitation constants
+    /// bit-for-bit so fjord presets can skip unused Boris trajectory warm-up.
+    #[test]
+    fn dipole_bottle_initial_state_is_deterministic() {
+        let s1 = DipoleBottleState::new();
+        let s2 = DipoleBottleState::new();
+        let bounces: u32 = s1.particles.iter().map(|p| p.mirror_bounces).sum();
+        let precip: u32 = s1.particles.iter().map(|p| p.precipitations).sum();
+        let drift = s1.relative_energy_drift();
+        assert_eq!(s1.fingerprint(), s2.fingerprint());
+        assert_eq!(s1.fingerprint(), DipoleBottleState::INITIAL_FINGERPRINT);
+        assert_eq!(
+            drift.to_bits(),
+            DipoleBottleState::INITIAL_ENERGY_DRIFT.to_bits()
+        );
+        assert_eq!(bounces, DipoleBottleState::INITIAL_BOUNCES);
+        assert_eq!(precip, DipoleBottleState::INITIAL_PRECIP);
     }
 }

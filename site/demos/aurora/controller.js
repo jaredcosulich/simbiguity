@@ -84,6 +84,101 @@ export function syncSceneGpuResources(sim, exec, uploadedVersion, uploadedResour
 }
 
 /**
+ * Applies non-default `(kp, e0)` overrides, initial simulation advance `state.t`,
+ * and camera framing `state.cam` to a freshly constructed scene, skipping
+ * `setParams` when `(kp, e0)` already match the preset's defaults.
+ */
+export function applyStateToScene(sim, state) {
+  const info = PRESET_INFO[state.preset] || PRESET_INFO.quiet;
+  if (state.kp !== info.defaultKp || state.e0 !== info.defaultE0) {
+    sim.setParams(state.kp, state.e0);
+  }
+  if (state.t > 0) {
+    sim.step(state.t);
+  }
+  if (state.cam) {
+    const [yawDeg, pitchDeg, dist] = state.cam;
+    sim.setCamera((yawDeg * Math.PI) / 180, (pitchDeg * Math.PI) / 180, dist);
+  }
+}
+
+/**
+ * Updates GPU resource version maps across a scene switch. Between two fjord
+ * presets, static fjord meshes (0: terrain, 1: water, 2: star) and static
+ * textures (0: terrain albedo, 2: water normal) are identical and stay cached,
+ * while dynamic curtain meshes (>= 3) and dynamic water/curtain textures (1, 3)
+ * are invalidated so only dynamic assets re-upload.
+ */
+export function resetUploadedResourcesForPresetSwitch(
+  uploadedResources,
+  prevWasFjord,
+  nextIsFjord,
+) {
+  if (prevWasFjord && nextIsFjord && uploadedResources?.meshes && uploadedResources?.textures) {
+    for (const id of Array.from(uploadedResources.meshes.keys())) {
+      if (id >= 3) uploadedResources.meshes.delete(id);
+    }
+    uploadedResources.textures.delete(1);
+    uploadedResources.textures.delete(3);
+    return uploadedResources;
+  }
+  return { meshes: new Map(), textures: new Map() };
+}
+
+function createControlHandlers(ctx) {
+  return {
+    onPreset: (preset) => {
+      const info = PRESET_INFO[preset] || PRESET_INFO.quiet;
+      ctx.go({
+        preset,
+        kp: info.defaultKp,
+        e0: info.defaultE0,
+        t: 0,
+        still: ctx.isPaused(),
+        cam: null,
+      });
+    },
+    onKp: (kp) => {
+      const next = ctx.patchState({ kp });
+      const sim = ctx.getSim();
+      if (sim) sim.setParams(next.kp, next.e0);
+      ctx.syncUiAndDraw();
+    },
+    onE0: (e0) => {
+      const next = ctx.patchState({ e0 });
+      const sim = ctx.getSim();
+      if (sim) sim.setParams(next.kp, next.e0);
+      ctx.syncUiAndDraw();
+    },
+    onSubstorm: () => {
+      const sim = ctx.getSim();
+      if (!sim) return;
+      sim.triggerSubstorm(1.8);
+      sim.step(0.15);
+      ctx.draw();
+    },
+    onTogglePause: () => {
+      const nextPaused = !ctx.isPaused();
+      ctx.setPaused(nextPaused);
+      ctx.patchState({ still: nextPaused });
+      ctx.syncUi();
+      if (nextPaused) ctx.stopTimer();
+      else ctx.startTimer();
+    },
+    onRestart: () => {
+      const info = PRESET_INFO[ctx.getState().preset] || PRESET_INFO.quiet;
+      ctx.go({
+        kp: info.defaultKp,
+        e0: info.defaultE0,
+        t: 0,
+        still: false,
+        cam: null,
+      });
+    },
+  };
+}
+
+/**
  * Creates the controller managing the active `AuroraScene`, GPU mesh/texture
  * synchronization, live stepping timer, and DOM control bindings.
  */
@@ -94,13 +189,17 @@ export function createAuroraController({
   exec,
   doc = document,
   win = window,
+  onSceneReady = null,
 }) {
   let state = stateFromHash(win.location.hash);
   let sim = null;
+  let activePreset = null;
   let paused = state.still;
   let uploadedVersion = -1;
   let uploadedResources = { meshes: new Map(), textures: new Map() };
   let stepTimer = null;
+
+  const isFjordPreset = (preset) => preset !== "dipole";
 
   const stopTimer = () => {
     if (stepTimer !== null) {
@@ -109,19 +208,25 @@ export function createAuroraController({
     }
   };
 
-  const draw = () => {
-    if (!sim) return;
+  const prepareFrame = () => {
+    if (!sim) return null;
     uploadedVersion = syncSceneGpuResources(sim, exec, uploadedVersion, uploadedResources);
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
-    exec.execute(sim.frame(w, h));
-    const r = sim.readouts();
-    writeReadouts(doc, r);
-    drawProfileChart(chartCanvas, r);
+    return { words: sim.frame(w, h), readouts: sim.readouts() };
   };
+
+  const presentFrame = (prepared) => {
+    if (!prepared) return;
+    exec.execute(prepared.words);
+    writeReadouts(doc, prepared.readouts);
+    drawProfileChart(chartCanvas, prepared.readouts);
+  };
+
+  const draw = () => presentFrame(prepareFrame());
 
   const scheduleNextTick = () => {
     stopTimer();
@@ -135,29 +240,40 @@ export function createAuroraController({
     }, LIVE_STEP_INTERVAL_MS);
   };
 
-  const startTimer = () => {
-    scheduleNextTick();
-  };
-
-  const rebuild = () => {
+  const buildScene = () => {
     stopTimer();
+    const prevWasFjord = activePreset !== null && isFjordPreset(activePreset);
+    const nextIsFjord = isFjordPreset(state.preset);
     if (sim) sim.free();
     sim = aurora.scene(state.preset);
-    sim.setParams(state.kp, state.e0);
-    if (state.t > 0) {
-      sim.step(state.t);
-    }
-    if (state.cam) {
-      const [yawDeg, pitchDeg, dist] = state.cam;
-      sim.setCamera((yawDeg * Math.PI) / 180, (pitchDeg * Math.PI) / 180, dist);
-    }
+    activePreset = state.preset;
+    applyStateToScene(sim, state);
     uploadedVersion = -1;
-    uploadedResources = { meshes: new Map(), textures: new Map() };
+    uploadedResources = resetUploadedResourcesForPresetSwitch(
+      uploadedResources,
+      prevWasFjord,
+      nextIsFjord,
+    );
     paused = state.still;
     syncControls(doc, state, paused);
     syncInputs(doc, state);
+  };
+
+  const rebuild = () => {
+    buildScene();
     draw();
-    startTimer();
+    scheduleNextTick();
+  };
+
+  const bootInitial = async () => {
+    buildScene();
+    const prepared = prepareFrame();
+    if (typeof exec?.waitForPrewarm === "function") {
+      await exec.waitForPrewarm();
+    }
+    presentFrame(prepared);
+    onSceneReady?.();
+    scheduleNextTick();
   };
 
   const go = (patch) => {
@@ -169,54 +285,30 @@ export function createAuroraController({
     rebuild();
   };
 
-  bindControls(doc, {
-    onPreset: (preset) => {
-      const info = PRESET_INFO[preset] || PRESET_INFO.quiet;
-      go({
-        preset,
-        kp: info.defaultKp,
-        e0: info.defaultE0,
-        t: 0,
-        still: paused,
-        cam: null,
-      });
-    },
-    onKp: (kp) => {
-      state = { ...state, kp };
-      if (sim) sim.setParams(state.kp, state.e0);
-      syncControls(doc, state, paused);
-      draw();
-    },
-    onE0: (e0) => {
-      state = { ...state, e0 };
-      if (sim) sim.setParams(state.kp, state.e0);
-      syncControls(doc, state, paused);
-      draw();
-    },
-    onSubstorm: () => {
-      if (!sim) return;
-      sim.triggerSubstorm(1.8);
-      sim.step(0.15);
-      draw();
-    },
-    onTogglePause: () => {
-      paused = !paused;
-      state = { ...state, still: paused };
-      syncControls(doc, state, paused);
-      if (paused) stopTimer();
-      else startTimer();
-    },
-    onRestart: () => {
-      const info = PRESET_INFO[state.preset] || PRESET_INFO.quiet;
-      go({
-        kp: info.defaultKp,
-        e0: info.defaultE0,
-        t: 0,
-        still: false,
-        cam: null,
-      });
-    },
-  });
+  bindControls(
+    doc,
+    createControlHandlers({
+      getState: () => state,
+      getSim: () => sim,
+      isPaused: () => paused,
+      setPaused: (v) => {
+        paused = v;
+      },
+      patchState: (patch) => {
+        state = { ...state, ...patch };
+        return state;
+      },
+      go,
+      draw,
+      syncUi: () => syncControls(doc, state, paused),
+      syncUiAndDraw: () => {
+        syncControls(doc, state, paused);
+        draw();
+      },
+      stopTimer,
+      startTimer: scheduleNextTick,
+    }),
+  );
 
   const applyHash = (hash) => {
     state = stateFromHash(hash);
@@ -227,6 +319,7 @@ export function createAuroraController({
     getSim: () => sim,
     draw,
     rebuild,
+    bootInitial,
     applyHash,
   };
 }

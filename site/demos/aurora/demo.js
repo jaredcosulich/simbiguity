@@ -5,24 +5,39 @@ import { boot } from "../../js/boot.js";
 import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadAurora } from "../../js/engines/aurora.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { pickExecutor } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createAuroraController } from "./controller.js";
+import { auroraExecutorOptions, scheduleDeferredPrewarm } from "./startup.js";
+import { stateFromHash } from "./state.js";
 
 const DEG_TO_RAD = Math.PI / 180;
 
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const aurora = await loadAurora(
-    new URL("../../pkg/simbiguity_aurora_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
-  await new Promise((r) => setTimeout(r, 0));
+  const initialState = stateFromHash(location.hash);
 
-  const controller = createAuroraController({ canvas, chartCanvas, aurora, exec });
+  const [aurora, exec] = await Promise.all([
+    loadAurora(new URL("../../pkg/simbiguity_aurora_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, auroraExecutorOptions(initialState)),
+  ]);
+  if (exec.backend === "webgl2" && isSoftwareExecutor(exec)) {
+    await new Promise((r) => setTimeout(r, 0));
+  }
+
+  let deferredStarted = false;
+  const controller = createAuroraController({
+    canvas,
+    chartCanvas,
+    aurora,
+    exec,
+    onSceneReady: () => {
+      if (deferredStarted) return;
+      deferredStarted = true;
+      void scheduleDeferredPrewarm(exec, initialState);
+    },
+  });
 
   bindOrbitZoom(
     canvas,
@@ -41,7 +56,7 @@ async function main() {
 
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
-  controller.rebuild();
+  await controller.bootInitial();
   markReadyAfterFirstFrame();
 }
 

@@ -471,7 +471,7 @@ fn aurora_live_step_phase_breakdown() {
     format_readouts(
         PresetKind::Quiet,
         &view.sim,
-        &dipole_state,
+        Some(&dipole_state),
         &mut readout_cache,
         &mut readout_buf,
     );
@@ -513,7 +513,7 @@ fn aurora_live_step_phase_breakdown() {
         format_readouts(
             PresetKind::Quiet,
             &view.sim,
-            &dipole_state,
+            Some(&dipole_state),
             &mut readout_cache,
             &mut readout_buf,
         );

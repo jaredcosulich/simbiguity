@@ -5,15 +5,17 @@ use std::vec::Vec;
 
 use simbiguity_aurora::DipoleField;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Instances, Maps, Material, MeshId, Scene, TextureId};
+use simbiguity_render::{Material, MeshId, Scene, TextureId};
 
 use crate::dipole_mesh::{
-    bake_earth_oval_texture, build_dipole_field_lines_mesh, build_particle_trails_mesh,
-    build_uv_sphere, rebuild_particle_trails_mesh_into,
+    bake_earth_oval_texture, build_dipole_field_lines_mesh, build_uv_sphere,
+    empty_particle_trails_mesh, rebuild_particle_trails_mesh_into,
 };
 use crate::dipole_scene::{geomag_re_to_world, DipoleBottleState, RE_SCALE, TRAIL_LEN};
 use crate::fjord::build_starfield_positions;
+use crate::fjord_view::{add_glow_instances, albedo_material};
 use crate::presets::apply_dipole_lighting;
+use crate::spectral::SpectralPrimaries;
 
 /// Dynamic scene handles owned by the 3D dipole magnetic bottle preset.
 #[derive(Default)]
@@ -33,6 +35,7 @@ pub(crate) fn build_dipole_scene(
     scene: &mut Scene,
     kp_index: f64,
     dipole_state: &DipoleBottleState,
+    primaries: &SpectralPrimaries,
 ) -> DipoleHandles {
     // 1. Starfield backdrop.
     let star_mesh = scene.add_mesh(build_uv_sphere(1.0, 6, 4));
@@ -42,26 +45,12 @@ pub(crate) fn build_dipole_scene(
         p.y = -p.y;
     }
     all_stars.extend(neg_stars);
-    let mut star_mat = Material::glow([0.86, 0.92, 1.0], 2.5);
-    star_mat.emissive = 2.5;
-    scene.instances.push(Instances {
-        mesh: star_mesh,
-        material: star_mat,
-        scale: 0.14,
-        offsets: all_stars,
-    });
+    add_glow_instances(scene, star_mesh, [0.86, 0.92, 1.0], 2.5, 0.14, all_stars);
 
     // 2. Earth globe with glowing polar auroral ovals.
-    let earth_tex = scene.add_texture(bake_earth_oval_texture(kp_index));
+    let earth_tex = scene.add_texture(bake_earth_oval_texture(kp_index, primaries));
     let earth_mesh = scene.add_mesh(build_uv_sphere(RE_SCALE, 40, 24));
-    let mut earth_mat = Material::textured(
-        Maps {
-            albedo: Some(earth_tex),
-            ..Maps::NONE
-        },
-        0.55,
-        0.0,
-    );
+    let mut earth_mat = albedo_material(earth_tex, 0.55);
     earth_mat.emissive = 0.55;
     scene.add_node(earth_mesh, Mat4::IDENTITY, earth_mat);
 
@@ -72,37 +61,34 @@ pub(crate) fn build_dipole_scene(
     scene.add_node(field_mesh, Mat4::IDENTITY, field_mat);
 
     // 4. Dynamic helical Boris trajectory trails (emerald trapped + magenta loss-cone).
-    let trapped_mesh = scene.add_mesh(build_particle_trails_mesh(dipole_state, false));
-    scene.dynamic_meshes.push(trapped_mesh);
-    let trapped_mat = Material::glow([0.18, 1.0, 0.58], 4.2);
-    scene.add_node(trapped_mesh, Mat4::IDENTITY, trapped_mat);
-
-    let loss_mesh = scene.add_mesh(build_particle_trails_mesh(dipole_state, true));
-    scene.dynamic_meshes.push(loss_mesh);
-    let loss_mat = Material::glow([1.0, 0.28, 0.85], 5.2);
-    scene.add_node(loss_mesh, Mat4::IDENTITY, loss_mat);
+    let mut add_trail = |loss_cone: bool, rgb: [f32; 3], emissive: f32| {
+        let mesh = scene.add_mesh(empty_particle_trails_mesh(dipole_state, loss_cone));
+        scene.dynamic_meshes.push(mesh);
+        scene.add_node(mesh, Mat4::IDENTITY, Material::glow(rgb, emissive));
+        mesh
+    };
+    let trapped_mesh = add_trail(false, [0.18, 1.0, 0.58], 4.2);
+    let loss_mesh = add_trail(true, [1.0, 0.28, 0.85], 5.2);
 
     // 5. Glowing instanced particle heads (trapped emerald + precipitating magenta).
     let head_mesh = scene.add_mesh(build_uv_sphere(1.0, 10, 8));
-    let mut trapped_head_mat = Material::glow([0.35, 1.0, 0.75], 10.0);
-    trapped_head_mat.emissive = 10.0;
-    let trapped_inst_idx = scene.instances.len();
-    scene.instances.push(Instances {
-        mesh: head_mesh,
-        material: trapped_head_mat,
-        scale: 0.19,
-        offsets: Vec::with_capacity(dipole_state.particles.len()),
-    });
-
-    let mut loss_head_mat = Material::glow([1.0, 0.40, 0.92], 12.0);
-    loss_head_mat.emissive = 12.0;
-    let loss_inst_idx = scene.instances.len();
-    scene.instances.push(Instances {
-        mesh: head_mesh,
-        material: loss_head_mat,
-        scale: 0.21,
-        offsets: Vec::with_capacity(dipole_state.particles.len()),
-    });
+    let cap = dipole_state.particles.len();
+    let trapped_inst_idx = add_glow_instances(
+        scene,
+        head_mesh,
+        [0.35, 1.0, 0.75],
+        10.0,
+        0.19,
+        Vec::with_capacity(cap),
+    );
+    let loss_inst_idx = add_glow_instances(
+        scene,
+        head_mesh,
+        [1.0, 0.40, 0.92],
+        12.0,
+        0.21,
+        Vec::with_capacity(cap),
+    );
 
     apply_dipole_lighting(scene);
     DipoleHandles {
@@ -123,22 +109,23 @@ pub(crate) fn refresh_dipole_visuals(
     handles: &mut DipoleHandles,
     dipole_state: &DipoleBottleState,
 ) {
-    if let Some(mesh_id) = handles.trapped_trail_mesh {
-        if let Some(slot) = scene.meshes.get_mut(mesh_id.0 as usize) {
-            rebuild_particle_trails_mesh_into(slot, dipole_state, false, &mut handles.pts_scratch);
+    for (mesh_opt, loss_cone) in [
+        (handles.trapped_trail_mesh, false),
+        (handles.loss_trail_mesh, true),
+    ] {
+        if let Some(slot) = mesh_opt.and_then(|id| scene.meshes.get_mut(id.0 as usize)) {
+            rebuild_particle_trails_mesh_into(
+                slot,
+                dipole_state,
+                loss_cone,
+                &mut handles.pts_scratch,
+            );
         }
     }
-    if let Some(mesh_id) = handles.loss_trail_mesh {
-        if let Some(slot) = scene.meshes.get_mut(mesh_id.0 as usize) {
-            rebuild_particle_trails_mesh_into(slot, dipole_state, true, &mut handles.pts_scratch);
-        }
-    }
-    if let Some(idx) = handles.trapped_inst_idx {
-        if let Some(inst) = scene.instances.get_mut(idx) {
-            inst.offsets.clear();
-        }
-    }
-    if let Some(idx) = handles.loss_inst_idx {
+    for idx in [handles.trapped_inst_idx, handles.loss_inst_idx]
+        .into_iter()
+        .flatten()
+    {
         if let Some(inst) = scene.instances.get_mut(idx) {
             inst.offsets.clear();
         }
@@ -151,10 +138,8 @@ pub(crate) fn refresh_dipole_visuals(
         } else {
             handles.trapped_inst_idx
         };
-        if let Some(idx) = target_idx {
-            if let Some(inst) = scene.instances.get_mut(idx) {
-                inst.offsets.push(w);
-            }
+        if let Some(inst) = target_idx.and_then(|idx| scene.instances.get_mut(idx)) {
+            inst.offsets.push(w);
         }
     }
 }

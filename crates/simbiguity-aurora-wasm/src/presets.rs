@@ -1,10 +1,7 @@
 //! Presets, default physics parameters, framing cameras, and nocturnal
 //! arctic lighting configuration for `simbiguity-aurora-wasm`.
 
-use std::vec;
-use std::vec::Vec;
-
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::{LightSource, OrbitCamera, Scene};
 
 use crate::curtain_mesh::CurtainPlacement;
@@ -63,48 +60,28 @@ impl PresetKind {
     }
 }
 
+fn fjord_camera(target: Vec3, distance: f64, yaw: f64, pitch: f64, fov_y: f64) -> OrbitCamera {
+    OrbitCamera {
+        target,
+        distance,
+        yaw,
+        pitch,
+        fov_y,
+        near: 0.3,
+        far: 420.0,
+        min_pitch: -0.25,
+        max_pitch: 1.35,
+        min_distance: 14.0,
+        max_distance: 130.0,
+    }
+}
+
 /// Framing orbit camera for each preset.
 pub(crate) fn preset_camera(kind: PresetKind) -> OrbitCamera {
     match kind {
-        PresetKind::Quiet => OrbitCamera {
-            target: Vec3::new(0.0, 10.5, -18.0),
-            distance: 52.0,
-            yaw: 0.08,
-            pitch: 0.06,
-            fov_y: 0.86,
-            near: 0.3,
-            far: 420.0,
-            min_pitch: -0.25,
-            max_pitch: 1.35,
-            min_distance: 14.0,
-            max_distance: 130.0,
-        },
-        PresetKind::Substorm => OrbitCamera {
-            target: Vec3::new(0.0, 12.0, -16.0),
-            distance: 48.0,
-            yaw: -0.10,
-            pitch: 0.04,
-            fov_y: 0.92,
-            near: 0.3,
-            far: 420.0,
-            min_pitch: -0.25,
-            max_pitch: 1.35,
-            min_distance: 14.0,
-            max_distance: 130.0,
-        },
-        PresetKind::Sar => OrbitCamera {
-            target: Vec3::new(0.0, 13.0, -18.0),
-            distance: 54.0,
-            yaw: 0.14,
-            pitch: 0.07,
-            fov_y: 0.88,
-            near: 0.3,
-            far: 420.0,
-            min_pitch: -0.25,
-            max_pitch: 1.35,
-            min_distance: 14.0,
-            max_distance: 130.0,
-        },
+        PresetKind::Quiet => fjord_camera(Vec3::new(0.0, 10.5, -18.0), 52.0, 0.08, 0.06, 0.86),
+        PresetKind::Substorm => fjord_camera(Vec3::new(0.0, 12.0, -16.0), 48.0, -0.10, 0.04, 0.92),
+        PresetKind::Sar => fjord_camera(Vec3::new(0.0, 13.0, -18.0), 54.0, 0.14, 0.07, 0.88),
         PresetKind::Dipole => OrbitCamera {
             target: Vec3::new(0.0, 0.0, 0.0),
             distance: 15.5,
@@ -119,6 +96,11 @@ pub(crate) fn preset_camera(kind: PresetKind) -> OrbitCamera {
             max_distance: 40.0,
         },
     }
+}
+
+#[inline(never)]
+fn unit_dir(x: f64, y: f64, z: f64) -> Vec3 {
+    Vec3::new(x, y, z).normalize().unwrap_or(Vec3::Y)
 }
 
 /// Applies nocturnal arctic moonlight + dynamic spectral aurora sky lighting
@@ -136,14 +118,9 @@ pub(crate) fn apply_fjord_lighting(
     scene.ambient_lux = 0.28 + 0.08 * kp_index;
     scene.clear = [0.008, 0.015, 0.036, 1.0];
 
-    let norm_dir = |x: f64, y: f64, z: f64| -> Vec3 {
-        let l = float::sqrt(x * x + y * y + z * z).max(1e-9);
-        Vec3::new(x / l, y / l, z / l)
-    };
-
     // Crisp cold polar moonlight raking across the snow-capped fjord ridges.
     scene.lights.push(LightSource::Sun {
-        direction: norm_dir(0.52, 0.44, 0.73),
+        direction: unit_dir(0.52, 0.44, 0.73),
         lux: 1.85,
         color: [0.58, 0.76, 1.0],
     });
@@ -157,7 +134,7 @@ pub(crate) fn apply_fjord_lighting(
     ];
     let aurora_lux = (0.55 + 0.24 * kp_index + 0.75 * substorm_pulse).min(3.4);
     scene.lights.push(LightSource::Sun {
-        direction: norm_dir(-0.18, 0.92, -0.34),
+        direction: unit_dir(-0.18, 0.92, -0.34),
         lux: aurora_lux,
         color: cool_tint,
     });
@@ -186,26 +163,22 @@ pub(crate) fn apply_dipole_lighting(scene: &mut Scene) {
     scene.ambient_lux = 0.65;
     scene.clear = [0.004, 0.008, 0.020, 1.0];
 
-    let sun = Vec3::new(0.76, 0.38, 0.52).normalize().unwrap_or(Vec3::X);
     scene.lights.push(LightSource::Sun {
-        direction: sun,
+        direction: unit_dir(0.76, 0.38, 0.52),
         lux: 9.5,
         color: [0.96, 0.98, 1.0],
     });
-    let fill = Vec3::new(-0.55, -0.30, -0.78)
-        .normalize()
-        .unwrap_or(Vec3::Z);
     scene.lights.push(LightSource::Sun {
-        direction: fill,
+        direction: unit_dir(-0.55, -0.30, -0.78),
         lux: 1.4,
         color: [0.35, 0.55, 0.95],
     });
 }
 
 /// Curtain ribbon placement geometry for each fjord preset.
-pub(crate) fn preset_curtain_placements(kind: PresetKind) -> Vec<CurtainPlacement> {
+pub(crate) fn preset_curtain_placements(kind: PresetKind) -> &'static [CurtainPlacement] {
     match kind {
-        PresetKind::Quiet => vec![
+        PresetKind::Quiet => &[
             CurtainPlacement {
                 xz_scale: 0.68,
                 z_offset: -36.0,
@@ -225,7 +198,7 @@ pub(crate) fn preset_curtain_placements(kind: PresetKind) -> Vec<CurtainPlacemen
                 mirror_arc: true,
             },
         ],
-        PresetKind::Substorm => vec![
+        PresetKind::Substorm => &[
             CurtainPlacement {
                 xz_scale: 0.66,
                 z_offset: -28.0,
@@ -254,7 +227,7 @@ pub(crate) fn preset_curtain_placements(kind: PresetKind) -> Vec<CurtainPlacemen
                 mirror_arc: false,
             },
         ],
-        PresetKind::Sar => vec![
+        PresetKind::Sar => &[
             CurtainPlacement {
                 xz_scale: 0.72,
                 z_offset: -36.0,
@@ -274,6 +247,6 @@ pub(crate) fn preset_curtain_placements(kind: PresetKind) -> Vec<CurtainPlacemen
                 mirror_arc: true,
             },
         ],
-        PresetKind::Dipole => vec![],
+        PresetKind::Dipole => &[],
     }
 }

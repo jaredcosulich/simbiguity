@@ -24,21 +24,22 @@ fn build_srgb_u8_thresholds() -> Vec<f64> {
     let mut t = Vec::with_capacity(256);
     t.push(0.0);
     let max_bits = 1.0_f64.to_bits();
-    let mut lo_start = 0.0_f64.to_bits();
     for k in 1..256usize {
         let target = k as u8;
-        let mut lo = lo_start;
-        let mut hi = max_bits;
-        while lo < hi {
-            let mid = lo + ((hi - lo) >> 1);
-            if linear_to_srgb_u8(f64::from_bits(mid)) >= target {
-                hi = mid;
-            } else {
-                lo = mid + 1;
-            }
+        let s = (k as f64 - 0.5) / 255.0;
+        let approx = if s <= 0.040_45 {
+            s / 12.92
+        } else {
+            float::powf((s + 0.055) / 1.055, 2.4)
+        };
+        let mut bits = approx.to_bits().min(max_bits);
+        while bits > 0 && linear_to_srgb_u8(f64::from_bits(bits - 1)) >= target {
+            bits -= 1;
         }
-        t.push(f64::from_bits(lo));
-        lo_start = lo;
+        while bits < max_bits && linear_to_srgb_u8(f64::from_bits(bits)) < target {
+            bits += 1;
+        }
+        t.push(f64::from_bits(bits));
     }
     t
 }
@@ -70,6 +71,10 @@ pub(crate) fn wavelength_to_linear_srgb(lambda_nm: f64) -> [f64; 3] {
 impl SpectralPrimaries {
     /// Computes the three auroral line linear-sRGB primaries from `simbiguity-colour`.
     pub(crate) fn compute() -> Self {
+        Self::compute_with_thresholds(build_srgb_u8_thresholds())
+    }
+
+    pub(crate) fn compute_with_thresholds(srgb_thresholds: Vec<f64>) -> Self {
         let mut green = wavelength_to_linear_srgb(LAMBDA_O_GREEN_NM);
         // 557.7 nm sits slightly yellow-green on the spectral locus; keep the
         // physical CIE green while retaining the iconic cyan-emerald atmospheric
@@ -84,7 +89,7 @@ impl SpectralPrimaries {
             green_5577: green,
             red_6300: red,
             violet_4278: violet,
-            srgb_thresholds: build_srgb_u8_thresholds(),
+            srgb_thresholds,
         }
     }
 
@@ -104,16 +109,34 @@ impl SpectralPrimaries {
     /// Encodes a linear-light channel in `[0, 1]` to an sRGB `u8` byte using
     /// the precomputed exact threshold table (bit-identical to [`linear_to_srgb_u8`]).
     #[inline(never)]
+    #[allow(clippy::manual_clamp)]
     pub(crate) fn encode_srgb_u8(&self, linear: f64) -> u8 {
-        let c = float::clamp_f64(linear, 0.0, 1.0);
+        let c = linear.max(0.0).min(1.0);
         let t = self.srgb_thresholds.as_slice();
-        let mut lo = 0usize;
-        let mut step = 128usize;
-        while step > 0 {
-            if t.get(lo + step).is_some_and(|&thr| c >= thr) {
-                lo += step;
-            }
-            step >>= 1;
+        if t.len() != 256 {
+            return 0;
+        }
+        let mut lo = if c >= t[128] { 128 } else { 0 };
+        if c >= t[lo | 64] {
+            lo |= 64;
+        }
+        if c >= t[lo | 32] {
+            lo |= 32;
+        }
+        if c >= t[lo | 16] {
+            lo |= 16;
+        }
+        if c >= t[lo | 8] {
+            lo |= 8;
+        }
+        if c >= t[lo | 4] {
+            lo |= 4;
+        }
+        if c >= t[lo | 2] {
+            lo |= 2;
+        }
+        if c >= t[lo | 1] {
+            lo |= 1;
         }
         lo as u8
     }
@@ -121,7 +144,6 @@ impl SpectralPrimaries {
 
 /// Encodes a linear-light channel in `[0, 1]` to an sRGB `u8` byte using
 /// `simbiguity_colour::cie::encode_srgb`.
-#[inline]
 pub(crate) fn linear_to_srgb_u8(linear: f64) -> u8 {
     let encoded = encode_srgb(float::clamp_f64(linear, 0.0, 1.0));
     float::clamp_f64(float::round(encoded * 255.0), 0.0, 255.0) as u8

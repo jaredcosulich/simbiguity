@@ -2,9 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  applyStateToScene,
   createAuroraController,
   LIVE_STEP_INTERVAL_MS,
   LIVE_STEP_SECONDS,
+  resetUploadedResourcesForPresetSwitch,
   syncSceneGpuResources,
 } from "./controller.js";
 
@@ -266,5 +268,195 @@ describe("createAuroraController", () => {
     assert.equal(sims[3].preset, "dipole");
     assert.equal(timers.size, 0);
     assert.ok(executed.length >= 6);
+  });
+
+  // Verifies applyStateToScene skips redundant setParams on default preset parameters and applies overrides when non-default.
+  it("applies only non-default params time and camera via applyStateToScene", () => {
+    const defaultSim = makeFakeSim();
+    applyStateToScene(defaultSim, {
+      preset: "quiet",
+      kp: 2.0,
+      e0: 2.4,
+      t: 0,
+      cam: null,
+    });
+    assert.deepEqual(defaultSim.log, []);
+
+    const overrideSim = makeFakeSim();
+    applyStateToScene(overrideSim, {
+      preset: "quiet",
+      kp: 6.5,
+      e0: 2.4,
+      t: 1.25,
+      cam: [90, 45, 50],
+    });
+    assert.equal(overrideSim.log.length, 3);
+    assert.deepEqual(overrideSim.log[0], ["setParams", 6.5, 2.4]);
+    assert.deepEqual(overrideSim.log[1], ["step", 1.25]);
+    assert.equal(overrideSim.log[2][0], "setCamera");
+    assert.ok(Math.abs(overrideSim.log[2][1] - Math.PI / 2) < 1e-9);
+    assert.equal(overrideSim.log[2][3], 50);
+  });
+
+  // Verifies resetUploadedResourcesForPresetSwitch preserves static fjord resources across fjord switches and resets on dipole switches.
+  it("preserves static fjord GPU caches across fjord switches and clears on dipole", () => {
+    const cache = {
+      meshes: new Map([
+        [0, 1],
+        [1, 1],
+        [2, 1],
+        [3, 4],
+        [4, 4],
+      ]),
+      textures: new Map([
+        [0, 1],
+        [1, 2],
+        [2, 1],
+        [3, 5],
+      ]),
+    };
+    const kept = resetUploadedResourcesForPresetSwitch(cache, true, true);
+    assert.equal(kept, cache);
+    assert.deepEqual(Array.from(kept.meshes.keys()), [0, 1, 2]);
+    assert.deepEqual(Array.from(kept.textures.keys()), [0, 2]);
+
+    const cleared = resetUploadedResourcesForPresetSwitch(kept, true, false);
+    assert.equal(cleared.meshes.size, 0);
+    assert.equal(cleared.textures.size, 0);
+
+    const fresh = resetUploadedResourcesForPresetSwitch(null, true, true);
+    assert.equal(fresh.meshes.size, 0);
+    assert.equal(fresh.textures.size, 0);
+  });
+
+  // Verifies bootInitial overlaps scene setup with waitForPrewarm, executes frame 0 once, fires onSceneReady, and reuses static fjord GPU assets when switching presets.
+  it("overlaps bootInitial with prewarm and reuses static fjord GPU uploads on preset switch", async () => {
+    let releasePrewarm;
+    const prewarmGate = new Promise((resolve) => {
+      releasePrewarm = resolve;
+    });
+    const makeVersionedSim = (preset) => {
+      const log = [];
+      return {
+        preset,
+        log,
+        meshVersion: () => 1,
+        meshCount: () => 5,
+        meshVersionAt: () => 1,
+        mesh: (id) => ({
+          id,
+          vertices: new Float32Array([id]),
+          indices: new Uint32Array([0]),
+          surface: null,
+        }),
+        textureCount: () => 4,
+        textureVersion: () => 1,
+        texture: (id) => ({ id, width: 1, height: 1, pixels: new Uint8Array(4), srgb: true }),
+        setParams: (kp, e0) => log.push(["setParams", kp, e0]),
+        step: (dt) => log.push(["step", dt]),
+        setCamera: () => {},
+        frame: () => new Uint32Array([1]),
+        readouts: () => ({
+          preset,
+          kp: 2.0,
+          energyKev: 2.4,
+          ovalLatDeg: 64.8,
+          powerGw: 18.0,
+          peakGreenKm: 124.0,
+          peakRedKm: 267.0,
+          peakVioletKm: 112.0,
+          redAboveGreenKm: 143.0,
+          lShell: 5.51,
+          lossConeDeg: 3.55,
+          bEqNt: 186.0,
+          energyDrift: 1e-15,
+          mirrorBounces: 0,
+          precipitations: 0,
+          profile: [],
+        }),
+        free: () => log.push(["free"]),
+      };
+    };
+    const sims = [];
+    const exec = {
+      events: [],
+      uploaded: [],
+      uploadMesh(id) {
+        this.uploaded.push(["mesh", id]);
+      },
+      uploadTexture(id) {
+        this.uploaded.push(["tex", id]);
+      },
+      async waitForPrewarm() {
+        this.events.push("waitForPrewarm");
+        await prewarmGate;
+      },
+      execute() {
+        this.events.push("execute");
+      },
+    };
+    const aurora = {
+      scene: (preset) => {
+        const s = makeVersionedSim(preset);
+        sims.push(s);
+        exec.events.push(`scene:${preset}`);
+        return s;
+      },
+    };
+    const win = {
+      devicePixelRatio: 1,
+      location: { hash: "#preset=quiet&still=1" },
+      history: {
+        replaceState: (_s, _t, h) => {
+          win.location.hash = h;
+        },
+      },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    };
+    const doc = {
+      getElementById: () => null,
+      querySelectorAll: () => [],
+    };
+    const canvas = { clientWidth: 320, clientHeight: 240, width: 0, height: 0 };
+
+    const ctrl = createAuroraController({
+      canvas,
+      chartCanvas: null,
+      aurora,
+      exec,
+      doc,
+      win,
+      onSceneReady: () => exec.events.push("ready"),
+    });
+
+    const bootPromise = ctrl.bootInitial();
+    assert.deepEqual(exec.events, ["scene:quiet", "waitForPrewarm"]);
+    assert.equal(sims[0].log.some(([op]) => op === "setParams"), false);
+    assert.deepEqual(exec.uploaded, [
+      ["mesh", 0],
+      ["mesh", 1],
+      ["mesh", 2],
+      ["mesh", 3],
+      ["mesh", 4],
+      ["tex", 0],
+      ["tex", 1],
+      ["tex", 2],
+      ["tex", 3],
+    ]);
+
+    releasePrewarm();
+    await bootPromise;
+    assert.deepEqual(exec.events, ["scene:quiet", "waitForPrewarm", "execute", "ready"]);
+
+    // Switching from quiet to substorm skips static fjord meshes (0..2) and textures (0, 2).
+    exec.uploaded.length = 0;
+    ctrl.applyHash("#preset=substorm&still=1");
+    assert.deepEqual(exec.uploaded, [
+      ["mesh", 3],
+      ["mesh", 4],
+      ["tex", 1],
+      ["tex", 3],
+    ]);
   });
 });

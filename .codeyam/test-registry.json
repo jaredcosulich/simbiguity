@@ -2710,6 +2710,33 @@
       "runner": "realtime-budget"
     },
     {
+      "description": "Interleaved native same-run ratio of new AuroraView::new Quiet boot divided by aurora_view_new_reference stays <= 0.45x",
+      "file": "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::aurora_boot_cost_ratio",
+      "line": 782,
+      "registeredAt": "2027-01-01T19:19:08.629579141+00:00",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "Plan acceptance (`aurora_boot_matches_legacy_boot == 0`): verifies bit-exact equality between the new `AuroraView::new` and `aurora_view_new_reference` across all four presets for fingerprint, encoded frame words, every texture's bytes/metadata, every mesh buffer, and JSON readouts.",
+      "file": "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::aurora_boot_matches_legacy_boot",
+      "line": 698,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic per-phase wall-time breakdown of AuroraView::new vs aurora_view_new_reference across all presets",
+      "file": "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::aurora_boot_phase_breakdown",
+      "line": 829,
+      "registeredAt": "2027-01-01T19:19:19.096083+00:00",
+      "runner": "realtime-budget"
+    },
+    {
       "description": "Plan acceptance (`dunes_boot_matches_legacy_boot`): verifies bit-identical fingerprint, encoded frame words, dune texture bytes, ribbon mesh buffers, and readout JSON across all four presets plus shared-link `setMaterial` and `setWind` overrides.",
       "file": "crates/simbiguity-aeolian-wasm/src/boot_tests.rs",
       "format": "cargo",
@@ -10499,7 +10526,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
       "format": "cargo",
       "key": "curtain_mesh::tests::fill_curtain_indices_emits_double_sided_in_bounds_triangles",
-      "line": 230,
+      "line": 231,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -10508,7 +10535,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
       "format": "cargo",
       "key": "curtain_mesh::tests::populate_curtain_base_positions_respects_mirror_arc",
-      "line": 245,
+      "line": 246,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -10517,7 +10544,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
       "format": "cargo",
       "key": "curtain_mesh::tests::rebuild_curtain_mesh_into_matches_fresh_build_bit_for_bit",
-      "line": 262,
+      "line": 263,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -10526,7 +10553,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
       "format": "cargo",
       "key": "curtain_texture::tests::cached_curtain_bake_matches_cold_bake_bit_for_bit",
-      "line": 263,
+      "line": 266,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -10535,7 +10562,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
       "format": "cargo",
       "key": "curtain_texture::tests::compute_curtain_ray_weights_tapers_ends_and_responds_to_substorm",
-      "line": 245,
+      "line": 248,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -10544,7 +10571,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
       "format": "cargo",
       "key": "curtain_texture::tests::curtain_cache_hits_on_same_params_and_invalidates_on_change",
-      "line": 222,
+      "line": 225,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -11819,8 +11846,17 @@
       "file": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
       "format": "cargo",
       "key": "dipole_mesh::tests::dipole_in_place_rebuilds_match_fresh_builders_bit_for_bit",
-      "line": 269,
+      "line": 279,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `DipoleBottleState::new()` matches the compile-time initial fingerprint, energy drift, mirror-bounce, and precipitation constants bit-for-bit so fjord presets can skip unused Boris trajectory warm-up.",
+      "file": "crates/simbiguity-aurora-wasm/src/dipole_scene.rs",
+      "format": "cargo",
+      "key": "dipole_scene::tests::dipole_bottle_initial_state_is_deterministic",
+      "line": 202,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "cargo"
     },
     {
@@ -14181,11 +14217,38 @@
       "runner": "cargo"
     },
     {
+      "description": "`push_grid_indices` emits `6 * (n - 1)^2` counter-clockwise indices strictly within `0..n*n` for an `n × n` terrain or water grid.",
+      "file": "crates/simbiguity-aurora-wasm/src/fjord.rs",
+      "format": "cargo",
+      "key": "fjord::tests::push_grid_indices_emits_expected_quad_triangles",
+      "line": 214,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`FjordRowSampler::height` reproduces `fjord_height` bit-for-bit across open-water channel cells, mountain flanks, and the distant headwall.",
+      "file": "crates/simbiguity-aurora-wasm/src/fjord_noise.rs",
+      "format": "cargo",
+      "key": "fjord_noise::tests::fjord_row_sampler_matches_pointwise_height_bit_for_bit",
+      "line": 195,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`NoiseZ` row sampling matches point-wise `reference_value_noise` within 4 ULPs across negative, zero, and multi-cell positive x ranges.",
+      "file": "crates/simbiguity-aurora-wasm/src/fjord_noise.rs",
+      "format": "cargo",
+      "key": "fjord_noise::tests::noise_z_matches_pointwise_value_noise_bit_for_bit",
+      "line": 177,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`refresh_fjord_visuals` marks water dirty on the first bake and on parameter changes, but skips water re-baking on warm steps with fixed eye.",
       "file": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
       "format": "cargo",
       "key": "fjord_view::tests::refresh_fjord_visuals_skips_water_rebake_when_eye_and_params_unchanged",
-      "line": 291,
+      "line": 316,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -14194,7 +14257,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
       "format": "cargo",
       "key": "fjord_view::tests::refresh_fjord_water_rebakes_only_on_eye_motion",
-      "line": 310,
+      "line": 335,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -36856,7 +36919,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/readouts.rs",
       "format": "cargo",
       "key": "readouts::tests::cached_format_readouts_matches_cold_output_byte_for_byte",
-      "line": 188,
+      "line": 189,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -36973,7 +37036,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/readouts.rs",
       "format": "cargo",
       "key": "readouts::tests::readout_cache_hits_on_step_and_invalidates_on_param_change",
-      "line": 166,
+      "line": 167,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -45040,7 +45103,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::encode_srgb_u8_matches_exact_formula_bit_for_bit",
-      "line": 137,
+      "line": 159,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -49824,6 +49887,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies applyStateToScene skips redundant setParams on default preset parameters and applies overrides when non-default.",
+      "file": "site/demos/aurora/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › applies only non-default params time and camera via applyStateToScene",
+      "line": 274,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Applies pendulum angle, integrator, time scale, restitution, friction, and optional wind to the physics world.",
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
@@ -50109,6 +50181,15 @@
       "key": "test › attaches two scope probes to source and load ends of 200-section line on 10 us sweep",
       "line": 82,
       "registeredAt": "2027-01-01T02:30:12.980514874+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Target acceptance test aurora_load_ms: verifies scoped aurora startup options, fast real WASM boot and static fjord GPU reuse across preset switches via loadAurora and syncSceneGpuResources, and pins aurora's advisory load ceiling at <= 700 ms.",
+      "file": "site/integration/demo-health.test.js",
+      "format": "junit-xml",
+      "key": "test › aurora_load_ms",
+      "line": 577,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "node"
     },
     {
@@ -50991,6 +51072,15 @@
       "key": "test › builds scoped executor options and deferred prewarm keys",
       "line": 63,
       "registeredAt": "2027-01-01T00:45:17.436796239+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies auroraExecutorOptions wires scoped shader lists, verifyShaders false, prewarmKeys callback, and eagerPrograms.",
+      "file": "site/demos/aurora/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › builds scoped pickExecutor options for aurora boot",
+      "line": 65,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "node"
     },
     {
@@ -58524,6 +58614,15 @@
       "key": "test › exposes bridge metadata and forwards hrfEval",
       "line": 30,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies the scoped WGSL and GLSL shader lists stay frozen at the exact 9 files required by aurora presets.",
+      "file": "site/demos/aurora/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › exposes exact frozen 9-shader WGSL and GLSL allowlists",
+      "line": 17,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "node"
     },
     {
@@ -66163,7 +66262,7 @@
       "file": "site/demos/aurora/controller.test.js",
       "format": "junit-xml",
       "key": "test › manages scene lifecycle timers controls and hash updates",
-      "line": 174,
+      "line": 176,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68436,6 +68535,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bootInitial overlaps scene setup with waitForPrewarm, executes frame 0 once, fires onSceneReady, and reuses static fjord GPU assets when switching presets.",
+      "file": "site/demos/aurora/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › overlaps bootInitial with prewarm and reuses static fjord GPU uploads on preset switch",
+      "line": 333,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies runInitialBoot builds and encodes before awaiting waitForPrewarm then presents and marks timings.",
       "file": "site/demos/wind/startup.test.js",
       "format": "junit-xml",
@@ -69714,6 +69822,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies WebGL2 eager and deferred program ID lists omit glow program 2 on fjord boot and include it on dipole boot.",
+      "file": "site/demos/aurora/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › partitions WebGL2 eager and deferred program IDs by preset",
+      "line": 55,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies dunesInitialGlPrograms and dunesDeferredGlPrograms partition WebGL2 programs per preset.",
       "file": "site/demos/dunes/startup.test.js",
       "format": "junit-xml",
@@ -70692,6 +70809,15 @@
       "key": "test › preserves shadow targets across cached frames without CreateTarget and rebinds textures",
       "line": 1491,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies resetUploadedResourcesForPresetSwitch preserves static fjord resources across fjord switches and resets on dipole switches.",
+      "file": "site/demos/aurora/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves static fjord GPU caches across fjord switches and clears on dipole",
+      "line": 302,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "node"
     },
     {
@@ -78840,6 +78966,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies WebGPU initial and deferred prewarm pipeline keys partition fjord and dipole pipelines cleanly.",
+      "file": "site/demos/aurora/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › selects exact WebGPU initial and deferred prewarm keys per preset",
+      "line": 29,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Forces gpu mode, parses clamped grid resolution, and detects compare flag with hash precedence.",
       "file": "site/js/gpu-sim.test.js",
       "format": "junit-xml",
@@ -83542,7 +83677,7 @@
       "file": "site/demos/aurora/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads meshes and textures once per meshVersion change",
-      "line": 82,
+      "line": 84,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83650,7 +83785,7 @@
       "file": "site/demos/aurora/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads only dirty curtain resources on live step and water texture on orbit",
-      "line": 101,
+      "line": 103,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "node"
     },
@@ -84309,6 +84444,15 @@
       "key": "test › warms deferred pipelines on WebGPU and WebGL2 and handles error paths",
       "line": 88,
       "registeredAt": "2027-01-01T10:20:38.076106118+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies scheduleDeferredPrewarm handles WebGPU prewarm, WebGL2 async program compile, errors, and null/noop executors.",
+      "file": "site/demos/aurora/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › warms deferred pipelines on WebGPU and WebGL2 and handles no-op or error cases",
+      "line": 76,
+      "registeredAt": "2027-01-01T19:14:42.233562742+00:00",
       "runner": "node"
     },
     {
@@ -96091,7 +96235,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/water.rs",
       "format": "cargo",
       "key": "water::tests::bake_water_reflection_texture_responds_to_eye_motion",
-      "line": 327,
+      "line": 415,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -96100,7 +96244,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/water.rs",
       "format": "cargo",
       "key": "water::tests::fill_water_ray_flux_scales_with_substorm_pulse",
-      "line": 269,
+      "line": 357,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
@@ -96109,7 +96253,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/water.rs",
       "format": "cargo",
       "key": "water::tests::sample_water_reflection_rgb_is_bounded_and_view_dependent",
-      "line": 286,
+      "line": 374,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },

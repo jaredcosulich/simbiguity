@@ -21659,8 +21659,8 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
         "crates/simbiguity-physics/src/impulse_fixed.rs::solve_isolated_fixed_a",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4",
         "crates/simbiguity-physics/src/solver.rs::__file_root__"
       ],
       "imports": [],
@@ -21678,8 +21678,6 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep_point",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::sweep_interleaved",
@@ -22421,8 +22419,6 @@
     "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair": {
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::sweep_interleaved"
@@ -22440,10 +22436,9 @@
         "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools",
         "crates/simbiguity-physics/src/contacts.rs::MAX_MANIFOLD_POINTS",
         "crates/simbiguity-physics/src/impulse.rs::Softness",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_normal_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_twist_impulse",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::inv_inertia",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep_friction",
@@ -22456,19 +22451,47 @@
       ],
       "name": "PackedPair"
     },
+    "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse": {
+      "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep_twist_friction"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::all",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::any",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitand",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::bitor",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::eq",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::fmt",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::from_bools",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::not",
+        "crates/simbiguity-math/src/simd.rs::Mask64x2::to_bools",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::inv_inertia",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "inherentMethod": true,
+      "name": "PackedPair::apply_angular_impulse",
+      "namedMethods": [
+        "add",
+        "inv_inertia",
+        "select"
+      ]
+    },
     "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start": {
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-physics/src/contacts.rs::MAX_MANIFOLD_POINTS",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_normal_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_twist_impulse",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
       ],
       "inherentMethod": true,
@@ -22476,9 +22499,8 @@
       "namedMethods": [
         "add",
         "any",
+        "apply_angular_impulse",
         "apply_impulse",
-        "apply_normal_impulse",
-        "apply_twist_impulse",
         "ne",
         "scale",
         "select",
@@ -22490,7 +22512,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_normal_impulse",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep_point",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep_tangent_friction"
       ],
       "imports": [
@@ -22581,8 +22603,8 @@
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_twist_impulse"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -22600,7 +22622,7 @@
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -22648,7 +22670,7 @@
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-physics/src/impulse.rs::Softness",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_normal_impulse",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse",
         "crates/simbiguity-physics/src/solver.rs::MAX_PUSH_SPEED"
       ],
       "inherentMethod": true,
@@ -22656,12 +22678,13 @@
       "namedMethods": [
         "add",
         "any",
-        "apply_normal_impulse",
+        "apply_impulse",
         "cross",
         "dot_zero",
         "gt",
         "max",
         "ne",
+        "scale",
         "select",
         "splat"
       ]
@@ -22699,18 +22722,19 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_twist_impulse"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse"
       ],
       "inherentMethod": true,
       "name": "PackedPair::sweep_twist_friction",
       "namedMethods": [
         "any",
-        "apply_twist_impulse",
+        "apply_angular_impulse",
         "dot_zero",
         "gt",
         "max",
         "min",
         "ne",
+        "scale",
         "select"
       ]
     },
@@ -22718,8 +22742,8 @@
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -22808,18 +22832,29 @@
         "crates/simbiguity-physics/src/solver_substeps.rs::solve_isolated_bodies"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
+        "crates/simbiguity-physics/src/impulse.rs::SLIP_SPEED_THRESHOLD",
         "crates/simbiguity-physics/src/impulse.rs::Softness",
         "crates/simbiguity-physics/src/impulse.rs::SolverBody",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::sweep",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::update_stick_slip",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody"
       ],
       "name": "solve_isolated_fixed_a_4pt_x2",
       "namedMethods": [
+        "advance_pose",
+        "apply_forces_and_warm_start",
         "pack",
-        "unpack"
+        "refresh_gaps",
+        "select",
+        "splat",
+        "sweep",
+        "unpack",
+        "update_stick_slip"
       ]
     },
     "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4": {
@@ -22829,24 +22864,34 @@
         "crates/simbiguity-physics/src/solver_substeps.rs::solve_isolated_bodies"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
+        "crates/simbiguity-physics/src/impulse.rs::SLIP_SPEED_THRESHOLD",
         "crates/simbiguity-physics/src/impulse.rs::Softness",
         "crates/simbiguity-physics/src/impulse.rs::SolverBody",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::update_stick_slip",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::sweep_interleaved",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody"
       ],
       "name": "solve_isolated_fixed_a_4pt_x4",
       "namedMethods": [
+        "advance_pose",
+        "apply_forces_and_warm_start",
         "pack",
-        "unpack"
+        "refresh_gaps",
+        "select",
+        "splat",
+        "unpack",
+        "update_stick_slip"
       ]
     },
     "crates/simbiguity-physics/src/impulse_fixed_x2.rs::sweep_interleaved": {
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps"
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -22868,8 +22913,6 @@
       "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::sweep_interleaved",
@@ -22900,7 +22943,6 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dv_force",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dw_torque",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dynamic_mask",
-        "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::fast_ground",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::gap",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::has_det",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::has_twist",
@@ -23416,7 +23458,6 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dv_force",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dw_torque",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::dynamic_mask",
-        "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::fast_ground",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::gap",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::has_det",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::has_twist",
@@ -23475,8 +23516,7 @@
         "inv_inertia",
         "is_movable",
         "new",
-        "splat",
-        "to_bits"
+        "splat"
       ]
     },
     "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::patch_rb": {
@@ -23551,7 +23591,6 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::pos",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::q",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::separation",
-        "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::v",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPoints::local_a",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPoints::local_b",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPoints::separation",
@@ -23723,7 +23762,6 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::advance_pose",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::pack",
-        "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::refresh_gaps",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::unpack"
       ],
       "imports": [
@@ -33533,8 +33571,6 @@
         "crates/simbiguity-physics/src/impulse.rs::solve",
         "crates/simbiguity-physics/src/impulse.rs::solve_pair",
         "crates/simbiguity-physics/src/impulse_fixed.rs::solve_isolated_fixed_a",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_pair_substeps",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::run_quad_substeps",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x2",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::solve_isolated_fixed_a_4pt_x4",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair",
@@ -40236,10 +40272,9 @@
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair",
+        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_angular_impulse",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_forces_and_warm_start",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_normal_impulse",
-        "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::apply_twist_impulse",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::inv_inertia",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair",
         "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs::PackedPair::advance_pose",

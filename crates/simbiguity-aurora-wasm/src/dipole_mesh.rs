@@ -2,7 +2,6 @@
 //! UV sphere mesh, Earth polar auroral oval texture, dipole field-line cage,
 //! and helical Boris trajectory trail tubes.
 
-use std::vec;
 use std::vec::Vec;
 
 use simbiguity_aurora::{DipoleField, DEFAULT_ATMOSPHERE_ALT_KM};
@@ -10,7 +9,8 @@ use simbiguity_math::{float, Vec3};
 use simbiguity_render::{Mesh, Texture};
 
 use crate::dipole_scene::{geomag_re_to_world, DipoleBottleState};
-use crate::spectral::linear_to_srgb_u8;
+use crate::fjord_view::solid_srgb_texture;
+use crate::spectral::SpectralPrimaries;
 
 /// Builds a UV-mapped sphere mesh of radius `radius`.
 pub(crate) fn build_uv_sphere(radius: f64, segs_u: usize, segs_v: usize) -> Mesh {
@@ -66,31 +66,41 @@ pub(crate) fn build_uv_sphere(radius: f64, segs_u: usize, segs_v: usize) -> Mesh
 
 /// Bakes an Earth globe texture in place into `tex` with deep oceans, polar ice
 /// caps, and glowing northern/southern auroral oval rings for `kp_index`.
-pub(crate) fn bake_earth_oval_texture_into(tex: &mut Texture, kp_index: f64) {
-    let w = 256usize;
-    let h = 128usize;
-    if tex.pixels.len() != w * h * 4 {
-        tex.pixels.resize(w * h * 4, 255);
+pub(crate) fn bake_earth_oval_texture_into(
+    tex: &mut Texture,
+    kp_index: f64,
+    primaries: &SpectralPrimaries,
+) {
+    const W: usize = 256;
+    const H: usize = 128;
+    if tex.pixels.len() != W * H * 4 {
+        tex.pixels.resize(W * H * 4, 255);
     }
-    tex.width = w as u32;
-    tex.height = h as u32;
+    tex.width = W as u32;
+    tex.height = H as u32;
     tex.srgb = true;
     let oval_lat = DipoleField::auroral_oval_latitude_deg(kp_index);
     let oval_width = 3.8 + 0.45 * float::clamp_f64(kp_index, 0.0, 9.0);
+    let inv_2w2 = 2.0 * oval_width * oval_width;
+    let kp_scale = 0.65 + 0.12 * kp_index;
 
     let mut px_chunks = tex.pixels.chunks_exact_mut(4);
-    for iy in 0..h {
-        let v = (iy as f64 + 0.5) / (h as f64);
+    for iy in 0..H {
+        let v = (iy as f64 + 0.5) / (H as f64);
         // v = 0 -> south pole (-90°), v = 1 -> north pole (+90°)
         let lat_deg = (v - 0.5) * 180.0;
         let abs_lat = float::abs(lat_deg);
-        for ix in 0..w {
-            let u = (ix as f64 + 0.5) / (w as f64);
+        let cos_lat = float::cos(lat_deg * 0.045);
+        let dlat = abs_lat - oval_lat;
+        let oval = float::exp(-(dlat * dlat) / inv_2w2);
+        let lat_07 = lat_deg * 0.07;
+        let lat_03 = lat_deg * 0.3;
+        for ix in 0..W {
+            let u = (ix as f64 + 0.5) / (W as f64);
             let lon = u * core::f64::consts::TAU;
 
             // Stylized midnight ocean + subtle dark continents + arctic/antarctic ice.
-            let cont = float::sin(lon * 2.0 + 0.4) * float::cos(lat_deg * 0.045)
-                + 0.5 * float::sin(lon * 5.0 - lat_deg * 0.07);
+            let cont = float::sin(lon * 2.0 + 0.4) * cos_lat + 0.5 * float::sin(lon * 5.0 - lat_07);
             let is_land = cont > 0.35 && abs_lat < 74.0;
             let is_ice = abs_lat > 72.0 + 4.0 * float::sin(lon * 3.0);
 
@@ -103,18 +113,16 @@ pub(crate) fn bake_earth_oval_texture_into(tex: &mut Texture, kp_index: f64) {
             };
 
             // Luminous northern & southern auroral oval rings!
-            let dlat = abs_lat - oval_lat;
-            let oval = float::exp(-(dlat * dlat) / (2.0 * oval_width * oval_width));
-            let shimmer = 0.72 + 0.28 * float::sin(lon * 7.0 + lat_deg * 0.3);
-            let glow = oval * shimmer * (0.65 + 0.12 * kp_index);
+            let shimmer = 0.72 + 0.28 * float::sin(lon * 7.0 + lat_03);
+            let glow = oval * shimmer * kp_scale;
             r = (r + 0.22 * glow).min(1.0);
             g = (g + 0.98 * glow).min(1.0);
             b = (b + 0.38 * glow).min(1.0);
 
             if let Some(px) = px_chunks.next() {
-                px[0] = linear_to_srgb_u8(r);
-                px[1] = linear_to_srgb_u8(g);
-                px[2] = linear_to_srgb_u8(b);
+                px[0] = primaries.encode_srgb_u8(r);
+                px[1] = primaries.encode_srgb_u8(g);
+                px[2] = primaries.encode_srgb_u8(b);
                 px[3] = 255;
             }
         }
@@ -123,14 +131,9 @@ pub(crate) fn bake_earth_oval_texture_into(tex: &mut Texture, kp_index: f64) {
 
 /// Bakes an Earth globe texture with deep oceans, polar ice caps, and glowing
 /// northern/southern auroral oval rings whose latitude expands with `kp_index`.
-pub(crate) fn bake_earth_oval_texture(kp_index: f64) -> Texture {
-    let mut tex = Texture {
-        width: 256,
-        height: 128,
-        pixels: vec![255u8; 256 * 128 * 4],
-        srgb: true,
-    };
-    bake_earth_oval_texture_into(&mut tex, kp_index);
+pub(crate) fn bake_earth_oval_texture(kp_index: f64, primaries: &SpectralPrimaries) -> Texture {
+    let mut tex = solid_srgb_texture(256, 128, 255);
+    bake_earth_oval_texture_into(&mut tex, kp_index, primaries);
     tex
 }
 
@@ -237,10 +240,9 @@ pub(crate) fn rebuild_particle_trails_mesh_into(
     }
 }
 
-/// Builds live helical trajectory trail tubes for either trapped (`loss_cone == false`)
-/// or loss-cone precipitating (`loss_cone == true`) particles, pre-reserving
-/// capacity for maximum trail length so warm steps allocate nothing.
-pub(crate) fn build_particle_trails_mesh(state: &DipoleBottleState, loss_cone: bool) -> Mesh {
+/// Pre-allocates an empty trail mesh with capacity for maximum trail length so
+/// initial and warm rebuilds allocate nothing.
+pub(crate) fn empty_particle_trails_mesh(state: &DipoleBottleState, loss_cone: bool) -> Mesh {
     let count = state
         .particles
         .iter()
@@ -248,12 +250,20 @@ pub(crate) fn build_particle_trails_mesh(state: &DipoleBottleState, loss_cone: b
         .count();
     let max_pts = crate::dipole_scene::TRAIL_LEN;
     let sides = 6usize;
-    let mut mesh = Mesh {
+    Mesh {
         vertices: Vec::with_capacity(count * max_pts * sides * 6),
         indices: Vec::with_capacity(count * max_pts.saturating_sub(1) * sides * 6),
         surface: Vec::new(),
-    };
-    let mut pts_scratch = Vec::with_capacity(max_pts);
+    }
+}
+
+/// Builds live helical trajectory trail tubes for either trapped (`loss_cone == false`)
+/// or loss-cone precipitating (`loss_cone == true`) particles, pre-reserving
+/// capacity for maximum trail length so warm steps allocate nothing.
+#[cfg(test)]
+pub(crate) fn build_particle_trails_mesh(state: &DipoleBottleState, loss_cone: bool) -> Mesh {
+    let mut mesh = empty_particle_trails_mesh(state, loss_cone);
+    let mut pts_scratch = Vec::with_capacity(crate::dipole_scene::TRAIL_LEN);
     rebuild_particle_trails_mesh_into(&mut mesh, state, loss_cone, &mut pts_scratch);
     mesh
 }
@@ -267,6 +277,7 @@ mod tests {
     /// reallocating pre-reserved buffers.
     #[test]
     fn dipole_in_place_rebuilds_match_fresh_builders_bit_for_bit() {
+        let primaries = SpectralPrimaries::compute();
         let mut state = DipoleBottleState::new();
         let mut trapped = build_particle_trails_mesh(&state, false);
         let mut loss = build_particle_trails_mesh(&state, true);
@@ -287,10 +298,10 @@ mod tests {
         assert_eq!(loss.vertices, fresh_loss.vertices);
         assert_eq!(loss.indices, fresh_loss.indices);
 
-        let mut earth = bake_earth_oval_texture(2.0);
+        let mut earth = bake_earth_oval_texture(2.0, &primaries);
         let earth_ptr = earth.pixels.as_ptr();
-        bake_earth_oval_texture_into(&mut earth, 7.5);
-        let fresh_earth = bake_earth_oval_texture(7.5);
+        bake_earth_oval_texture_into(&mut earth, 7.5, &primaries);
+        let fresh_earth = bake_earth_oval_texture(7.5, &primaries);
         assert_eq!(earth.pixels.as_ptr(), earth_ptr);
         assert_eq!(earth.pixels, fresh_earth.pixels);
     }

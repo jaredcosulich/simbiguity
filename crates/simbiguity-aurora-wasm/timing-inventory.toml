@@ -9,3 +9,15 @@ file = "src/tests.rs"
 test = "aurora_live_step_phase_breakdown"
 kind = "PrintOnly"
 guards = "diagnostic per-phase wall-time breakdown across 30 warm live steps of the fjord Quiet preset"
+
+[[entry]]
+file = "src/boot_tests.rs"
+test = "aurora_boot_cost_ratio"
+kind = "SameRunRatio"
+guards = "AuroraView::new(PresetKind::Quiet) boot cost stays <= 0.45x of aurora_view_new_reference"
+
+[[entry]]
+file = "src/boot_tests.rs"
+test = "aurora_boot_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase wall-time breakdown of AuroraView::new vs aurora_view_new_reference across all presets"

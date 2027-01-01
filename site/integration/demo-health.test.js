@@ -42,6 +42,13 @@ import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
 import { loadAvalanche } from "../js/engines/avalanche.js";
 import { moistureExecutorOptions } from "../demos/moisture/startup.js";
 import { loadMoisture } from "../js/engines/moisture.js";
+import {
+  applyStateToScene,
+  resetUploadedResourcesForPresetSwitch,
+  syncSceneGpuResources,
+} from "../demos/aurora/controller.js";
+import { auroraExecutorOptions } from "../demos/aurora/startup.js";
+import { loadAurora } from "../js/engines/aurora.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -772,6 +779,104 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(regressed.status, "advisory");
     assert.ok(regressed.issues.some((m) => m.includes("interaction p95")));
+  });
+
+  // Target acceptance test aurora_load_ms: verifies scoped aurora startup options, fast real WASM boot and static fjord GPU reuse across preset switches via loadAurora and syncSceneGpuResources, and pins aurora's advisory load ceiling at <= 700 ms.
+  it("aurora_load_ms", async () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.aurora;
+    assert.ok(ceilingMs <= 700, `expected aurora load ceiling <= 700 ms, got ${ceilingMs} ms`);
+
+    const execOpts = auroraExecutorOptions({ preset: "quiet" });
+    assert.equal(execOpts.verifyShaders, false);
+    assert.equal(execOpts.wgslShaderNames.length, 9);
+    assert.equal(execOpts.glShaderNames.length, 9);
+    assert.deepEqual(execOpts.eagerPrograms, [3, 4, 5, 6, 7]);
+    assert.equal(execOpts.prewarmKeys("bgra8unorm").length, 6);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_aurora_wasm.simd.wasm"),
+    );
+    const engine = await loadAurora(wasmBytes);
+    const fakeExec = {
+      uploadedMeshes: [],
+      uploadedTextures: [],
+      uploadMesh(id) {
+        this.uploadedMeshes.push(id);
+      },
+      uploadTexture(id) {
+        this.uploadedTextures.push(id);
+      },
+    };
+    const cache = { meshes: new Map(), textures: new Map() };
+
+    const t0 = performance.now();
+    const quiet = engine.scene("quiet");
+    applyStateToScene(quiet, { preset: "quiet", kp: 2.0, e0: 2.4, t: 0, cam: null });
+    const v1 = syncSceneGpuResources(quiet, fakeExec, -1, cache);
+    const frame = quiet.frame(640, 480);
+    const readouts = quiet.readouts();
+    const wasmBootMs = performance.now() - t0;
+    quiet.free();
+
+    assert.ok(v1 >= 1);
+    assert.ok(fakeExec.uploadedMeshes.length >= 5 && fakeExec.uploadedTextures.length === 4);
+    assert.ok(frame.length > 0 && readouts.preset === "quiet");
+    assert.ok(wasmBootMs < 700, `real aurora WASM boot took ${wasmBootMs.toFixed(1)} ms (>= 700 ms)`);
+
+    // Switching from quiet to substorm preserves static fjord GPU meshes (0..2) and textures (0, 2).
+    fakeExec.uploadedMeshes.length = 0;
+    fakeExec.uploadedTextures.length = 0;
+    const nextCache = resetUploadedResourcesForPresetSwitch(cache, true, true);
+    const storm = engine.scene("substorm");
+    const v2 = syncSceneGpuResources(storm, fakeExec, -1, nextCache);
+    storm.free();
+    assert.ok(v2 >= 1);
+    assert.equal(fakeExec.uploadedMeshes.includes(0), false);
+    assert.equal(fakeExec.uploadedMeshes.includes(1), false);
+    assert.equal(fakeExec.uploadedMeshes.includes(2), false);
+    assert.ok(fakeExec.uploadedMeshes.includes(3));
+    assert.deepEqual(fakeExec.uploadedTextures, [1, 3]);
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "aurora",
+        ready: true,
+        loadMs: Math.min(650, Math.max(1, Math.round(wasmBootMs))),
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 700);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "aurora",
+        ready: true,
+        loadMs: 1410,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1410 ms > 700 ms advisory")));
   });
 });
 

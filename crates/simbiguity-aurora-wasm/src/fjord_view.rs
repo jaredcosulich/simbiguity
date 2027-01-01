@@ -6,9 +6,11 @@ use std::vec::Vec;
 use simbiguity_aurora::AuroraCurtainSim;
 use simbiguity_core::Simulation;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Instances, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
+use simbiguity_render::{
+    Instances, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
+};
 
-use crate::curtain_mesh::{build_curtain_mesh, rebuild_curtain_mesh_into, CurtainPlacement};
+use crate::curtain_mesh::{rebuild_curtain_mesh_into, CurtainPlacement};
 use crate::curtain_texture::{
     bake_curtain_texture, CurtainBakeCache, CURTAIN_TEX_H, CURTAIN_TEX_W,
 };
@@ -69,34 +71,47 @@ pub(crate) struct FjordHandles {
     pub last_water_key: Option<WaterBakeKey>,
 }
 
+/// Allocates an RGBA8 sRGB texture filled with `fill` bytes.
+#[inline(never)]
+pub(crate) fn solid_srgb_texture(width: u32, height: u32, fill: u8) -> Texture {
+    Texture {
+        width,
+        height,
+        pixels: std::vec![fill; (width * height * 4) as usize],
+        srgb: true,
+    }
+}
+
+/// Builds an albedo-mapped PBR material with roughness `roughness` and zero metallic.
+#[inline(never)]
+pub(crate) fn albedo_material(albedo: TextureId, roughness: f32) -> Material {
+    Material::textured(
+        Maps {
+            albedo: Some(albedo),
+            ..Maps::NONE
+        },
+        roughness,
+        0.0,
+    )
+}
+
 /// Populates `scene` with snowy fjord terrain, icy reflective water, nocturnal
 /// starfield, and translucent HDR spectral aurora curtains.
 pub(crate) fn build_fjord_scene(
     scene: &mut Scene,
     kind: PresetKind,
     sim: &AuroraCurtainSim,
+    primaries: &SpectralPrimaries,
 ) -> FjordHandles {
     // 1. Snow-capped nocturnal arctic fjord mountains.
-    let terrain_tex = scene.add_texture(bake_fjord_terrain_texture());
+    let terrain_tex = scene.add_texture(bake_fjord_terrain_texture(primaries));
     let terrain_mesh = scene.add_mesh(build_fjord_terrain_mesh());
-    let mut terrain_mat = Material::textured(
-        Maps {
-            albedo: Some(terrain_tex),
-            ..Maps::NONE
-        },
-        0.84,
-        0.0,
-    );
+    let mut terrain_mat = albedo_material(terrain_tex, 0.84);
     terrain_mat.snow = [0.55, 0.85, 0.03, 0.0];
     scene.add_node(terrain_mesh, Mat4::IDENTITY, terrain_mat);
 
     // 2. Calm icy fjord water with ripple normal map + live Fresnel aurora reflection.
-    let water_tex = scene.add_texture(Texture {
-        width: WATER_TEX_SIZE,
-        height: WATER_TEX_SIZE,
-        pixels: std::vec![12u8; (WATER_TEX_SIZE * WATER_TEX_SIZE * 4) as usize],
-        srgb: true,
-    });
+    let water_tex = scene.add_texture(solid_srgb_texture(WATER_TEX_SIZE, WATER_TEX_SIZE, 12));
     let water_norm = scene.add_texture(bake_water_normal_map());
     let water_mesh = scene.add_mesh(build_fjord_water_mesh());
     let mut water_maps = Maps {
@@ -116,26 +131,14 @@ pub(crate) fn build_fjord_scene(
     add_fjord_starfield(scene);
 
     // 4. Layered translucent HDR spectral aurora curtains overhead.
-    let curtain_tex = scene.add_texture(Texture {
-        width: CURTAIN_TEX_W,
-        height: CURTAIN_TEX_H,
-        pixels: std::vec![0u8; (CURTAIN_TEX_W * CURTAIN_TEX_H * 4) as usize],
-        srgb: true,
-    });
+    let curtain_tex = scene.add_texture(solid_srgb_texture(CURTAIN_TEX_W, CURTAIN_TEX_H, 0));
 
     let mut curtain_meshes = Vec::new();
     let mut curtain_nodes = Vec::new();
-    for (idx, placement) in preset_curtain_placements(kind).into_iter().enumerate() {
-        let mesh = scene.add_mesh(build_curtain_mesh(sim, placement));
+    for (idx, &placement) in preset_curtain_placements(kind).iter().enumerate() {
+        let mesh = scene.add_mesh(Mesh::default());
         scene.dynamic_meshes.push(mesh);
-        let mut mat = Material::textured(
-            Maps {
-                albedo: Some(curtain_tex),
-                ..Maps::NONE
-            },
-            0.95,
-            0.0,
-        );
+        let mut mat = albedo_material(curtain_tex, 0.95);
         mat.alpha = if idx == 0 { 0.24 } else { 0.18 };
         mat.emissive = if idx == 0 { 26.0 } else { 19.0 };
         let node = scene.add_node(mesh, Mat4::IDENTITY, mat);
@@ -156,24 +159,46 @@ pub(crate) fn build_fjord_scene(
     }
 }
 
+/// Appends an emissive glow `Instances` batch to `scene` and returns its index.
+#[inline(never)]
+pub(crate) fn add_glow_instances(
+    scene: &mut Scene,
+    mesh: MeshId,
+    rgb: [f32; 3],
+    emissive: f32,
+    scale: f64,
+    offsets: Vec<Vec3>,
+) -> usize {
+    let mut mat = Material::glow(rgb, emissive);
+    mat.emissive = emissive;
+    let idx = scene.instances.len();
+    scene.instances.push(Instances {
+        mesh,
+        material: mat,
+        scale,
+        offsets,
+    });
+    idx
+}
+
 fn add_fjord_starfield(scene: &mut Scene) {
     let star_mesh = scene.add_mesh(build_uv_sphere(1.0, 6, 4));
-    let mut star_mat = Material::glow([0.85, 0.92, 1.0], 2.8);
-    star_mat.emissive = 2.8;
-    scene.instances.push(Instances {
-        mesh: star_mesh,
-        material: star_mat,
-        scale: 0.32,
-        offsets: build_starfield_positions(0x57A8_F1E1, 360, 195.0),
-    });
-    let mut bright_mat = Material::glow([1.0, 0.96, 0.88], 5.5);
-    bright_mat.emissive = 5.5;
-    scene.instances.push(Instances {
-        mesh: star_mesh,
-        material: bright_mat,
-        scale: 0.48,
-        offsets: build_starfield_positions(0x57A8_B817, 65, 190.0),
-    });
+    add_glow_instances(
+        scene,
+        star_mesh,
+        [0.85, 0.92, 1.0],
+        2.8,
+        0.32,
+        build_starfield_positions(0x57A8_F1E1, 360, 195.0),
+    );
+    add_glow_instances(
+        scene,
+        star_mesh,
+        [1.0, 0.96, 0.88],
+        5.5,
+        0.48,
+        build_starfield_positions(0x57A8_B817, 65, 190.0),
+    );
 }
 
 /// Re-bakes curtain meshes in place, updates the spectral emission texture,
@@ -280,8 +305,8 @@ mod tests {
         .expect("valid aurora config");
         sim.step(Seconds(0.2));
         let mut scene = Scene::new();
-        let handles = build_fjord_scene(&mut scene, PresetKind::Quiet, &sim);
         let primaries = SpectralPrimaries::compute();
+        let handles = build_fjord_scene(&mut scene, PresetKind::Quiet, &sim, &primaries);
         (scene, handles, sim, primaries)
     }
 

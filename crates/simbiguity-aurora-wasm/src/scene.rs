@@ -41,6 +41,14 @@ fn configure_aurora_look(scene: &mut Scene) {
     scene.post.glow = 0.40;
 }
 
+/// Allocates an empty `Scene` configured with the aurora `Look::teaching` preset.
+#[cfg(test)]
+pub(crate) fn new_aurora_scene() -> Scene {
+    let mut scene = Scene::new();
+    configure_aurora_look(&mut scene);
+    scene
+}
+
 /// Running 3D aurora showcase scene (either nocturnal arctic fjord with HDR
 /// spectral curtains or 3D Earth dipole magnetic bottle).
 pub struct AuroraView {
@@ -48,8 +56,8 @@ pub struct AuroraView {
     pub kind: PresetKind,
     /// Kelvin-Helmholtz folding aurora curtain engine (`simbiguity-aurora`).
     pub sim: AuroraCurtainSim,
-    /// Live Boris-integrated dipole magnetic bottle state.
-    dipole_state: DipoleBottleState,
+    /// Live Boris-integrated dipole magnetic bottle state (allocated only for `Dipole` preset).
+    dipole_state: Option<DipoleBottleState>,
     /// CIE 1931 spectral primaries from `simbiguity-colour`.
     primaries: SpectralPrimaries,
     /// 3D HDR/PBR scene.
@@ -84,7 +92,11 @@ impl AuroraView {
             sim.step(Seconds(0.1));
         }
 
-        let dipole_state = DipoleBottleState::new();
+        let dipole_state = if kind.is_fjord() {
+            None
+        } else {
+            Some(DipoleBottleState::new())
+        };
         let primaries = SpectralPrimaries::compute();
         let camera = preset_camera(kind);
 
@@ -108,12 +120,13 @@ impl AuroraView {
         };
 
         if kind.is_fjord() {
-            view.fjord = build_fjord_scene(&mut view.scene, kind, &view.sim);
-        } else {
+            view.fjord = build_fjord_scene(&mut view.scene, kind, &view.sim, &view.primaries);
+        } else if let Some(ref ds) = view.dipole_state {
             view.dipole = build_dipole_scene(
                 &mut view.scene,
                 view.sim.state().kp_index,
-                &view.dipole_state,
+                ds,
+                &view.primaries,
             );
         }
         view.versions
@@ -124,6 +137,50 @@ impl AuroraView {
             view.sync_dipole();
         }
         Ok(view)
+    }
+
+    /// Constructs an `AuroraView` from pre-built components (used by the
+    /// test-only legacy boot reference to compare bit-exact parity and cost).
+    #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_built_parts(
+        kind: PresetKind,
+        sim: AuroraCurtainSim,
+        dipole_state: DipoleBottleState,
+        primaries: SpectralPrimaries,
+        scene: Scene,
+        camera: OrbitCamera,
+        fjord: FjordHandles,
+        dipole: DipoleHandles,
+        run_sync: bool,
+    ) -> Self {
+        let mut view = Self {
+            kind,
+            sim,
+            dipole_state: Some(dipole_state),
+            primaries,
+            scene,
+            camera,
+            fjord,
+            dipole,
+            versions: ResourceVersions::new(),
+            readout_cache: ReadoutCache::default(),
+            buf: FrameBuf::new(),
+            out: CommandBuffer::new(),
+            text: String::with_capacity(1024),
+        };
+        view.versions
+            .init(view.scene.meshes.len(), view.scene.textures.len());
+        if run_sync {
+            if kind.is_fjord() {
+                view.sync_fjord();
+            } else {
+                view.sync_dipole();
+            }
+        } else {
+            view.refresh_readouts();
+        }
+        view
     }
 
     fn sync_fjord(&mut self) {
@@ -158,12 +215,14 @@ impl AuroraView {
     }
 
     fn sync_dipole(&mut self) {
-        refresh_dipole_visuals(&mut self.scene, &mut self.dipole, &self.dipole_state);
-        if let Some(mesh_id) = self.dipole.trapped_trail_mesh {
-            self.versions.bump_mesh(mesh_id);
+        if let Some(ref ds) = self.dipole_state {
+            refresh_dipole_visuals(&mut self.scene, &mut self.dipole, ds);
         }
-        if let Some(mesh_id) = self.dipole.loss_trail_mesh {
-            self.versions.bump_mesh(mesh_id);
+        for id in [self.dipole.trapped_trail_mesh, self.dipole.loss_trail_mesh]
+            .into_iter()
+            .flatten()
+        {
+            self.versions.bump_mesh(id);
         }
         self.versions.bump_global();
         self.refresh_readouts();
@@ -199,8 +258,8 @@ impl AuroraView {
         while rem > 1e-6 {
             let h = rem.min(sub);
             self.sim.step(Seconds(h));
-            if !self.kind.is_fjord() {
-                self.dipole_state.advance(h);
+            if let Some(ref mut ds) = self.dipole_state {
+                ds.advance(h);
             }
             rem -= h;
         }
@@ -213,8 +272,15 @@ impl AuroraView {
 
     /// Updates geomagnetic `kp` (`0..=9`) and characteristic electron energy `e0_kev` (`0.2..=25.0`).
     pub fn set_params(&mut self, kp: f64, e0_kev: f64) {
+        let prev_kp = self.sim.state().kp_index.to_bits();
+        let prev_e0 = self.sim.state().electron_energy_kev.to_bits();
         self.sim.apply(AuroraInput::SetKp(kp));
         self.sim.apply(AuroraInput::SetElectronEnergyKev(e0_kev));
+        if self.sim.state().kp_index.to_bits() == prev_kp
+            && self.sim.state().electron_energy_kev.to_bits() == prev_e0
+        {
+            return;
+        }
         if self.kind.is_fjord() {
             self.sync_fjord();
         } else {
@@ -223,7 +289,7 @@ impl AuroraView {
             if self.dipole.last_earth_kp_bits != Some(kp_bits) {
                 if let Some(tex_id) = self.dipole.earth_tex {
                     if let Some(tex) = self.scene.textures.get_mut(tex_id.0 as usize) {
-                        bake_earth_oval_texture_into(tex, new_kp);
+                        bake_earth_oval_texture_into(tex, new_kp, &self.primaries);
                         self.dipole.last_earth_kp_bits = Some(kp_bits);
                         self.versions.bump_texture(tex_id);
                     }
@@ -290,14 +356,18 @@ impl AuroraView {
 
     /// Bit-exact 64-bit state fingerprint for native-vs-WASM determinism checks.
     pub fn fingerprint(&self) -> u64 {
-        self.sim.fingerprint() ^ self.dipole_state.fingerprint().rotate_left(13)
+        let dipole_fp = self.dipole_state.as_ref().map_or(
+            DipoleBottleState::INITIAL_FINGERPRINT,
+            DipoleBottleState::fingerprint,
+        );
+        self.sim.fingerprint() ^ dipole_fp.rotate_left(13)
     }
 
     fn refresh_readouts(&mut self) {
         format_readouts(
             self.kind,
             &self.sim,
-            &self.dipole_state,
+            self.dipole_state.as_ref(),
             &mut self.readout_cache,
             &mut self.text,
         );

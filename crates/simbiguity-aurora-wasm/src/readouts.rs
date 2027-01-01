@@ -77,7 +77,7 @@ impl ReadoutCache {
 pub(crate) fn format_readouts(
     kind: PresetKind,
     sim: &AuroraCurtainSim,
-    dipole_state: &DipoleBottleState,
+    dipole_state: Option<&DipoleBottleState>,
     cache: &mut ReadoutCache,
     out: &mut String,
 ) {
@@ -87,17 +87,18 @@ pub(crate) fn format_readouts(
     let state = sim.state();
     let oval_lat = state.oval_latitude_deg();
     let power_gw = state.hemispheric_power_gw();
-    let energy_drift = dipole_state.relative_energy_drift();
-    let total_bounces: u32 = dipole_state
-        .particles
-        .iter()
-        .map(|p| p.mirror_bounces)
-        .sum();
-    let total_precip: u32 = dipole_state
-        .particles
-        .iter()
-        .map(|p| p.precipitations)
-        .sum();
+    let (energy_drift, total_bounces, total_precip) = match dipole_state {
+        Some(ds) => (
+            ds.relative_energy_drift(),
+            ds.particles.iter().map(|p| p.mirror_bounces).sum(),
+            ds.particles.iter().map(|p| p.precipitations).sum(),
+        ),
+        None => (
+            DipoleBottleState::INITIAL_ENERGY_DRIFT,
+            DipoleBottleState::INITIAL_BOUNCES,
+            DipoleBottleState::INITIAL_PRECIP,
+        ),
+    };
 
     let _ = write!(
         out,
@@ -194,7 +195,7 @@ mod tests {
         format_readouts(
             PresetKind::Quiet,
             &sim,
-            &dipole,
+            Some(&dipole),
             &mut warm_cache,
             &mut warm_out,
         );
@@ -204,7 +205,7 @@ mod tests {
         format_readouts(
             PresetKind::Quiet,
             &sim,
-            &dipole,
+            Some(&dipole),
             &mut warm_cache,
             &mut warm_out,
         );
@@ -214,7 +215,7 @@ mod tests {
         format_readouts(
             PresetKind::Quiet,
             &sim,
-            &dipole,
+            Some(&dipole),
             &mut cold_cache,
             &mut cold_out,
         );
@@ -225,7 +226,7 @@ mod tests {
         format_readouts(
             PresetKind::Substorm,
             &sim,
-            &dipole,
+            Some(&dipole),
             &mut warm_cache,
             &mut warm_out,
         );
@@ -234,7 +235,7 @@ mod tests {
         format_readouts(
             PresetKind::Substorm,
             &sim,
-            &dipole,
+            Some(&dipole),
             &mut cold_cache2,
             &mut cold_out2,
         );

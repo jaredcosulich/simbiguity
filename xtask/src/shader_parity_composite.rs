@@ -15,8 +15,10 @@ use simbiguity_render::tonemap::{
     apply_grain, generate_grading_lut, grain_strength, optical_vignette_k, sample_grading_lut,
     srgb_encode, tonemap, vignette_factor, GradingPreset, GRADING_LUT_SIZE,
 };
-use simbiguity_render::vision::{blur_radius_px, perceive, photopic_luminance};
 
+use crate::shader_parity_composite_vision::{
+    write_vision_blur_mixed_section, write_vision_blur_section, write_vision_perceive_section,
+};
 use crate::shader_parity_json::{write_rgb_grid, write_u32_slice};
 
 /// Computes all P0 `composite.frag` Rust reference payloads and serializes compact JSON.
@@ -27,6 +29,7 @@ pub fn composite_reference_json() -> String {
     write_tonemap_section(&mut out);
     write_vision_perceive_section(&mut out);
     write_vision_blur_section(&mut out);
+    write_vision_blur_mixed_section(&mut out);
     write_bloom_composite_section(&mut out);
     write_vignette_section(&mut out);
     write_grading_section(&mut out);
@@ -54,111 +57,6 @@ pub fn write_tonemap_section(out: &mut String) {
         .map(|&rgb| tonemap(rgb).map(srgb_encode))
         .collect();
     out.push_str(",\"tonemap\":{\"width\":8,\"height\":1,\"inputs\":");
-    write_rgb_grid(out, &inputs);
-    out.push_str(",\"expected\":");
-    write_rgb_grid(out, &expected);
-    out.push('}');
-}
-
-/// Appends `"visionPerceive":{...}` covering CIE 191 mesopic photometry + Purkinje shift.
-pub fn write_vision_perceive_section(out: &mut String) {
-    let inv_exp = 0.01;
-    let cd_inputs: Vec<[f64; 3]> = vec![
-        [0.0, 0.0, 0.0],
-        [0.0004, 0.00003, 0.00004],
-        [0.00004, 0.00005, 0.0003],
-        [0.001, 0.001, 0.001],
-        [0.08, 0.04, 0.02],
-        [0.4, 0.2, 0.1],
-        [1.5, 0.8, 0.3],
-        [30.0, 12.0, 4.0],
-    ];
-    let scene_inputs: Vec<[f64; 3]> = cd_inputs
-        .iter()
-        .map(|rgb| rgb.map(|c| c / inv_exp))
-        .collect();
-    let expected: Vec<[f64; 3]> = cd_inputs
-        .iter()
-        .map(|&cd| perceive(cd).map(|c| c / inv_exp))
-        .collect();
-    let _ = write!(
-        out,
-        ",\"visionPerceive\":{{\"width\":8,\"height\":1,\"invExposure\":{inv_exp},\"ppd\":2.0,\"inputs\":"
-    );
-    write_rgb_grid(out, &scene_inputs);
-    out.push_str(",\"expected\":");
-    write_rgb_grid(out, &expected);
-    out.push('}');
-}
-
-/// Evaluates night-vision acuity blur + `perceive` across a `width × height` scene image.
-pub fn compute_vision_blur_expected(
-    inputs: &[[f64; 3]],
-    width: usize,
-    height: usize,
-    inv_exp: f64,
-    ppd: f64,
-) -> Vec<[f64; 3]> {
-    let mut img_ch = [
-        Image::new(width, height),
-        Image::new(width, height),
-        Image::new(width, height),
-    ];
-    for y in 0..height {
-        for x in 0..width {
-            let rgb = inputs[y * width + x];
-            for c in 0..3 {
-                img_ch[c].set(x, y, rgb[c]);
-            }
-        }
-    }
-    let mut expected = Vec::with_capacity(width * height);
-    for y in 0..height {
-        for x in 0..width {
-            let u = (x as f64 + 0.5) / width as f64;
-            let v = (y as f64 + 0.5) / height as f64;
-            let scene = inputs[y * width + x];
-            let mut cd = scene.map(|c| c * inv_exp);
-            let r = blur_radius_px(photopic_luminance(cd), ppd);
-            if r > 0.25 {
-                let dx = r / width as f64;
-                let dy = r / height as f64;
-                for c in 0..3 {
-                    let around = img_ch[c].sample(u + dx, v + dy)
-                        + img_ch[c].sample(u - dx, v + dy)
-                        + img_ch[c].sample(u + dx, v - dy)
-                        + img_ch[c].sample(u - dx, v - dy);
-                    cd[c] += (around * 0.25 - scene[c]) * inv_exp * 0.8;
-                }
-            }
-            expected.push(perceive(cd).map(|c| c / inv_exp));
-        }
-    }
-    expected
-}
-
-/// Appends `"visionBlur":{...}` for a 16×16 scotopic step edge under `blur_radius_px`.
-pub fn write_vision_blur_section(out: &mut String) {
-    let width = 16usize;
-    let height = 16usize;
-    let inv_exp = 0.001;
-    let ppd = 40.0;
-    let mut inputs = Vec::with_capacity(width * height);
-    for _y in 0..height {
-        for x in 0..width {
-            let rgb = if x < width / 2 {
-                [10.0, 8.0, 6.0]
-            } else {
-                [1.0, 2.0, 3.0]
-            };
-            inputs.push(rgb);
-        }
-    }
-    let expected = compute_vision_blur_expected(&inputs, width, height, inv_exp, ppd);
-    let _ = write!(
-        out,
-        ",\"visionBlur\":{{\"width\":{width},\"height\":{height},\"invExposure\":{inv_exp},\"ppd\":{ppd},\"inputs\":"
-    );
     write_rgb_grid(out, &inputs);
     out.push_str(",\"expected\":");
     write_rgb_grid(out, &expected);

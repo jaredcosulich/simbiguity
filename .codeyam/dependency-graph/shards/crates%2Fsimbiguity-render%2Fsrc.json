@@ -684,7 +684,8 @@
         "crates/simbiguity-render/src/lens_glare.rs::glare",
         "crates/simbiguity-render/src/lens_glare.rs::starburst",
         "xtask/src/shader_parity_composite.rs::compute_bloom_composite_expected",
-        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected",
+        "xtask/src/shader_parity_composite_vision.rs::apply_acuity_blur",
+        "xtask/src/shader_parity_composite_vision.rs::rgb_grid_to_images",
         "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section",
         "xtask/src/shader_parity_p2.rs::write_bloom_section"
       ],
@@ -907,6 +908,7 @@
         "crates/simbiguity-render/src/bloom.rs::upsample_mix",
         "crates/simbiguity-render/src/lens_glare.rs::glare",
         "xtask/src/shader_parity_composite.rs::compute_bloom_composite_expected",
+        "xtask/src/shader_parity_composite_vision.rs::compute_vision_blur_with_bloom_expected",
         "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section"
       ],
       "imports": [
@@ -36933,7 +36935,7 @@
         "crates/simbiguity-render/tests/dof_budget_support/mod.rs::initial_camera_post",
         "xtask/src/shader_parity_composite.rs::compute_vignette_expected",
         "xtask/src/shader_parity_composite.rs::write_vignette_section",
-        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties",
+        "xtask/src/shader_parity_composite_tests.rs::composite_pure_stage_evaluators_match_expected_properties",
         "xtask/src/shader_parity_p2_post.rs::write_dof_section",
         "xtask/src/shader_parity_p2_post.rs::write_motion_blur_section"
       ],
@@ -65520,7 +65522,7 @@
         "crates/simbiguity-render/tests/dof_budget_support/mod.rs::initial_camera_post",
         "crates/simbiguity-render/tests/dof_budget_support/uniforms.rs::expected_camera_grade_vec",
         "xtask/src/shader_parity_composite.rs::write_grading_section",
-        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+        "xtask/src/shader_parity_composite_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
       ],
       "imports": [
         "crates/simbiguity-render/src/tonemap.rs::GradingPreset::DaylightFilm",
@@ -65675,7 +65677,7 @@
         "crates/simbiguity-render/src/frame.rs::encode",
         "crates/simbiguity-render/src/frame.rs::encode_inner",
         "xtask/src/shader_parity_composite.rs::write_grading_section",
-        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+        "xtask/src/shader_parity_composite_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::round",
@@ -66070,7 +66072,7 @@
     "crates/simbiguity-render/src/vision.rs::blur_radius_px": {
       "filePath": "crates/simbiguity-render/src/vision.rs",
       "importedBy": [
-        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected"
+        "xtask/src/shader_parity_composite_vision.rs::apply_acuity_blur"
       ],
       "imports": [
         "crates/simbiguity-render/src/vision.rs::acuity_cycles_per_degree",
@@ -66135,8 +66137,9 @@
       "filePath": "crates/simbiguity-render/src/vision.rs",
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/tests.rs::moonlight_drains_grass_colour",
-        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected",
-        "xtask/src/shader_parity_composite.rs::write_vision_perceive_section"
+        "xtask/src/shader_parity_composite_vision.rs::compute_vision_blur_expected",
+        "xtask/src/shader_parity_composite_vision.rs::compute_vision_blur_with_bloom_expected",
+        "xtask/src/shader_parity_composite_vision.rs::write_vision_perceive_section"
       ],
       "imports": [
         "crates/simbiguity-render/src/vision.rs::Mesopic::luminance",
@@ -66162,7 +66165,9 @@
         "crates/simbiguity-render/src/vision.rs::perceive",
         "crates/simbiguity-render/src/vision.rs::saturation",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs::scene_average_luminance",
-        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected"
+        "xtask/src/shader_parity_composite_tests.rs::composite_vision_perceive_section_covers_purkinje_and_clamping_edges",
+        "xtask/src/shader_parity_composite_vision.rs::apply_acuity_blur",
+        "xtask/src/shader_parity_composite_vision.rs::write_vision_perceive_section"
       ],
       "imports": [
         "crates/simbiguity-render/src/vision.rs::SRGB_TO_XYZ",
@@ -66383,6 +66388,8 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite_vision.rs",
+        "xtask/src/shader_parity_composite_vision.rs",
         "xtask/src/shader_parity_p1_vol.rs",
         "xtask/src/shader_parity_p1_vol.rs",
         "xtask/src/shader_parity_p2.rs",
@@ -71016,7 +71023,7 @@
         "crates/simbiguity-render/src/wire/camera_globals.rs",
         "crates/simbiguity-render/tests/dof_budget_support/mod.rs",
         "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_composite_tests.rs",
         "xtask/src/shader_parity_p2_post.rs"
       ],
       "imports": [
@@ -74326,8 +74333,8 @@
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_composite_tests.rs",
+        "xtask/src/shader_parity_composite_tests.rs",
         "xtask/src/shader_parity_p1_sss.rs",
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs"
@@ -74365,9 +74372,10 @@
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs"
+        "xtask/src/shader_parity_composite_tests.rs",
+        "xtask/src/shader_parity_composite_vision.rs",
+        "xtask/src/shader_parity_composite_vision.rs",
+        "xtask/src/shader_parity_composite_vision.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs",

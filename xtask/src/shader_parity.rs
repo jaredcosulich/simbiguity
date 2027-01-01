@@ -399,5 +399,9 @@ mod tests;
 mod p0_tests;
 
 #[cfg(test)]
+#[path = "shader_parity_composite_tests.rs"]
+mod composite_tests;
+
+#[cfg(test)]
 #[path = "shader_parity_p1_p2_tests.rs"]
 mod p1_p2_tests;

@@ -42131,20 +42131,38 @@
     },
     {
       "description": "Composite pure stage evaluators (`compute_vision_blur_expected`, `compute_bloom_composite_expected`, `compute_vignette_expected`, `evaluate_grading_case`, `compute_grain_frame_expected`) produce exact counts, smooth/monotone lens falloff, and deterministic per-frame grain.",
-      "file": "xtask/src/shader_parity_p0_tests.rs",
+      "file": "xtask/src/shader_parity_composite_tests.rs",
       "format": "cargo",
-      "key": "shader_parity::p0_tests::composite_pure_stage_evaluators_match_expected_properties",
-      "line": 455,
+      "key": "shader_parity::composite_tests::composite_pure_stage_evaluators_match_expected_properties",
+      "line": 39,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
       "runner": "cargo"
     },
     {
       "description": "All composite JSON section writers and `run_to_json(&[\"composite\"])` emit valid JSON covering all 7 P0 composite stages and reject extra CLI flags.",
-      "file": "xtask/src/shader_parity_p0_tests.rs",
+      "file": "xtask/src/shader_parity_composite_tests.rs",
       "format": "cargo",
-      "key": "shader_parity::p0_tests::composite_reference_json_and_section_writers_emit_complete_payload",
-      "line": 496,
+      "key": "shader_parity::composite_tests::composite_reference_json_and_section_writers_emit_complete_payload",
+      "line": 229,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`compute_vision_blur_with_bloom_expected` and `write_vision_blur_mixed_section` leave bright photopic pixels unblurred while blurring dark scotopic edges with bloom `(1 - strength)` scaling.",
+      "file": "xtask/src/shader_parity_composite_tests.rs",
+      "format": "cargo",
+      "key": "shader_parity::composite_tests::composite_vision_blur_mixed_separates_photopic_and_scotopic_halves",
+      "line": 163,
+      "registeredAt": "2027-01-01T22:11:55.290867030+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_vision_perceive_section` emits 16 night-vision edge cases with index metadata, clamping negative-scotopic pure red and all-negative inputs, preserving photopic daylight, and producing a Purkinje ratio >= 3.0.",
+      "file": "xtask/src/shader_parity_composite_tests.rs",
+      "format": "cargo",
+      "key": "shader_parity::composite_tests::composite_vision_perceive_section_covers_purkinje_and_clamping_edges",
+      "line": 121,
+      "registeredAt": "2027-01-01T22:11:55.290867030+00:00",
       "runner": "cargo"
     },
     {
@@ -42152,7 +42170,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::direct_brdf_case_emitters_include_layered_grid_and_exact_references",
-      "line": 316,
+      "line": 307,
       "registeredAt": "2027-01-01T15:09:04.212235630+00:00",
       "runner": "cargo"
     },
@@ -42161,7 +42179,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::pbr_env_pure_helpers_compute_expected_values_and_culling",
-      "line": 169,
+      "line": 160,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
       "runner": "cargo"
     },
@@ -42170,7 +42188,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
-      "line": 114,
+      "line": 105,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
       "runner": "cargo"
     },
@@ -42179,7 +42197,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::pbr_reference_json_and_section_writers_emit_complete_payload",
-      "line": 264,
+      "line": 255,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
       "runner": "cargo"
     },
@@ -42188,7 +42206,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::shader_parity_json_helpers_format_valid_json",
-      "line": 44,
+      "line": 35,
       "registeredAt": "2026-12-12T10:18:56.033725099+00:00",
       "runner": "cargo"
     },
@@ -42197,7 +42215,7 @@
       "file": "xtask/src/shader_parity_p0_tests.rs",
       "format": "cargo",
       "key": "shader_parity::p0_tests::specular_aa_parity_helpers_and_moonlit_twinkle_target_work",
-      "line": 410,
+      "line": 401,
       "registeredAt": "2026-12-12T19:08:11.158952632+00:00",
       "runner": "cargo"
     },
@@ -49666,7 +49684,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › air_inject_shader_parity_max_error",
-      "line": 149,
+      "line": 150,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -49945,7 +49963,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › applies every P0 pbr and composite mutation in memory and rejects missing anchors",
-      "line": 199,
+      "line": 205,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -50074,6 +50092,15 @@
       "line": 844,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
+    },
+    {
+      "description": "Verifies real WGSL mat_diffuse_albedo in restir_gi.wgsl applies (1 - clamp(g, -0.99, 0.99)) reduced scattering to kind == 8 subsurface materials in Dawn.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › applies reduced-scattering factor to subsurface diffuse albedo in restir_gi.wgsl",
+      "line": 582,
+      "registeredAt": "2027-01-01T22:11:55.290867030+00:00",
+      "runner": "node-browser"
     },
     {
       "description": "Applies safe default values when given null or empty readout payloads.",
@@ -50701,7 +50728,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › broken_shader_copies_caught",
-      "line": 479,
+      "line": 617,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -51223,7 +51250,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › builds shader variants and rejects missing anchors or unknown mutation names",
-      "line": 122,
+      "line": 128,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -52708,7 +52735,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › classifies hardware and software WebGPU adapters accurately",
-      "line": 396,
+      "line": 404,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -53221,7 +53248,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › compiles all 34 WGSL shaders and validates all 30 pipelines in Dawn",
-      "line": 113,
+      "line": 114,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -53253,6 +53280,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies composite.frag night-vision perceive, CIE 191 mesopic blend, Purkinje blue-over-red shift, mixed bloom acuity blur, and all 6 targeted fault injectors against Rust vision.rs.",
+      "file": "site/integration/p0-shader-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › composite_vision_perceive_mesopic_and_blur_parity",
+      "line": 525,
+      "registeredAt": "2027-01-01T22:11:55.290867030+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Computes walking-frame firefly speckle fraction cleanly on uniform, single-outlier, and tiny images.",
       "file": "site/integration/flagship-scorecard.test.js",
       "format": "junit-xml",
@@ -53275,7 +53311,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › computes RGB error metrics and summarizes named cases and grids accurately",
-      "line": 136,
+      "line": 142,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -59881,7 +59917,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › flagship_gpu_driven_flip",
-      "line": 492,
+      "line": 500,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -59890,7 +59926,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › flagship_hiz_occludable_fraction",
-      "line": 531,
+      "line": 539,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -59917,7 +59953,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › flagship_main_thread_executor_ms_ratio",
-      "line": 546,
+      "line": 554,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -63040,7 +63076,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › gpu_cull_dispatch_ms",
-      "line": 511,
+      "line": 519,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -63049,7 +63085,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › gpu_cull_never_drops_cpu_visible_draw",
-      "line": 475,
+      "line": 483,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -63184,7 +63220,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › grep_only_shader_checks",
-      "line": 675,
+      "line": 817,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -66028,7 +66064,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › loads Rust P0 references and summarizes exact synthetic readbacks with zero error",
-      "line": 224,
+      "line": 230,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67207,7 +67243,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › matches Rust composite tonemap and vision stages within 1e-3 in Dawn",
-      "line": 184,
+      "line": 185,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67234,7 +67270,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › matches Rust shadow_filter reference grids within 1e-3 in Dawn",
-      "line": 168,
+      "line": 169,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67513,7 +67549,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › measures zero on identical images and near one on black versus white",
-      "line": 72,
+      "line": 73,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67567,7 +67603,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › mismatches_left_unfixed",
-      "line": 648,
+      "line": 790,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67612,7 +67648,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › moonlit_still_frame_temporal_noise_p99",
-      "line": 632,
+      "line": 774,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67621,7 +67657,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › moonlit_still_frame_twinkle_fraction",
-      "line": 616,
+      "line": 758,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -68710,7 +68746,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › p0_shaders_without_parity_test",
-      "line": 451,
+      "line": 589,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -72481,7 +72517,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › realism_floors_raised",
-      "line": 691,
+      "line": 833,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -74056,7 +74092,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › rejects unavailable WebGL2 context or float extension in P0 page renderers",
-      "line": 307,
+      "line": 380,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -79366,7 +79402,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › serves static site files with CORS headers through startSiteServer",
-      "line": 97,
+      "line": 98,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -79555,7 +79591,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › shader_matches_rust_brdf",
-      "line": 381,
+      "line": 454,
       "registeredAt": "2027-01-01T15:09:04.212235630+00:00",
       "runner": "node-browser"
     },
@@ -80698,7 +80734,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › specular_aa_parity",
-      "line": 595,
+      "line": 737,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -81310,7 +81346,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › summarizes luminance frames and builds moonlit twinkle bisect variants",
-      "line": 552,
+      "line": 694,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -81319,7 +81355,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › summarizes paired executor timings and rejects invalid sample arrays",
-      "line": 430,
+      "line": 438,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -81337,7 +81373,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › summarizes wgsl air inject and integrate errors cleanly",
-      "line": 130,
+      "line": 131,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84330,6 +84366,15 @@
       "runner": "node-browser"
     },
     {
+      "description": "Verifies extracted composite WebGL2 page helpers reject bad shader compiles and filter stage suites by target list.",
+      "file": "site/integration/p0-shader-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › validates composite WebGL2 page helpers and suite target filtering",
+      "line": 324,
+      "registeredAt": "2027-01-01T22:11:55.290867030+00:00",
+      "runner": "node"
+    },
+    {
       "description": "isValidDuration accepts zero and positive finite numbers and rejects negatives, NaN, Infinity, and non-numbers.",
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
@@ -84433,7 +84478,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › verifies composite frag matches all P0 Rust models within tolerance",
-      "line": 424,
+      "line": 497,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84442,7 +84487,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › verifies pbr frag matches all P0 Rust models within tolerance",
-      "line": 346,
+      "line": 419,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84451,7 +84496,7 @@
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
       "key": "test › verifies pbr frag spectral env_brdf indirect specular matches Rust model",
-      "line": 707,
+      "line": 849,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84703,7 +84748,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_demo_fetches_no_glsl",
-      "line": 359,
+      "line": 367,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84712,7 +84757,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_demo_frame_cost_ratio",
-      "line": 287,
+      "line": 295,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84721,7 +84766,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_demo_frames_match_webgl2",
-      "line": 263,
+      "line": 271,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84730,7 +84775,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_demo_ready_delta_ms",
-      "line": 374,
+      "line": 382,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84739,7 +84784,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_demo_realism_floor_held",
-      "line": 315,
+      "line": 323,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84748,7 +84793,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_fallback_every_migrated_demo",
-      "line": 340,
+      "line": 348,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -84766,7 +84811,7 @@
       "file": "site/integration/webgpu-renderer-parity.test.js",
       "format": "junit-xml",
       "key": "test › webgpu_frame_matches_webgl2",
-      "line": 204,
+      "line": 212,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },

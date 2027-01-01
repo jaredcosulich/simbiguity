@@ -5,7 +5,11 @@
 import { runInWebGPUBrowser, siteJsStaticDirs } from "../webgpu-prototype/webgpu-harness.js";
 import { loadRustShadowFilterRef, summarizeVariantParity } from "./shadow-filter.js";
 import { buildShadowMaps, buildShadowSceneGeometry } from "./webgl2-runner.js";
-import { loadRustCompositeRef, summarizeCompositeVariant } from "./composite-runner.js";
+import {
+  loadRustCompositeRef,
+  summarizeCompositeVariant,
+  summarizeVisionPerceiveInvariants,
+} from "./composite-runner.js";
 
 /** Browser-side WGSL `mesh_vert.wgsl` + `pbr.wgsl` shadow-filter parity runner. */
 async function renderWgslShadowParityInPage(cfg) {
@@ -218,6 +222,12 @@ async function renderWgslCompositeParityInPage(cfg) {
   const tonemapTex = makeTex(ref.tonemap.width, ref.tonemap.height, ref.tonemap.inputs);
   const visionTex = makeTex(ref.visionPerceive.width, ref.visionPerceive.height, ref.visionPerceive.inputs);
   const blurTex = makeTex(ref.visionBlur.width, ref.visionBlur.height, ref.visionBlur.inputs);
+  const blurMixedSceneTex = ref.visionBlurMixed
+    ? makeTex(ref.visionBlurMixed.width, ref.visionBlurMixed.height, ref.visionBlurMixed.scene)
+    : blackTex;
+  const blurMixedU1Tex = ref.visionBlurMixed
+    ? makeTex(ref.visionBlurMixed.u1Width, ref.visionBlurMixed.u1Height, ref.visionBlurMixed.u1)
+    : blackTex;
   const bloomSceneTex = makeTex(ref.bloomComposite.width, ref.bloomComposite.height, ref.bloomComposite.scene);
   const bloomU1Tex = makeTex(ref.bloomComposite.u1Width, ref.bloomComposite.u1Height, ref.bloomComposite.u1);
   const gradeTex = makeTex(ref.grading.width, ref.grading.height, ref.grading.inputs);
@@ -294,6 +304,9 @@ async function renderWgslCompositeParityInPage(cfg) {
     tonemap: await drawPass(ref.tonemap.width, ref.tonemap.height, { src0: tonemapTex, pass: [0, 1] }),
     visionPerceive: await drawPass(ref.visionPerceive.width, ref.visionPerceive.height, { src0: visionTex, pass: [0, 0], vision: [ref.visionPerceive.invExposure, ref.visionPerceive.ppd, 0, 0] }),
     visionBlur: await drawPass(ref.visionBlur.width, ref.visionBlur.height, { src0: blurTex, pass: [0, 0], vision: [ref.visionBlur.invExposure, ref.visionBlur.ppd, 0, 0] }),
+    visionBlurMixed: ref.visionBlurMixed
+      ? await drawPass(ref.visionBlurMixed.width, ref.visionBlurMixed.height, { src0: blurMixedSceneTex, src1: blurMixedU1Tex, pass: [ref.visionBlurMixed.strength, 0], vision: [ref.visionBlurMixed.invExposure, ref.visionBlurMixed.ppd, 0, 0] })
+      : null,
     bloomComposite: await drawPass(ref.bloomComposite.width, ref.bloomComposite.height, { src0: bloomSceneTex, src1: bloomU1Tex, pass: [ref.bloomComposite.strength, 0] }),
     vignette, grading, grain,
     rcas: await drawPass(ref.rcas.width, ref.rcas.height, { src0: rcasTex, pass: [0, 0], grade: [0, 0, 0, ref.rcas.strength] }),
@@ -312,5 +325,10 @@ export async function runWgslCompositeParityInBrowser({ repoRoot, rustRef }) {
   );
   if (!run.available) return run;
   if (!run.value?.ok) throw new Error(`WGSL composite parity failed: ${run.value?.error}`);
-  return { available: true, rustRef: ref, results: summarizeCompositeVariant(run.value.rendered, ref) };
+  return {
+    available: true,
+    rustRef: ref,
+    results: summarizeCompositeVariant(run.value.rendered, ref),
+    visionInvariants: summarizeVisionPerceiveInvariants(run.value.rendered.visionPerceive, ref),
+  };
 }

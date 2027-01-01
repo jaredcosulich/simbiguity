@@ -6542,6 +6542,16 @@
     "testFile": "crates/simbiguity-turbid/src/tracer.rs"
   },
   {
+    "description": "Applies the 4-tap diagonal night-vision acuity blur in-place when blur_radius_px exceeds 0.25 pixels.",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
+    "name": "apply_acuity_blur",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
+  },
+  {
     "description": "Applies per-channel calibration gain to linear RGB albedo and clamps to unit range.",
     "filePath": "crates/simbiguity-texture/src/lib.rs",
     "name": "apply_albedo_gain",
@@ -14423,6 +14433,16 @@
       "pr-gallery"
     ],
     "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
+    "description": "Uploads all input 2D textures and 3D grading LUTs needed by the P0 composite.frag parity suite.",
+    "filePath": "scripts/shader-parity/composite-page-helpers.js",
+    "name": "buildCompositeParityTextures",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "Builds baseline and all in-memory fault-injected composite.frag shader sources for P0 parity verification.",
@@ -28873,7 +28893,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Dispatches an RGBA8 image to the BC3, ETC2 RGBA8, or ASTC 4x4 block compressor.",
@@ -29379,7 +29399,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Accumulates pairwise Newtonian gravitational accelerations across all massive bodies in deterministic index order.",
@@ -29718,7 +29738,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Computes the smooth central-difference surface normal for a heightfield cell in render coordinates.",
@@ -30262,17 +30282,27 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Evaluates night-vision acuity blur and CIE 191 mesopic perception across a 2D scene image using simbiguity_render::vision.",
-    "filePath": "xtask/src/shader_parity_composite.rs",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
     "name": "compute_vision_blur_expected",
     "tags": [
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
+  },
+  {
+    "description": "Evaluates bloom tent composite, night-vision acuity blur with bloom weight scaling, and perceive across a scene image.",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
+    "name": "compute_vision_blur_with_bloom_expected",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Computes cell-centred curl vorticity and its Euclidean magnitude across the fluid grid.",
@@ -31848,6 +31878,16 @@
       "gpu-sim"
     ],
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
+    "description": "Builds WebGL2 shader compile/link, float 2D/3D LUT texture, and RGBA32F FBO drawPass helpers for composite.frag parity.",
+    "filePath": "scripts/shader-parity/composite-page-helpers.js",
+    "name": "createCompositeGlHelpers",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "Uploads a pre-compressed BC3/ETC2/ASTC mip chain into a WebGL2 texture with anisotropic filtering.",
@@ -44603,7 +44643,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Evaluates a ground-truth calibration target slug from `site/realism-floor.txt`, returning its measured mean CIEDE2000 (ΔE₀₀) error or `None` if `slug` is a regular 3D demo.",
@@ -106710,6 +106750,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Packs a row-major RGB slice into three per-channel Image buffers for bilinear night-vision sampling.",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
+    "name": "rgb_grid_to_images",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
+  },
+  {
     "description": "Converts linear RGB color to YCoCg luma-chroma space for tighter TAA neighbourhood bounding.",
     "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
     "name": "rgb_to_ycocg",
@@ -108984,6 +109034,16 @@
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified composite.frag and its 9 fault mutations against Rust ground truth.",
     "filePath": "scripts/shader-parity/composite-runner.js",
     "name": "runCompositeParityInBrowser",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Executes the requested P0 composite.frag stages for one compiled WebGL2 program and returns float pixel readbacks.",
+    "filePath": "scripts/shader-parity/composite-page-helpers.js",
+    "name": "runCompositeParitySuite",
     "tags": [
       "shader-parity",
       "tonemapping"
@@ -122916,6 +122976,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Summarizes GPU night-vision physical invariants including Purkinje blue-to-red luminance ratio, negative-scotopic red clamp, and photopic pass-through.",
+    "filePath": "scripts/shader-parity/composite-runner.js",
+    "name": "summarizeVisionPerceiveInvariants",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "Summarizes collected #r-scale readout samples from a scripted walk into walkRenderScaleP50 and walkRenderScaleMin.",
@@ -138912,7 +138982,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the bloom JSON reference section verifying bloom_down.frag and bloom_up.frag against bloom.rs.",
@@ -139369,7 +139439,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the ISO 3200 PCG film grain JSON reference section across two frames for composite.frag parity.",
@@ -139379,7 +139449,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the grass JSON reference section verifying grass.vert RGBA8 bend decode, cantilever droop, and gust tint.",
@@ -139801,7 +139871,7 @@
     "tags": [
       "taa-upscaler"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Regenerates the Crates region of README.md from workspace Cargo.toml manifests, returning whether the file changed.",
@@ -140357,7 +140427,7 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the transmission JSON reference section covering glass, dispersion, back-face TIR, and partial transmission.",
@@ -140473,27 +140543,37 @@
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
+  },
+  {
+    "description": "Appends the visionBlurMixed JSON reference section pairing a bright unblurred photopic half with a dark blurred scotopic half under nonzero bloom.",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
+    "name": "write_vision_blur_mixed_section",
+    "tags": [
+      "shader-parity",
+      "tonemapping"
+    ],
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the 16x16 scotopic acuity-blur step-edge JSON reference section for composite.frag parity.",
-    "filePath": "xtask/src/shader_parity_composite.rs",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
     "name": "write_vision_blur_section",
     "tags": [
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Appends the CIE 191 mesopic photometry and Purkinje shift JSON reference section for composite.frag parity.",
-    "filePath": "xtask/src/shader_parity_composite.rs",
+    "filePath": "xtask/src/shader_parity_composite_vision.rs",
     "name": "write_vision_perceive_section",
     "tags": [
       "shader-parity",
       "tonemapping"
     ],
-    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+    "testFile": "xtask/src/shader_parity_composite_tests.rs"
   },
   {
     "description": "Computes smooth finite-difference normals and tangents from water positions and writes them into mesh vertex and surface buffers in place.",

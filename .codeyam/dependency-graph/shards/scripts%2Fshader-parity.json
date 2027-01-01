@@ -104,6 +104,36 @@
       ],
       "name": "replaceComposite"
     },
+    "scripts/shader-parity/composite-page-helpers.js::buildCompositeParityTextures": {
+      "filePath": "scripts/shader-parity/composite-page-helpers.js",
+      "importedBy": [
+        "scripts/shader-parity/composite-runner.js::renderCompositeParityInPage",
+        "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "site/integration/p0-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildCompositeParityTextures"
+    },
+    "scripts/shader-parity/composite-page-helpers.js::createCompositeGlHelpers": {
+      "filePath": "scripts/shader-parity/composite-page-helpers.js",
+      "importedBy": [
+        "scripts/shader-parity/composite-runner.js::renderCompositeParityInPage",
+        "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "site/integration/p0-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createCompositeGlHelpers"
+    },
+    "scripts/shader-parity/composite-page-helpers.js::runCompositeParitySuite": {
+      "filePath": "scripts/shader-parity/composite-page-helpers.js",
+      "importedBy": [
+        "scripts/shader-parity/composite-runner.js::renderCompositeParityInPage",
+        "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "site/integration/p0-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runCompositeParitySuite"
+    },
     "scripts/shader-parity/composite-runner.js::COMPOSITE_MUTATION_TARGETS": {
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
@@ -142,7 +172,11 @@
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "scripts/shader-parity/composite-page-helpers.js::buildCompositeParityTextures",
+        "scripts/shader-parity/composite-page-helpers.js::createCompositeGlHelpers",
+        "scripts/shader-parity/composite-page-helpers.js::runCompositeParitySuite"
+      ],
       "name": "renderCompositeParityInPage"
     },
     "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser": {
@@ -152,10 +186,14 @@
       ],
       "imports": [
         "scripts/shader-parity/composite-mutations.js::buildCompositeParityVariants",
+        "scripts/shader-parity/composite-page-helpers.js::buildCompositeParityTextures",
+        "scripts/shader-parity/composite-page-helpers.js::createCompositeGlHelpers",
+        "scripts/shader-parity/composite-page-helpers.js::runCompositeParitySuite",
         "scripts/shader-parity/composite-runner.js::COMPOSITE_MUTATION_TARGETS",
         "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
         "scripts/shader-parity/composite-runner.js::renderCompositeParityInPage",
         "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
+        "scripts/shader-parity/composite-runner.js::summarizeVisionPerceiveInvariants",
         "scripts/shader-parity/webgl2-harness.js::runInWebGL2Browser"
       ],
       "name": "runCompositeParityInBrowser"
@@ -172,6 +210,16 @@
         "scripts/shader-parity/parity-common.js::summarizeNamedGrids"
       ],
       "name": "summarizeCompositeVariant"
+    },
+    "scripts/shader-parity/composite-runner.js::summarizeVisionPerceiveInvariants": {
+      "filePath": "scripts/shader-parity/composite-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser",
+        "site/integration/p0-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "summarizeVisionPerceiveInvariants"
     },
     "scripts/shader-parity/flip-metric.js::computeFlipRgba": {
       "filePath": "scripts/shader-parity/flip-metric.js",
@@ -1983,6 +2031,7 @@
       "imports": [
         "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
         "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
+        "scripts/shader-parity/composite-runner.js::summarizeVisionPerceiveInvariants",
         "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
         "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
       ],
@@ -2096,6 +2145,13 @@
         "scripts/shader-parity/mutation-utils.js"
       ]
     },
+    "scripts/shader-parity/composite-page-helpers.js": {
+      "importedBy": [
+        "scripts/shader-parity/composite-runner.js",
+        "site/integration/p0-shader-parity.test.js"
+      ],
+      "imports": []
+    },
     "scripts/shader-parity/composite-runner.js": {
       "importedBy": [
         "scripts/shader-parity/wgsl-parity-rust.js",
@@ -2104,6 +2160,7 @@
       ],
       "imports": [
         "scripts/shader-parity/composite-mutations.js",
+        "scripts/shader-parity/composite-page-helpers.js",
         "scripts/shader-parity/parity-common.js",
         "scripts/shader-parity/webgl2-harness.js"
       ]

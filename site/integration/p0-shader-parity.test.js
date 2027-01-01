@@ -35,7 +35,13 @@ import {
   renderCompositeParityInPage,
   runCompositeParityInBrowser,
   summarizeCompositeVariant,
+  summarizeVisionPerceiveInvariants,
 } from "../../scripts/shader-parity/composite-runner.js";
+import {
+  buildCompositeParityTextures,
+  createCompositeGlHelpers,
+  runCompositeParitySuite,
+} from "../../scripts/shader-parity/composite-page-helpers.js";
 import {
   buildTwinkleBisectVariants,
   loadMoonlitTwinklePayload,
@@ -90,7 +96,7 @@ function getSharedTwinkleRun() {
   return cachedTwinkleRun;
 }
 
-/** Lazily runs the full P0 `composite.frag` + 9-mutation WebGL2 parity sweep once per process. */
+/** Lazily runs the full P0 `composite.frag` + 13-mutation WebGL2 parity sweep once per process. */
 function getSharedCompositeRun() {
   if (!cachedCompositeRun) {
     cachedCompositeRun = runCompositeParityInBrowser({
@@ -195,7 +201,7 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     );
   });
 
-  // Verifies all 22 pbr.frag and 9 composite.frag in-memory mutations apply cleanly and fail on empty source.
+  // Verifies all 22 pbr.frag and 13 composite.frag in-memory mutations apply cleanly and fail on empty source.
   it("applies every P0 pbr and composite mutation in memory and rejects missing anchors", () => {
     const pbrSrc = fs.readFileSync(PBR_FRAG_PATH, "utf8");
     const pbrVariants = buildPbrParityVariants(pbrSrc);
@@ -211,7 +217,7 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     const compSrc = fs.readFileSync(COMPOSITE_FRAG_PATH, "utf8");
     const compVariants = buildCompositeParityVariants(compSrc);
     assert.equal(compVariants.baseline, compSrc);
-    assert.equal(Object.keys(COMPOSITE_MUTATIONS).length, 9);
+    assert.equal(Object.keys(COMPOSITE_MUTATIONS).length, 13);
     assert.deepEqual(Object.keys(COMPOSITE_MUTATION_TARGETS), Object.keys(COMPOSITE_MUTATIONS));
     for (const [name, fn] of Object.entries(COMPOSITE_MUTATIONS)) {
       assert.notEqual(compVariants[name], compSrc, `composite mutation ${name} must alter composite.frag`);
@@ -290,6 +296,7 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
       tonemap: compRef.tonemap.expected,
       visionPerceive: compRef.visionPerceive.expected,
       visionBlur: compRef.visionBlur.expected,
+      visionBlurMixed: compRef.visionBlurMixed.expected,
       bloomComposite: compRef.bloomComposite.expected,
       vignette: Object.fromEntries(compRef.vignetteCases.map((vc) => [vc.name, vc.expected])),
       grading: Object.fromEntries(compRef.grading.cases.map((gc) => [gc.name, gc.expected])),
@@ -298,9 +305,75 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     };
     const compSummary = summarizeCompositeVariant(synthComp, compRef);
     assert.equal(compSummary.tonemap.maxAbs, 0);
+    assert.equal(compSummary.visionPerceive.maxAbs, 0);
+    assert.equal(compSummary.visionBlur.maxAbs, 0);
+    assert.equal(compSummary.visionBlurMixed.maxAbs, 0);
     assert.equal(compSummary.vignette.maxAbs, 0);
     assert.equal(compSummary.grading.maxAbs, 0);
     assert.equal(compSummary.grain.maxAbs, 0);
+
+    const inv = summarizeVisionPerceiveInvariants(compRef.visionPerceive.expected, compRef);
+    assert.ok(inv && inv.gpuPurkinjeRatio >= 3.0);
+    assert.ok(Math.abs(inv.gpuPurkinjeRatio - inv.rustPurkinjeRatio) < 1e-12);
+    assert.deepEqual(inv.allNegGpu, [0, 0, 0]);
+    assert.equal(summarizeVisionPerceiveInvariants(null, compRef), null);
+    assert.equal(summarizeVisionPerceiveInvariants([], {}), null);
+  });
+
+  // Verifies extracted composite WebGL2 page helpers reject bad shader compiles and filter stage suites by target list.
+  it("validates composite WebGL2 page helpers and suite target filtering", () => {
+    const fakeGl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      COMPILE_STATUS: 3,
+      LINK_STATUS: 4,
+      TEXTURE_2D: 5,
+      TEXTURE_3D: 6,
+      RGBA16F: 7,
+      RGBA32F: 8,
+      RGBA8: 9,
+      RGBA: 10,
+      FLOAT: 11,
+      UNSIGNED_BYTE: 12,
+      NEAREST: 13,
+      LINEAR: 14,
+      CLAMP_TO_EDGE: 15,
+      TEXTURE_MIN_FILTER: 16,
+      TEXTURE_MAG_FILTER: 17,
+      TEXTURE_WRAP_S: 18,
+      TEXTURE_WRAP_T: 19,
+      TEXTURE_WRAP_R: 20,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => false,
+      getShaderInfoLog: () => "syntax error",
+      createFramebuffer: () => ({}),
+      createVertexArray: () => ({}),
+      bindVertexArray: () => {},
+      createTexture: () => ({ id: Math.random() }),
+      bindTexture: () => {},
+      texImage2D: () => {},
+      texImage3D: () => {},
+      texParameteri: () => {},
+    };
+    const helpers = createCompositeGlHelpers(fakeGl, false);
+    assert.throws(() => helpers.compileShader(1, "bad"), /shader compile failed: syntax error/);
+
+    const compRef = loadRustCompositeRef(REPO_ROOT);
+    const textures = buildCompositeParityTextures(fakeGl, helpers, compRef);
+    assert.ok(textures.blurMixedSceneTex && textures.blurMixedU1Tex && textures.visionTex);
+
+    const calls = [];
+    const mockDraw = (_prog, w, h, opts) => {
+      calls.push({ w, h, pass: opts.pass, vision: opts.vision });
+      return [[0, 0, 0]];
+    };
+    const partial = runCompositeParitySuite(mockDraw, {}, textures, compRef, ["visionBlurMixed"]);
+    assert.equal(calls.length, 1);
+    assert.equal(partial.tonemap, null);
+    assert.equal(partial.visionBlur, null);
+    assert.deepEqual(partial.visionBlurMixed, [[0, 0, 0]]);
   });
 
   // Verifies browser-side page renderers fail fast when WebGL2 or EXT_color_buffer_float is missing.
@@ -434,6 +507,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       "tonemap",
       "visionPerceive",
       "visionBlur",
+      "visionBlurMixed",
       "bloomComposite",
       "vignette",
       "grading",
@@ -443,6 +517,70 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       assert.ok(
         b[stage].maxAbs <= COMPOSITE_PARITY_TOLERANCE,
         `composite.frag baseline ${stage} maxAbs ${b[stage].maxAbs} exceeded ${COMPOSITE_PARITY_TOLERANCE}`,
+      );
+    }
+  });
+
+  // Verifies composite.frag night-vision perceive, CIE 191 mesopic blend, Purkinje blue-over-red shift, mixed bloom acuity blur, and all 6 targeted fault injectors against Rust vision.rs.
+  it("composite_vision_perceive_mesopic_and_blur_parity", async (t) => {
+    const run = await getSharedCompositeRun();
+    if (!run.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 shader parity tests");
+      t.skip(run.reason);
+      return;
+    }
+
+    const b = run.results.baseline;
+    assert.ok(
+      b.visionPerceive.maxAbs <= COMPOSITE_PARITY_TOLERANCE,
+      `visionPerceive maxAbs=${b.visionPerceive.maxAbs} exceeded ${COMPOSITE_PARITY_TOLERANCE}`,
+    );
+    assert.ok(
+      b.visionBlur.maxAbs <= COMPOSITE_PARITY_TOLERANCE,
+      `visionBlur maxAbs=${b.visionBlur.maxAbs} exceeded ${COMPOSITE_PARITY_TOLERANCE}`,
+    );
+    assert.ok(
+      b.visionBlurMixed.maxAbs <= COMPOSITE_PARITY_TOLERANCE,
+      `visionBlurMixed maxAbs=${b.visionBlurMixed.maxAbs} exceeded ${COMPOSITE_PARITY_TOLERANCE}`,
+    );
+
+    const inv = run.visionInvariants;
+    assert.ok(inv, "expected GPU visionInvariants summary from visionPerceive");
+    assert.ok(
+      inv.gpuPurkinjeRatio >= 3.0,
+      `expected GPU Purkinje blue/red ratio >= 3.0, got ${inv.gpuPurkinjeRatio}`,
+    );
+    assert.ok(
+      Math.abs(inv.gpuPurkinjeRatio - inv.rustPurkinjeRatio) / inv.rustPurkinjeRatio <= 0.01,
+      `GPU Purkinje ratio ${inv.gpuPurkinjeRatio} diverged from Rust ${inv.rustPurkinjeRatio}`,
+    );
+    assert.ok(
+      inv.pureRedGpu.every((c) => Number.isFinite(c) && c >= 0),
+      `pureRed GPU output must clamp negative scotopic cleanly: ${JSON.stringify(inv.pureRedGpu)}`,
+    );
+    assert.ok(
+      inv.allNegGpu.every((c) => Number.isFinite(c) && c >= 0 && c <= 1e-6),
+      `allNeg GPU output must clamp to zero: ${JSON.stringify(inv.allNegGpu)}`,
+    );
+    const photopicErr = rgbError(inv.photopicGpu, inv.photopicInput);
+    assert.ok(
+      photopicErr.maxAbs <= COMPOSITE_PARITY_TOLERANCE,
+      `photopic GPU pass-through mismatch: maxAbs=${photopicErr.maxAbs}`,
+    );
+
+    const visionFaults = [
+      ["mesopicPerceive", (r) => r.visionPerceive],
+      ["mesopicVPrime", (r) => r.visionPerceive],
+      ["mesopicFormula", (r) => r.visionPerceive],
+      ["scotopicWeights", (r) => r.visionPerceive],
+      ["blurRadius", (r) => r.visionBlur],
+      ["blurBloomWeight", (r) => r.visionBlurMixed],
+    ];
+    for (const [name, pick] of visionFaults) {
+      const m = pick(run.results[name]);
+      assert.ok(
+        m.maxAbs > COMPOSITE_PARITY_TOLERANCE,
+        `night-vision fault injector ${name} was not caught: maxAbs=${m.maxAbs}`,
       );
     }
   });
@@ -526,7 +664,11 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       agxMatrices: (r) => r.tonemap,
       srgbEncode: (r) => r.tonemap,
       mesopicPerceive: (r) => r.visionPerceive,
+      mesopicVPrime: (r) => r.visionPerceive,
+      mesopicFormula: (r) => r.visionPerceive,
+      scotopicWeights: (r) => r.visionPerceive,
       blurRadius: (r) => r.visionBlur,
+      blurBloomWeight: (r) => r.visionBlurMixed,
       bloomTent: (r) => r.bloomComposite,
       vignette: (r) => r.vignette,
       gradingLut: (r) => r.grading,
@@ -544,7 +686,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
     }
     assert.equal(compCaught, Object.keys(COMPOSITE_MUTATIONS).length);
 
-    const brokenShaderCopiesCaught = pbrCaught === 22 && compCaught === 9 ? 1 : 0;
+    const brokenShaderCopiesCaught = pbrCaught === 22 && compCaught === 13 ? 1 : 0;
     assert.equal(brokenShaderCopiesCaught, 1);
   });
 

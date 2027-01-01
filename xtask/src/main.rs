@@ -120,6 +120,7 @@ mod sea_acceptance_tests;
 mod shader_parity;
 mod shader_parity_cascades;
 mod shader_parity_composite;
+mod shader_parity_composite_vision;
 mod shader_parity_json;
 mod shader_parity_p1;
 mod shader_parity_p1_clouds;

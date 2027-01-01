@@ -35,12 +35,40 @@ export const COMPOSITE_MUTATIONS = Object.freeze({
       "return rgb;",
       "perceive",
     ),
+  mesopicVPrime: (src) =>
+    replaceComposite(
+      src,
+      "const float V_PRIME_555 = 0.402;",
+      "const float V_PRIME_555 = 1.0;",
+      "mesopic_v_prime",
+    ),
+  mesopicFormula: (src) =>
+    replaceComposite(
+      src,
+      "m = l <= 0.0 ? 0.0 : clamp(0.7670 + 0.3334 * log(l) / log(10.0), 0.0, 1.0);",
+      "m = l <= 0.0 ? 0.0 : 0.5;",
+      "mesopic_formula",
+    ),
+  scotopicWeights: (src) =>
+    replaceComposite(
+      src,
+      "const vec3 SCOTOPIC = vec3(-0.1507, 1.3572, 0.9001);",
+      "const vec3 SCOTOPIC = vec3(0.2126, 0.7152, 0.0722);",
+      "scotopic_weights",
+    ),
   blurRadius: (src) =>
     replaceComposite(
       src,
       "return max(ppd / (2.0 * max(r, 0.5)) - 1.0, 0.0);",
       "return 0.0;",
       "blur_radius",
+    ),
+  blurBloomWeight: (src) =>
+    replaceComposite(
+      src,
+      "cd += (around * 0.25 - scene) * (1.0 - u_pass.x) * u_vision.x * 0.8;",
+      "cd += (around * 0.25 - scene) * u_vision.x * 0.8;",
+      "blur_bloom_weight",
     ),
   bloomTent: (src) =>
     replaceComposite(src, "return s / 16.0;", "return texture(u_src1, uv).rgb;", "tent"),

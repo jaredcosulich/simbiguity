@@ -45,6 +45,19 @@ export function PhysicsReadouts() {
                 container.appendChild(diffDisplay);
             }
             diffDisplay.textContent = `Chaos Angle Diff (log10 rad): ${logDiff}`;
+        },
+        updateFlipInterval: (text) => {
+            let flipDisplay = container.querySelector('#flip-interval');
+            if (text === null) {
+                if (flipDisplay) flipDisplay.remove();
+                return;
+            }
+            if (!flipDisplay) {
+                flipDisplay = document.createElement('div');
+                flipDisplay.id = 'flip-interval';
+                container.appendChild(flipDisplay);
+            }
+            flipDisplay.textContent = text;
         }
     };
 }

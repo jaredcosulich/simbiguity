@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { Integrator } from "../../js/engines/physics.js";
-import { computeDoublePendulumLogDiff, drawEnergyHistory } from "./loop.js";
+import { computeDoublePendulumLogDiff, drawEnergyHistory, formatTennisRacketReadout } from "./loop.js";
 import {
   CLOTH_SCENES,
   advanceWorldToTime,
@@ -50,15 +50,17 @@ describe("createDemoWorld", () => {
       args: [2, 50, 0.5, 3, 7],
     });
     assert.deepEqual(createDemoWorld(fakeWorld, "orbit"), { kind: "create", preset: "orbit" });
+    assert.deepEqual(createDemoWorld(fakeWorld, "tennis_racket"), { kind: "create", preset: "tennis_racket" });
     assert.deepEqual(createDemoWorld(fakeWorld, "box_drop"), { kind: "create", preset: "box_drop" });
     assert.deepEqual(createDemoWorld(fakeWorld, "unrecognized"), { kind: "create", preset: "pendulum" });
   });
 });
 
 describe("presetStepConfig", () => {
-  // Uses 240 Hz with 4 substeps per frame for the double pendulum and 60 Hz with 1 substep for other presets.
+  // Uses 240 Hz with 4 substeps per frame for double_pendulum and tennis_racket, and 60 Hz with 1 substep otherwise.
   it("returns 240 Hz substeps for double_pendulum and 60 Hz default otherwise", () => {
     assert.deepEqual(presetStepConfig("double_pendulum"), { dt: 1 / 240, substepsPerFrame: 4 });
+    assert.deepEqual(presetStepConfig("tennis_racket"), { dt: 1 / 240, substepsPerFrame: 4 });
     assert.deepEqual(presetStepConfig("pendulum"), { dt: 1 / 60, substepsPerFrame: 1 });
     assert.deepEqual(presetStepConfig("chain"), { dt: 1 / 60, substepsPerFrame: 1 });
     assert.deepEqual(presetStepConfig(undefined), { dt: 1 / 60, substepsPerFrame: 1 });
@@ -153,6 +155,22 @@ describe("computeDoublePendulumLogDiff", () => {
     pos[12] = midX; pos[13] = midY;
     pos[15] = midX + 2 * Math.cos(release + offset); pos[16] = midY + 2 * Math.sin(release + offset);
     assert.equal(computeDoublePendulumLogDiff(pos), "-9.00");
+  });
+});
+
+describe("formatTennisRacketReadout", () => {
+  // Formats live flip interval beside the Landau closed-form prediction and handles pending or missing readouts.
+  it("formats live and Landau flip intervals and handles pending values", () => {
+    assert.equal(
+      formatTennisRacketReadout({ live: 1.6031, landau: 1.603897 }),
+      "flips every 1.60 s (Landau: 1.604 s)",
+    );
+    assert.equal(
+      formatTennisRacketReadout({ live: null, landau: 1.603897 }),
+      "flips every — s (Landau: 1.604 s)",
+    );
+    assert.equal(formatTennisRacketReadout({ live: null, landau: null }), null);
+    assert.equal(formatTennisRacketReadout(null), null);
   });
 });
 

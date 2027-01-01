@@ -19,6 +19,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare, onSound 
           <option value="orbit">Orbit</option>
           <option value="binary">Binary star</option>
           <option value="figure_eight">Figure-eight three-body</option>
+          <option value="tennis_racket">Tennis racket</option>
           <option value="cloth">Cloth (springs)</option>
           <option value="curtain">Curtain</option>
           <option value="rope">Rope (catenary)</option>

@@ -733,6 +733,8 @@ mesh_collider.rs: pub fn sweep_capsule(colliders: &[MeshCollider], capsule: &Cap
 mesh_geometry.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
 mesh_geometry.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
 mesh_geometry.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
+rigid/free_top.rs: pub fn free_top_flip_interval(inertia: [f64; 3], omega_body: [f64; 3]) -> f64
+rigid/free_top.rs: pub fn free_top_first_flip_time(inertia: [f64; 3], omega_body: [f64; 3]) -> f64
 rigid/gyro.rs: pub const GYRO_NEWTON_STEPS: usize = 16
 rigid/gyro.rs: pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3
 rigid/gyro.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3
@@ -748,6 +750,7 @@ rigid/shape.rs: impl Shape :: pub fn local_core(&self) -> (Vec<Vec3>, f64)
 rigid/shape.rs: impl Shape :: pub fn volume(&self) -> f64
 rigid/shape.rs: impl Shape :: pub fn half_extents(&self) -> Vec3
 rigid/shape.rs: impl Shape :: pub fn thinnest(&self) -> f64
+rigid.rs: pub use free_top::{free_top_first_flip_time, free_top_flip_interval}
 rigid.rs: pub use gyro::{implicit_gyroscopic, GYRO_NEWTON_STEPS}
 rigid.rs: pub use shape::Shape
 rigid.rs: pub const TIME_TO_SLEEP: f64 = 0.5

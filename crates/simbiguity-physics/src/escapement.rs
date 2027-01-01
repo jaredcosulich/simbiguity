@@ -31,7 +31,7 @@
 
 use core::f64::consts::{PI, TAU};
 
-use simbiguity_math::float::{abs, cos, sqrt};
+use simbiguity_math::float::{abs, agm, cos, sqrt};
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
@@ -159,20 +159,6 @@ impl Escapement {
 /// `g` m/s²: `T = 2π·√(L/g)`.
 pub fn pendulum_period(length: f64, g: f64) -> f64 {
     TAU * sqrt(length / g)
-}
-
-/// Arithmetic–geometric mean of two positive numbers `a` and `b`.
-fn agm(mut a: f64, mut b: f64) -> f64 {
-    for _ in 0..16 {
-        let next_a = 0.5 * (a + b);
-        let next_b = sqrt(a * b);
-        if abs(next_a - next_b) <= 1e-15 * next_a {
-            return next_a;
-        }
-        a = next_a;
-        b = next_b;
-    }
-    0.5 * (a + b)
 }
 
 /// The exact period of a simple pendulum `length` m long under gravity

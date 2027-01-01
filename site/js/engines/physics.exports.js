@@ -173,6 +173,7 @@ export const EXPORTS = Object.freeze([
   "physics_softbody_readout",
   "physics_softbody_zoom",
   "physics_step_time_ms",
+  "physics_tennis_racket_readout",
   "physics_texture_count",
   "physics_texture_height",
   "physics_texture_pixels_len",

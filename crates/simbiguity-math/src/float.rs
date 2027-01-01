@@ -431,6 +431,31 @@ pub fn tanh(x: f64) -> f64 {
     }
 }
 
+/// Arithmetic–geometric mean of two non-negative finite numbers `a` and `b`.
+///
+/// Converges quadratically to machine precision in a few iterations; used to
+/// evaluate complete elliptic integrals `K(k) = (π / 2) / agm(1, √(1 − k²))`.
+/// Returns `0.0` if either input is `0.0`, and `NaN` for negative or
+/// non-finite inputs.
+pub fn agm(mut a: f64, mut b: f64) -> f64 {
+    if !(a.is_finite() && b.is_finite() && a >= 0.0 && b >= 0.0) {
+        return f64::NAN;
+    }
+    if a == 0.0 || b == 0.0 {
+        return 0.0;
+    }
+    for _ in 0..16 {
+        let next_a = 0.5 * (a + b);
+        let next_b = sqrt(a * b);
+        if abs(next_a - next_b) <= 1e-15 * next_a {
+            return next_a;
+        }
+        a = next_a;
+        b = next_b;
+    }
+    0.5 * (a + b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

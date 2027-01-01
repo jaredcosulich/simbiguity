@@ -440,3 +440,56 @@ fn tilted_plate_wobbles_at_euler_free_precession_rate() {
         "world-frame |L| drifted by {rel_l_mag:.3e} (> 1e-3)"
     );
 }
+
+/// Measured flip times and worst-case invariant drift for a torque-free top.
+pub(crate) struct FreeTopFlipMeasurement {
+    pub(crate) flip_times: alloc::vec::Vec<f64>,
+    pub(crate) max_rel_energy_drift: f64,
+    pub(crate) max_rel_momentum_drift: f64,
+}
+
+/// Steps `body` torque-free at step `dt` until `target_flips` sign changes of
+/// body-frame spin along `axis` occur, recording linearly interpolated crossing
+/// times and worst-case relative energy and world-frame `|M|` drifts.
+pub(crate) fn measure_free_top_flips(
+    body: RigidBody,
+    axis: usize,
+    dt: f64,
+    target_flips: usize,
+    max_time: f64,
+) -> FreeTopFlipMeasurement {
+    let mut bodies = [body];
+    let e0 = bodies[0].kinetic_energy();
+    let m0 = bodies[0]
+        .apply_inertia_world(bodies[0].angular_velocity)
+        .length();
+    let w0 = bodies[0]
+        .orientation
+        .conjugate()
+        .rotate(bodies[0].angular_velocity);
+    let (mut prev_w, mut prev_t) = ([w0.x, w0.y, w0.z][axis], 0.0);
+    let (mut flip_times, mut max_rel_e, mut max_rel_m) = (alloc::vec::Vec::new(), 0.0_f64, 0.0_f64);
+    for step in 1..=(max_time / dt).ceil() as usize {
+        step_rigid_bodies(&mut bodies, dt);
+        let t = step as f64 * dt;
+        let b = &bodies[0];
+        max_rel_e = max_rel_e.max((b.kinetic_energy() - e0).abs() / e0);
+        let m = b.apply_inertia_world(b.angular_velocity).length();
+        max_rel_m = max_rel_m.max((m - m0).abs() / m0);
+        let w = b.orientation.conjugate().rotate(b.angular_velocity);
+        let curr_w = [w.x, w.y, w.z][axis];
+        if (prev_w > 0.0 && curr_w <= 0.0) || (prev_w < 0.0 && curr_w >= 0.0) {
+            flip_times.push(prev_t + (prev_w / (prev_w - curr_w)) * dt);
+            if flip_times.len() >= target_flips {
+                break;
+            }
+        }
+        prev_w = curr_w;
+        prev_t = t;
+    }
+    FreeTopFlipMeasurement {
+        flip_times,
+        max_rel_energy_drift: max_rel_e,
+        max_rel_momentum_drift: max_rel_m,
+    }
+}

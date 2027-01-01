@@ -4853,17 +4853,15 @@
     "testFile": "xtask/src/perf_history_tests.rs"
   },
   {
-    "description": "Computes the arithmetic-geometric mean of two positive numbers using no_std deterministic float ops for the exact elliptic-integral pendulum period.",
-    "filePath": "crates/simbiguity-physics/src/escapement.rs",
+    "description": "Computes the arithmetic-geometric mean of two non-negative finite numbers using deterministic no_std float operations for evaluating complete elliptic integrals.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "agm",
     "tags": [
+      "math",
+      "physics",
       "mechanisms"
     ],
-    "testFile": "crates/simbiguity-physics/src/escapement.rs",
-    "tests": [
-      "escapement::tests::pendulum_period_at_amplitude_matches_elliptic_integral_ratios",
-      "escapement::tests::pendulum_period_at_amplitude_reduces_to_small_angle_limit"
-    ]
+    "testFile": "crates/simbiguity-math/tests/agm.rs"
   },
   {
     "description": "Applies the AgX filmic shoulder-toe power curve to one inset-space linear channel.",
@@ -20773,6 +20771,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Evaluates Carlson's symmetric elliptic integral of the first kind R_F(x, y, z) via quadratic duplication for incomplete elliptic integral phase calculations.",
+    "filePath": "crates/simbiguity-physics/src/rigid/free_top.rs",
+    "name": "carlson_rf",
+    "tags": [
+      "physics",
+      "rigid-body"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid/free_top.rs"
   },
   {
     "description": "Builds per-cascade OceanParams with non-overlapping wavenumber passbands for 3-cascade ocean synthesis.",
@@ -53068,6 +53076,16 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Formats the live tennis-racket flip interval alongside the Landau elliptic-function prediction for the physics demo readout.",
+    "filePath": "site/demos/physics/loop.js",
+    "name": "formatTennisRacketReadout",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/physics.test.js"
+  },
+  {
     "description": "Formats the thin-lens equation 1/u + 1/v = 1/f with numeric substitutions",
     "filePath": "site/demos/lenses/readouts.js",
     "name": "formatThinLensEquation",
@@ -54014,6 +54032,36 @@
       "thermal"
     ],
     "testFile": "crates/simbiguity-thermal/src/solver.rs"
+  },
+  {
+    "description": "Computes the Landau and Lifshitz section 37 elliptic-function frequency, modulus, complete integral K(k), and phase amplitudes for a torque-free asymmetric rigid body.",
+    "filePath": "crates/simbiguity-physics/src/rigid/free_top.rs",
+    "name": "free_top_elliptic",
+    "tags": [
+      "physics",
+      "rigid-body"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid/free_top.rs"
+  },
+  {
+    "description": "Computes the exact time in seconds from an initial body-frame spin state to the first intermediate-axis sign change using the incomplete elliptic integral F(phi0, k).",
+    "filePath": "crates/simbiguity-physics/src/rigid/free_top.rs",
+    "name": "free_top_first_flip_time",
+    "tags": [
+      "physics",
+      "rigid-body"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid/free_top.rs"
+  },
+  {
+    "description": "Computes the exact closed-form half-period 2K(k)/s in seconds between consecutive intermediate-axis spin sign changes of a torque-free asymmetric rigid body.",
+    "filePath": "crates/simbiguity-physics/src/rigid/free_top.rs",
+    "name": "free_top_flip_interval",
+    "tags": [
+      "physics",
+      "rigid-body"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid/free_top.rs"
   },
   {
     "description": "Computes hydrostatic ice-surface freeboard above waterline for an ice sheet carrying a snow load.",
@@ -62443,6 +62491,16 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/narrow_band.rs"
+  },
+  {
+    "description": "Returns the axis index (0, 1, or 2) corresponding to the intermediate principal moment of inertia of a rigid body.",
+    "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
+    "name": "intermediate_axis_index",
+    "tags": [
+      "physics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/session.rs"
   },
   {
     "description": "Linearly interpolates a precomputed X ground elevation profile at world coordinate x.",
@@ -85297,6 +85355,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "WASM C-ABI export returning the live measured intermediate-axis flip interval (index 0) or the Landau closed-form flip interval (index 1) in seconds.",
+    "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
+    "name": "physics_tennis_racket_readout",
+    "tags": [
+      "physics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/session.rs"
   },
   {
     "description": "WASM export returning the number of cached procedural textures on a physics scene.",
@@ -115615,6 +115683,16 @@
       "soundscape"
     ],
     "testFile": "crates/simbiguity-audio/src/soundscape/tests.rs"
+  },
+  {
+    "description": "Sorts principal moments of inertia into ascending order and reorders body-frame angular velocity into a right-handed frame, rejecting non-positive or non-finite inputs.",
+    "filePath": "crates/simbiguity-physics/src/rigid/free_top.rs",
+    "name": "sort_free_top_axes",
+    "tags": [
+      "physics",
+      "rigid-body"
+    ],
+    "testFile": "crates/simbiguity-physics/src/rigid/free_top.rs"
   },
   {
     "description": "Sorts grain contact pairs bottom-up by the lower grain's y coordinate, breaking ties by (a, b) for deterministic shock propagation.",

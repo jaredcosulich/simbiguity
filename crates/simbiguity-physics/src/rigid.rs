@@ -1,9 +1,11 @@
 //! Rigid bodies: solid objects that both move and spin, and never bend.
 
+mod free_top;
 mod gyro;
 mod ray_cast;
 mod shape;
 
+pub use free_top::{free_top_first_flip_time, free_top_flip_interval};
 pub use gyro::{implicit_gyroscopic, GYRO_NEWTON_STEPS};
 pub use shape::Shape;
 

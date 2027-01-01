@@ -758,6 +758,14 @@ int32_t physics_softbody_zoom(uint32_t h, double factor);
  */
 double physics_step_time_ms(uint32_t h);
 
+/*
+ * Tennis-racket flip-interval readout in seconds: `0` returns the live
+ * interval between the last two intermediate-axis sign changes (`NaN` before
+ * two flips have occurred), and `1` returns the Landau elliptic-function
+ * closed form. Returns `NaN` for invalid handles or unknown indices.
+ */
+double physics_tennis_racket_readout(uint32_t h, uint32_t index);
+
 /* Number of procedural textures registered on the session's scene. */
 int32_t physics_texture_count(uint32_t h);
 

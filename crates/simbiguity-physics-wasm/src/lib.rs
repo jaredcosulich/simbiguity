@@ -50,7 +50,7 @@ pub use presets::{
     physics_set_pendulum_angle,
 };
 mod session;
-pub use session::Session;
+pub use session::{physics_tennis_racket_readout, Session};
 pub mod smooth;
 pub mod softbody;
 /// Status codes and the last-error message shared by every export.
@@ -99,6 +99,7 @@ pub extern "C" fn physics_advance(h: u32, dt: f64) -> i32 {
             return map_error(e);
         }
         s.time += dt;
+        s.update_flip_tracker();
         s.refresh_buffers();
 
         #[cfg(not(target_arch = "wasm32"))]

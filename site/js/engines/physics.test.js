@@ -239,6 +239,30 @@ describe("physicsFromExports and World", () => {
     assert.equal(log.length, 13);
   });
 
+  // Reads live and Landau tennis-racket flip intervals and maps NaN bridge values to null.
+  it("reads tennisRacketFlipInterval finite values and maps NaN to null", () => {
+    const wFinite = makeFakePhysicsExports({
+      physics_new_tennis_racket: () => 9,
+      physics_tennis_racket_readout: (_h, idx) => (idx === 0 ? 1.602 : 1.603897),
+    });
+    const sim = physicsFromExports(wFinite).World.create("tennis_racket");
+    assert.deepEqual(sim.tennisRacketFlipInterval(), { live: 1.602, landau: 1.603897 });
+
+    const wPending = makeFakePhysicsExports({
+      physics_new_tennis_racket: () => 10,
+      physics_tennis_racket_readout: (_h, idx) => (idx === 0 ? Number.NaN : 1.603897),
+    });
+    const pending = physicsFromExports(wPending).World.create("tennis_racket");
+    assert.deepEqual(pending.tennisRacketFlipInterval(), { live: null, landau: 1.603897 });
+
+    const wNone = makeFakePhysicsExports({
+      physics_new_pendulum: () => 11,
+      physics_tennis_racket_readout: () => Number.NaN,
+    });
+    const other = physicsFromExports(wNone).World.create("pendulum");
+    assert.deepEqual(other.tennisRacketFlipInterval(), { live: null, landau: null });
+  });
+
   // Verifies loadPhysics rejects non-bridge WASM bytes with BridgeVersionError even with options supplied.
   it("rejects non-bridge wasm via loadPhysics with options", async () => {
     await assert.rejects(() => loadPhysics(EMPTY_WASM, { simd: false }), BridgeVersionError);

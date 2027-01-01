@@ -403,7 +403,9 @@ fn create_tennis_racket() -> Result<Session, PhysicsError> {
     world.setup_tennis_racket()?;
     let mut view = framed_view(5.0, 0.2, 11.0);
     view.axis_gizmo = true;
-    Ok(Session::from_world_with_view(world, view))
+    let mut s = Session::from_world_with_view(world, view);
+    s.init_flip_tracker();
+    Ok(s)
 }
 
 /// Demo: the tennis-racket flip ([`World::setup_tennis_racket`]).

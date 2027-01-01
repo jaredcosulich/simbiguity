@@ -30,7 +30,9 @@ export function createDemoWorld(World, preset = "pendulum", offset = 1e-9, m = 1
 
 /** Returns the simulation timestep and substeps per frame for a preset. */
 export function presetStepConfig(preset) {
-  if (preset === "double_pendulum") return { dt: 1 / 240, substepsPerFrame: 4 };
+  if (preset === "double_pendulum" || preset === "tennis_racket") {
+    return { dt: 1 / 240, substepsPerFrame: 4 };
+  }
   return { dt: 1 / 60, substepsPerFrame: 1 };
 }
 

@@ -161,6 +161,16 @@ export class PhysicsWorld {
     return { kinetic, gravity, spring, total };
   }
 
+  /** Tennis-racket flip interval readout: `{ live, landau }` in seconds (`null` when unavailable). */
+  tennisRacketFlipInterval() {
+    const live = this.bridge.exports.physics_tennis_racket_readout(this.handle, 0);
+    const landau = this.bridge.exports.physics_tennis_racket_readout(this.handle, 1);
+    return {
+      live: Number.isFinite(live) ? live : null,
+      landau: Number.isFinite(landau) ? landau : null,
+    };
+  }
+
   setIntegrator(kind) { this.bridge.check(this.bridge.exports.physics_set_integrator(this.handle, kind)); }
   setDrivenOscillatorOmega(omega) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_omega(this.handle, omega)); }
   setDrivenOscillatorC(c) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_c(this.handle, c)); }

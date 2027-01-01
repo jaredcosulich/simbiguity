@@ -15,6 +15,16 @@ export function computeDoublePendulumLogDiff(pos) {
     return Math.log10(diff).toFixed(2);
 }
 
+/** Formats the tennis-racket live flip interval beside the Landau elliptic-function prediction. */
+export function formatTennisRacketReadout(info) {
+    if (!info || !Number.isFinite(info.landau)) return null;
+    const landau = info.landau.toFixed(3);
+    if (Number.isFinite(info.live)) {
+        return `flips every ${info.live.toFixed(2)} s (Landau: ${landau} s)`;
+    }
+    return `flips every — s (Landau: ${landau} s)`;
+}
+
 export function drawEnergyHistory(canvas, history) {
     if (!canvas || typeof canvas.getContext !== 'function' || history.length < 2) return null;
     const ctx = canvas.getContext('2d');
@@ -140,6 +150,11 @@ export function startPhysicsLoop(
                     readouts.updateChaosAngle(computeDoublePendulumLogDiff(physics.positions()));
                 } else {
                     readouts.updateChaosAngle(null);
+                }
+                if (state.preset === 'tennis_racket' && typeof physics.tennisRacketFlipInterval === 'function') {
+                    readouts.updateFlipInterval?.(formatTennisRacketReadout(physics.tennisRacketFlipInterval()));
+                } else {
+                    readouts.updateFlipInterval?.(null);
                 }
                 if (!readySent) {
                     readySent = true;

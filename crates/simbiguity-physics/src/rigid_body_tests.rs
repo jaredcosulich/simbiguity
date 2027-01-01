@@ -214,3 +214,140 @@ fn kinetic_energy_counts_motion_and_spin() {
     k.linear_velocity = Vec3::X;
     assert_eq!(k.kinetic_energy(), 0.0);
 }
+
+/// A 1×2×3 m, 1 kg box spun near its intermediate axis at ω = (0.2, 2.0, 0) rad/s
+/// flips every 6.89187 s according to Landau & Lifshitz §37; over four full
+/// intervals at dt = 1e-3 s, implicit midpoint matches both the ±0.5% required
+/// band and the ±0.05% target band.
+#[test]
+fn tennis_racket_flip_interval_matches_landau() {
+    use crate::rigid::free_top_flip_interval;
+
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.5, 1.0, 1.5), Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(0.2, 2.0, 0.0);
+    let inertia = [
+        1.0 / b.inv_inertia_body.x,
+        1.0 / b.inv_inertia_body.y,
+        1.0 / b.inv_inertia_body.z,
+    ];
+    let expected = free_top_flip_interval(inertia, [0.2, 2.0, 0.0]);
+    assert!((expected - 6.89187).abs() < 1e-4, "closed form {expected}");
+
+    let m = crate::rigid_tests::measure_free_top_flips(b, 1, 1e-3, 5, 45.0);
+    assert_eq!(m.flip_times.len(), 5, "expected 5 flips");
+    let mean_interval = (m.flip_times[4] - m.flip_times[0]) / 4.0;
+    let rel_err = (mean_interval - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.005,
+        "mean flip interval {mean_interval:.6} s vs Landau {expected:.6} s (rel err {rel_err:.4e} > 0.5%)"
+    );
+    assert!(
+        rel_err <= 0.0005,
+        "mean flip interval {mean_interval:.6} s vs Landau {expected:.6} s (rel err {rel_err:.4e} > 0.05% target)"
+    );
+}
+
+/// The first body-frame ω_y sign change of the 1×2×3 m box at ω = (0.2, 2.0, 0)
+/// occurs at T/4 = 3.44593 s within ±0.5%.
+#[test]
+fn tennis_racket_first_flip_time_matches_landau() {
+    use crate::rigid::free_top_first_flip_time;
+
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.5, 1.0, 1.5), Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(0.2, 2.0, 0.0);
+    let inertia = [
+        1.0 / b.inv_inertia_body.x,
+        1.0 / b.inv_inertia_body.y,
+        1.0 / b.inv_inertia_body.z,
+    ];
+    let expected = free_top_first_flip_time(inertia, [0.2, 2.0, 0.0]);
+    assert!((expected - 3.44593).abs() < 1e-4, "closed form {expected}");
+
+    let m = crate::rigid_tests::measure_free_top_flips(b, 1, 1e-3, 1, 10.0);
+    assert_eq!(m.flip_times.len(), 1);
+    let rel_err = (m.flip_times[0] - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.005,
+        "first flip at {:.6} s vs Landau {expected:.6} s (rel err {rel_err:.4e})",
+        m.flip_times[0]
+    );
+}
+
+/// Shrinking the initial nudge tenfold to ω = (0.02, 2.0, 0) pushes the box
+/// close to the separatrix (k² = 0.999792) and increases the flip interval
+/// logarithmically to 11.70945 s; implicit midpoint matches within ±0.5%.
+#[test]
+fn tennis_racket_small_nudge_flip_interval_matches_landau() {
+    use crate::rigid::free_top_flip_interval;
+
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.5, 1.0, 1.5), Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(0.02, 2.0, 0.0);
+    let inertia = [
+        1.0 / b.inv_inertia_body.x,
+        1.0 / b.inv_inertia_body.y,
+        1.0 / b.inv_inertia_body.z,
+    ];
+    let expected = free_top_flip_interval(inertia, [0.02, 2.0, 0.0]);
+    assert!((expected - 11.70945).abs() < 1e-4, "closed form {expected}");
+
+    let m = crate::rigid_tests::measure_free_top_flips(b, 1, 1e-3, 5, 70.0);
+    assert_eq!(m.flip_times.len(), 5, "expected 5 flips");
+    let mean_interval = (m.flip_times[4] - m.flip_times[0]) / 4.0;
+    let rel_err = (mean_interval - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.005,
+        "small-nudge mean flip interval {mean_interval:.6} s vs Landau {expected:.6} s (rel err {rel_err:.4e})"
+    );
+}
+
+/// The physics demo's `World::setup_tennis_racket` box (2×6×0.4 m, ω = (10, 0.1, 0.1))
+/// flips about its intermediate x axis every 1.603897 s; implicit midpoint matches
+/// within ±0.5% over four intervals.
+#[test]
+fn demo_tennis_racket_flip_interval_matches_landau() {
+    use crate::rigid::free_top_flip_interval;
+    use crate::world::World;
+
+    let mut world = World::new();
+    world.setup_tennis_racket().unwrap();
+    let b = world.bodies[0].clone();
+    let inertia = [
+        1.0 / b.inv_inertia_body.x,
+        1.0 / b.inv_inertia_body.y,
+        1.0 / b.inv_inertia_body.z,
+    ];
+    let w = b.angular_velocity;
+    let expected = free_top_flip_interval(inertia, [w.x, w.y, w.z]);
+    assert!((expected - 1.603897).abs() < 1e-5, "closed form {expected}");
+
+    let m = crate::rigid_tests::measure_free_top_flips(b, 0, 1e-3, 5, 12.0);
+    assert_eq!(m.flip_times.len(), 5, "expected 5 flips");
+    let mean_interval = (m.flip_times[4] - m.flip_times[0]) / 4.0;
+    let rel_err = (mean_interval - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.005,
+        "demo mean flip interval {mean_interval:.6} s vs Landau {expected:.6} s (rel err {rel_err:.4e})"
+    );
+}
+
+/// Implicit midpoint preserves both quadratic invariants of Euler's free top:
+/// rotational kinetic energy E and world-frame angular momentum magnitude |M|
+/// stay within 1e-9 relative over five complete intermediate-axis flips.
+#[test]
+fn free_spin_conserves_energy_and_angular_momentum() {
+    let mut b = RigidBody::new_box(1.0, Vec3::new(0.5, 1.0, 1.5), Vec3::ZERO).unwrap();
+    b.angular_velocity = Vec3::new(0.2, 2.0, 0.0);
+
+    let m = crate::rigid_tests::measure_free_top_flips(b, 1, 1e-3, 5, 45.0);
+    assert_eq!(m.flip_times.len(), 5);
+    assert!(
+        m.max_rel_energy_drift <= 1e-9,
+        "energy drift {:.3e} > 1e-9",
+        m.max_rel_energy_drift
+    );
+    assert!(
+        m.max_rel_momentum_drift <= 1e-9,
+        "world |M| drift {:.3e} > 1e-9",
+        m.max_rel_momentum_drift
+    );
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadPhysics } from '../js/engines/physics.js';
 import { decodeCommands, NO_TEXTURE } from '../js/command-decode.js';
 import { drawFrame } from '../examples/box-drop/draw-frame.js';
-import { computeDoublePendulumLogDiff } from '../demos/physics/loop.js';
+import { computeDoublePendulumLogDiff, formatTennisRacketReadout } from '../demos/physics/loop.js';
 import { advanceWorldToTime, createDemoWorld, integratorCode } from '../demos/physics/physics.js';
 import { parseState } from '../demos/physics/state.js';
 
@@ -268,6 +268,29 @@ describe('Physics WASM behaviour', () => {
             assert.ok(uploadedMeshes.size > 0, "box_drop frame must upload meshes");
         } finally {
             world.free();
+        }
+    });
+
+    // Steps the real WASM tennis_racket preset past two flips and verifies the live flip interval and Landau readout.
+    test('tennis_racket_live_and_landau_readout_matches_closed_form', async () => {
+        const { World } = await getPhysics();
+        const sim = createDemoWorld(World, "tennis_racket");
+        try {
+            const initial = sim.tennisRacketFlipInterval();
+            assert.strictEqual(initial.live, null);
+            assert(Math.abs(initial.landau - 1.603897) < 1e-4, `Expected Landau ~1.603897, got ${initial.landau}`);
+            assert.strictEqual(formatTennisRacketReadout(initial), "flips every — s (Landau: 1.604 s)");
+
+            advanceWorldToTime(sim, "tennis_racket", 4.0);
+            const after = sim.tennisRacketFlipInterval();
+            assert(Number.isFinite(after.live), `Expected finite live interval after 4 s, got ${after.live}`);
+            assert(
+                Math.abs(after.live - after.landau) / after.landau < 0.005,
+                `Expected live ${after.live} within 0.5% of Landau ${after.landau}`,
+            );
+            assert.strictEqual(formatTennisRacketReadout(after), "flips every 1.60 s (Landau: 1.604 s)");
+        } finally {
+            sim.free();
         }
     });
 });

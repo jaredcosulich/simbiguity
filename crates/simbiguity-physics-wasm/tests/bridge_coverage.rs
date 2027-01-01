@@ -27,9 +27,9 @@ use simbiguity_physics_wasm::{
     physics_results_ptr, physics_set_camera, physics_set_cradle_speed,
     physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega, physics_set_friction,
     physics_set_integrator, physics_set_pendulum_angle, physics_set_restitution,
-    physics_set_time_scale, physics_step_time_ms, physics_texture_count, physics_texture_height,
-    physics_texture_pixels_len, physics_texture_pixels_ptr, physics_texture_srgb,
-    physics_texture_width, physics_time,
+    physics_set_time_scale, physics_step_time_ms, physics_tennis_racket_readout,
+    physics_texture_count, physics_texture_height, physics_texture_pixels_len,
+    physics_texture_pixels_ptr, physics_texture_srgb, physics_texture_width, physics_time,
 };
 
 fn read_last_error() -> String {
@@ -239,7 +239,16 @@ fn core_presets_assets_cloth_and_determinism_exports() {
     assert_eq!(physics_set_driven_oscillator_c(h, 0.1), ERR_HANDLE);
     assert_eq!(physics_set_pendulum_angle(h, 45.0), ERR_HANDLE);
     assert_eq!(physics_set_cradle_speed(h, 5.0), ERR_HANDLE);
+    assert!(physics_tennis_racket_readout(h, 0).is_nan());
+    assert!(physics_tennis_racket_readout(0, 1).is_nan());
     assert!(read_last_error().contains("invalid handle"));
+
+    let tr = physics_new_tennis_racket();
+    assert_ne!(tr, 0);
+    assert!(physics_tennis_racket_readout(tr, 0).is_nan());
+    assert!((physics_tennis_racket_readout(tr, 1) - 1.603897).abs() < 1e-4);
+    assert!(physics_tennis_racket_readout(tr, 99).is_nan());
+    assert_eq!(physics_free(tr), OK);
 }
 
 /// Breakage and Granular submodule exports succeed with valid handles and

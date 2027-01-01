@@ -451,7 +451,10 @@ mod tests {
             OceanCascades4F32::new(params, DEFAULT_CASCADE_SIZES_4).expect("serial ocean4");
         let mut pool4 =
             OceanCascades4F32::new(params, DEFAULT_CASCADE_SIZES_4).expect("pool4 ocean4");
-        pool4.set_executor(Arc::new(ThreadPool::with_min_work(4, 0)) as Arc<dyn Executor>);
+        let avail = std::thread::available_parallelism().map_or(4, usize::from);
+        let phys_cores = physical_core_count().min(avail);
+        let pool_threads = avail.clamp(1, 4);
+        pool4.set_executor(Arc::new(ThreadPool::with_min_work(pool_threads, 0)) as Arc<dyn Executor>);
 
         // Warm up caches, phasor rotors, and worker threads.
         for i in 1..=3 {
@@ -483,9 +486,8 @@ mod tests {
         assert_eq!(fingerprint_ocean4(&serial), fingerprint_ocean4(&pool4));
 
         let speedup = m.median_ratio;
-        let phys_cores = physical_core_count();
         std::eprintln!(
-            "ocean4_128_pool_speedup: median {:.2}x (range {:.2}x..{:.2}x; serial {:.2} ms vs 4t {:.2} ms; physical_cores={phys_cores})",
+            "ocean4_128_pool_speedup: median {:.2}x (range {:.2}x..{:.2}x; serial {:.2} ms vs {pool_threads}t {:.2} ms; physical_cores={phys_cores})",
             speedup,
             m.min_ratio,
             m.max_ratio,
@@ -496,14 +498,14 @@ mod tests {
         if enforce && phys_cores >= 4 {
             assert!(
                 speedup >= 2.5,
-                "ocean4_128_pool_speedup {speedup:.2}x < 2.50x (serial {:.2} ms vs 4t {:.2} ms; physical_cores={phys_cores})",
+                "ocean4_128_pool_speedup {speedup:.2}x < 2.50x (serial {:.2} ms vs {pool_threads}t {:.2} ms; physical_cores={phys_cores})",
                 m.median_subject_ms,
                 m.median_reference_ms,
             );
         } else if enforce && phys_cores >= 2 {
             assert!(
                 speedup >= 1.5,
-                "ocean4_128_pool_speedup {speedup:.2}x < 1.50x on {phys_cores} physical cores (serial {:.2} ms vs 4t {:.2} ms)",
+                "ocean4_128_pool_speedup {speedup:.2}x < 1.50x on {phys_cores} physical cores (serial {:.2} ms vs {pool_threads}t {:.2} ms)",
                 m.median_subject_ms,
                 m.median_reference_ms,
             );

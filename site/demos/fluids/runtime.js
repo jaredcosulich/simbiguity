@@ -3,7 +3,7 @@
 
 import { startFrameLoop } from "../../js/frame-pacer.js";
 import { createGpuSmokeSessionManager, resolveGpuSmokeConfig, updateFluidsPathBadge } from "./gpu-smoke.js";
-import { POOL_VIEWS, buildOptionsFor, isPixelView } from "./state.js";
+import { POOL_VIEWS, SMOKE_VIEWS, buildOptionsFor, isPixelView, isSurfaceView } from "./state.js";
 import { stepsFor, warmSteps, WARM_BUDGET_MS } from "./stepping.js";
 
 function publishCpuPathBadge(ctx, dims, is3d) {
@@ -44,17 +44,23 @@ async function runWorkerWarmup(ctx, gen, warmLeft, pixels, w, h) {
 async function buildWorkerSession(ctx, gen) {
   const state = ctx.getState();
   const opts = ctx.getOpts();
-  const pixels = isPixelView(state.view);
+  const slice2d = Boolean(opts.slice2d || opts.debugBand);
+  const pixels = isPixelView(state.view, slice2d);
+  const surface3d = isSurfaceView(state.view, slice2d);
   const tank = state.view === "tank";
   const pool = POOL_VIEWS.includes(state.view);
-  const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver);
+  const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver, slice2d);
 
   ctx.viewCanvas.hidden = pixels;
   ctx.tankCanvas.hidden = !pixels;
   ctx.onReady(false);
-  ctx.sceneCopy.show(state.view);
+  ctx.sceneCopy.show(state.view, { slice2d });
   ctx.tabs.show(state.view);
-  publishCpuPathBadge(ctx, [buildOpts.nx ?? 24, buildOpts.nx === 64 ? 64 : 40, buildOpts.nx ?? 24], !pixels);
+  publishCpuPathBadge(
+    ctx,
+    surface3d ? [12, 10, 12] : [buildOpts.nx ?? 24, buildOpts.nx === 64 ? 64 : 40, buildOpts.nx ?? 24],
+    !pixels,
+  );
   ctx.worker.resetGpuAssets();
   ctx.worker.clearState();
   ctx.lastRenderedSeq = -1;
@@ -63,6 +69,7 @@ async function buildWorkerSession(ctx, gen) {
   const [w, h] = pixels ? [600, 400] : ctx.presenter.measureViewDims();
   const initSnap = await ctx.worker.cmd("create", {
     view: state.view,
+    surface: surface3d,
     buildOpts,
     swirl: Boolean(state.swirl),
     debugBand: Boolean(pool && opts.debugBand),
@@ -72,10 +79,12 @@ async function buildWorkerSession(ctx, gen) {
   });
   if (gen !== ctx.buildGen) return;
 
-  const activeDt = initSnap.dt || (pixels ? (pool ? 1 / 240 : 1 / 60) : 1 / 30);
-  const cpuDims = Array.isArray(initSnap.volumeDims) && initSnap.volumeDims.length === 3
-    ? initSnap.volumeDims
-    : [buildOpts.nx ?? 24, buildOpts.nx === 64 ? 64 : 40, buildOpts.nx ?? 24];
+  const activeDt = initSnap.dt || (surface3d ? 1 / 120 : pixels ? (pool ? 1 / 240 : 1 / 60) : 1 / 30);
+  const cpuDims = Array.isArray(initSnap.gridDims) && initSnap.gridDims.length === 3
+    ? initSnap.gridDims
+    : Array.isArray(initSnap.volumeDims) && initSnap.volumeDims.length === 3
+      ? initSnap.volumeDims
+      : (surface3d ? [12, 10, 12] : [buildOpts.nx ?? 24, buildOpts.nx === 64 ? 64 : 40, buildOpts.nx ?? 24]);
   publishCpuPathBadge(ctx, cpuDims, !pixels);
   ctx.setDye0(tank ? initSnap.readouts?.smoke ?? null : null);
   const warmLeft = warmSteps(state.warm, activeDt);
@@ -123,21 +132,29 @@ function buildMainSession(ctx, gen) {
   ctx.sim?.free();
   const state = ctx.getState();
   const opts = ctx.getOpts();
+  const slice2d = Boolean(opts.slice2d || opts.debugBand);
   const tank = state.view === "tank";
   const pool = POOL_VIEWS.includes(state.view);
-  const pixels = isPixelView(state.view);
-  const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver);
+  const surface3d = isSurfaceView(state.view, slice2d);
+  const pixels = isPixelView(state.view, slice2d);
+  const buildOpts = buildOptionsFor(state.view, opts.resolution, opts.solver, slice2d);
 
   ctx.sim = tank
     ? ctx.fluids.tank(buildOpts)
-    : pool
-      ? ctx.fluids.pool(state.view, buildOpts)
-      : ctx.fluids.room(state.view, buildOpts);
-  if (pool && opts.debugBand) ctx.sim.setDebug(true);
+    : surface3d
+      ? ctx.fluids.surface(state.view, buildOpts)
+      : pool
+        ? ctx.fluids.pool(state.view, buildOpts)
+        : ctx.fluids.room(state.view, buildOpts);
+  if (pool && !surface3d && opts.debugBand) ctx.sim.setDebug(true);
   ctx.viewCanvas.hidden = pixels;
   ctx.tankCanvas.hidden = !pixels;
   if (!pixels) for (const m of ctx.sim.meshes()) ctx.exec.uploadMesh(m.id, m.vertices, m.indices);
-  const cpuDims = !pixels && typeof ctx.sim.volumeDims === "function" ? ctx.sim.volumeDims() : [24, 40, 24];
+  const cpuDims = !pixels && typeof ctx.sim.gridDims === "function"
+    ? ctx.sim.gridDims()
+    : !pixels && typeof ctx.sim.volumeDims === "function"
+      ? ctx.sim.volumeDims()
+      : [24, 40, 24];
   publishCpuPathBadge(ctx, cpuDims, !pixels);
   ctx.setDye0(tank ? ctx.sim.readouts().smoke : null);
   if (state.swirl) ctx.sim.swirl();
@@ -146,7 +163,7 @@ function buildMainSession(ctx, gen) {
   let owed = 0;
   ctx.presenter.resetMetrics();
   ctx.onReady(false);
-  ctx.sceneCopy.show(state.view);
+  ctx.sceneCopy.show(state.view, { slice2d });
   ctx.tabs.show(state.view);
   if (warmLeft === 0) {
     ctx.presenter.drawMain(ctx.sim);
@@ -262,7 +279,8 @@ function createRuntimeControls(ctx, gpuManager) {
       ? { drop: (fx) => worker.sendInput({ drop: fx }, { encode: false }) }
       : (ctx.sim || { drop() {} })),
     handleResize: () => {
-      if (isPixelView(getState().view)) return;
+      const opts = ctx.getOpts();
+      if (isPixelView(getState().view, Boolean(opts.slice2d || opts.debugBand))) return;
       if (gpuManager?.isActive()) { gpuManager.handleResize(); return; }
       const [w, h] = presenter.measureViewDims();
       if (isWorker) {
@@ -332,7 +350,7 @@ export function createFluidsRuntime({
     const gpuAvailable = Boolean(gpuManager && gpuCtx?.backend === "gpu" && gpuCtx.device && exec?.backend === "webgpu");
     const cfg = resolveGpuSmokeConfig({ override, opts, gpuAvailable });
 
-    if (!isPixelView(state.view) && cfg.wantGpu) {
+    if (SMOKE_VIEWS.includes(state.view) && cfg.wantGpu) {
       try {
         const started = await gpuManager.start({
           state, opts, gpuCtx, override, gen, isCurrentGen: (g) => g === ctx.buildGen,

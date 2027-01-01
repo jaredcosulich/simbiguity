@@ -183,9 +183,19 @@ describe("engine worker adapters", () => {
     assert.deepEqual(adapter.loopStep({ steps: 1 }, []), { state: null, done: false });
     adapter.applyInput({ paused: false });
 
-    const pool = adapter.handleCmd("create", { view: "ripple", debugBand: true, encode: true }, []);
+    const pool = adapter.handleCmd("create", { view: "ripple", surface: false, debugBand: true, encode: true }, []);
     assert.equal(pool.kind, "pool");
     assert.equal(adapter.applyInput({ drop: 0.5, debugBand: false }), true);
+
+    const surface = adapter.handleCmd("create", { view: "ripple", surface: true, width: 160, height: 100, encode: true }, []);
+    assert.equal(surface.kind, "surface");
+    assert.deepEqual(surface.gridDims, [12, 10, 12]);
+    assert.ok(surface.meshes.length >= 6);
+    assert.ok(surface.buffers.commands.length > 0);
+    assert.equal(adapter.applyInput({ dYawDeg: 6, zoomFactor: 0.95, drop: { fx: 0.4, fz: 0.6 } }), true);
+    const surfTick = adapter.loopStep({ steps: 1 }, []);
+    assert.equal(surfTick.done, false);
+    assert.ok(surfTick.state.buffers.commands.length > 0);
 
     const room = adapter.handleCmd("create", { view: "candle", width: 160, height: 100, encode: true }, []);
     assert.equal(room.kind, "room");
@@ -282,8 +292,19 @@ describe("quakes-worker and locomotion-worker proxies", () => {
   it("preserves streamed texture ids in WorkerGpuAssetQueue across version bumps", () => {
     const recycled = [];
     const uploaded = [];
+    const uploadedMeshes = [];
     const queue = new WorkerGpuAssetQueue((entries) => recycled.push(...entries));
-    const exec = { uploadMesh: () => {}, uploadTexture: (id) => uploaded.push(id) };
+    const exec = {
+      uploadMesh: (id, v, i) => uploadedMeshes.push(`${id}:${v.length}:${i.length}`),
+      uploadTexture: (id) => uploaded.push(id),
+    };
+
+    // Initially-empty variable-topology meshes (such as an empty Fill basin water mesh) are still uploaded so ReplaceMesh finds their slot.
+    queue.enqueue({
+      meshes: [{ id: 8, vertices: new Float32Array(0), indices: new Uint32Array(0) }],
+    });
+    assert.equal(queue.flush(exec), true);
+    assert.equal(uploadedMeshes.join(","), "8:0:0");
 
     queue.enqueue({
       textureVersion: 1,

@@ -21,6 +21,51 @@ import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { bindStir } from "./components/stir-input.js";
 import { bindPebbles } from "./components/pebble-input.js";
 
+function syncControlsFromOpts(controls, opts) {
+  if (controls.resolution) controls.resolution.value = opts.resolution;
+  if (controls.solver) controls.solver.value = opts.solver;
+  controls.setSlice2d(opts.slice2d);
+  controls.setDebugBand(opts.debugBand);
+}
+
+function createFluidsControls({ getRuntime, getOpts, setOpts, clearOverrideRes }) {
+  const controls = new Controls({
+    restart: () => { void getRuntime().build(); },
+    swirl: () => getRuntime().swirl(),
+    onResolution: (resolution) => {
+      setOpts({ ...getOpts(), resolution });
+      clearOverrideRes();
+      void getRuntime().build();
+    },
+    onSolver: (solver) => {
+      setOpts({ ...getOpts(), solver });
+      void getRuntime().build();
+    },
+    onToggleSlice: (slice2d) => {
+      const next = { ...getOpts(), slice2d, debugBand: slice2d ? getOpts().debugBand : false };
+      setOpts(next);
+      controls.setDebugBand(next.debugBand);
+      void getRuntime().build();
+    },
+    onDebugBand: (debugBand) => {
+      const prev = getOpts();
+      const wasSlice = Boolean(prev.slice2d);
+      const next = { ...prev, debugBand, slice2d: debugBand ? true : prev.slice2d };
+      setOpts(next);
+      controls.setSlice2d(next.slice2d);
+      if (debugBand && !wasSlice) void getRuntime().build();
+      else getRuntime().setDebugBand(debugBand);
+    },
+  });
+  const origToggle = controls.toggle.bind(controls);
+  controls.toggle = () => {
+    origToggle();
+    getRuntime().setPaused(controls.paused);
+  };
+  syncControlsFromOpts(controls, getOpts());
+  return controls;
+}
+
 async function main() {
   const viewCanvas = document.getElementById("view");
   const compareCanvas = document.getElementById("view-compare");
@@ -51,6 +96,7 @@ async function main() {
   let state = stateFromHash(location.hash);
   let opts = solverOptionsFromHash(location.hash, location.search);
   let dye0 = null;
+  let runtime = null;
 
   const tabs = new Tabs((view) => go({ view, warm: 0, swirl: false }));
   const sceneCopy = new SceneCopy();
@@ -66,36 +112,18 @@ async function main() {
     softwareRenderer: isSoftwareExecutor(exec),
     threadInfo: { threads, isolated, mtDisabled },
     getView: () => state.view,
+    getSlice2d: () => Boolean(opts.slice2d || opts.debugBand),
     getDye0: () => dye0,
   });
 
-  const controls = new Controls({
-    restart: () => { void runtime.build(); },
-    swirl: () => runtime.swirl(),
-    onResolution: (resolution) => {
-      opts = { ...opts, resolution };
-      simOverride = { ...simOverride, resolution: null };
-      void runtime.build();
-    },
-    onSolver: (solver) => {
-      opts = { ...opts, solver };
-      void runtime.build();
-    },
-    onDebugBand: (debugBand) => {
-      opts = { ...opts, debugBand };
-      runtime.setDebugBand(debugBand);
-    },
+  const controls = createFluidsControls({
+    getRuntime: () => runtime,
+    getOpts: () => opts,
+    setOpts: (next) => { opts = next; },
+    clearOverrideRes: () => { simOverride = { ...simOverride, resolution: null }; },
   });
-  const origToggle = controls.toggle.bind(controls);
-  controls.toggle = () => {
-    origToggle();
-    runtime.setPaused(controls.paused);
-  };
-  if (controls.resolution) controls.resolution.value = opts.resolution;
-  if (controls.solver) controls.solver.value = opts.solver;
-  controls.setDebugBand(opts.debugBand);
 
-  const runtime = createFluidsRuntime({
+  runtime = createFluidsRuntime({
     doc: document,
     fluids,
     isWorker,
@@ -150,9 +178,7 @@ async function main() {
     state = stateFromHash(location.hash);
     opts = solverOptionsFromHash(location.hash, location.search);
     simOverride = parseSimOverride(location.search, location.hash);
-    if (controls.resolution) controls.resolution.value = opts.resolution;
-    if (controls.solver) controls.solver.value = opts.solver;
-    controls.setDebugBand(opts.debugBand);
+    syncControlsFromOpts(controls, opts);
     void (async () => {
       gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
       await runtime.build();

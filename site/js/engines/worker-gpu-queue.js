@@ -139,7 +139,7 @@ export class WorkerGpuAssetQueue {
     let uploaded = false;
     if (this.pendingMeshes.size > 0) {
       for (const m of this.pendingMeshes.values()) {
-        if (m.vertices && m.vertices.length > 0 && m.indices && m.indices.length > 0) {
+        if (m.vertices && m.indices) {
           exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, null, m.skin ?? null);
           uploaded = true;
         }

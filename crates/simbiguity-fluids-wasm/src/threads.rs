@@ -27,7 +27,7 @@ fn attach_pool(session: &mut Session, pool: Option<&Arc<ThreadPool>>) {
     let fluid = match session {
         Session::Room(r) => &mut r.fluid,
         Session::Tank(t) => &mut t.fluid,
-        Session::Pool(_) => return,
+        Session::Pool(_) | Session::Surface(_) => return,
     };
     if let Some(p) = pool {
         let exec: Arc<dyn Executor> = Arc::clone(p) as Arc<dyn Executor>;

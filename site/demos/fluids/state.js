@@ -1,15 +1,23 @@
 // state.js — the fluids demo's page state, kept in the URL hash so every
 // view can be linked to (and captured as a scenario). Pure.
 
+/** The 3D smoke views driven by the stable-fluids solver (or WebGPU compute). */
+export const SMOKE_VIEWS = Object.freeze(["candle", "draught", "kettle"]);
+
 /** The views, in tab order. */
 export const VIEWS = Object.freeze(["candle", "draught", "kettle", "tank", "fill", "drain", "ripple"]);
 
-/** The liquid views: water with a free surface, seen from the side and drawn as pixels. */
+/** The liquid views: water with a free surface (3D surface mesh by default, or 2D slice). */
 export const POOL_VIEWS = Object.freeze(["fill", "drain", "ripple"]);
 
-/** Whether `view` is drawn as a picture of pixels (the stir tank and the liquid views) rather than in 3D. */
-export function isPixelView(view) {
-  return view === "tank" || POOL_VIEWS.includes(view);
+/** Whether `view` renders a 3D marching-tetrahedra liquid surface mesh (`Command::ReplaceMesh`). */
+export function isSurfaceView(view, slice2d = false) {
+  return POOL_VIEWS.includes(view) && !slice2d;
+}
+
+/** Whether `view` is drawn as a picture of 2D pixels (the stir tank, or a liquid view in 2D slice mode). */
+export function isPixelView(view, slice2d = false) {
+  return view === "tank" || (Boolean(slice2d) && POOL_VIEWS.includes(view));
 }
 
 /**
@@ -49,12 +57,12 @@ export const RESOLUTIONS = Object.freeze(["standard", "fine", "64"]);
 export const SOLVERS = Object.freeze(["multigrid", "mic0"]);
 
 /**
- * Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from
- * the URL hash (and optional query string fallback) without altering the core
+ * Reads optional solver/resolution/slice overrides (`res`, `solver`, `debug`, `slice`)
+ * from the URL hash (and optional query string fallback) without altering the core
  * `stateFromHash` shape.
  * @param {string} hash
  * @param {string} [search]
- * @returns {{ resolution: string, solver: string, debugBand: boolean }}
+ * @returns {{ resolution: string, solver: string, debugBand: boolean, slice2d: boolean }}
  */
 export function solverOptionsFromHash(hash, search = "") {
   const hashParams = new URLSearchParams(String(hash || "").replace(/^#/, ""));
@@ -62,26 +70,34 @@ export function solverOptionsFromHash(hash, search = "") {
   const get = (key) => hashParams.get(key) ?? searchParams.get(key);
   const res = get("res");
   const solver = get("solver");
+  const debugBand = get("debug") === "1";
+  const slice2d = debugBand || get("slice") === "2d";
   return {
     resolution: RESOLUTIONS.includes(res) ? res : "standard",
     solver: SOLVERS.includes(solver) ? solver : "multigrid",
-    debugBand: get("debug") === "1",
+    debugBand,
+    slice2d,
   };
 }
 
 /**
- * Maps `(view, resolution, solver)` to the WASM bridge factory options.
+ * Maps `(view, resolution, solver, slice2d)` to the WASM bridge factory options.
  * @param {string} view
  * @param {string} resolution
  * @param {string} solver
+ * @param {boolean} [slice2d]
  */
-export function buildOptionsFor(view, resolution, solver) {
+export function buildOptionsFor(view, resolution, solver, slice2d = false) {
   const preconditioner = SOLVERS.includes(solver) ? solver : "multigrid";
-  if (isPixelView(view)) {
+  if (POOL_VIEWS.includes(view)) {
     const scale = resolution === "fine" || resolution === "64" ? 2 : 1;
-    return POOL_VIEWS.includes(view)
+    return slice2d
       ? { scale, preconditioner, narrowBand: 3 }
       : { scale, preconditioner };
+  }
+  if (view === "tank") {
+    const scale = resolution === "fine" || resolution === "64" ? 2 : 1;
+    return { scale, preconditioner };
   }
   const nx = resolution === "64" ? 64 : resolution === "fine" ? 48 : 24;
   return { nx, preconditioner };

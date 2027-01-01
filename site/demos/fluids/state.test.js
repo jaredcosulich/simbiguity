@@ -2,23 +2,35 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  POOL_VIEWS, RESOLUTIONS, SOLVERS, VIEWS, buildOptionsFor, hashFromState, isPixelView,
-  isShownFor, solverOptionsFromHash, stateFromHash,
+  POOL_VIEWS, RESOLUTIONS, SMOKE_VIEWS, SOLVERS, VIEWS, buildOptionsFor, hashFromState,
+  isPixelView, isShownFor, isSurfaceView, solverOptionsFromHash, stateFromHash,
 } from "./state.js";
 
 describe("POOL_VIEWS", () => {
   // The three liquid views are tabs too, after the air views, in the order the page shows them.
   it("lists the liquid views, all of them tabs", () => {
+    assert.deepEqual([...SMOKE_VIEWS], ["candle", "draught", "kettle"]);
     assert.deepEqual([...POOL_VIEWS], ["fill", "drain", "ripple"]);
     for (const v of POOL_VIEWS) assert.ok(VIEWS.includes(v));
   });
 });
 
-describe("isPixelView", () => {
-  // The stir tank and the liquid views are pictures drawn by Rust; the smoke rooms are drawn in 3D.
-  it("picks the views drawn as pixels", () => {
-    for (const v of ["tank", "fill", "drain", "ripple"]) assert.equal(isPixelView(v), true);
-    for (const v of ["candle", "draught", "kettle", "nope"]) assert.equal(isPixelView(v), false);
+describe("isSurfaceView and isPixelView", () => {
+  // The liquid views default to 3D free-surface meshes via ReplaceMesh; 2D pixel mode covers the stir tank and liquid views when slice2d is enabled.
+  it("picks 3D liquid surface views by default and pixel views for tank or 2D slice mode", () => {
+    for (const v of ["fill", "drain", "ripple"]) {
+      assert.equal(isSurfaceView(v), true);
+      assert.equal(isSurfaceView(v, true), false);
+      assert.equal(isPixelView(v), false);
+      assert.equal(isPixelView(v, true), true);
+    }
+    assert.equal(isPixelView("tank"), true);
+    assert.equal(isSurfaceView("tank"), false);
+    for (const v of ["candle", "draught", "kettle", "nope"]) {
+      assert.equal(isSurfaceView(v), false);
+      assert.equal(isPixelView(v), false);
+      assert.equal(isPixelView(v, true), false);
+    }
   });
 });
 
@@ -93,35 +105,43 @@ describe("hashFromState", () => {
 });
 
 describe("solverOptionsFromHash", () => {
-  // Missing or invalid overrides default to standard resolution, multigrid solver, and debug off.
-  it("defaults to standard multigrid with debug off", () => {
+  // Missing or invalid overrides default to standard resolution, multigrid solver, 3D surface mode, and debug off.
+  it("defaults to standard multigrid with debug and slice2d off", () => {
     assert.deepEqual([...RESOLUTIONS], ["standard", "fine", "64"]);
     assert.deepEqual([...SOLVERS], ["multigrid", "mic0"]);
-    assert.deepEqual(solverOptionsFromHash(""), { resolution: "standard", solver: "multigrid", debugBand: false });
+    assert.deepEqual(solverOptionsFromHash(""), {
+      resolution: "standard", solver: "multigrid", debugBand: false, slice2d: false,
+    });
     assert.deepEqual(solverOptionsFromHash("#res=huge&solver=foo&debug=0"), {
-      resolution: "standard", solver: "multigrid", debugBand: false,
+      resolution: "standard", solver: "multigrid", debugBand: false, slice2d: false,
     });
   });
 
-  // Valid res, solver and debug flags in the hash are parsed cleanly.
-  it("reads valid resolution, solver and debug overrides", () => {
+  // Valid res, solver, slice=2d and debug=1 flags in the hash are parsed cleanly.
+  it("reads valid resolution, solver, slice2d and debug overrides", () => {
     assert.deepEqual(solverOptionsFromHash("#view=fill&res=64&solver=mic0&debug=1"), {
-      resolution: "64", solver: "mic0", debugBand: true,
+      resolution: "64", solver: "mic0", debugBand: true, slice2d: true,
+    });
+    assert.deepEqual(solverOptionsFromHash("#view=drain&slice=2d"), {
+      resolution: "standard", solver: "multigrid", debugBand: false, slice2d: true,
     });
   });
 });
 
 describe("buildOptionsFor", () => {
-  // 3D rooms map standard/fine/64 to nx 24/48/64, while pixel views map to scale 1 or 2 and pools include narrowBand 3.
-  it("maps view, resolution and solver to bridge factory options", () => {
+  // 3D rooms map standard/fine/64 to nx 24/48/64; liquid views map to 3D surface options by default and include narrowBand 3 in 2D slice mode.
+  it("maps view, resolution, solver and slice mode to bridge factory options", () => {
     assert.deepEqual(buildOptionsFor("candle", "standard", "multigrid"), { nx: 24, preconditioner: "multigrid" });
     assert.deepEqual(buildOptionsFor("kettle", "fine", "mic0"), { nx: 48, preconditioner: "mic0" });
     assert.deepEqual(buildOptionsFor("draught", "64", "multigrid"), { nx: 64, preconditioner: "multigrid" });
     assert.deepEqual(buildOptionsFor("tank", "fine", "mic0"), { scale: 2, preconditioner: "mic0" });
     assert.deepEqual(buildOptionsFor("fill", "standard", "multigrid"), {
+      scale: 1, preconditioner: "multigrid",
+    });
+    assert.deepEqual(buildOptionsFor("fill", "standard", "multigrid", true), {
       scale: 1, preconditioner: "multigrid", narrowBand: 3,
     });
-    assert.deepEqual(buildOptionsFor("ripple", "64", "bad"), {
+    assert.deepEqual(buildOptionsFor("ripple", "64", "bad", true), {
       scale: 2, preconditioner: "multigrid", narrowBand: 3,
     });
   });

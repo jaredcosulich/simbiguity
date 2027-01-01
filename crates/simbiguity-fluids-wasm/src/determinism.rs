@@ -105,6 +105,7 @@ pub extern "C" fn fluids_fingerprint(h: u32) -> u64 {
                 crate::Session::Room(r) => fingerprint_fluid(&r.fluid),
                 crate::Session::Tank(t) => fingerprint_fluid(&t.fluid),
                 crate::Session::Pool(p) => fingerprint_liquid(&p.liquid),
+                crate::Session::Surface(v) => fingerprint_liquid(&v.liquid),
             },
             None => 0,
         },

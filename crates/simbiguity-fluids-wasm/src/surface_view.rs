@@ -4,17 +4,16 @@
 //! [`simbiguity_render::Scene`] via [`Scene::variable_meshes`] so each frame
 //! emits [`simbiguity_render::Command::ReplaceMesh`] before drawing.
 
+use std::vec::Vec;
+
 use simbiguity_core::Simulation;
 use simbiguity_fluids::{
-    Drain, FluidError, Liquid, LiquidInput, LiquidParams, Preconditioner, Splash, Tap,
+    Drain, FluidError, Liquid, LiquidInput, LiquidParams, Preconditioner, Splash, Tap, GRAVITY,
 };
-use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{
-    catalog_material, encode_frame, CommandBuffer, Finish, FrameBuf, LightSource, Look, Mesh,
-    MeshId, OrbitCamera, Scene,
-};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, MeshId, OrbitCamera, Scene};
 
-use crate::pool::PoolKind;
+use crate::pool::{PoolKind, POOL_READOUT_COUNT};
+use crate::surface_scene::{build_surface_scene, default_surface_camera};
 
 /// Default horizontal cell count for the 3D liquid surface tank.
 pub const SURFACE_NX: usize = 12;
@@ -29,6 +28,18 @@ pub const SURFACE_DT: f64 = 1.0 / 120.0;
 /// Default iso-surface density threshold.
 pub const SURFACE_ISO: f64 = 0.5;
 
+/// Seconds between automatic pebbles in the 3D pond.
+const SURFACE_PEBBLE_EVERY: f64 = 3.0;
+/// Fixed `(fx, fz)` fractions where automatic pebbles land in the 3D pond.
+const SURFACE_PEBBLE_SPOTS: [[f64; 2]; 4] =
+    [[0.32, 0.36], [0.68, 0.64], [0.42, 0.70], [0.60, 0.30]];
+/// Fraction of tank width where the drain divider wall sits.
+pub(crate) const DRAIN_WALL_FRAC: f64 = 0.5833333333333334; // 7 / 12 cells
+/// Opening height under the drain divider wall (in cells).
+pub(crate) const DRAIN_HOLE_CELLS: f64 = 1.5;
+/// Still pond depth as a fraction of tank height.
+pub(crate) const POND_DEPTH_FRAC: f64 = 0.45;
+
 /// A 3D [`Liquid`] scene whose extracted free surface is uploaded each frame
 /// through [`simbiguity_render::Command::ReplaceMesh`].
 pub struct LiquidSurfaceView {
@@ -40,6 +51,8 @@ pub struct LiquidSurfaceView {
     pub scene: Scene,
     /// Orbiting camera viewing the 3D tank.
     pub camera: OrbitCamera,
+    /// The readouts, refreshed by [`LiquidSurfaceView::measure`].
+    pub readouts: [f64; POOL_READOUT_COUNT],
     /// Mesh id of the extracted water surface (listed in `scene.variable_meshes`).
     water_mesh: MeshId,
     /// Density samples per grid cell along each axis for surface extraction.
@@ -51,12 +64,13 @@ pub struct LiquidSurfaceView {
 }
 
 /// Builds the 3D FLIP/PIC liquid simulation configured for `kind`.
-fn build_liquid(kind: PoolKind) -> Result<Liquid, FluidError> {
+#[inline(never)]
+fn build_liquid(kind: PoolKind, preconditioner: Preconditioner) -> Result<Liquid, FluidError> {
     let mut params =
         LiquidParams::water(SURFACE_NX, SURFACE_NY, SURFACE_NZ, SURFACE_CELL, SURFACE_DT);
     params.pressure_tolerance = 1e-4;
     params.max_iterations = 150;
-    params.preconditioner = Preconditioner::Multigrid;
+    params.preconditioner = preconditioner;
     params.narrow_band_cells = 3;
     params.seed = 31 + kind as u64;
     let mut liquid = Liquid::new(params)?;
@@ -66,108 +80,86 @@ fn build_liquid(kind: PoolKind) -> Result<Liquid, FluidError> {
         PoolKind::Fill => {
             liquid.add_solid_box([0.0, 0.0, 0.0], [size[0], floor, size[2]]);
             liquid.apply(LiquidInput::AddTap(Tap {
-                centre: [size[0] * 0.5, size[1] * 0.82, size[2] * 0.5],
-                radius: SURFACE_CELL * 0.6,
-                velocity: [0.0, -0.7, 0.0],
-                rate: 4.5e-3,
+                centre: [size[0] * 0.5, size[1] * 0.84, size[2] * 0.5],
+                radius: SURFACE_CELL * 0.65,
+                velocity: [0.0, -0.75, 0.0],
+                rate: 5.5e-3,
             }));
         }
         PoolKind::Drain => {
-            let wall_x = size[0] * 0.6;
+            let wall_x = size[0] * DRAIN_WALL_FRAC;
+            let hole_h = SURFACE_CELL * DRAIN_HOLE_CELLS;
             liquid.add_solid_box([0.0, 0.0, 0.0], [wall_x + SURFACE_CELL, floor, size[2]]);
             liquid.add_solid_box(
-                [wall_x, floor + SURFACE_CELL, 0.0],
+                [wall_x, floor + hole_h, 0.0],
                 [wall_x + SURFACE_CELL, size[1], size[2]],
             );
-            liquid.fill_box([0.0, floor, 0.0], [wall_x, size[1] * 0.78, size[2]]);
+            liquid.fill_box([0.0, floor, 0.0], [wall_x, size[1] * 0.82, size[2]]);
             liquid.apply(LiquidInput::AddDrain(Drain {
                 lo: [wall_x + SURFACE_CELL, 0.0, 0.0],
                 hi: [size[0], floor * 0.75, size[2]],
             }));
         }
         PoolKind::Ripple => {
-            liquid.fill_box([0.0, 0.0, 0.0], [size[0], size[1] * 0.45, size[2]]);
+            liquid.fill_box(
+                [0.0, 0.0, 0.0],
+                [size[0], size[1] * POND_DEPTH_FRAC, size[2]],
+            );
             liquid.apply(LiquidInput::Splash(Splash {
-                centre: [size[0] * 0.5, size[1] * 0.45, size[2] * 0.5],
-                radius: SURFACE_CELL * 2.0,
-                velocity: [0.0, -1.8, 0.0],
+                centre: [size[0] * 0.5, size[1] * POND_DEPTH_FRAC, size[2] * 0.5],
+                radius: SURFACE_CELL * 2.2,
+                velocity: [0.0, -2.0, 0.0],
             }));
         }
     }
     Ok(liquid)
 }
 
-/// Builds the 3D render scene with the basin floor and variable-topology water mesh.
-fn build_scene(size: [f64; 3]) -> (Scene, MeshId) {
-    let mut scene = Scene::new();
-    scene.clear = [0.08, 0.1, 0.13, 1.0];
-    scene.ev100 = 4.0;
-    scene.ambient_lux = 18.0;
-    scene.lights.push(LightSource::Point {
-        position: Vec3::new(0.6, 1.1, 0.7),
-        lumens: 900.0,
-        range: 6.0,
-        color: [1.0, 0.96, 0.9],
-    });
-
-    let floor_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(size[0], 0.02, size[2])));
-    scene.add_node(
-        floor_mesh,
-        Mat4::translation(Vec3::new(0.0, -0.01, 0.0)),
-        catalog_material("slate", Finish::Raw, 0.0, 1),
-    );
-
-    let water_mesh = scene.add_mesh(Mesh::default());
-    scene.variable_meshes.push(water_mesh);
-    let water_origin = Vec3::new(-size[0] * 0.5, 0.0, -size[2] * 0.5);
-    scene.add_node(
-        water_mesh,
-        Mat4::translation(water_origin),
-        catalog_material("water", Finish::Polished, 0.0, 2),
-    );
-    Look::realistic().apply_to_scene(&mut scene);
-    (scene, water_mesh)
-}
-
-/// Constructs the default orbiting camera framing a tank of `height` metres.
-fn default_camera(height: f64) -> OrbitCamera {
-    OrbitCamera {
-        target: Vec3::new(0.0, height * 0.4, 0.0),
-        yaw: 0.6,
-        pitch: 0.35,
-        distance: 1.1,
-        min_distance: 0.5,
-        max_distance: 3.0,
-        min_pitch: 0.05,
-        max_pitch: 1.3,
-        ..OrbitCamera::default()
-    }
-}
-
 impl LiquidSurfaceView {
     /// Builds a 3D liquid surface scene of `kind` with default grid dimensions.
     pub fn new(kind: PoolKind) -> Result<LiquidSurfaceView, FluidError> {
-        let liquid = build_liquid(kind)?;
+        LiquidSurfaceView::new_with(kind, 1, Preconditioner::Multigrid)
+    }
+
+    /// Builds a 3D liquid surface scene of `kind` with surface mesh sampling
+    /// `scale` (`1` = standard, `2` = fine) and pressure `preconditioner`.
+    #[inline(never)]
+    pub fn new_with(
+        kind: PoolKind,
+        scale: usize,
+        preconditioner: Preconditioner,
+    ) -> Result<LiquidSurfaceView, FluidError> {
+        if !(1..=2).contains(&scale) {
+            return Err(FluidError::InvalidParameter("surface scale (1 or 2)"));
+        }
+        let liquid = build_liquid(kind, preconditioner)?;
         let size = liquid.grid().size();
-        let (scene, water_mesh) = build_scene(size);
+        let (scene, water_mesh) = build_surface_scene(kind, size);
         let mut view = LiquidSurfaceView {
             kind,
             liquid,
             scene,
-            camera: default_camera(size[1]),
+            camera: default_surface_camera(kind, size[1]),
+            readouts: [0.0; POOL_READOUT_COUNT],
             water_mesh,
-            samples_per_cell: 1,
+            samples_per_cell: scale,
             surface_dirty: true,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
         view.refresh_surface();
+        view.measure();
         Ok(view)
     }
 
     /// Mesh id of the extracted water surface in [`Self::scene`].
     pub fn water_mesh_id(&self) -> MeshId {
         self.water_mesh
+    }
+
+    /// Grid dimensions `[nx, ny, nz]` of the 3D liquid simulation.
+    pub fn grid_dims(&self) -> [usize; 3] {
+        self.liquid.grid().dims()
     }
 
     /// Number of triangles currently in the extracted water surface mesh.
@@ -186,19 +178,121 @@ impl LiquidSurfaceView {
             .map_or(0, Mesh::vertex_count)
     }
 
+    /// Drops a pebble into the 3D pond at fractions `(fx, fz)` across the tank.
+    #[inline(never)]
+    pub fn drop_pebble(&mut self, fx: f64, fz: f64) {
+        let size = self.liquid.grid().size();
+        let x = fx.clamp(0.08, 0.92) * size[0];
+        let z = fz.clamp(0.08, 0.92) * size[2];
+        let cell = self.liquid.grid().spacing();
+        let [nx, _, nz] = self.liquid.grid().dims();
+        let ci = ((x / cell) as usize).min(nx - 1);
+        let ck = ((z / cell) as usize).min(nz - 1);
+        let top = self.liquid.column_depth(ci, ck).max(size[1] * 0.15);
+        self.liquid.apply(LiquidInput::Splash(Splash {
+            centre: [x, top, z],
+            radius: SURFACE_CELL * 2.2,
+            velocity: [0.0, -2.0, 0.0],
+        }));
+        self.surface_dirty = true;
+    }
+
     /// Steps the 3D liquid `steps` fixed steps and marks the surface mesh dirty.
     pub fn advance(&mut self, steps: u32) {
+        let every =
+            simbiguity_math::float::round(SURFACE_PEBBLE_EVERY / self.liquid.params().dt) as u64;
         for _ in 0..steps {
             self.liquid.advance();
+            if self.kind == PoolKind::Ripple && every > 0 {
+                let step = self.liquid.fields().steps;
+                if step % every == 0 {
+                    let spot = SURFACE_PEBBLE_SPOTS
+                        [((step / every) as usize) % SURFACE_PEBBLE_SPOTS.len()];
+                    self.drop_pebble(spot[0], spot[1]);
+                }
+            }
         }
         self.surface_dirty = true;
+        self.measure();
+    }
+
+    /// Refreshes the six liquid readouts (time, litres, level, jet, Torricelli, fastest).
+    #[inline(never)]
+    pub fn measure(&mut self) {
+        let f = self.liquid.fields();
+        let size = self.liquid.grid().size();
+        let [nx, _, nz] = self.liquid.grid().dims();
+        let litres = self.liquid.volume() * 1000.0;
+        let (level, jet) = match self.kind {
+            PoolKind::Fill => {
+                let mut sum = 0.0;
+                for k in 0..nz {
+                    for i in 0..nx {
+                        sum += self.liquid.column_depth(i, k);
+                    }
+                }
+                (sum / (nx * nz) as f64, 0.0)
+            }
+            PoolKind::Drain => {
+                let wall_cols = ((size[0] * DRAIN_WALL_FRAC) / SURFACE_CELL) as usize;
+                let cols = 1..wall_cols.saturating_sub(1).max(2);
+                let mut sum = 0.0;
+                let mut count = 0usize;
+                for k in 0..nz {
+                    for i in cols.clone() {
+                        sum += self.liquid.column_depth(i, k);
+                        count += 1;
+                    }
+                }
+                let depth = if count > 0 { sum / count as f64 } else { 0.0 };
+                let head = (depth - 0.5 * SURFACE_CELL * DRAIN_HOLE_CELLS).max(0.0);
+                (head, self.jet_speed())
+            }
+            PoolKind::Ripple => {
+                let pond_depth = size[1] * POND_DEPTH_FRAC;
+                (self.liquid.column_depth(nx / 2, nz / 2) - pond_depth, 0.0)
+            }
+        };
+        let torricelli = if self.kind == PoolKind::Drain {
+            simbiguity_math::float::sqrt(2.0 * GRAVITY * level)
+        } else {
+            0.0
+        };
+        self.readouts = [
+            f.time,
+            litres,
+            level,
+            jet,
+            torricelli,
+            self.liquid.max_speed(),
+        ];
+    }
+
+    /// Core horizontal speed of the jet leaving the drain opening (m/s).
+    pub fn jet_speed(&self) -> f64 {
+        let size = self.liquid.grid().size();
+        let x0 = size[0] * DRAIN_WALL_FRAC + SURFACE_CELL;
+        let mut vx: Vec<f64> = self
+            .liquid
+            .particles()
+            .iter()
+            .filter(|p| p.position[0] > x0 && p.position[0] < size[0])
+            .filter(|p| p.velocity[0] > 0.0)
+            .map(|p| p.velocity[0])
+            .collect();
+        if vx.len() < 5 {
+            return 0.0;
+        }
+        vx.sort_by(f64::total_cmp);
+        vx[vx.len() * 9 / 10]
     }
 
     /// Re-extracts the water iso-surface from the current liquid particles and
     /// writes positions, outward normals, and triangle indices into the scene's
     /// variable-topology water mesh.
+    #[inline(never)]
     pub fn refresh_surface(&mut self) {
-        let radius = self.liquid.grid().spacing() * 1.6;
+        let radius = self.liquid.grid().spacing() * 1.65;
         let extracted = self
             .liquid
             .surface_mesh(self.samples_per_cell, radius, SURFACE_ISO);
@@ -226,6 +320,11 @@ impl LiquidSurfaceView {
         );
         self.out.words()
     }
+
+    /// Words produced by the last [`Self::encode`] call.
+    pub fn encode_words(&self) -> &[u32] {
+        self.out.words()
+    }
 }
 
 #[cfg(test)]
@@ -247,9 +346,11 @@ mod tests {
         );
         assert!(ripple.vertex_count() > 0, "ripple initial surface vertices");
         assert!(ripple.scene.variable_meshes.contains(&water_id));
+        assert_eq!(ripple.grid_dims(), [SURFACE_NX, SURFACE_NY, SURFACE_NZ]);
 
-        let words0 = ripple.encode(160, 120);
-        let cmds0 = CommandBuffer::decode(words0).expect("valid command buffer");
+        let words0 = ripple.encode(160, 120).to_vec();
+        assert_eq!(ripple.encode_words(), &words0[..]);
+        let cmds0 = CommandBuffer::decode(&words0).expect("valid command buffer");
         let rep0 = cmds0
             .iter()
             .find_map(|c| match c {
@@ -265,8 +366,8 @@ mod tests {
         assert_eq!(rep0.1.len(), ripple.triangle_count() * 3);
 
         ripple.advance(4);
-        let words1 = ripple.encode(160, 120);
-        let cmds1 = CommandBuffer::decode(words1).expect("valid stepped command buffer");
+        let words1 = ripple.encode(160, 120).to_vec();
+        let cmds1 = CommandBuffer::decode(&words1).expect("valid stepped command buffer");
         let rep1 = cmds1
             .iter()
             .find_map(|c| match c {
@@ -286,11 +387,17 @@ mod tests {
             drain.triangle_count() > 0,
             "drain initial surface triangles"
         );
+        assert!(
+            drain.readouts[1] > 0.0,
+            "drain reports positive water litres"
+        );
+        assert!(drain.readouts[4] > 0.0, "drain reports Torricelli speed");
 
         let mut fill = LiquidSurfaceView::new(PoolKind::Fill).expect("fill view");
         assert_eq!(fill.triangle_count(), 0);
         fill.advance(6);
         fill.refresh_surface();
         assert!(fill.triangle_count() > 0, "fill tap spawns water surface");
+        assert!(fill.readouts[1] > 0.0, "fill tap increases water volume");
     }
 }

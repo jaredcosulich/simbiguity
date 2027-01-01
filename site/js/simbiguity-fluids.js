@@ -140,6 +140,39 @@ export class Fluids {
     }
     return new Pool(this, this.handle(this.w.fluids_pool_new(POOLS[name])));
   }
+
+  /**
+   * A 3D free-surface liquid scene ("fill", "drain" or "ripple") whose
+   * marching-tetrahedra water mesh is replaced each frame via `ReplaceMesh`.
+   * Optional `options`: `{ scale, preconditioner }`.
+   */
+  surface(name, options = null) {
+    if (!(name in POOLS)) throw new FluidsError(`no pool scene "${name}"`);
+    if (options && typeof this.w.fluids_surface_new_scaled === "function") {
+      const scale = options.scale ?? 1;
+      const precon = preconditionerCode(options.preconditioner);
+      return new Surface(
+        this,
+        this.handle(this.w.fluids_surface_new_scaled(POOLS[name], scale, precon)),
+      );
+    }
+    return new Surface(this, this.handle(this.w.fluids_surface_new(POOLS[name])));
+  }
+}
+
+/** Reads every static/placeholder mesh for a 3D room or liquid surface session. */
+function readSessionMeshes(w, fluids, handle) {
+  const check = (c) => fluids.check(c);
+  const out = [];
+  const count = check(w.fluids_mesh_count(handle));
+  for (let i = 0; i < count; i++) {
+    out.push({
+      id: i,
+      vertices: new Float32Array(w.memory.buffer, w.fluids_mesh_vertices_ptr(handle, i), check(w.fluids_mesh_vertices_len(handle, i))).slice(),
+      indices: new Uint32Array(w.memory.buffer, w.fluids_mesh_indices_ptr(handle, i), check(w.fluids_mesh_indices_len(handle, i))).slice(),
+    });
+  }
+  return out;
 }
 
 /** Copies a session's finished RGBA picture onto `canvas`. */
@@ -177,18 +210,7 @@ class Session {
 class Room extends Session {
   /** Every mesh's vertex floats and indices, copied out for upload. */
   meshes() {
-    const { w, handle: h } = this;
-    const check = (c) => this.fluids.check(c);
-    const out = [];
-    const count = check(w.fluids_mesh_count(h));
-    for (let i = 0; i < count; i++) {
-      out.push({
-        id: i,
-        vertices: new Float32Array(w.memory.buffer, w.fluids_mesh_vertices_ptr(h, i), check(w.fluids_mesh_vertices_len(h, i))).slice(),
-        indices: new Uint32Array(w.memory.buffer, w.fluids_mesh_indices_ptr(h, i), check(w.fluids_mesh_indices_len(h, i))).slice(),
-      });
-    }
-    return out;
+    return readSessionMeshes(this.w, this.fluids, this.handle);
   }
 
   /** The smoke volume's cell counts, `[x, y, z]`. */
@@ -263,4 +285,35 @@ class Pool extends Session {
     this.fluids.check(this.w.fluids_pool_render(this.handle));
     blit(this.w, this.fluids, this.handle, canvas);
   }
+}
+
+/** 3D free-surface liquid rendered via `Command::ReplaceMesh`. */
+class Surface extends Session {
+  /** Static basin meshes plus the placeholder water mesh, copied out for upload. */
+  meshes() {
+    return readSessionMeshes(this.w, this.fluids, this.handle);
+  }
+
+  /** The 3D simulation grid cell counts `[nx, ny, nz]`. */
+  gridDims() {
+    return [0, 1, 2].map((a) => this.fluids.check(this.w.fluids_surface_dim(this.handle, a)));
+  }
+
+  /** The surface's liquid readouts (see `poolReadoutsFromArray`). */
+  readouts() {
+    const n = this.fluids.check(this.w.fluids_readouts(this.handle));
+    return poolReadoutsFromArray(new Float64Array(this.w.memory.buffer, this.w.fluids_readouts_ptr(this.handle), n));
+  }
+
+  /** One 3D frame's command words (including `ReplaceMesh`), copied out of linear memory. */
+  frame(width, height) {
+    const n = this.fluids.check(this.w.fluids_surface_encode(this.handle, width, height));
+    return new Uint32Array(this.w.memory.buffer, this.w.fluids_surface_commands_ptr(this.handle), n).slice();
+  }
+
+  orbit(dYawDeg, dPitchDeg) { this.fluids.check(this.w.fluids_surface_orbit(this.handle, dYawDeg, dPitchDeg)); }
+  zoom(factor) { this.fluids.check(this.w.fluids_surface_zoom(this.handle, factor)); }
+
+  /** Drops a pebble at `(fx, fz)` fractions across the 3D tank. */
+  drop(fx, fz = 0.5) { this.fluids.check(this.w.fluids_surface_drop(this.handle, fx, fz)); }
 }

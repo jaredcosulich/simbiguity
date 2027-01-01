@@ -2246,6 +2246,12 @@
     "testFile": "site/js/engines/surf.test.js"
   },
   {
+    "description": "3D free-surface liquid rendered via `Command::ReplaceMesh`.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "Surface",
+    "testFile": "site/js/simbiguity-fluids.test.js"
+  },
+  {
     "description": "Returns combined RENDER_ATTACHMENT and TEXTURE_BINDING usage flags for render target textures.",
     "filePath": "site/js/wgpu-resources.js",
     "name": "TEX_USAGE_RENDER",
@@ -3368,6 +3374,12 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Adds the static studio table, basin/tank enclosure walls, and spout geometry matching `kind`.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+    "name": "add_enclosure",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_scene.rs"
+  },
+  {
     "description": "Attaches a translucent vertical Laplace potential heatmap curtain node to a 3D lightning scene.",
     "filePath": "crates/simbiguity-lightning-wasm/src/stages.rs",
     "name": "add_field_curtain",
@@ -3923,6 +3935,12 @@
       "real-rooms-everywhere"
     ],
     "testFile": "crates/simbiguity-props/src/preset/tests.rs"
+  },
+  {
+    "description": "Adds an axis-aligned box in liquid coordinates (`[0..size]`) shifted into the centred world frame (`water_origin`).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+    "name": "add_tank_box",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_scene.rs"
   },
   {
     "description": "Creates a textured PBR material node with albedo map and roughness and appends it to the meadow Scene.",
@@ -17937,16 +17955,6 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
-    "description": "Builds the 3D render scene with Look::realistic lighting, a catalog-material basin floor, and a variable-topology water mesh registered in Scene::variable_meshes.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
-    "name": "build_scene",
-    "tags": [
-      "fluids",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
-  },
-  {
     "description": "Builds the Hands demo's still scenery: floor, doorway wall, table, keyhole blocks and lights; returns the scene, its meshes and the still-node count.",
     "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
     "name": "build_scene",
@@ -18872,6 +18880,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Builds the 3D render scene with studio lighting, enclosure meshes, and the variable-topology water mesh.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+    "name": "build_surface_scene",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_scene.rs"
   },
   {
     "description": "Builds the surrounding horizon apron terrain mesh extending past the forest stand with smooth hillside height continuity.",
@@ -31251,6 +31265,18 @@
     "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
+    "description": "Wires the Fluids demo Controls instance (restart, swirl, resolution, solver, 3D/2D cross-section toggle, narrow-band debug, and pause) to runtime state.",
+    "filePath": "site/demos/fluids/demo.js",
+    "name": "createFluidsControls",
+    "scenarios": [
+      "fluids-tap-filling-a-basin"
+    ],
+    "tags": [
+      "fluids",
+      "ui"
+    ]
+  },
+  {
     "description": "Creates the fluids frame presenter handling 2D pixel blitting, 3D WebGL2 volume uploads, paced software execution, and readouts.",
     "filePath": "site/demos/fluids/presenter.js",
     "name": "createFluidsPresenter",
@@ -35168,16 +35194,6 @@
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
   },
   {
-    "description": "Constructs the default orbiting camera framing the 3D liquid surface tank.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
-    "name": "default_camera",
-    "tags": [
-      "fluids",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
-  },
-  {
     "description": "Returns the default 3D OrbitCamera framing for each lightning preset scene.",
     "filePath": "crates/simbiguity-lightning-wasm/src/lighting.rs",
     "name": "default_camera",
@@ -35280,6 +35296,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/sandbox_tests.rs"
+  },
+  {
+    "description": "Constructs the default orbiting camera framing a tank of `height` metres.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+    "name": "default_surface_camera",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_scene.rs"
   },
   {
     "description": "Derives fallback TerrainCellSample fields from heightfield elevation and normal when a Heightfield does not supply simulation samples.",
@@ -50505,6 +50527,54 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Where the last 3D liquid surface frame's command words are.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_commands_ptr",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Cells of the 3D liquid surface grid along `axis` (0 x, 1 y, 2 z).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_dim",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Drops a pebble into the 3D liquid surface at fractions `(fx, fz)`.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_drop",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Encodes one 3D frame of the liquid surface at `width × height` (emitting `Command::ReplaceMesh` for the water mesh); returns its word count.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_encode",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Builds a 3D free-surface liquid scene `kind`: 0 a tap filling a basin, 1 a tank emptying through a hole, 2 a pebble dropped into a still pond. Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_new",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Builds a 3D free-surface liquid scene `kind` with surface mesh sampling `scale` (`1` = standard, `2` = fine) and pressure preconditioner `precon` (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_new_scaled",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Turns the 3D liquid surface camera by degrees of yaw and pitch.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_orbit",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
+    "description": "Moves the 3D liquid surface camera in (`factor` < 1) or out.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "fluids_surface_zoom",
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
     "description": "Bridge export: builds the 2D stir tank with three drops of dye; returns a handle or 0.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluids_tank_new",
@@ -62791,6 +62861,12 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Whether `view` renders a 3D marching-tetrahedra liquid surface mesh (`Command::ReplaceMesh`).",
+    "filePath": "site/demos/fluids/state.js",
+    "name": "isSurfaceView",
+    "testFile": "site/demos/fluids/state.test.js"
   },
   {
     "description": "Checks whether a hook or draw return value exposes a callable then method so sync frames run without microtask delay.",
@@ -78724,6 +78800,16 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Packs a 3D LiquidSurfaceView worker snapshot (initial meshes, ReplaceMesh frame commands, grid dimensions, readouts, and state fingerprint) for transfer to the main thread.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "packSurfaceSnapshot",
+    "tags": [
+      "fluids",
+      "worker"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Packs a CPU wildfire snapshot into RGBA32F GPU environment & state buffers.",
     "filePath": "site/demos/wildfire/gpu-compute.js",
     "name": "packWildfireGpuBuffers",
@@ -93833,6 +93919,12 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
+    "description": "Reads every static/placeholder mesh for a 3D room or liquid surface session.",
+    "filePath": "site/js/simbiguity-fluids.js",
+    "name": "readSessionMeshes",
+    "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
     "description": "Reads and validates a dependency-graph shard JSON file, returning null when absent or malformed",
@@ -121245,6 +121337,18 @@
     "testFile": "site/demos/caustics/controls.test.js"
   },
   {
+    "description": "Synchronizes the Fluids demo resolution, solver, 2D cross-section, and narrow-band debug controls from parsed hash options.",
+    "filePath": "site/demos/fluids/demo.js",
+    "name": "syncControlsFromOpts",
+    "scenarios": [
+      "fluids-tap-filling-a-basin"
+    ],
+    "tags": [
+      "fluids",
+      "ui"
+    ]
+  },
+  {
     "description": "Synchronizes slider positions and displayed parameter values from the latest WASM simulation snapshot.",
     "filePath": "site/demos/patterns/readouts.js",
     "name": "syncControlsFromSnap",
@@ -133240,6 +133344,16 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Borrows the 3D scene mesh slice for either a smoke RoomView or a 3D LiquidSurfaceView handle, failing with ERR_HANDLE on pixel sessions.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_scene_meshes",
+    "tags": [
+      "fluids",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
+  },
+  {
     "description": "Looks up a live EpidemicScene handle and invokes a closure returning a raw usize or pointer, recording ERR_HANDLE on invalid handles.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "with_scene_raw",
@@ -133366,6 +133480,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Looks up a live 3D LiquidSurfaceView slot by WASM handle and runs a closure against it, failing with ERR_HANDLE otherwise.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_exports.rs",
+    "name": "with_surface",
+    "tags": [
+      "fluids",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_exports.rs"
   },
   {
     "description": "Runs a closure on a tank session, refusing a room handle.",

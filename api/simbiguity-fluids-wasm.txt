@@ -12,6 +12,7 @@ lib.rs: pub mod room_gpu
 lib.rs: pub mod status
 lib.rs: pub mod surface_view
 lib.rs: pub mod tank
+lib.rs: pub use surface_exports::{fluids_surface_commands_ptr, fluids_surface_dim, fluids_surface_drop, fluids_surface_encode, fluids_surface_new, fluids_surface_new_scaled, fluids_surface_orbit, fluids_surface_zoom}
 lib.rs: pub const ERR_INDEX: i32 = -3
 lib.rs: pub const READOUT_COUNT: usize = 6
 lib.rs: pub extern "C" fn fluids_set_threads(n: u32) -> u32
@@ -125,6 +126,14 @@ status.rs: pub extern "C" fn fluids_abi_version() -> u32
 status.rs: pub extern "C" fn fluids_last_error_ptr() -> *const u8
 status.rs: pub extern "C" fn fluids_last_error_len() -> u32
 status.rs: pub fn last_error() -> String
+surface_exports.rs: pub extern "C" fn fluids_surface_new(kind: u32) -> u32
+surface_exports.rs: pub extern "C" fn fluids_surface_new_scaled(kind: u32, scale: u32, precon: u32) -> u32
+surface_exports.rs: pub extern "C" fn fluids_surface_dim(h: u32, axis: u32) -> i32
+surface_exports.rs: pub extern "C" fn fluids_surface_encode(h: u32, width: u32, height: u32) -> i32
+surface_exports.rs: pub extern "C" fn fluids_surface_commands_ptr(h: u32) -> *const u32
+surface_exports.rs: pub extern "C" fn fluids_surface_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
+surface_exports.rs: pub extern "C" fn fluids_surface_zoom(h: u32, factor: f64) -> i32
+surface_exports.rs: pub extern "C" fn fluids_surface_drop(h: u32, fx: f64, fz: f64) -> i32
 surface_view.rs: pub const SURFACE_NX: usize = 12
 surface_view.rs: pub const SURFACE_NY: usize = 10
 surface_view.rs: pub const SURFACE_NZ: usize = 12
@@ -136,13 +145,20 @@ surface_view.rs: struct LiquidSurfaceView :: pub kind: PoolKind
 surface_view.rs: struct LiquidSurfaceView :: pub liquid: Liquid
 surface_view.rs: struct LiquidSurfaceView :: pub scene: Scene
 surface_view.rs: struct LiquidSurfaceView :: pub camera: OrbitCamera
+surface_view.rs: struct LiquidSurfaceView :: pub readouts: [f64; POOL_READOUT_COUNT]
 surface_view.rs: impl LiquidSurfaceView :: pub fn new(kind: PoolKind) -> Result<LiquidSurfaceView, FluidError>
+surface_view.rs: impl LiquidSurfaceView :: pub fn new_with(kind: PoolKind, scale: usize, preconditioner: Preconditioner) -> Result<LiquidSurfaceView, FluidError>
 surface_view.rs: impl LiquidSurfaceView :: pub fn water_mesh_id(&self) -> MeshId
+surface_view.rs: impl LiquidSurfaceView :: pub fn grid_dims(&self) -> [usize; 3]
 surface_view.rs: impl LiquidSurfaceView :: pub fn triangle_count(&self) -> usize
 surface_view.rs: impl LiquidSurfaceView :: pub fn vertex_count(&self) -> usize
+surface_view.rs: impl LiquidSurfaceView :: pub fn drop_pebble(&mut self, fx: f64, fz: f64)
 surface_view.rs: impl LiquidSurfaceView :: pub fn advance(&mut self, steps: u32)
+surface_view.rs: impl LiquidSurfaceView :: pub fn measure(&mut self)
+surface_view.rs: impl LiquidSurfaceView :: pub fn jet_speed(&self) -> f64
 surface_view.rs: impl LiquidSurfaceView :: pub fn refresh_surface(&mut self)
 surface_view.rs: impl LiquidSurfaceView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+surface_view.rs: impl LiquidSurfaceView :: pub fn encode_words(&self) -> &[u32]
 tank.rs: pub const TANK_NX: usize = 120
 tank.rs: pub const TANK_NY: usize = 80
 tank.rs: pub const TANK_CELL: f64 = 0.005

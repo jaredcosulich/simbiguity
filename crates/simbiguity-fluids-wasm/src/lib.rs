@@ -36,9 +36,16 @@ pub mod pool;
 pub mod room;
 pub mod room_gpu;
 pub mod status;
+mod surface_exports;
+mod surface_scene;
 pub mod surface_view;
 pub mod tank;
 mod threads;
+
+pub use surface_exports::{
+    fluids_surface_commands_ptr, fluids_surface_dim, fluids_surface_drop, fluids_surface_encode,
+    fluids_surface_new, fluids_surface_new_scaled, fluids_surface_orbit, fluids_surface_zoom,
+};
 
 #[cfg(not(target_os = "wasi"))]
 use std::cell::RefCell;
@@ -49,6 +56,7 @@ use pool::{PoolKind, PoolView, POOL_READOUT_COUNT};
 use room::{RoomKind, RoomView};
 use simbiguity_fluids::{Fluid, Preconditioner};
 use status::{fail, ERR_HANDLE, ERR_PARAM, OK};
+use surface_view::LiquidSurfaceView;
 use tank::TankView;
 
 /// Status code: a mesh index past the scene's last mesh.
@@ -59,17 +67,18 @@ pub const ERR_INDEX: i32 = -3;
 /// speed (m/s).
 pub const READOUT_COUNT: usize = 6;
 
-enum Session {
+pub(crate) enum Session {
     Room(Box<RoomView>),
     Tank(Box<TankView>),
     Pool(Box<PoolView>),
+    Surface(Box<LiquidSurfaceView>),
 }
 
 const _: () = assert!(POOL_READOUT_COUNT == READOUT_COUNT);
 
-struct Slot {
-    session: Session,
-    readouts: [f64; READOUT_COUNT],
+pub(crate) struct Slot {
+    pub(crate) session: Session,
+    pub(crate) readouts: [f64; READOUT_COUNT],
 }
 
 #[cfg(not(target_os = "wasi"))]
@@ -120,7 +129,7 @@ pub(crate) fn with_slots_ref<R>(f: impl FnOnce(&Vec<Option<Slot>>) -> R) -> R {
     }
 }
 
-fn insert(mut session: Session) -> u32 {
+pub(crate) fn insert(mut session: Session) -> u32 {
     threads::attach_current_pool(&mut session);
     with_slots_mut(|slots| {
         let slot = Slot {
@@ -151,7 +160,7 @@ pub extern "C" fn fluids_threads() -> u32 {
     threads::active_pool_threads()
 }
 
-fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
+pub(crate) fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
     with_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
         Some(Some(s)) => f(s),
         _ => fail(ERR_HANDLE, "no such room or tank".to_string()),
@@ -185,7 +194,9 @@ fn with_picture(h: u32, f: impl FnOnce(&[u8], usize, usize) -> i32) -> i32 {
     with_slot(h, |s| match &s.session {
         Session::Tank(t) => f(&t.image, t.width, t.height),
         Session::Pool(p) => f(&p.image, p.width, p.height),
-        Session::Room(_) => fail(ERR_HANDLE, "a room has no picture".to_string()),
+        Session::Room(_) | Session::Surface(_) => {
+            fail(ERR_HANDLE, "a 3D scene has no picture".to_string())
+        }
     })
 }
 
@@ -219,7 +230,7 @@ fn fmt_u32(prefix: &str, mut n: u32, suffix: &str) -> String {
     out
 }
 
-fn fluid_error_message(e: simbiguity_fluids::FluidError) -> String {
+pub(crate) fn fluid_error_message(e: simbiguity_fluids::FluidError) -> String {
     match e {
         simbiguity_fluids::FluidError::InvalidParameter(what) => {
             let mut s = String::from("invalid parameter: ");
@@ -239,7 +250,7 @@ fn fluid_error_message(e: simbiguity_fluids::FluidError) -> String {
     }
 }
 
-fn parse_preconditioner_or_fail(code: u32) -> Option<Preconditioner> {
+pub(crate) fn parse_preconditioner_or_fail(code: u32) -> Option<Preconditioner> {
     match code {
         0 => Some(Preconditioner::Multigrid),
         1 => Some(Preconditioner::Mic0),
@@ -270,7 +281,7 @@ fn parse_room_kind(kind: u32) -> Option<RoomKind> {
     }
 }
 
-fn parse_pool_kind(kind: u32) -> Option<PoolKind> {
+pub(crate) fn parse_pool_kind(kind: u32) -> Option<PoolKind> {
     match PoolKind::from_u32(kind) {
         Some(k) => Some(k),
         None => {
@@ -369,19 +380,21 @@ pub extern "C" fn fluids_advance(h: u32, steps: u32) -> i32 {
             Session::Room(r) => r.advance(steps),
             Session::Tank(t) => t.advance(steps),
             Session::Pool(p) => p.advance(steps),
+            Session::Surface(v) => v.advance(steps),
         }
         OK
     })
 }
 
-/// The fixed time step of a room, tank or pool, seconds (negative status
-/// on a bad handle).
+/// The fixed time step of a room, tank, pool or 3D surface, seconds (negative
+/// status on a bad handle).
 #[no_mangle]
 pub extern "C" fn fluids_dt(h: u32) -> f64 {
     let mut dt = f64::from(ERR_HANDLE);
     with_slot(h, |s| {
         dt = match &s.session {
             Session::Pool(p) => p.liquid.params().dt,
+            Session::Surface(v) => v.liquid.params().dt,
             _ => fluid_of(s).map_or(dt, |f| f.params().dt),
         };
         OK
@@ -393,7 +406,7 @@ fn fluid_of(s: &Slot) -> Option<&Fluid> {
     match &s.session {
         Session::Room(r) => Some(&r.fluid),
         Session::Tank(t) => Some(&t.fluid),
-        Session::Pool(_) => None,
+        Session::Pool(_) | Session::Surface(_) => None,
     }
 }
 
@@ -421,6 +434,7 @@ pub extern "C" fn fluids_readouts(h: u32) -> i32 {
     with_slot(h, |s| {
         s.readouts = match (&s.session, fluid_of(s)) {
             (Session::Pool(p), _) => p.readouts,
+            (Session::Surface(v), _) => v.readouts,
             (_, Some(f)) => readouts(f),
             (_, None) => [0.0; READOUT_COUNT],
         };
@@ -434,13 +448,15 @@ pub extern "C" fn fluids_readouts_ptr(h: u32) -> *const f64 {
     pointer(h, |s| s.readouts.as_ptr())
 }
 
-/// Pressure-solve iterations taken by the last step of any room, tank or pool.
+/// Pressure-solve iterations taken by the last step of any room, tank, pool or
+/// 3D liquid surface.
 #[no_mangle]
 pub extern "C" fn fluids_last_iterations(h: u32) -> i32 {
     with_slot(h, |s| match &s.session {
         Session::Room(r) => r.fluid.fields().last_solve.iterations as i32,
         Session::Tank(t) => t.fluid.fields().last_solve.iterations as i32,
         Session::Pool(p) => p.liquid.fields().last_solve.iterations as i32,
+        Session::Surface(v) => v.liquid.fields().last_solve.iterations as i32,
     })
 }
 
@@ -537,17 +553,25 @@ pub extern "C" fn fluids_room_gpu_params_ptr(h: u32) -> *const f32 {
     ptr
 }
 
+fn with_scene_meshes(h: u32, f: impl FnOnce(&[simbiguity_render::Mesh]) -> i32) -> i32 {
+    with_slot(h, |s| match &s.session {
+        Session::Room(r) => f(&r.scene.meshes),
+        Session::Surface(v) => f(&v.scene.meshes),
+        _ => fail(ERR_HANDLE, "that handle has no 3D meshes".to_string()),
+    })
+}
+
 fn with_mesh(h: u32, i: u32, f: impl FnOnce(&simbiguity_render::Mesh) -> i32) -> i32 {
-    with_room(h, |r| match r.scene.meshes.get(i as usize) {
+    with_scene_meshes(h, |meshes| match meshes.get(i as usize) {
         Some(m) => f(m),
         None => fail(ERR_INDEX, fmt_u32("no mesh ", i, "")),
     })
 }
 
-/// How many meshes the room has.
+/// How many meshes the 3D room or liquid surface scene has.
 #[no_mangle]
 pub extern "C" fn fluids_mesh_count(h: u32) -> i32 {
-    with_room(h, |r| r.scene.meshes.len() as i32)
+    with_scene_meshes(h, |meshes| meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.

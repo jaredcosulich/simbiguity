@@ -92,8 +92,47 @@ function packPixelSnapshot(ctx, { includeFrame = true, stepMs = 0 }, transfer) {
   };
 }
 
+function packSurfaceSnapshot(ctx, { includeFrame = true, includeMeshes = false, stepMs = 0 }, transfer) {
+  const { session, pool, nowMs, viewport } = ctx;
+  if (!session) return { empty: true };
+  const buffers = {};
+  let encodeMs = 0;
+  let meshes = null;
+  const gridDims = session.gridDims();
+
+  if (includeMeshes) {
+    meshes = packMeshes(session.meshes(), pool, transfer);
+  }
+  if (includeFrame && viewport.width > 0 && viewport.height > 0) {
+    const t0 = nowMs();
+    const cmds = session.frame(viewport.width, viewport.height);
+    buffers.commands = pool.pack("commands", cmds, transfer);
+    encodeMs = nowMs() - t0;
+  }
+  const readouts = session.readouts();
+  const iterations = session.lastIterations();
+  const fp = ctx.exports.fluids_fingerprint(session.handle);
+  const threads = ctx.fluids.threads();
+  return {
+    kind: "surface",
+    buffers,
+    meshes,
+    gridDims,
+    readouts,
+    iterations,
+    threads,
+    dt: session.dt(),
+    fingerprint: fp,
+    fingerprintHex: formatFingerprintHex(fp),
+    stepMs,
+    encodeMs,
+    simTime: readouts.time ?? 0,
+  };
+}
+
 function packSnapshot(ctx, opts, transfer) {
   if (ctx.kind === "room") return packRoomSnapshot(ctx, opts, transfer);
+  if (ctx.kind === "surface") return packSurfaceSnapshot(ctx, opts, transfer);
   return packPixelSnapshot(ctx, opts, transfer);
 }
 
@@ -124,15 +163,24 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
         ctx.session = fluids.tank(buildOpts);
         if (args.swirl) ctx.session.swirl();
       } else if (view === "fill" || view === "drain" || view === "ripple") {
-        ctx.kind = "pool";
-        ctx.session = fluids.pool(view, buildOpts);
-        if (args.debugBand) ctx.session.setDebug(true);
+        if (args.surface !== false && !args.debugBand) {
+          ctx.kind = "surface";
+          ctx.session = fluids.surface(view, buildOpts);
+        } else {
+          ctx.kind = "pool";
+          ctx.session = fluids.pool(view, buildOpts);
+          if (args.debugBand) ctx.session.setDebug(true);
+        }
       } else {
         ctx.kind = "room";
         ctx.session = fluids.room(view, buildOpts);
       }
       ctx.view = view;
-      return packSnapshot(ctx, { includeFrame: inc, includeMeshes: ctx.kind === "room", stepMs: 0 }, transfer);
+      return packSnapshot(
+        ctx,
+        { includeFrame: inc, includeMeshes: ctx.kind === "room" || ctx.kind === "surface", stepMs: 0 },
+        transfer,
+      );
     }
     case "advance": {
       if (!ctx.session) return { empty: true };
@@ -154,6 +202,7 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
     }
     case "drop": {
       if (ctx.kind === "pool" && ctx.session) ctx.session.drop(args.fx);
+      else if (ctx.kind === "surface" && ctx.session) ctx.session.drop(args.fx, args.fz ?? 0.5);
       return { ok: true };
     }
     case "setDebug": {
@@ -161,11 +210,15 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
       return packSnapshot(ctx, { includeFrame: inc, stepMs: 0 }, transfer);
     }
     case "orbit": {
-      if (ctx.kind === "room" && ctx.session) ctx.session.orbit(args.dYawDeg, args.dPitchDeg);
+      if ((ctx.kind === "room" || ctx.kind === "surface") && ctx.session) {
+        ctx.session.orbit(args.dYawDeg, args.dPitchDeg);
+      }
       return packSnapshot(ctx, { includeFrame: inc, includeVolume: args.includeVolume !== false, stepMs: 0 }, transfer);
     }
     case "zoom": {
-      if (ctx.kind === "room" && ctx.session) ctx.session.zoom(args.factor);
+      if ((ctx.kind === "room" || ctx.kind === "surface") && ctx.session) {
+        ctx.session.zoom(args.factor);
+      }
       return packSnapshot(ctx, { includeFrame: inc, includeVolume: args.includeVolume !== false, stepMs: 0 }, transfer);
     }
     case "encode": {
@@ -230,19 +283,25 @@ export function createFluidsAdapter(exports, pool, nowMs) {
         ctx.session.swirl(typeof input.swirl === "number" ? input.swirl : 0.3);
         dirty = true;
       }
-      if (input.drop !== undefined && ctx.kind === "pool") {
-        ctx.session.drop(input.drop);
+      if (input.drop !== undefined && (ctx.kind === "pool" || ctx.kind === "surface")) {
+        if (ctx.kind === "surface") {
+          const fx = typeof input.drop === "object" ? input.drop.fx : input.drop;
+          const fz = typeof input.drop === "object" ? (input.drop.fz ?? 0.5) : 0.5;
+          ctx.session.drop(fx, fz);
+        } else {
+          ctx.session.drop(typeof input.drop === "object" ? input.drop.fx : input.drop);
+        }
         dirty = true;
       }
       if (input.debugBand !== undefined && ctx.kind === "pool") {
         ctx.session.setDebug(Boolean(input.debugBand));
         dirty = true;
       }
-      if (ctx.kind === "room" && (input.dYawDeg || input.dPitchDeg)) {
+      if ((ctx.kind === "room" || ctx.kind === "surface") && (input.dYawDeg || input.dPitchDeg)) {
         ctx.session.orbit(input.dYawDeg || 0, input.dPitchDeg || 0);
         dirty = true;
       }
-      if (ctx.kind === "room" && input.zoomFactor && input.zoomFactor !== 1) {
+      if ((ctx.kind === "room" || ctx.kind === "surface") && input.zoomFactor && input.zoomFactor !== 1) {
         ctx.session.zoom(input.zoomFactor);
         dirty = true;
       }

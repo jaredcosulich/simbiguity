@@ -1,7 +1,7 @@
 //! Iso-surface triangle mesh extraction (marching tetrahedra) from a
 //! [`ScalarField`] or directly from FLIP liquid particles.
 
-use alloc::collections::BTreeMap;
+use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::float;
 
@@ -107,14 +107,17 @@ const CORNERS: [[usize; 3]; 8] = [
 /// `field ≥ iso`. Vertices on a shared edge are shared between triangles,
 /// so a closed shape gives a closed (watertight) mesh. Needs at least two
 /// samples along every axis; a flat field gives an empty mesh.
+#[inline(never)]
 pub fn marching_tetrahedra(field: &ScalarField, iso: f64) -> SurfaceMesh {
     let mut mesh = SurfaceMesh::default();
     let d = field.dims;
     if d.iter().any(|&n| n < 2) {
         return mesh;
     }
-    // Edge (lower sample index, higher sample index) -> vertex number.
-    let mut made: BTreeMap<(usize, usize), u32> = BTreeMap::new();
+    // Every Kuhn-triangulation edge is monotone (`lo[c] <= hi[c]`) with one of
+    // 7 non-zero steps in `{0, 1}³`, so a flat `7 * sample_count` table caches
+    // shared edge vertices in O(1) without heap-allocating tree nodes.
+    let mut made = vec![u32::MAX; d[0] * d[1] * d[2] * 7];
     for k in 0..d[2] - 1 {
         for j in 0..d[1] - 1 {
             for i in 0..d[0] - 1 {
@@ -129,19 +132,28 @@ pub fn marching_tetrahedra(field: &ScalarField, iso: f64) -> SurfaceMesh {
                         corner(tet[2]),
                         corner(tet[3]),
                     ];
-                    let inside: Vec<usize> = (0..4)
-                        .filter(|&q| field.at(v[q][0], v[q][1], v[q][2]) >= iso)
-                        .collect();
-                    let outside: Vec<usize> = (0..4).filter(|q| !inside.contains(q)).collect();
+                    let mut inside = [0usize; 4];
+                    let mut outside = [0usize; 4];
+                    let mut n_in = 0usize;
+                    let mut n_out = 0usize;
+                    for (q, cell) in v.iter().enumerate() {
+                        if field.at(cell[0], cell[1], cell[2]) >= iso {
+                            inside[n_in] = q;
+                            n_in += 1;
+                        } else {
+                            outside[n_out] = q;
+                            n_out += 1;
+                        }
+                    }
                     let mut edge = |a: usize, b: usize, mesh: &mut SurfaceMesh| {
                         vertex_on_edge(field, iso, v[a], v[b], &mut made, mesh)
                     };
-                    match inside.len() {
+                    match n_in {
                         1 | 3 => {
-                            let (lone, rest) = if inside.len() == 1 {
-                                (inside[0], &outside)
+                            let (lone, rest) = if n_in == 1 {
+                                (inside[0], &outside[..3])
                             } else {
-                                (outside[0], &inside)
+                                (outside[0], &inside[..3])
                             };
                             let a = edge(lone, rest[0], &mut mesh);
                             let b = edge(lone, rest[1], &mut mesh);
@@ -169,19 +181,23 @@ pub fn marching_tetrahedra(field: &ScalarField, iso: f64) -> SurfaceMesh {
 
 /// The vertex where the surface crosses the edge between samples `a` and
 /// `b`, made once and shared.
+#[inline(never)]
 fn vertex_on_edge(
     field: &ScalarField,
     iso: f64,
     a: [usize; 3],
     b: [usize; 3],
-    made: &mut BTreeMap<(usize, usize), u32>,
+    made: &mut [u32],
     mesh: &mut SurfaceMesh,
 ) -> u32 {
     let ia = field.index(a[0], a[1], a[2]);
     let ib = field.index(b[0], b[1], b[2]);
-    let key = (ia.min(ib), ia.max(ib));
-    if let Some(&v) = made.get(&key) {
-        return v;
+    let (lo_idx, lo, hi) = if ia < ib { (ia, a, b) } else { (ib, b, a) };
+    let dir = ((hi[0] - lo[0]) | ((hi[1] - lo[1]) << 1) | ((hi[2] - lo[2]) << 2)) - 1;
+    let slot = lo_idx * 7 + dir;
+    let cached = made[slot];
+    if cached != u32::MAX {
+        return cached;
     }
     let (fa, fb) = (field.values[ia], field.values[ib]);
     let t = if fb != fa {
@@ -207,13 +223,14 @@ fn vertex_on_edge(
     let v = mesh.positions.len() as u32;
     mesh.positions.push(pos);
     mesh.normals.push(normal);
-    made.insert(key, v);
+    made[slot] = v;
     v
 }
 
 /// Adds triangle `t`, flipping its winding if needed so that it turns
 /// anticlockwise seen from outside (its face normal agrees with the vertex
 /// normals). A triangle squashed to zero area is skipped.
+#[inline(never)]
 fn push_oriented(mesh: &mut SurfaceMesh, t: [u32; 3]) {
     if t[0] == t[1] || t[1] == t[2] || t[0] == t[2] {
         return;
@@ -244,6 +261,7 @@ fn push_oriented(mesh: &mut SurfaceMesh, t: [u32; 3]) {
 
 #[cfg(test)]
 mod tests {
+    use alloc::collections::BTreeMap;
     use alloc::vec;
 
     use super::*;

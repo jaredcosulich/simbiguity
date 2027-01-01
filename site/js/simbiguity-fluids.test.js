@@ -185,4 +185,46 @@ describe("scaled Fluids factories and debug helpers", () => {
       ["last_iters", 1],
     ]);
   });
+
+  // Builds 3D liquid surface sessions (unscaled and scaled), forwards orbit/zoom/drop/frame/dims/meshes, and validates scene names.
+  it("builds 3D liquid surface sessions and forwards surface exports", () => {
+    const { w, calls } = fakeBridge();
+    new Uint32Array(w.memory.buffer, 256, 3).set([7, 8, 9]);
+    w.fluids_surface_new = (k) => { calls.push(["surface", k]); return 4; };
+    w.fluids_surface_new_scaled = (k, s, p) => { calls.push(["surface_scaled", k, s, p]); return 5; };
+    w.fluids_surface_dim = (h, a) => [12, 10, 12][a];
+    w.fluids_surface_encode = (h, wd, ht) => { calls.push(["surface_encode", h, wd, ht]); return 3; };
+    w.fluids_surface_commands_ptr = () => 256;
+    w.fluids_surface_orbit = (h, dy, dp) => { calls.push(["surface_orbit", h, dy, dp]); return 0; };
+    w.fluids_surface_zoom = (h, f) => { calls.push(["surface_zoom", h, f]); return 0; };
+    w.fluids_surface_drop = (h, fx, fz) => { calls.push(["surface_drop", h, fx, fz]); return 0; };
+    w.fluids_mesh_count = () => 1;
+    w.fluids_mesh_vertices_ptr = () => 0;
+    w.fluids_mesh_vertices_len = () => 0;
+    w.fluids_mesh_indices_ptr = () => 0;
+    w.fluids_mesh_indices_len = () => 0;
+
+    const fluids = new Fluids(w);
+    assert.throws(() => fluids.surface("ocean"), FluidsError);
+    const s1 = fluids.surface("fill");
+    assert.deepEqual(s1.gridDims(), [12, 10, 12]);
+    assert.equal(s1.meshes().length, 1);
+    assert.deepEqual(Array.from(s1.frame(320, 240)), [7, 8, 9]);
+    assert.equal(s1.readouts().litres, 45);
+    s1.orbit(10, -5);
+    s1.zoom(0.9);
+    s1.drop(0.4, 0.6);
+
+    const s2 = fluids.surface("ripple", { scale: 2, preconditioner: "mic0" });
+    s2.drop(0.3);
+    assert.deepEqual(calls, [
+      ["surface", 0],
+      ["surface_encode", 4, 320, 240],
+      ["surface_orbit", 4, 10, -5],
+      ["surface_zoom", 4, 0.9],
+      ["surface_drop", 4, 0.4, 0.6],
+      ["surface_scaled", 2, 2, 1],
+      ["surface_drop", 5, 0.3, 0.5],
+    ]);
+  });
 });

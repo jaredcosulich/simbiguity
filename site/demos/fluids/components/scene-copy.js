@@ -12,13 +12,17 @@ export class SceneCopy {
   }
 
   /** Shows `view`'s words and only the extras that belong to it. */
-  show(view) {
+  show(view, { slice2d = false } = {}) {
     const copy = COPY[view];
     this.title.textContent = copy.title;
     this.blurb.textContent = copy.blurb;
-    this.caption.textContent = copy.caption;
+    this.caption.textContent = slice2d && copy.caption2d ? copy.caption2d : copy.caption;
     const level = document.getElementById("level-label");
     if (level && copy.level) level.textContent = copy.level;
+    const litresWhy = document.getElementById("litres-why");
+    if (litresWhy) {
+      litresWhy.textContent = slice2d ? "In a slice of tank 1 cm deep." : "Total water in the 3D tank.";
+    }
     for (const el of document.querySelectorAll("[data-only]")) el.hidden = !isShownFor(el.dataset.only, view);
   }
 }

@@ -43,8 +43,8 @@ uint64_t fluids_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
 uint64_t fluids_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
 
 /*
- * The fixed time step of a room, tank or pool, seconds (negative status
- * on a bad handle).
+ * The fixed time step of a room, tank, pool or 3D surface, seconds (negative
+ * status on a bad handle).
  */
 double fluids_dt(uint32_t h);
 
@@ -72,10 +72,13 @@ uint32_t fluids_last_error_len(void);
 /* The last error message's address in linear memory. */
 const uint8_t* fluids_last_error_ptr(void);
 
-/* Pressure-solve iterations taken by the last step of any room, tank or pool. */
+/*
+ * Pressure-solve iterations taken by the last step of any room, tank, pool or
+ * 3D liquid surface.
+ */
 int32_t fluids_last_iterations(uint32_t h);
 
-/* How many meshes the room has. */
+/* How many meshes the 3D room or liquid surface scene has. */
 int32_t fluids_mesh_count(uint32_t h);
 
 /* How many indices mesh `i` has. */
@@ -175,6 +178,41 @@ int32_t fluids_room_zoom(uint32_t h, double factor);
  * actually started (`1` on non-threads WASM targets).
  */
 uint32_t fluids_set_threads(uint32_t n);
+
+/* Where the last 3D liquid surface frame's command words are. */
+const uint32_t* fluids_surface_commands_ptr(uint32_t h);
+
+/* Cells of the 3D liquid surface grid along `axis` (0 x, 1 y, 2 z). */
+int32_t fluids_surface_dim(uint32_t h, uint32_t axis);
+
+/* Drops a pebble into the 3D liquid surface at fractions `(fx, fz)`. */
+int32_t fluids_surface_drop(uint32_t h, double fx, double fz);
+
+/*
+ * Encodes one 3D frame of the liquid surface at `width × height` (emitting
+ * `Command::ReplaceMesh` for the water mesh); returns its word count.
+ */
+int32_t fluids_surface_encode(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Builds a 3D free-surface liquid scene `kind`: 0 a tap filling a basin,
+ * 1 a tank emptying through a hole, 2 a pebble dropped into a still pond.
+ * Returns a handle, or 0.
+ */
+uint32_t fluids_surface_new(uint32_t kind);
+
+/*
+ * Builds a 3D free-surface liquid scene `kind` with surface mesh sampling
+ * `scale` (`1` = standard, `2` = fine) and pressure preconditioner `precon`
+ * (`0` = Multigrid, `1` = MIC(0)). Returns a handle, or 0.
+ */
+uint32_t fluids_surface_new_scaled(uint32_t kind, uint32_t scale, uint32_t precon);
+
+/* Turns the 3D liquid surface camera by degrees of yaw and pitch. */
+int32_t fluids_surface_orbit(uint32_t h, double d_yaw_deg, double d_pitch_deg);
+
+/* Moves the 3D liquid surface camera in (`factor` < 1) or out. */
+int32_t fluids_surface_zoom(uint32_t h, double factor);
 
 /* A 2D tank of water with dye in it. Returns a handle, or 0. */
 uint32_t fluids_tank_new(void);

@@ -94,13 +94,17 @@ describe("SceneCopy", () => {
     assert.equal(doc.only[1].hidden, true);
   });
 
-  // The liquid views rename the level readout: a depth in the basin, a height above the hole in the tank.
-  it("names the level readout for the liquid view", () => {
+  // The liquid views rename the level readout and switch caption/litres note between 3D surface and 2D slice modes.
+  it("names the level readout and switches caption between 3D and 2D modes", () => {
     const copy = new SceneCopy();
     copy.show("drain");
     assert.equal(doc.ids["level-label"].textContent, COPY.drain.level);
-    copy.show("fill");
+    assert.equal(doc.ids.caption.textContent, COPY.drain.caption);
+    assert.equal(doc.ids["litres-why"].textContent, "Total water in the 3D tank.");
+    copy.show("fill", { slice2d: true });
     assert.equal(doc.ids["level-label"].textContent, COPY.fill.level);
+    assert.equal(doc.ids.caption.textContent, COPY.fill.caption2d);
+    assert.equal(doc.ids["litres-why"].textContent, "In a slice of tank 1 cm deep.");
   });
 });
 
@@ -134,27 +138,37 @@ describe("Controls", () => {
     assert.deepEqual(log, ["restart", "swirl"]);
   });
 
-  // Resolution, solver and narrow-band debug controls forward changes and update the debug toggle label.
-  it("handles resolution, solver and narrow-band debug controls", () => {
+  // Resolution, solver, 3D/2D slice toggle and narrow-band debug controls forward changes and update button labels.
+  it("handles resolution, solver, slice toggle and narrow-band debug controls", () => {
     const log = [];
     const c = new Controls({
       restart() {},
       swirl() {},
       onResolution: (v) => log.push(["res", v]),
       onSolver: (v) => log.push(["solver", v]),
+      onToggleSlice: (v) => log.push(["slice", v]),
       onDebugBand: (v) => log.push(["debug", v]),
     });
     doc.ids.resolution.value = "64";
     doc.ids.resolution.fire("change");
     doc.ids.solver.value = "mic0";
     doc.ids.solver.fire("change");
+    doc.ids["toggle-slice"].fire("click");
+    assert.equal(c.slice2d, true);
+    assert.equal(doc.ids["toggle-slice"].textContent, "3D surface");
+    doc.ids["toggle-slice"].fire("click");
+    assert.equal(c.slice2d, false);
+    assert.equal(doc.ids["toggle-slice"].textContent, "2D cross-section");
     doc.ids["debug-band"].fire("click");
     assert.equal(c.debugBand, true);
     assert.equal(doc.ids["debug-band"].textContent, "Hide narrow band");
     doc.ids["debug-band"].fire("click");
     assert.equal(c.debugBand, false);
     assert.equal(doc.ids["debug-band"].textContent, "Show narrow band");
-    assert.deepEqual(log, [["res", "64"], ["solver", "mic0"], ["debug", true], ["debug", false]]);
+    assert.equal(
+      log.map(([k, v]) => `${k}=${v}`).join(","),
+      "res=64,solver=mic0,slice=true,slice=false,debug=true,debug=false",
+    );
   });
 });
 

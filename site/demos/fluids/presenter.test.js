@@ -102,6 +102,16 @@ describe("blitRgba and createFluidsPresenter", () => {
       lastIterations: () => 4,
     });
     assert.equal(calls.exec, 2);
+
+    // 3D liquid surface snapshots carry commands (ReplaceMesh) without a 3D smoke volume.
+    presenter.drawMain({
+      gridDims: () => [12, 10, 12],
+      frame: () => new Uint32Array([4]),
+      readouts: () => snap.readouts,
+      lastIterations: () => 3,
+    });
+    assert.equal(calls.exec, 3);
+    assert.equal(calls.vol, 3);
   });
 });
 

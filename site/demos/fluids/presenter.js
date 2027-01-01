@@ -29,6 +29,7 @@ export function createFluidsPresenter({
   softwareRenderer = false,
   threadInfo = null,
   getView,
+  getSlice2d = () => false,
   getDye0,
   getDpr = () => (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1),
 }) {
@@ -83,7 +84,7 @@ export function createFluidsPresenter({
     if (snap.readouts) lastReadouts = snap.readouts;
 
     let donePromise = null;
-    if (isPixelView(getView())) {
+    if (isPixelView(getView(), getSlice2d())) {
       const img = snap.buffers?.image;
       if (img && snap.imageWidth > 0 && snap.imageHeight > 0) {
         blitRgba(tankCanvas, img, snap.imageWidth, snap.imageHeight);
@@ -116,12 +117,14 @@ export function createFluidsPresenter({
 
   function drawMain(sim) {
     if (!sim) return;
-    if (isPixelView(getView())) {
+    if (isPixelView(getView(), getSlice2d())) {
       sim.draw(tankCanvas);
     } else {
       const [w, h] = applyViewSize();
-      const [nx, ny, nz] = sim.volumeDims();
-      exec.uploadVolume(0, nx, ny, nz, sim.volume());
+      if (typeof sim.volumeDims === "function" && typeof sim.volume === "function") {
+        const [nx, ny, nz] = sim.volumeDims();
+        exec.uploadVolume(0, nx, ny, nz, sim.volume());
+      }
       exec.execute(sim.frame(w, h));
       mirrorCompareFallback();
     }

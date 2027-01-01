@@ -18,6 +18,11 @@ use crate::shader_parity_pbr::{
     write_direct_brdf_cases, write_shared_pbr_assets_json, write_sphere_light_cases,
     write_spot_range_cases,
 };
+use crate::shader_parity_pbr_brdf::{
+    write_base_and_layer_brdf_cases, write_brdf_case_json,
+    write_fresnel_and_transmission_brdf_cases, write_multiscatter_and_layered_brdf_cases,
+    BrdfCaseSpec,
+};
 use crate::shader_parity_pbr_env::{
     build_probe_parity_scene, build_sky_sh, ibl_clearcoat_indirect_expected, ltc_diffuse_expected,
     ltc_tube_expected, projector_point_expected, quad_normal_derivatives,
@@ -302,6 +307,99 @@ fn pbr_reference_json_and_section_writers_emit_complete_payload() {
         assert!(parsed.get(key).is_some(), "missing pbr key `{key}`");
     }
     assert!(run_to_json(&s(&["pbr", "--unexpected"])).is_err());
+}
+
+/// Extracted direct-BRDF JSON emitters serialize exact analytical references,
+/// omit `expectedExact` on LUT-only/transmission cases, and cover the full
+/// layered-surfaces grid including `brushed_steel_*`.
+#[test]
+fn direct_brdf_case_emitters_include_layered_grid_and_exact_references() {
+    let assets = build_shared_pbr_assets();
+    let mat = Material::pbr([0.5, 0.4, 0.3], 0.4, 0.0);
+    let mut single = String::from("[");
+    let mut first = true;
+    write_brdf_case_json(
+        &mut single,
+        &mut first,
+        &BrdfCaseSpec {
+            name: "with_exact",
+            group: "base",
+            mat: &mat,
+            v: Vec3::Y,
+            l: Vec3::Y,
+            lux: 10.0,
+            fresnel_kind: "none",
+            film_thickness_nm: 0.0,
+            film_max_nm: 1.0,
+            expected: [0.1, 0.2, 0.3],
+            expected_exact: Some([0.11, 0.21, 0.31]),
+        },
+    );
+    write_brdf_case_json(
+        &mut single,
+        &mut first,
+        &BrdfCaseSpec {
+            name: "without_exact",
+            group: "fresnel_lut",
+            mat: &mat,
+            v: Vec3::Y,
+            l: Vec3::Y,
+            lux: 10.0,
+            fresnel_kind: "gold",
+            film_thickness_nm: 0.0,
+            film_max_nm: 1.0,
+            expected: [0.4, 0.5, 0.6],
+            expected_exact: None,
+        },
+    );
+    single.push(']');
+    let parsed_single = json::parse(&single).expect("single BRDF entries must be valid JSON");
+    assert_eq!(parsed_single.items().len(), 2);
+    assert!(parsed_single.items()[0].get("expectedExact").is_some());
+    assert!(parsed_single.items()[1].get("expectedExact").is_none());
+
+    let mut base_out = String::from("[");
+    let mut base_first = true;
+    write_base_and_layer_brdf_cases(&mut base_out, &mut base_first, 10.0);
+    base_out.push(']');
+    let base_cases = json::parse(&base_out).expect("base BRDF cases must parse");
+    assert_eq!(base_cases.items().len(), 19);
+    assert!(base_cases
+        .items()
+        .iter()
+        .all(|c| c.get("expectedExact").is_some()));
+
+    let mut layered_out = String::from("[");
+    let mut layered_first = true;
+    write_multiscatter_and_layered_brdf_cases(&mut layered_out, &mut layered_first, &assets, 10.0);
+    layered_out.push(']');
+    let layered_cases = json::parse(&layered_out).expect("layered BRDF cases must parse");
+    assert_eq!(layered_cases.items().len(), 8);
+    for req in [
+        "brushed_steel_head_on",
+        "brushed_steel_mid",
+        "brushed_steel_grazing",
+        "layered_all",
+        "multiscatter_combined_lut",
+    ] {
+        let entry = layered_cases
+            .items()
+            .iter()
+            .find(|c| c.get("name").and_then(json::Json::as_str) == Some(req))
+            .unwrap_or_else(|| panic!("missing layered BRDF case `{req}`"));
+        assert!(entry.get("expectedExact").is_some());
+    }
+
+    let mut extra_out = String::from("[");
+    let mut extra_first = true;
+    write_fresnel_and_transmission_brdf_cases(&mut extra_out, &mut extra_first, &assets, 10.0);
+    extra_out.push(']');
+    let extra_cases = json::parse(&extra_out).expect("fresnel/transmission cases must parse");
+    assert_eq!(extra_cases.items().len(), 7);
+    assert!(extra_cases
+        .items()
+        .iter()
+        .all(|c| c.get("expectedExact").is_none()));
 }
 
 /// Specular-AA parity helpers (`quad_normal_derivatives`,

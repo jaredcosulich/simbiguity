@@ -133,6 +133,7 @@ mod shader_parity_p2_post;
 mod shader_parity_p2_vert;
 mod shader_parity_pbr;
 mod shader_parity_pbr_baked;
+mod shader_parity_pbr_brdf;
 mod shader_parity_pbr_env;
 mod shader_parity_refraction;
 mod simd_tests;

@@ -7,20 +7,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { runInWebGL2Browser } from "./webgl2-harness.js";
 import { buildPbrParityVariants } from "./pbr-mutations.js";
+import { loadRustParityRef, rgbError } from "./parity-common.js";
 import {
-  groupByKey,
-  loadRustParityRef,
+  PBR_BRDF_EXACT_TOLERANCE,
+  PBR_PARITY_TOLERANCES,
+  summarizeBrdfExactParity,
+  summarizePbrVariant,
+} from "./pbr-summary.js";
+
+export {
+  PBR_BRDF_EXACT_TOLERANCE,
+  PBR_PARITY_TOLERANCES,
   rgbError,
-  scanNamedRgbCases,
-} from "./parity-common.js";
-
-export { rgbError };
-
-/** Measured P0 `pbr.frag` parity tolerances (set just above honest f32/LUT residuals). */
-export const PBR_PARITY_TOLERANCES = Object.freeze({
-  maxRel: 2e-3,
-  maxAbsFallback: 5e-3,
-});
+  summarizeBrdfExactParity,
+  summarizePbrVariant,
+};
 
 /** Maps each `pbr.frag` mutation name to the suite category slice(s) it targets. */
 export const PBR_MUTATION_TARGETS = Object.freeze({
@@ -908,42 +909,6 @@ export function renderPbrParityInPage({
   return out;
 }
 
-/** Summarizes every P0 PBR category's worst abs/rel error for one rendered variant. */
-export function summarizePbrVariant(rendered, rustRef) {
-  const brdfGroups = groupByKey(rustRef.brdfCases, "group");
-  const brdfByGroup = {};
-  for (const [g, list] of Object.entries(brdfGroups)) {
-    brdfByGroup[g] = scanNamedRgbCases(list, rendered.brdf);
-  }
-
-  return {
-    brdf: scanNamedRgbCases(rustRef.brdfCases, rendered.brdf),
-    brdfByGroup,
-    ambient: scanNamedRgbCases(rustRef.ambientCases, rendered.ambient),
-    sphereLight: scanNamedRgbCases(rustRef.sphereLightCases, rendered.sphereLight),
-    spotRange: scanNamedRgbCases(rustRef.spotRangeCases, rendered.spotRange),
-    ltc: scanNamedRgbCases(rustRef.ltcCases, rendered.ltc),
-    probes: scanNamedRgbCases(rustRef.probes.cases, rendered.probes, "expectedIrradiance"),
-    ibl: scanNamedRgbCases(rustRef.ibl.cases, rendered.ibl, "expectedIrradiance"),
-    iblClearcoat: rendered.iblClearcoat
-      ? {
-          ...rgbError(rendered.iblClearcoat, rustRef.ibl.clearcoatIndirect.expected),
-          gpu: rendered.iblClearcoat,
-          expected: rustRef.ibl.clearcoatIndirect.expected,
-        }
-      : { maxAbs: 0, maxRel: 0, gpu: null, expected: rustRef.ibl.clearcoatIndirect.expected },
-    ies: scanNamedRgbCases(rustRef.iesCases, rendered.ies),
-    projector: scanNamedRgbCases(rustRef.projector.cases, rendered.projector),
-    screenGi: scanNamedRgbCases(rustRef.screenGiCases, rendered.screenGi, "expectedSpec"),
-    subsurface: scanNamedRgbCases(rustRef.subsurfaceCases, rendered.subsurface, "expectedSurface"),
-    triplanar: scanNamedRgbCases(rustRef.triplanarCases, rendered.triplanar, "expectedWeights"),
-    specularAa: scanNamedRgbCases(rustRef.specularAaCases || [], rendered.specularAa || {}),
-    baked: rustRef.baked
-      ? scanNamedRgbCases(rustRef.baked.cases, rendered.baked || {})
-      : { maxAbs: 0, maxRel: 0, worstCase: null, perCase: {} },
-  };
-}
-
 /**
  * Launches headless Chromium (SwiftShader WebGL2) and evaluates unmodified `pbr.frag`
  * plus all in-memory P0 broken-shader mutations against Rust ground truth.
@@ -976,5 +941,11 @@ export async function runPbrParityInBrowser({
   for (const [name, data] of Object.entries(run.value)) {
     results[name] = summarizePbrVariant(data, ref);
   }
-  return { available: true, backend: run.backend, rustRef: ref, results };
+  return {
+    available: true,
+    backend: run.backend,
+    rustRef: ref,
+    results,
+    brdfExact: summarizeBrdfExactParity(run.value.baseline, ref),
+  };
 }

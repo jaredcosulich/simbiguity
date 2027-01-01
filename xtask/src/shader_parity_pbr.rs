@@ -10,10 +10,10 @@ use std::fmt::Write as _;
 use simbiguity_colour::metals::metal_by_id;
 use simbiguity_math::{float, Vec3};
 use simbiguity_render::brdf::{
-    ambient, brdf_in_frame, diffuse_transmission, ggx_d, illuminance, metal_fresnel_lut,
-    multiscatter_lut, multiscatter_scale, point_candela, range_window, sample_fresnel_lut,
-    schlick_f, sphere_light_irradiance, sphere_light_representative_point, thin_film_lut,
-    visibility, ThinFilm, DIELECTRIC_F0, MIN_ROUGHNESS, PI,
+    ambient, brdf_in_frame, ggx_d, illuminance, metal_fresnel_lut, multiscatter_lut,
+    multiscatter_scale, point_candela, range_window, sample_fresnel_lut, schlick_f,
+    sphere_light_irradiance, sphere_light_representative_point, thin_film_lut, visibility,
+    ThinFilm, DIELECTRIC_F0, MIN_ROUGHNESS, PI,
 };
 use simbiguity_render::ltc::LtcTables;
 use simbiguity_render::photometry::IesProfile;
@@ -23,6 +23,10 @@ use crate::shader_parity_json::{
     write_arr3, write_f32_slice, write_material_uniforms, write_texture, write_vec3,
 };
 use crate::shader_parity_pbr_baked::write_baked_cases;
+use crate::shader_parity_pbr_brdf::{
+    write_base_and_layer_brdf_cases, write_fresnel_and_transmission_brdf_cases,
+    write_multiscatter_and_layered_brdf_cases,
+};
 use crate::shader_parity_pbr_env::{
     write_ibl_cases, write_ies_cases, write_ltc_cases, write_probe_cases, write_projector_cases,
     write_screen_gi_cases, write_specular_aa_cases, write_subsurface_cases, write_triplanar_cases,
@@ -246,300 +250,12 @@ pub fn pbr_reference_json() -> String {
 /// clearcoat, sheen, anisotropy, multiscatter (both LUT paths), 1D/2D Fresnel
 /// LUTs, combined layered materials, and diffuse transmission.
 pub fn write_direct_brdf_cases(out: &mut String, assets: &PbrSharedAssets) {
-    let n = Vec3::Y;
-    let t = Vec3::X;
-    let b = Vec3::Z;
     let lux = 10.0;
-
     out.push_str(",\"brdfCases\":[");
     let mut first = true;
-    let mut push_case = |out: &mut String,
-                         name: &str,
-                         group: &str,
-                         mat: &Material,
-                         v: Vec3,
-                         l: Vec3,
-                         fresnel_kind: &str,
-                         film_thickness_nm: f64,
-                         film_max_nm: f64,
-                         expected: [f64; 3]| {
-        if !first {
-            out.push(',');
-        }
-        first = false;
-        let _ = write!(out, "{{\"name\":\"{name}\",\"group\":\"{group}\",");
-        write_material_uniforms(out, mat);
-        out.push_str(",\"v\":");
-        write_vec3(out, v);
-        out.push_str(",\"l\":");
-        write_vec3(out, l);
-        let _ = write!(
-            out,
-            ",\"lux\":{lux},\"fresnelLut\":\"{fresnel_kind}\",\"filmThicknessNm\":{film_thickness_nm},\"filmMaxNm\":{film_max_nm},\"expected\":"
-        );
-        write_arr3(out, expected);
-        out.push('}');
-    };
-
-    let angles = [
-        ("head_on", unit_dir(0.25, 0.2), unit_dir(0.4, 2.5)),
-        ("mid", unit_dir(0.65, 0.9), unit_dir(0.7, 3.8)),
-        ("grazing", unit_dir(1.2, 1.4), unit_dir(0.5, 4.7)),
-    ];
-
-    let dielectric = Material::pbr([0.45, 0.30, 0.18], 0.45, 0.0);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &dielectric, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("dielectric_{tag}"),
-            "base",
-            &dielectric,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let high_ior = Material::pbr([0.35, 0.45, 0.65], 0.30, 0.0).with_ior(1.8);
-    {
-        let (v, l) = (unit_dir(0.35, 0.2), unit_dir(0.35, 3.1));
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &high_ior, None).map(|c| c * e);
-        push_case(
-            out,
-            "dielectric_high_ior",
-            "base",
-            &high_ior,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let metal = Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &metal, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("metal_{tag}"),
-            "base",
-            &metal,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let coat = Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0).with_clearcoat(1.0, 0.11);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &coat, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("clearcoat_{tag}"),
-            "clearcoat",
-            &coat,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let sheen = Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &sheen, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("sheen_{tag}"),
-            "sheen",
-            &sheen,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let aniso_pos = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0).with_anisotropy(0.85, 0.4);
-    let aniso_neg = Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0).with_anisotropy(-0.70, 1.1);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb_p = brdf_in_frame(n, t, b, v, l, &aniso_pos, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("aniso_pos_{tag}"),
-            "anisotropy",
-            &aniso_pos,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb_p,
-        );
-        let rgb_n = brdf_in_frame(n, t, b, v, l, &aniso_neg, None).map(|c| c * e);
-        push_case(
-            out,
-            &format!("aniso_neg_{tag}"),
-            "anisotropy",
-            &aniso_neg,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb_n,
-        );
-    }
-
-    let ms_gold = Material::pbr([1.0, 0.766, 0.336], 0.95, 1.0).with_multiscatter(true);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &ms_gold, Some(&assets.ess_lut)).map(|c| c * e);
-        push_case(
-            out,
-            &format!("multiscatter_{tag}"),
-            "multiscatter",
-            &ms_gold,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    {
-        let (v, l) = (unit_dir(0.65, 0.9), unit_dir(0.7, 3.8));
-        let rgb = multiscatter_combined_lut_expected(n, v, l, &ms_gold, &assets.ltc_tables, lux);
-        push_case(
-            out,
-            "multiscatter_combined_lut",
-            "multiscatter",
-            &ms_gold,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let gold_mat = Material::pbr([1.0, 0.766, 0.336], 0.25, 1.0);
-    for (tag, v, l) in angles {
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_with_fresnel_lut(n, v, l, &gold_mat, &assets.gold_lut, 0.0).map(|c| c * e);
-        push_case(
-            out,
-            &format!("fresnel_gold_{tag}"),
-            "fresnel_lut",
-            &gold_mat,
-            v,
-            l,
-            "gold",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let film_mat = Material::pbr([0.56, 0.57, 0.58], 0.22, 1.0);
-    for (nm_tag, d_nm) in [("52nm", 52.0), ("120nm", 120.0)] {
-        let (v, l) = (unit_dir(0.45, 0.3), unit_dir(0.45, 3.1));
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_with_fresnel_lut(n, v, l, &film_mat, &assets.iron_film_lut, d_nm / 400.0)
-            .map(|c| c * e);
-        push_case(
-            out,
-            &format!("fresnel_film_{nm_tag}"),
-            "fresnel_lut",
-            &film_mat,
-            v,
-            l,
-            "iron_film",
-            d_nm,
-            400.0,
-            rgb,
-        );
-    }
-
-    let layered = Material::pbr([0.35, 0.22, 0.48], 0.55, 0.0)
-        .with_clearcoat(0.8, 0.15)
-        .with_sheen([0.6, 0.7, 0.9], 0.4)
-        .with_anisotropy(0.5, 0.3)
-        .with_multiscatter(true);
-    {
-        let (v, l) = (unit_dir(0.65, 0.9), unit_dir(0.7, 3.8));
-        let e = lux * n.dot(l).max(0.0);
-        let rgb = brdf_in_frame(n, t, b, v, l, &layered, Some(&assets.ess_lut)).map(|c| c * e);
-        push_case(
-            out,
-            "layered_all",
-            "layered",
-            &layered,
-            v,
-            l,
-            "none",
-            0.0,
-            1.0,
-            rgb,
-        );
-    }
-
-    let leaf = Material::pbr([0.6, 0.8, 0.2], 0.55, 0.0).with_transmission_diffuse(0.55);
-    {
-        let v = unit_dir(0.4, 0.0);
-        let l_back = Vec3::new(0.6, -0.8, 0.0).normalize().expect("unit");
-        let albedo_t = leaf.color.map(|c| f64::from(c) * 0.55);
-        let expected_back = diffuse_transmission(albedo_t, n.dot(l_back)).map(|c| c * lux);
-        push_case(
-            out,
-            "diffuse_transmission_backlit",
-            "diffuse_transmission",
-            &leaf,
-            v,
-            l_back,
-            "none",
-            0.0,
-            1.0,
-            expected_back,
-        );
-        let l_front = Vec3::new(0.6, 0.8, 0.0).normalize().expect("unit");
-        let e = lux * n.dot(l_front).max(0.0);
-        let expected_front = brdf_in_frame(n, t, b, v, l_front, &leaf, None).map(|c| c * e);
-        push_case(
-            out,
-            "diffuse_transmission_frontlit",
-            "diffuse_transmission",
-            &leaf,
-            v,
-            l_front,
-            "none",
-            0.0,
-            1.0,
-            expected_front,
-        );
-    }
+    write_base_and_layer_brdf_cases(out, &mut first, lux);
+    write_multiscatter_and_layered_brdf_cases(out, &mut first, assets, lux);
+    write_fresnel_and_transmission_brdf_cases(out, &mut first, assets, lux);
     out.push(']');
 }
 

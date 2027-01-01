@@ -1011,7 +1011,8 @@
     "scripts/shader-parity/parity-common.js::groupByKey": {
       "filePath": "scripts/shader-parity/parity-common.js",
       "importedBy": [
-        "scripts/shader-parity/pbr-runner.js::summarizePbrVariant",
+        "scripts/shader-parity/pbr-summary.js::summarizeBrdfExactParity",
+        "scripts/shader-parity/pbr-summary.js::summarizePbrVariant",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1048,7 +1049,7 @@
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p2-runner.js::summarizeP2Target",
         "scripts/shader-parity/pbr-runner.js::__file_root__",
-        "scripts/shader-parity/pbr-runner.js::summarizePbrVariant",
+        "scripts/shader-parity/pbr-summary.js::summarizePbrVariant",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1057,7 +1058,8 @@
     "scripts/shader-parity/parity-common.js::scanNamedRgbCases": {
       "filePath": "scripts/shader-parity/parity-common.js",
       "importedBy": [
-        "scripts/shader-parity/pbr-runner.js::summarizePbrVariant",
+        "scripts/shader-parity/pbr-summary.js::summarizeBrdfExactParity",
+        "scripts/shader-parity/pbr-summary.js::summarizePbrVariant",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1127,17 +1129,21 @@
     },
     "scripts/shader-parity/pbr-runner.js::PBR_PARITY_TOLERANCES": {
       "filePath": "scripts/shader-parity/pbr-runner.js",
-      "importedBy": [
-        "site/integration/p0-shader-parity.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "PBR_PARITY_TOLERANCES"
     },
     "scripts/shader-parity/pbr-runner.js::__file_root__": {
       "filePath": "scripts/shader-parity/pbr-runner.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/integration/p0-shader-parity.test.js::__file_root__"
+      ],
       "imports": [
-        "scripts/shader-parity/parity-common.js::rgbError"
+        "scripts/shader-parity/parity-common.js::rgbError",
+        "scripts/shader-parity/pbr-summary.js::PBR_PARITY_TOLERANCES",
+        "scripts/shader-parity/pbr-summary.js::__file_root__",
+        "scripts/shader-parity/pbr-summary.js::summarizeBrdfExactParity",
+        "scripts/shader-parity/pbr-summary.js::summarizePbrVariant"
       ],
       "name": "__file_root__"
     },
@@ -1171,16 +1177,51 @@
         "scripts/shader-parity/pbr-runner.js::PBR_MUTATION_TARGETS",
         "scripts/shader-parity/pbr-runner.js::loadRustPbrRef",
         "scripts/shader-parity/pbr-runner.js::renderPbrParityInPage",
-        "scripts/shader-parity/pbr-runner.js::summarizePbrVariant",
+        "scripts/shader-parity/pbr-summary.js::summarizeBrdfExactParity",
+        "scripts/shader-parity/pbr-summary.js::summarizePbrVariant",
         "scripts/shader-parity/webgl2-harness.js::runInWebGL2Browser"
       ],
       "name": "runPbrParityInBrowser"
     },
     "scripts/shader-parity/pbr-runner.js::summarizePbrVariant": {
       "filePath": "scripts/shader-parity/pbr-runner.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "summarizePbrVariant"
+    },
+    "scripts/shader-parity/pbr-summary.js::PBR_PARITY_TOLERANCES": {
+      "filePath": "scripts/shader-parity/pbr-summary.js",
       "importedBy": [
-        "scripts/shader-parity/pbr-runner.js::runPbrParityInBrowser",
-        "site/integration/p0-shader-parity.test.js::__file_root__"
+        "scripts/shader-parity/pbr-runner.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PBR_PARITY_TOLERANCES"
+    },
+    "scripts/shader-parity/pbr-summary.js::__file_root__": {
+      "filePath": "scripts/shader-parity/pbr-summary.js",
+      "importedBy": [
+        "scripts/shader-parity/pbr-runner.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "scripts/shader-parity/pbr-summary.js::summarizeBrdfExactParity": {
+      "filePath": "scripts/shader-parity/pbr-summary.js",
+      "importedBy": [
+        "scripts/shader-parity/pbr-runner.js::__file_root__",
+        "scripts/shader-parity/pbr-runner.js::runPbrParityInBrowser"
+      ],
+      "imports": [
+        "scripts/shader-parity/parity-common.js::groupByKey",
+        "scripts/shader-parity/parity-common.js::scanNamedRgbCases"
+      ],
+      "name": "summarizeBrdfExactParity"
+    },
+    "scripts/shader-parity/pbr-summary.js::summarizePbrVariant": {
+      "filePath": "scripts/shader-parity/pbr-summary.js",
+      "importedBy": [
+        "scripts/shader-parity/pbr-runner.js::__file_root__",
+        "scripts/shader-parity/pbr-runner.js::runPbrParityInBrowser"
       ],
       "imports": [
         "scripts/shader-parity/parity-common.js::groupByKey",
@@ -2196,6 +2237,7 @@
         "scripts/shader-parity/p1-runner.js",
         "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
+        "scripts/shader-parity/pbr-summary.js",
         "scripts/shader-parity/refraction-runner.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/wgsl-air-parity.js",
@@ -2220,7 +2262,16 @@
       "imports": [
         "scripts/shader-parity/parity-common.js",
         "scripts/shader-parity/pbr-mutations.js",
+        "scripts/shader-parity/pbr-summary.js",
         "scripts/shader-parity/webgl2-harness.js"
+      ]
+    },
+    "scripts/shader-parity/pbr-summary.js": {
+      "importedBy": [
+        "scripts/shader-parity/pbr-runner.js"
+      ],
+      "imports": [
+        "scripts/shader-parity/parity-common.js"
       ]
     },
     "scripts/shader-parity/refraction-runner.js": {

@@ -19,11 +19,13 @@ import {
   buildCompositeParityVariants,
 } from "../../scripts/shader-parity/composite-mutations.js";
 import {
+  PBR_BRDF_EXACT_TOLERANCE,
   PBR_MUTATION_TARGETS,
   PBR_PARITY_TOLERANCES,
   loadRustPbrRef,
   renderPbrParityInPage,
   runPbrParityInBrowser,
+  summarizeBrdfExactParity,
   summarizePbrVariant,
 } from "../../scripts/shader-parity/pbr-runner.js";
 import {
@@ -250,6 +252,36 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     assert.equal(pbrSummary.specularAa.maxAbs, 0);
     assert.equal(pbrSummary.baked.maxAbs, 0);
 
+    const exactSynth = {
+      brdf: Object.fromEntries(
+        pbrRef.brdfCases
+          .filter((c) => Array.isArray(c.expectedExact))
+          .map((c) => [c.name, c.expectedExact]),
+      ),
+    };
+    const exactSummary = summarizeBrdfExactParity(exactSynth, pbrRef);
+    assert.ok(exactSummary.count >= 25);
+    assert.equal(exactSummary.maxAbs, 0);
+    assert.equal(exactSummary.maxRel, 0);
+    assert.equal(exactSummary.byGroup.fresnel_lut, undefined);
+    assert.equal(exactSummary.byGroup.diffuse_transmission, undefined);
+    for (const grp of ["base", "clearcoat", "sheen", "anisotropy", "multiscatter", "layered"]) {
+      assert.ok(exactSummary.byGroup[grp], `expected exact BRDF group ${grp}`);
+    }
+    const perturbed = {
+      brdf: {
+        ...exactSynth.brdf,
+        brushed_steel_mid: exactSynth.brdf.brushed_steel_mid.map((v) => v * 1.02),
+      },
+    };
+    const perturbedSummary = summarizeBrdfExactParity(perturbed, pbrRef);
+    assert.equal(perturbedSummary.worstCase, "brushed_steel_mid");
+    assert.ok(perturbedSummary.maxRel > PBR_BRDF_EXACT_TOLERANCE);
+    const emptyExact = summarizeBrdfExactParity({ brdf: {} }, { brdfCases: [] });
+    assert.equal(emptyExact.count, 0);
+    assert.equal(emptyExact.maxRel, 0);
+    assert.equal(emptyExact.worstCase, null);
+
     const compRef = loadRustCompositeRef(REPO_ROOT);
     assert.equal(compRef.target, "composite");
     assert.deepEqual(loadRustParityRef(REPO_ROOT, "composite").sources, compRef.sources);
@@ -343,6 +375,49 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
         `pbr.frag baseline ${cat} exceeded tolerance: maxAbs=${b[cat].maxAbs}, maxRel=${b[cat].maxRel} (worst=${b[cat].worstCase})`,
       );
     }
+  });
+
+  // Acceptance test: headless WebGL2 pbr.frag matches analytical f64 Rust brdf_in_frame within 0 +/- 1% across base and layered surfaces.
+  it("shader_matches_rust_brdf", async (t) => {
+    const run = await getSharedPbrRun();
+    if (!run.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 shader parity tests");
+      t.skip(run.reason);
+      return;
+    }
+
+    const exact = run.brdfExact;
+    assert.ok(
+      exact && exact.count >= 25,
+      `expected at least 25 exact analytical BRDF parity cases, got ${exact?.count}`,
+    );
+    const requiredGroups = [
+      "base",
+      "clearcoat",
+      "sheen",
+      "anisotropy",
+      "multiscatter",
+      "layered",
+    ];
+    for (const grp of requiredGroups) {
+      assert.ok(exact.byGroup[grp], `missing analytical BRDF group ${grp}`);
+      assert.ok(
+        Math.abs(exact.byGroup[grp].maxRel - 0) <= PBR_BRDF_EXACT_TOLERANCE,
+        `pbr.frag exact BRDF group ${grp} expected 0 +/- 1%, got maxRel=${exact.byGroup[grp].maxRel} (worst=${exact.byGroup[grp].worstCase})`,
+      );
+    }
+    for (const name of [
+      "brushed_steel_head_on",
+      "brushed_steel_mid",
+      "brushed_steel_grazing",
+      "layered_all",
+    ]) {
+      assert.ok(exact.perCase[name], `missing layered BRDF case ${name}`);
+    }
+    assert.ok(
+      Math.abs(exact.maxRel - 0) <= PBR_BRDF_EXACT_TOLERANCE,
+      `pbr.frag vs analytical Rust brdf_in_frame expected 0 +/- 1%, got maxRel=${exact.maxRel}, maxAbs=${exact.maxAbs} (worst=${exact.worstCase})`,
+    );
   });
 
   // Verifies unmodified composite.frag matches tonemap, vision, bloom, vignette, LUT, and grain within 1e-3.

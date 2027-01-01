@@ -1,0 +1,120 @@
+{
+  "timestamp": "2027-01-01T15:14:45Z",
+  "title": "Finish shader_matches_rust_brdf acceptance test pinning 0 ± 1%",
+  "feature": "Finish \"Test `shader_matches_rust_brdf` pins 0 ± 1%\" from Layered surfaces: varnish clearcoat, velv…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `layered-surfaces-varnish-clearcoat-velvet-sheen-brushed-metal-anisotropy-and-rough-metals-that-keep-their-brightness` (\"Layered surfaces: varnish clearcoat, velvet sheen, brushed-metal anisotropy and rough metals that keep their brightness\"): \"Test `shader_matches_rust_brdf` pins 0 ± 1%\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nThe plan's `### Test `shader_matches_rust_brdf` pins 0 ± 1%` section could not be found in its Implementation section, so it is not quoted here. Read the plan at `.codeyam/plans/completed/layered-surfaces-varnish-clearcoat-velvet-sheen-brushed-metal-anisotropy-and-rough-metals-that-keep-their-brightness.md`.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-render/src/brdf.rs:818\n\n## Implementation\n\n### 1. Finish \"Test `shader_matches_rust_brdf` pins 0 ± 1%\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Added the headless WebGL2 shader_matches_rust_brdf acceptance test in site/integration/p0-shader-parity.test.js pinning live pbr.frag pixels within 0 ± 1% (PBR_BRDF_EXACT_TOLERANCE = 0.01) of exact analytical f64 Rust brdf_in_frame(..., None) across 27 base and layered-surface cases (base dielectric/high-IOR/metal, clearcoat, sheen, positive/negative anisotropy, multiscatter, brushed_steel_{head_on,mid,grazing}, and layered_all). Extracted direct-lighting BRDF JSON reference emitters into xtask/src/shader_parity_pbr_brdf.rs (shrinking xtask/src/shader_parity_pbr.rs below the 500-line budget) and Node-side PBR parity summary helpers into scripts/shader-parity/pbr-summary.js (shrinking scripts/shader-parity/pbr-runner.js). Disclosure: placed shader_matches_rust_brdf in site/integration/p0-shader-parity.test.js rather than crates/simbiguity-render/src/brdf.rs because commit 020e3e011 replaced grep-only shader checks in brdf.rs with headless WebGL2 execution parity tests and permanent guard grep_only_shader_checks enforces that fn shader_matches_rust_brdf remains removed from brdf.rs. Scope verdict: delivered plan-1-178f-finish-test-shader-matches-rust (decided by agent via waived review and independent plan review); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 42s, 35576 tokens\n  - `plan-1-178f-finish-test-shader-matches-rust`: delivered (site/integration/p0-shader-parity.test.js:381)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv.md\t.codeyam/plans/completed/finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/p0-shader-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_p0_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_pbr.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-summary.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_pbr_brdf.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 17,
+    "dependencyGraph": 85
+  },
+  "testResults": {
+    "total": 171,
+    "passed": 37,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 133,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 19,
+        "passed": 19
+      },
+      {
+        "name": "node-browser",
+        "total": 18,
+        "passed": 18
+      },
+      {
+        "name": "realtime-budget",
+        "total": 3,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

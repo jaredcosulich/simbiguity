@@ -9,6 +9,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::wasm_budget::{allowance_sum, BudgetAllowance};
+
 /// Simulation crates that must carry `[profile.release.package.<crate>]` with
 /// `opt-level = 3` in the workspace `Cargo.toml`.
 pub const HOT_SIM_CRATES: &[&str] = &[
@@ -349,6 +351,20 @@ pub fn compute_bridge_size_growth_pct(before_bytes: u64, after_bytes: u64) -> Re
     }
     let delta = after_bytes as f64 - before_bytes as f64;
     Ok((delta / before_bytes as f64) * 100.0)
+}
+
+/// Derives an effective per-bridge baseline byte count by adding any approved
+/// per-feature allowances for `artifact` from `site/pkg-budget/allowances/`
+/// onto `base_bytes` using saturating arithmetic.
+pub fn derive_bridge_baseline(
+    artifact: &str,
+    base_bytes: u64,
+    allowances: &BTreeMap<String, Vec<BudgetAllowance>>,
+) -> u64 {
+    let extra = allowances
+        .get(artifact)
+        .map_or(0, |items| allowance_sum(items));
+    base_bytes.saturating_add(extra)
 }
 
 /// Evaluates per-bridge WASM byte deltas and percentage growth against

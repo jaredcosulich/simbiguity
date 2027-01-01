@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::*;
 use crate::repo_root;
 use crate::wasm_budget::{
-    check_release_growth_caps, default_budget_path, is_scalar_wasm, load_budget_entries,
-    parse_release_baseline,
+    check_release_growth_caps, default_budget_path, is_scalar_wasm, load_allowances,
+    load_budget_entries, parse_release_baseline,
 };
 
 static NEXT_FIXTURE_ID: AtomicUsize = AtomicUsize::new(0);
@@ -243,6 +243,132 @@ fn bridge_size_growth_helpers_compute_deltas_and_advisory_flags() {
     assert!(evaluate_bridge_size_growth(&[], -1.0).is_err());
     assert!(evaluate_bridge_size_growth(&[], f64::NAN).is_err());
     assert!(evaluate_bridge_size_growth(&[("bad.wasm", 0, 10)], 15.0).is_err());
+}
+
+/// Verifies `derive_bridge_baseline` returns `base_bytes` when no matching
+/// allowances exist, sums single and multiple per-feature allowances for the
+/// target artifact while ignoring unrelated artifacts, and saturates on
+/// `u64::MAX` overflow instead of panicking or wrapping.
+#[test]
+fn derive_bridge_baseline_adds_matching_allowances_and_saturates() {
+    let empty: BTreeMap<String, Vec<BudgetAllowance>> = BTreeMap::new();
+    assert_eq!(
+        derive_bridge_baseline("simbiguity_optics_wasm.wasm", 194_000, &empty),
+        194_000
+    );
+
+    let mk = |artifact: &str, slug: &str, bytes: u64| BudgetAllowance {
+        artifact: artifact.to_string(),
+        slug: slug.to_string(),
+        bytes,
+        reason: "feature growth".to_string(),
+        path: std::path::PathBuf::from(format!("allowances/{artifact}/{slug}.txt")),
+    };
+
+    let mut allowances: BTreeMap<String, Vec<BudgetAllowance>> = BTreeMap::new();
+    allowances.insert(
+        "simbiguity_render_wasm.wasm".to_string(),
+        vec![mk("simbiguity_render_wasm.wasm", "spectral-shading", 3_000)],
+    );
+    // Unrelated artifact allowance does not affect optics.
+    assert_eq!(
+        derive_bridge_baseline("simbiguity_optics_wasm.wasm", 194_000, &allowances),
+        194_000
+    );
+    // Single matching allowance adds onto the base.
+    assert_eq!(
+        derive_bridge_baseline("simbiguity_render_wasm.wasm", 952_000, &allowances),
+        955_000
+    );
+
+    // Multiple matching allowances (including zero-byte entry) sum onto the base.
+    allowances.insert(
+        "simbiguity_optics_wasm.wasm".to_string(),
+        vec![
+            mk("simbiguity_optics_wasm.wasm", "descartes-rainbow", 15_000),
+            mk("simbiguity_optics_wasm.wasm", "zero-delta", 0),
+            mk("simbiguity_optics_wasm.wasm", "spherical-aberration", 8_000),
+        ],
+    );
+    assert_eq!(
+        derive_bridge_baseline("simbiguity_optics_wasm.wasm", 194_000, &allowances),
+        217_000
+    );
+
+    // Saturating addition prevents overflow panics on extreme byte values.
+    assert_eq!(
+        derive_bridge_baseline("simbiguity_optics_wasm.wasm", u64::MAX - 10, &allowances),
+        u64::MAX
+    );
+}
+
+/// Verifies that loading allowance files from disk via `load_allowances` and
+/// feeding them through `derive_bridge_baseline` into
+/// `evaluate_bridge_size_growth` keeps bridge growth `<= 0%` whenever a new
+/// approved allowance file is added, without requiring edits to the hardcoded
+/// pre-LTO base constant.
+#[test]
+fn derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive() {
+    let id = NEXT_FIXTURE_ID.fetch_add(1, Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!(
+        "wasm-profile-allowances-{}-{id}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&tmp);
+    let optics_dir = tmp.join("allowances/simbiguity_optics_wasm.wasm");
+    fs::create_dir_all(&optics_dir).unwrap();
+    fs::write(
+        optics_dir.join("descartes-rainbow.txt"),
+        "+15000 rainbow dispersion model\n",
+    )
+    .unwrap();
+    fs::write(
+        optics_dir.join("spherical-aberration.txt"),
+        "+8000 spherical aberration ray trace\n",
+    )
+    .unwrap();
+
+    let allowances = load_allowances(&tmp).expect("load fixture allowances");
+    let optics_base = derive_bridge_baseline("simbiguity_optics_wasm.wasm", 194_000, &allowances);
+    let flocks_base = derive_bridge_baseline("simbiguity_flocks_wasm.wasm", 246_000, &allowances);
+    assert_eq!(optics_base, 217_000);
+    assert_eq!(flocks_base, 246_000);
+
+    let reports = evaluate_bridge_size_growth(
+        &[
+            ("simbiguity_optics_wasm.wasm", optics_base, 217_000),
+            ("simbiguity_flocks_wasm.wasm", flocks_base, 240_000),
+        ],
+        15.0,
+    )
+    .expect("evaluate fixture growth");
+    assert!(reports
+        .iter()
+        .all(|r| !r.exceeds_advisory && r.growth_pct <= 0.0));
+
+    // Adding a new allowance file raises the derived baseline dynamically so
+    // the matching budget increase stays <= 0% without editing base constants.
+    fs::write(
+        optics_dir.join("lenses-and-mirrors.txt"),
+        "+7000 thin-lens ray tracing\n",
+    )
+    .unwrap();
+    let after = load_allowances(&tmp).expect("reload fixture allowances");
+    let optics_after = derive_bridge_baseline("simbiguity_optics_wasm.wasm", 194_000, &after);
+    assert_eq!(optics_after, 224_000);
+    let updated_reports = evaluate_bridge_size_growth(
+        &[("simbiguity_optics_wasm.wasm", optics_after, 223_500)],
+        15.0,
+    )
+    .expect("evaluate updated fixture growth");
+    assert_eq!(updated_reports[0].before_bytes, 224_000);
+    assert!(
+        updated_reports[0].growth_pct <= 0.0 && !updated_reports[0].exceeds_advisory,
+        "expected <= 0% growth after new allowance file, got {:.2}%",
+        updated_reports[0].growth_pct
+    );
+
+    let _ = fs::remove_dir_all(&tmp);
 }
 
 #[cfg(unix)]
@@ -491,8 +617,9 @@ fn ocean_step_speedup_from_opt_level() {
 #[test]
 fn wasm_size_growth_per_bridge() {
     let root = repo_root();
-    let budgets =
-        load_budget_entries(&default_budget_path(&root)).expect("load site/pkg-budget entries");
+    let budget_path = default_budget_path(&root);
+    let budgets = load_budget_entries(&budget_path).expect("load site/pkg-budget entries");
+    let allowances = load_allowances(&budget_path).expect("load site/pkg-budget allowances");
     let baseline_src =
         fs::read_to_string(root.join("site/pkg-baseline.txt")).expect("read site/pkg-baseline.txt");
     let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
@@ -527,24 +654,32 @@ fn wasm_size_growth_per_bridge() {
             .find_map(|(n, b)| (n == artifact).then_some(*b))
             .unwrap_or_else(|| panic!("missing budget entry for {artifact}"))
     };
+    // Pre-LTO scalar baselines before pending `site/pkg-budget/allowances/`.
+    // Approved per-feature allowances under `site/pkg-budget/allowances/` are
+    // added dynamically via `derive_bridge_baseline` so new allowance files
+    // never require hand-editing this table.
     let sim_only_bridges: &[(&str, u64)] = &[
         ("simbiguity_flocks_wasm.wasm", 246_000),
         ("simbiguity_quakes_wasm.wasm", 296_000),
-        // Includes the approved +5,000 B `spherical-aberration.txt` allowance from edf9ebd27
-        // and the +11,000 B `descartes-rainbow.txt` allowance from 20fadbfad over 194,000 B.
-        ("simbiguity_optics_wasm.wasm", 210_000),
+        ("simbiguity_optics_wasm.wasm", 194_000),
         ("simbiguity_fireflies_wasm.wasm", 240_000),
         ("simbiguity_rhythms_wasm.wasm", 79_000),
         ("simbiguity_weather_wasm.wasm", 169_500),
-        // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B,
-        // the +2,000 B `air-probe-cache.txt` allowance from 91cc6b2bc, the +3,000 B
-        // `projected-image-light.txt` allowance from 5c74af6af, and the +4,500 B
-        // `spectral-shading.txt` allowance for per-pixel 8-band spectral shading.
-        ("simbiguity_render_wasm.wasm", 961_500),
+        // Includes the +40 KB milestone-1 walkable world allowance folded directly
+        // into `site/pkg-budget/simbiguity_render_wasm.txt` in 66f76f227 over the
+        // pre-LTO 912,000 B baseline; pending files under `allowances/` are added
+        // dynamically below.
+        ("simbiguity_render_wasm.wasm", 912_000 + 40_000),
     ];
     let sim_pairs: Vec<(&str, u64, u64)> = sim_only_bridges
         .iter()
-        .map(|&(name, before)| (name, before, budget_of(name)))
+        .map(|&(name, base)| {
+            (
+                name,
+                derive_bridge_baseline(name, base, &allowances),
+                budget_of(name),
+            )
+        })
         .collect();
     let sim_reports = evaluate_bridge_size_growth(&sim_pairs, 15.0).expect("sim growth reports");
     for report in &sim_reports {
@@ -607,7 +742,13 @@ fn wasm_size_growth_per_bridge() {
     ];
     let hot_pairs: Vec<(&str, u64, u64)> = hot_bridges
         .iter()
-        .map(|&(artifact, _, before, _)| (artifact, before, budget_of(artifact)))
+        .map(|&(artifact, _, before, _)| {
+            (
+                artifact,
+                derive_bridge_baseline(artifact, before, &allowances),
+                budget_of(artifact),
+            )
+        })
         .collect();
     let hot_reports = evaluate_bridge_size_growth(&hot_pairs, 15.0).expect("hot growth reports");
     for ((_, budget_file, _, max_growth_pct), report) in hot_bridges.iter().zip(&hot_reports) {

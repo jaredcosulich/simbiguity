@@ -24307,7 +24307,8 @@
         "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
         "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet",
         "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content",
-        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files"
+        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files",
+        "repo-rules/src/wasm_profile.rs::derive_bridge_baseline"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
@@ -24390,7 +24391,8 @@
         "repo-rules/src/wasm_budget.rs::__file_root__",
         "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
         "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
-        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content",
+        "repo-rules/src/wasm_profile.rs::derive_bridge_baseline"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
@@ -24511,7 +24513,9 @@
         "repo-rules/src/wasm_budget.rs::__file_root__",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
         "repo-rules/src/wasm_budget_files.rs::load_budget_source",
-        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
+        "repo-rules/src/wasm_profile_tests.rs::derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
@@ -25500,6 +25504,7 @@
       "importedBy": [
         "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
         "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract",
+        "repo-rules/src/wasm_profile.rs::derive_bridge_baseline",
         "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
       ],
       "imports": [],
@@ -25805,6 +25810,21 @@
         "to_string"
       ]
     },
+    "repo-rules/src/wasm_profile.rs::derive_bridge_baseline": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact"
+      ],
+      "name": "derive_bridge_baseline",
+      "namedMethods": [
+        "get",
+        "map_or",
+        "saturating_add"
+      ]
+    },
     "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth": {
       "filePath": "repo-rules/src/wasm_profile.rs",
       "importedBy": [],
@@ -25913,7 +25933,8 @@
     "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID": {
       "filePath": "repo-rules/src/wasm_profile_tests.rs",
       "importedBy": [
-        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures"
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+        "repo-rules/src/wasm_profile_tests.rs::derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive"
       ],
       "imports": [],
       "name": "NEXT_FIXTURE_ID",
@@ -25995,6 +26016,32 @@
         "stdout"
       ]
     },
+    "repo-rules/src/wasm_profile_tests.rs::derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID"
+      ],
+      "name": "derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive",
+      "namedMethods": [
+        "all",
+        "before_bytes",
+        "create_dir_all",
+        "exceeds_advisory",
+        "expect",
+        "fetch_add",
+        "growth_pct",
+        "id",
+        "iter",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir",
+        "unwrap",
+        "write"
+      ]
+    },
     "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level": {
       "filePath": "repo-rules/src/wasm_profile_tests.rs",
       "importedBy": [],
@@ -26033,6 +26080,7 @@
         "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
         "repo-rules/src/wasm_budget.rs::is_scalar_wasm",
         "repo-rules/src/wasm_budget.rs::parse_release_baseline",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
         "repo-rules/src/wasm_budget_files.rs::default_budget_path",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries"
       ],
@@ -29674,7 +29722,10 @@
         "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_fold.rs"
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_profile.rs",
+        "repo-rules/src/wasm_profile.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": []
     },
@@ -29794,6 +29845,8 @@
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "namedMethods": [
@@ -29815,6 +29868,7 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_profile.rs"
@@ -29827,11 +29881,14 @@
         "delta_bytes",
         "exceeds_advisory",
         "expect",
+        "from",
         "get",
+        "insert",
         "is_empty",
         "is_err",
         "len",
         "lto",
+        "new",
         "opt_level",
         "packages",
         "strip",

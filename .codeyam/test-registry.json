@@ -95307,7 +95307,7 @@
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
-      "line": 288,
+      "line": 414,
       "platformGate": "unix",
       "registeredAt": "2026-12-17T18:06:09.518447480+00:00",
       "runner": "cargo"
@@ -95340,11 +95340,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `derive_bridge_baseline` returns `base_bytes` when no matching allowances exist, sums single and multiple per-feature allowances for the target artifact while ignoring unrelated artifacts, and saturates on `u64::MAX` overflow instead of panicking or wrapping.",
+      "file": "repo-rules/src/wasm_profile_tests.rs",
+      "format": "cargo",
+      "key": "wasm_profile::tests::derive_bridge_baseline_adds_matching_allowances_and_saturates",
+      "line": 253,
+      "registeredAt": "2027-01-01T15:58:46.449816472+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that loading allowance files from disk via `load_allowances` and feeding them through `derive_bridge_baseline` into `evaluate_bridge_size_growth` keeps bridge growth `<= 0%` whenever a new approved allowance file is added, without requiring edits to the hardcoded pre-LTO base constant.",
+      "file": "repo-rules/src/wasm_profile_tests.rs",
+      "format": "cargo",
+      "key": "wasm_profile::tests::derive_bridge_baseline_with_loaded_allowance_files_keeps_growth_non_positive",
+      "line": 311,
+      "registeredAt": "2027-01-01T15:58:46.449816472+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test (`ocean_step_speedup_from_opt_level >= 1.3`): pins the `opt-level = 3` + `strip = true` profile overrides on `simbiguity-math`, `simbiguity-waves`, and `simbiguity-waves-wasm` (plus every other hot simulation crate and bridge), verifies `scripts/build-site.sh` drives real Fat LTO and passes `--check-lto` on shipped `site/pkg/` artifacts (confirming `-O3` SIMD auto-vectorisation survives Fat LTO), and verifies the measured before/after browser-bench ocean step speedup exceeds `1.3x`.",
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::ocean_step_speedup_from_opt_level",
-      "line": 407,
+      "line": 533,
       "registeredAt": "2026-12-17T18:06:09.654347947+00:00",
       "runner": "cargo"
     },
@@ -95362,7 +95380,7 @@
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::wasm_size_growth_per_bridge",
-      "line": 492,
+      "line": 618,
       "registeredAt": "2026-12-17T18:06:09.791931325+00:00",
       "runner": "cargo"
     },

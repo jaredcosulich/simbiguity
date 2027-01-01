@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LENS_BENCHES, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
+import { LENS_BENCHES, LENS_FORMS, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
 import { ABI_VERSION, EXPORTS, opticsFromExports } from "./optics.js";
 
 function makeFakeOpticsExports(overrides = {}) {
@@ -61,15 +61,34 @@ describe("decodeLensesEval", () => {
     assert.deepEqual(res.segments, []);
     assert.deepEqual(res.markers, []);
   });
+
+  // Decodes edge-ray spherical-aberration header slots, lens form marker, and Seidel coefficient.
+  it("decodes edge-ray aberration metrics and lens form from marginal marker", () => {
+    const raw = Float64Array.from([
+      0, 0.1, 0.04, 0.105, 1.0, 1, 0, 0, 10, 0.004582, 2.5, 3.5,
+      0.01, 0.004582, 0.0045,
+      -0.03, 0.125, -0.0165, 0.0165, 2, 2, 1, 0, 2,
+      0.0025, 0, 2, 1,
+      0.100418, 0, 8, 11.667,
+    ]);
+    const res = decodeLensesEval(raw);
+    assert.equal(res.edgeRays, true);
+    assert.equal(res.lensForm, LENS_FORMS[1]);
+    assert.equal(res.rayHeightM, 0.01);
+    assert.equal(res.lsaM, 0.004582);
+    assert.equal(res.seidelLsaM, 0.0045);
+    assert.equal(res.seidelCoeff, 11.667);
+  });
 });
 
 describe("createLensesBench", () => {
   // Wraps all lenses C-ABI setters, eval RGBA splitting, and idempotent free.
   it("delegates bench setters eval multi-view RGBA buffers and free", () => {
-    const state = { bench: 0, f: 0.05, u: 0.04, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, freeCount: 0 };
+    const state = { bench: 0, f: 0.05, u: 0.04, edge: 0, form: 0, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, freeCount: 0 };
     const exports = makeFakeOpticsExports({
       optics_lenses_set_bench: (_h, b) => { state.bench = b; return 0; },
       optics_lenses_set_magnifier: (_h, f, u) => { state.f = f; state.u = u; return 0; },
+      optics_lenses_set_aberration: (_h, e, fm) => { state.edge = e; state.form = fm; return 0; },
       optics_lenses_set_spectacles: (_h, m, e, w) => { state.mode = m; state.eyePoint = e; state.worn = w; return 0; },
       optics_lenses_set_anamorphic: (_h, r) => { state.radius = r; return 0; },
       optics_lenses_free: () => { state.freeCount += 1; return 0; },
@@ -95,6 +114,12 @@ describe("createLensesBench", () => {
     const bench = new api.LensesBench();
     bench.setBench("unknown");
     bench.setMagnifier({ focalLengthM: 0.08, objectDistanceM: 0.06, apertureM: 0.03 });
+    bench.setAberration({ edgeRays: true, lensForm: "best-form" });
+    assert.equal(state.edge, 1);
+    assert.equal(state.form, 2);
+    bench.setAberration({ edgeRays: false, lensForm: "unknown" });
+    assert.equal(state.edge, 0);
+    assert.equal(state.form, 0);
     const magEv = bench.eval();
     assert.equal(magEv.bench, "magnifier");
     assert.equal(magEv.focalLengthM, 0.08);

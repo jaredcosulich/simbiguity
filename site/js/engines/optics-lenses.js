@@ -2,6 +2,7 @@
 // simbiguity_optics_wasm. Split from optics.js to keep both modules concise.
 
 export const LENS_BENCHES = Object.freeze(["magnifier", "spectacles", "anamorphic"]);
+export const LENS_FORMS = Object.freeze(["flat-first", "curved-first", "best-form"]);
 
 /** Decodes the f64 header, ray segments, and markers from `optics_lenses_eval`. */
 export function decodeLensesEval(buf) {
@@ -28,6 +29,10 @@ export function decodeLensesEval(buf) {
       value: buf[off + 3],
     });
   }
+  const marginalMarker = markers.find((m) => m.kind === 8);
+  const lensMarker = markers.find((m) => m.kind === 2);
+  const edgeRays = Boolean(marginalMarker);
+  const lensForm = edgeRays && lensMarker ? (LENS_FORMS[lensMarker.value | 0] ?? "flat-first") : "flat-first";
   return {
     bench: LENS_BENCHES[buf[0] | 0] ?? "magnifier",
     focalLengthM: buf[1],
@@ -45,6 +50,12 @@ export function decodeLensesEval(buf) {
     worn: buf[13] > 0.5,
     eyeHeightM: buf[13],
     submode: buf[14],
+    edgeRays,
+    lensForm,
+    rayHeightM: edgeRays ? buf[12] : 0,
+    lsaM: edgeRays ? buf[13] : 0,
+    seidelLsaM: edgeRays ? buf[14] : 0,
+    seidelCoeff: marginalMarker ? marginalMarker.value : 0,
     bounds: { xMin: buf[15], xMax: buf[16], yMin: buf[17], yMax: buf[18] },
     viewWidth: buf[19] | 0,
     viewHeight: buf[20] | 0,
@@ -78,6 +89,13 @@ export function createLensesBench(wasm, bridge) {
     setMagnifier({ focalLengthM = 0.05, objectDistanceM = 0.04, apertureM = 0.03 } = {}) {
       bridge.check(
         wasm.optics_lenses_set_magnifier(this.handle, focalLengthM, objectDistanceM, apertureM),
+      );
+    }
+
+    setAberration({ edgeRays = false, lensForm = "flat-first" } = {}) {
+      const idx = LENS_FORMS.indexOf(lensForm);
+      bridge.check(
+        wasm.optics_lenses_set_aberration(this.handle, edgeRays ? 1 : 0, idx >= 0 ? idx : 0),
       );
     }
 

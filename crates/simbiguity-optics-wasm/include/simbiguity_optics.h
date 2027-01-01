@@ -155,6 +155,13 @@ int32_t optics_lenses_free(uint32_t handle);
 /* Creates a new Lenses and Mirrors session handle (positive integer). */
 uint32_t optics_lenses_new(void);
 
+/*
+ * Configures the exact edge-ray spherical-aberration view on the lens bench
+ * (`edge_rays`: `0 = off`, `1 = on`; `lens_form`: `0 = flat-first`,
+ * `1 = curved-first`, `2 = best-form`).
+ */
+int32_t optics_lenses_set_aberration(uint32_t handle, uint32_t edge_rays, uint32_t lens_form);
+
 /* Configures the anamorphic cylinder bench parameters in metres. */
 int32_t optics_lenses_set_anamorphic(uint32_t handle, double radius, double height, double eye_height, double eye_distance);
 

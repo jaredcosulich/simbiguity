@@ -7,6 +7,7 @@
 //! [`simbiguity_optics::lens`] and [`simbiguity_optics::mirror`]; the browser
 //! page only strokes the returned segments and blits the RGBA buffer.
 
+mod aberration;
 mod anamorphic;
 mod eval;
 mod render;
@@ -29,6 +30,8 @@ pub(crate) struct LensesSession {
     focal_length: f64,
     object_distance: f64,
     aperture: f64,
+    edge_rays: bool,
+    lens_form: u32,
     spectacles_distance: bool,
     eye_point: f64,
     worn: bool,
@@ -45,6 +48,8 @@ impl Default for LensesSession {
             focal_length: 0.05,
             object_distance: 0.04,
             aperture: 0.03,
+            edge_rays: false,
+            lens_form: 0,
             spectacles_distance: false,
             eye_point: 1.0,
             worn: false,
@@ -133,6 +138,27 @@ pub unsafe extern "C" fn optics_lenses_set_magnifier(
     s.focal_length = focal_length;
     s.object_distance = object_distance;
     s.aperture = aperture;
+    0
+}
+
+/// Configures the exact edge-ray spherical-aberration view on the lens bench
+/// (`edge_rays`: `0 = off`, `1 = on`; `lens_form`: `0 = flat-first`,
+/// `1 = curved-first`, `2 = best-form`).
+#[no_mangle]
+pub unsafe extern "C" fn optics_lenses_set_aberration(
+    handle: u32,
+    edge_rays: u32,
+    lens_form: u32,
+) -> i32 {
+    clear_err();
+    if lens_form > 2 {
+        return fail_i32(-2, "invalid lens form");
+    }
+    let Some(s) = session_mut(handle) else {
+        return -1;
+    };
+    s.edge_rays = edge_rays != 0;
+    s.lens_form = lens_form;
     0
 }
 
@@ -355,6 +381,87 @@ mod tests {
 
             assert_eq!(optics_lenses_free(h), 0);
             assert_eq!(optics_lenses_free(h), -1);
+        }
+    }
+
+    /// Verifies exact edge-ray spherical-aberration mode across flat-first,
+    /// curved-first, and best-form singlets: 5 marginal rays (15 kind-10 segments),
+    /// exact LSA ordering, Seidel coefficients, and ABI error codes.
+    #[test]
+    fn lenses_bench_edge_rays_spherical_aberration_forms_and_errors() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            assert_eq!(optics_lenses_set_aberration(99999, 1, 0), -1);
+
+            let h = optics_lenses_new();
+            assert_eq!(optics_lenses_set_aberration(h, 1, 3), -2);
+            assert_eq!(optics_lenses_set_bench(h, 0), 0);
+            assert_eq!(optics_lenses_set_magnifier(h, 0.1, 0.04, 0.03), 0);
+
+            let eval_form = |form: u32| -> (f64, f64) {
+                assert_eq!(optics_lenses_set_aberration(h, 1, form), 0);
+                assert_eq!(optics_lenses_eval(h), 0);
+                let out = out_f64();
+                let seg_count = out[22] as usize;
+                let marker_count = out[23] as usize;
+                let mut kind10 = 0usize;
+                for i in 0..seg_count {
+                    if out[24 + i * 6 + 4] as u32 == 10 {
+                        kind10 += 1;
+                    }
+                }
+                assert_eq!(kind10, 15, "5 rays x 3 segments for form {form}");
+                let mut seidel_coeff = None;
+                let mut found_form = None;
+                let m_off = 24 + seg_count * 6;
+                for i in 0..marker_count {
+                    let kind = out[m_off + i * 4 + 2] as u32;
+                    let val = out[m_off + i * 4 + 3];
+                    if kind == 8 {
+                        seidel_coeff = Some(val);
+                    } else if kind == 2 {
+                        found_form = Some(val as u32);
+                    }
+                }
+                let coeff = seidel_coeff.expect("expected marginal marker kind 8");
+                assert_eq!(found_form, Some(form));
+                assert!((out[12] - 0.01).abs() <= 1e-12, "h_max = {}", out[12]);
+                (out[13], coeff)
+            };
+
+            let (flat_lsa, flat_seidel) = eval_form(0);
+            let (curved_lsa, curved_seidel) = eval_form(1);
+            let (best_lsa, best_seidel) = eval_form(2);
+
+            // At f = 100 mm, h = 10 mm: flat-first ~4.582 mm, curved-first ~1.171 mm, best-form ~1.065 mm
+            assert!(
+                (flat_lsa - 0.004582017).abs() <= 1e-6,
+                "flat lsa={flat_lsa}"
+            );
+            assert!(
+                (curved_lsa - 0.001170902).abs() <= 1e-6,
+                "curved lsa={curved_lsa}"
+            );
+            assert!(
+                (best_lsa - 0.001064822).abs() <= 1e-6,
+                "best lsa={best_lsa}"
+            );
+            assert!(best_lsa < curved_lsa && curved_lsa < flat_lsa);
+            assert!((flat_seidel - 45.0).abs() <= 1e-9);
+            assert!((curved_seidel - 35.0 / 3.0).abs() <= 1e-9);
+            assert!((best_seidel - 75.0 / 7.0).abs() <= 1e-9);
+
+            // Disabling edge rays restores paraxial mode with zero kind-10 segments.
+            assert_eq!(optics_lenses_set_aberration(h, 0, 0), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+            let paraxial = out_f64();
+            let seg_count = paraxial[22] as usize;
+            let has_kind10 = (0..seg_count).any(|i| paraxial[24 + i * 6 + 4] as u32 == 10);
+            assert!(
+                !has_kind10,
+                "paraxial mode should not emit kind-10 edge rays"
+            );
+            assert_eq!(optics_lenses_free(h), 0);
         }
     }
 }

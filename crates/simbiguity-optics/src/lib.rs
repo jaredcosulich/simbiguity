@@ -64,6 +64,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod aberration;
 pub mod aperture;
 pub mod caustics;
 mod caustics_refract;
@@ -77,6 +78,10 @@ pub mod ray_matrix;
 mod spectral;
 pub mod trace;
 
+pub use aberration::{
+    best_form_radii, best_form_shape_q, longitudinal_spherical_aberration,
+    seidel_spherical_coefficient,
+};
 pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN};
 pub use caustics::{
     caustic_irradiance, caustic_irradiance_grid, caustic_irradiance_grid_rgb,

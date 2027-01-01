@@ -9,6 +9,7 @@ use simbiguity_optics::lens::{
 };
 use simbiguity_optics::{CylinderMirror, OpticsError, ThinLens};
 
+use super::aberration::eval_magnifier_edge_rays;
 use super::anamorphic::{
     compute_table_bounds, cylinder_surface_point, render_anamorphic_views, ANAMORPHIC_SIZE,
 };
@@ -18,26 +19,34 @@ use super::LensesSession;
 const EYE_DEPTH_M: f64 = 0.017;
 const EYE_PUPIL_M: f64 = 0.004;
 const MAGNIFIER_SCREEN_M: f64 = 0.25;
-const HEADER_LEN: usize = 24;
+pub(super) const HEADER_LEN: usize = 24;
 
 #[inline(never)]
-fn push_seg(out: &mut Vec<f64>, x1: f64, y1: f64, x2: f64, y2: f64, kind: u32, style: u32) {
+pub(super) fn push_seg(
+    out: &mut Vec<f64>,
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
+    kind: u32,
+    style: u32,
+) {
     out.extend_from_slice(&[x1, y1, x2, y2, kind as f64, style as f64]);
 }
 
 #[inline(never)]
-fn push_marker(out: &mut Vec<f64>, x: f64, y: f64, kind: u32, value: f64) {
+pub(super) fn push_marker(out: &mut Vec<f64>, x: f64, y: f64, kind: u32, value: f64) {
     out.extend_from_slice(&[x, y, kind as f64, value]);
 }
 
 #[inline(never)]
-fn begin_output(out: &mut Vec<f64>) {
+pub(super) fn begin_output(out: &mut Vec<f64>) {
     out.clear();
     out.resize(HEADER_LEN, 0.0);
 }
 
 #[inline(never)]
-fn finish_header(out: &mut [f64], header: &[f64; HEADER_LEN]) {
+pub(super) fn finish_header(out: &mut [f64], header: &[f64; HEADER_LEN]) {
     if let Some(dst) = out.get_mut(..HEADER_LEN) {
         dst.copy_from_slice(header);
     }
@@ -50,6 +59,9 @@ pub(super) fn eval_magnifier(
     out: &mut Vec<f64>,
     rgba: &mut Vec<u8>,
 ) -> Result<(), OpticsError> {
+    if s.edge_rays {
+        return eval_magnifier_edge_rays(s, out, rgba);
+    }
     let lens = ThinLens::new(s.focal_length)?;
     let (mag_relaxed, mag_near) = magnifier(s.focal_length)?;
     let f = s.focal_length;

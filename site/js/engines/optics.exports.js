@@ -37,6 +37,7 @@ export const EXPORTS = Object.freeze([
   "optics_lenses_eval",
   "optics_lenses_free",
   "optics_lenses_new",
+  "optics_lenses_set_aberration",
   "optics_lenses_set_anamorphic",
   "optics_lenses_set_bench",
   "optics_lenses_set_magnifier",

@@ -88,13 +88,19 @@ int32_t thermal_mesh_vertices_len(uint32_t h, uint32_t i);
 const float* thermal_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
 /*
- * Builds scene `kind` (`0` tea, `1` room, `2` lamp) and returns its handle,
- * or `0` if it could not be built.
+ * Builds scene `kind` (`0` tea, `1` room, `2` lamp, `3` fin) and returns its
+ * handle, or `0` if it could not be built.
  */
 uint32_t thermal_new(uint32_t kind);
 
 /* Writes the readouts JSON to the text buffer; returns its length in bytes. */
 int32_t thermal_readouts(uint32_t h);
+
+/*
+ * Updates scene `h`'s cooling-fin length (m), convection `h` (W/(m²·K)) and
+ * thermal conductivity `k` (W/(m·K)), and solves its steady state.
+ */
+int32_t thermal_set_fin_params(uint32_t h, double length, double convection, double conductivity);
 
 /* Switches scene `h`'s heater on (`1`) or off (`0`). */
 int32_t thermal_set_heater(uint32_t h, int32_t on);

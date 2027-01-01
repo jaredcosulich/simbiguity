@@ -8,6 +8,26 @@ error.rs: ThermalError :: UnknownId
 error.rs: ThermalError :: SelfLink
 error.rs: ThermalError :: Material(MaterialError)
 error.rs: ThermalError :: Solve(SolveError)
+fin.rs: pub enum FinTip
+fin.rs: FinTip :: Adiabatic
+fin.rs: FinTip :: Convective
+fin.rs: pub fn pin_fin_heat_watts(diameter: f64, length: f64, conductivity: f64, convection: f64, base_kelvin: f64, ambient_kelvin: f64, tip: FinTip) -> f64
+fin.rs: pub fn pin_fin_tip_kelvin(diameter: f64, length: f64, conductivity: f64, convection: f64, base_kelvin: f64, ambient_kelvin: f64, tip: FinTip) -> f64
+fin.rs: pub fn fin_efficiency(m_l: f64) -> f64
+fin.rs: pub struct PinFinParams
+fin.rs: struct PinFinParams :: pub diameter: f64
+fin.rs: struct PinFinParams :: pub length: f64
+fin.rs: struct PinFinParams :: pub conductivity: f64
+fin.rs: struct PinFinParams :: pub convection: f64
+fin.rs: struct PinFinParams :: pub base_c: f64
+fin.rs: struct PinFinParams :: pub air_c: f64
+fin.rs: struct PinFinParams :: pub segments: usize
+fin.rs: struct PinFinParams :: pub tip: FinTip
+fin.rs: pub fn pin_fin(params: PinFinParams) -> Result<Scene, ThermalError>
+fin.rs: pub fn settle_network(net: &mut ThermalNetwork) -> Result<(), ThermalError>
+fin.rs: pub fn pin_fin_ml(params: PinFinParams) -> f64
+fin.rs: pub fn pin_fin_profile_celsius(params: PinFinParams, x: f64) -> f64
+laws.rs: pub use crate::fin::{fin_efficiency, pin_fin_heat_watts, pin_fin_tip_kelvin, FinTip}
 laws.rs: pub const STEFAN_BOLTZMANN: f64 = 5.670_374_419e-8
 laws.rs: pub const ZERO_CELSIUS: f64 = 273.15
 laws.rs: pub fn celsius_to_kelvin(celsius: f64) -> f64
@@ -37,18 +57,19 @@ laws.rs: ThermalInput :: SetPower
 laws.rs: ThermalInput :: SetTemperature
 laws.rs: ThermalInput :: SetLink
 lib.rs: pub mod error
+lib.rs: pub mod fin
 lib.rs: pub mod materials
 lib.rs: pub mod network
 lib.rs: pub mod scenes
 lib.rs: pub use error::ThermalError
-lib.rs: pub use network::{celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind, NodeId, ThermalInput, ThermalNetwork, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS}
+lib.rs: pub use network::{celsius_to_kelvin, conduction_watts, fin_efficiency, kelvin_to_celsius, pin_fin_heat_watts, pin_fin_tip_kelvin, radiated_watts, FinTip, LinkId, LinkKind, NodeId, ThermalInput, ThermalNetwork, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS}
 materials.rs: pub const STILL_AIR_CONVECTION: f64 = 10.0
 materials.rs: pub fn wall(id: &str, area: f64, thickness: f64) -> Result<LinkKind, ThermalError>
 materials.rs: pub fn heat_capacity(id: &str, mass: f64) -> Result<f64, ThermalError>
 materials.rs: pub fn heat_capacity_of_volume(id: &str, volume: f64) -> Result<f64, ThermalError>
 materials.rs: pub fn radiating_surface(id: &str, area: f64) -> Result<LinkKind, ThermalError>
 materials.rs: pub fn still_air(area: f64) -> Result<LinkKind, ThermalError>
-network.rs: pub use crate::laws::{celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind, NodeId, ThermalInput, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS}
+network.rs: pub use crate::laws::{celsius_to_kelvin, conduction_watts, fin_efficiency, kelvin_to_celsius, pin_fin_heat_watts, pin_fin_tip_kelvin, radiated_watts, FinTip, LinkId, LinkKind, NodeId, ThermalInput, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS}
 network.rs: pub struct ThermalNetwork
 network.rs: impl ThermalNetwork :: pub fn new() -> ThermalNetwork
 network.rs: impl ThermalNetwork :: pub fn add_mass(&mut self, capacity: f64, kelvin: f64) -> Result<NodeId, ThermalError>
@@ -68,6 +89,7 @@ network.rs: impl ThermalNetwork :: pub fn link_count(&self) -> usize
 network.rs: impl ThermalNetwork :: pub fn stored_energy(&self) -> f64
 network.rs: impl ThermalNetwork :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), ThermalError>
 network.rs: impl ThermalNetwork :: pub fn steady_state(&self) -> Result<Vec<f64>, ThermalError>
+scenes.rs: pub use crate::fin::{pin_fin, pin_fin_ml, pin_fin_profile_celsius, settle_network, FinTip, PinFinParams}
 scenes.rs: pub const OUTSIDE_AIR_CONVECTION: f64 = 25.0
 scenes.rs: pub const INSIDE_AIR_CONVECTION: f64 = 7.7
 scenes.rs: pub struct Probe

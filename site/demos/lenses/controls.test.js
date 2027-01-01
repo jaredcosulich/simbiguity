@@ -20,12 +20,15 @@ function fakeDoc() {
     "[data-bench-panel]": ["magnifier", "spectacles", "anamorphic"].map((benchPanel) => el({ benchPanel })),
     "[data-spec-mode]": ["reading", "distance"].map((specMode) => el({ specMode })),
     "[data-glasses]": ["off", "on"].map((glasses) => el({ glasses })),
+    "[data-edge-rays]": ["off", "on"].map((edgeRays) => el({ edgeRays })),
+    "[data-lens-form]": ["flat-first", "curved-first", "best-form"].map((lensForm) => el({ lensForm })),
   };
   const ids = {
     "u-slider": el(),
     "f-slider": el(),
     "preset-inside": el(),
     "preset-past": el(),
+    "flip-lens": el({ nextForm: "curved-first" }),
     "eye-point-slider": el(),
     "eye-point-label": el(),
     "radius-slider": el(),
@@ -78,6 +81,14 @@ describe("syncControls", () => {
 
     syncControls(doc, { ...state, spectaclesMode: "reading" });
     assert.equal(ids["eye-point-label"].textContent, "Near point (closest sharp)");
+
+    syncControls(doc, { ...DEFAULTS, edgeRays: true, lensForm: "flat-first" });
+    assert.deepEqual(all["[data-edge-rays]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
+    assert.deepEqual(all["[data-lens-form]"].map((b) => b.attrs["aria-pressed"]), ["true", "false", "false"]);
+    assert.equal(ids["flip-lens"].dataset.nextForm, "curved-first");
+
+    syncControls(doc, { ...DEFAULTS, edgeRays: true, lensForm: "curved-first" });
+    assert.equal(ids["flip-lens"].dataset.nextForm, "flat-first");
   });
 });
 
@@ -93,6 +104,10 @@ describe("bindControls", () => {
     fire(all["[data-spec-mode]"][1], "click");
     fire(all["[data-spec-mode]"][0], "click");
     fire(all["[data-glasses]"][1], "click");
+    fire(all["[data-edge-rays]"][1], "click");
+    fire(all["[data-edge-rays]"][0], "click");
+    fire(all["[data-lens-form]"][2], "click");
+    fire(ids["flip-lens"], "click");
     ids["u-slider"].value = "85";
     fire(ids["u-slider"], "input");
     ids["f-slider"].value = "75";
@@ -111,6 +126,10 @@ describe("bindControls", () => {
       { spectaclesMode: "distance", eyePointM: 0.5 },
       { spectaclesMode: "reading", eyePointM: 1.0 },
       { worn: true },
+      { edgeRays: true, focalLengthM: 0.1 },
+      { edgeRays: false },
+      { edgeRays: true, lensForm: "best-form" },
+      { edgeRays: true, lensForm: "curved-first" },
       { objectDistanceM: 0.085 },
       { focalLengthM: 0.075 },
       { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.04 },

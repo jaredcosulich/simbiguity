@@ -25,6 +25,16 @@ export function syncControls(doc, state) {
   for (const b of doc.querySelectorAll("[data-glasses]")) {
     b.setAttribute("aria-pressed", String((b.dataset.glasses === "on") === state.worn));
   }
+  for (const b of doc.querySelectorAll("[data-edge-rays]")) {
+    b.setAttribute("aria-pressed", String((b.dataset.edgeRays === "on") === Boolean(state.edgeRays)));
+  }
+  for (const b of doc.querySelectorAll("[data-lens-form]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.lensForm === (state.lensForm ?? "flat-first")));
+  }
+  const flipBtn = doc.getElementById("flip-lens");
+  if (flipBtn) {
+    flipBtn.dataset.nextForm = state.lensForm === "flat-first" ? "curved-first" : "flat-first";
+  }
 
   const setVal = (id, v) => {
     const el = doc.getElementById(id);
@@ -57,6 +67,19 @@ export function bindControls(doc, go) {
   for (const b of doc.querySelectorAll("[data-glasses]")) {
     b.addEventListener("click", () => go({ worn: b.dataset.glasses === "on" }));
   }
+  for (const b of doc.querySelectorAll("[data-edge-rays]")) {
+    b.addEventListener("click", () => {
+      const on = b.dataset.edgeRays === "on";
+      go(on ? { edgeRays: true, focalLengthM: 0.1 } : { edgeRays: false });
+    });
+  }
+  for (const b of doc.querySelectorAll("[data-lens-form]")) {
+    b.addEventListener("click", () => go({ edgeRays: true, lensForm: b.dataset.lensForm }));
+  }
+  const flipBtn = doc.getElementById("flip-lens");
+  flipBtn?.addEventListener("click", () =>
+    go({ edgeRays: true, lensForm: flipBtn.dataset.nextForm || "curved-first" }),
+  );
 
   const uSlider = doc.getElementById("u-slider");
   uSlider?.addEventListener("input", () => go({ objectDistanceM: Number(uSlider.value) / 1000 }));

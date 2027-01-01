@@ -67,6 +67,11 @@ describe("stateFromHash", () => {
     assert.equal(stateFromHash("#bench=laser&u=nope&f=-1&glasses=no").bench, "magnifier");
     assert.equal(stateFromHash("#u=nope").objectDistanceM, DEFAULTS.objectDistanceM);
     assert.equal(stateFromHash("#glasses=no").worn, false);
+    assert.equal(stateFromHash("#edge=on&form=curved-first").edgeRays, true);
+    assert.equal(stateFromHash("#edge=on&form=curved-first").lensForm, "curved-first");
+    assert.equal(stateFromHash("#edge=1&form=best-form").lensForm, "best-form");
+    assert.equal(stateFromHash("#edge=no&form=unknown").edgeRays, false);
+    assert.equal(stateFromHash("#edge=no&form=unknown").lensForm, "flat-first");
   });
 });
 
@@ -81,6 +86,8 @@ describe("hashFromState", () => {
   it("round-trips every bench configuration through hash string", () => {
     const cases = [
       { ...DEFAULTS, objectDistanceM: 0.085, focalLengthM: 0.08 },
+      { ...DEFAULTS, focalLengthM: 0.1, edgeRays: true, lensForm: "curved-first" },
+      { ...DEFAULTS, focalLengthM: 0.1, edgeRays: true, lensForm: "best-form" },
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "reading", eyePointM: 1.0, worn: true },
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "distance", eyePointM: 0.5, worn: false },
       { ...DEFAULTS, bench: "anamorphic", radiusM: 0.06, eyeDistanceM: 0.52 },

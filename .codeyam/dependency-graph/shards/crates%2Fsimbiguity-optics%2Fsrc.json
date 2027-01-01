@@ -1,5 +1,88 @@
 {
   "entities": {
+    "crates/simbiguity-optics/src/aberration.rs::best_form_radii": {
+      "filePath": "crates/simbiguity-optics/src/aberration.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::singlet_surfaces_and_shape",
+        "crates/simbiguity-optics/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-optics/src/aberration.rs::best_form_shape_q"
+      ],
+      "name": "best_form_radii",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-optics/src/aberration.rs::best_form_shape_q": {
+      "filePath": "crates/simbiguity-optics/src/aberration.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::singlet_surfaces_and_shape",
+        "crates/simbiguity-optics/src/aberration.rs::best_form_radii",
+        "crates/simbiguity-optics/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "best_form_shape_q"
+    },
+    "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration": {
+      "filePath": "crates/simbiguity-optics/src/aberration.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::eval_magnifier_edge_rays",
+        "crates/simbiguity-optics/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
+        "crates/simbiguity-optics/src/error.rs::OpticsError",
+        "crates/simbiguity-optics/src/error.rs::nonzero",
+        "crates/simbiguity-optics/src/trace.rs::ExactRay",
+        "crates/simbiguity-optics/src/trace.rs::Surface",
+        "crates/simbiguity-optics/src/trace.rs::axis_crossing",
+        "crates/simbiguity-optics/src/trace.rs::trace"
+      ],
+      "name": "longitudinal_spherical_aberration",
+      "namedMethods": [
+        "abs",
+        "back_focal_distance",
+        "first",
+        "is_finite",
+        "new",
+        "ok_or"
+      ]
+    },
+    "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces": {
+      "filePath": "crates/simbiguity-optics/src/aberration.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/error.rs::OpticsError",
+        "crates/simbiguity-optics/src/error.rs::nonzero",
+        "crates/simbiguity-optics/src/error.rs::positive",
+        "crates/simbiguity-optics/src/ray_matrix.rs::RayMatrix",
+        "crates/simbiguity-optics/src/trace.rs::Surface"
+      ],
+      "name": "paraxial_matrix_for_surfaces",
+      "namedMethods": [
+        "gap",
+        "is_finite",
+        "is_infinite",
+        "ok_or",
+        "surface",
+        "then_after"
+      ]
+    },
+    "crates/simbiguity-optics/src/aberration.rs::seidel_spherical_coefficient": {
+      "filePath": "crates/simbiguity-optics/src/aberration.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::eval_magnifier_edge_rays",
+        "crates/simbiguity-optics/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "seidel_spherical_coefficient"
+    },
     "crates/simbiguity-optics/src/aperture.rs::GREEN": {
       "filePath": "crates/simbiguity-optics/src/aperture.rs",
       "importedBy": [
@@ -1116,12 +1199,16 @@
     "crates/simbiguity-optics/src/error.rs::OpticsError": {
       "filePath": "crates/simbiguity-optics/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::eval_magnifier_edge_rays",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::trace_edge_ray",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_err_msg",
         "crates/simbiguity-optics/examples/optics_quickstart.rs::main",
         "crates/simbiguity-optics/examples/optics_quickstart.rs::run",
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole::blur",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole::diffraction_blur",
@@ -1248,6 +1335,8 @@
     "crates/simbiguity-optics/src/error.rs::nonzero": {
       "filePath": "crates/simbiguity-optics/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
         "crates/simbiguity-optics/src/lens.rs::ThinLens",
         "crates/simbiguity-optics/src/lens.rs::ThinLens::from_power",
         "crates/simbiguity-optics/src/lens.rs::ThinLens::new",
@@ -1269,6 +1358,7 @@
     "crates/simbiguity-optics/src/error.rs::positive": {
       "filePath": "crates/simbiguity-optics/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole::diffraction_blur",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole::geometric_blur",
@@ -1586,6 +1676,7 @@
     "crates/simbiguity-optics/src/lens.rs::magnifier": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::eval_magnifier_edge_rays",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier"
       ],
       "imports": [
@@ -1613,6 +1704,10 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-optics/src/aberration.rs::best_form_radii",
+        "crates/simbiguity-optics/src/aberration.rs::best_form_shape_q",
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
+        "crates/simbiguity-optics/src/aberration.rs::seidel_spherical_coefficient",
         "crates/simbiguity-optics/src/aperture.rs::GREEN",
         "crates/simbiguity-optics/src/aperture.rs::Pinhole",
         "crates/simbiguity-optics/src/aperture.rs::f_number",
@@ -2675,6 +2770,7 @@
     "crates/simbiguity-optics/src/ray_matrix.rs::RayMatrix": {
       "filePath": "crates/simbiguity-optics/src/ray_matrix.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
         "crates/simbiguity-optics/src/lens.rs::ThinLens",
         "crates/simbiguity-optics/src/lens.rs::ThinLens::matrix",
         "crates/simbiguity-optics/src/lib.rs::__file_root__",
@@ -3252,6 +3348,8 @@
     "crates/simbiguity-optics/src/trace.rs::ExactRay": {
       "filePath": "crates/simbiguity-optics/src/trace.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::trace_edge_ray",
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
         "crates/simbiguity-optics/src/lib.rs::__file_root__",
         "crates/simbiguity-optics/src/trace.rs::axis_crossing",
         "crates/simbiguity-optics/src/trace.rs::trace",
@@ -3291,6 +3389,11 @@
     "crates/simbiguity-optics/src/trace.rs::Surface": {
       "filePath": "crates/simbiguity-optics/src/trace.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::push_lens_outline",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::singlet_surfaces_and_shape",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::trace_edge_ray",
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
+        "crates/simbiguity-optics/src/aberration.rs::paraxial_matrix_for_surfaces",
         "crates/simbiguity-optics/src/lib.rs::__file_root__",
         "crates/simbiguity-optics/src/trace.rs::trace",
         "crates/simbiguity-optics/src/trace.rs::trace_surface"
@@ -3341,7 +3444,10 @@
     },
     "crates/simbiguity-optics/src/trace.rs::axis_crossing": {
       "filePath": "crates/simbiguity-optics/src/trace.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::trace_edge_ray",
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration"
+      ],
       "imports": [
         "crates/simbiguity-optics/src/trace.rs::ExactRay",
         "crates/simbiguity-optics/src/trace.rs::ExactRay::direction",
@@ -3352,6 +3458,7 @@
     "crates/simbiguity-optics/src/trace.rs::trace": {
       "filePath": "crates/simbiguity-optics/src/trace.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs::longitudinal_spherical_aberration",
         "crates/simbiguity-optics/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3369,6 +3476,7 @@
     "crates/simbiguity-optics/src/trace.rs::trace_surface": {
       "filePath": "crates/simbiguity-optics/src/trace.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs::trace_edge_ray",
         "crates/simbiguity-optics/src/trace.rs::trace"
       ],
       "imports": [
@@ -3397,6 +3505,35 @@
     }
   },
   "files": {
+    "crates/simbiguity-optics/src/aberration.rs": {
+      "declaredBy": [
+        "crates/simbiguity-optics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics/src/lib.rs",
+        "crates/simbiguity-optics/src/lib.rs",
+        "crates/simbiguity-optics/src/lib.rs",
+        "crates/simbiguity-optics/src/lib.rs",
+        "crates/simbiguity-optics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-optics/src/error.rs",
+        "crates/simbiguity-optics/src/error.rs",
+        "crates/simbiguity-optics/src/error.rs",
+        "crates/simbiguity-optics/src/lens.rs",
+        "crates/simbiguity-optics/src/ray_matrix.rs",
+        "crates/simbiguity-optics/src/trace.rs",
+        "crates/simbiguity-optics/src/trace.rs",
+        "crates/simbiguity-optics/src/trace.rs",
+        "crates/simbiguity-optics/src/trace.rs"
+      ]
+    },
     "crates/simbiguity-optics/src/aperture.rs": {
       "declaredBy": [
         "crates/simbiguity-optics/src/lib.rs"
@@ -3541,9 +3678,13 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics/examples/optics_quickstart.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/aperture.rs",
         "crates/simbiguity-optics/src/aperture.rs",
         "crates/simbiguity-optics/src/caustics.rs",
@@ -3572,6 +3713,7 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
@@ -3579,6 +3721,7 @@
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics/examples/optics_quickstart.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
@@ -3598,6 +3741,7 @@
     },
     "crates/simbiguity-optics/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/aperture.rs",
         "crates/simbiguity-optics/src/caustics.rs",
         "crates/simbiguity-optics/src/caustics_refract.rs",
@@ -3615,6 +3759,11 @@
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/aperture.rs",
         "crates/simbiguity-optics/src/aperture.rs",
         "crates/simbiguity-optics/src/aperture.rs",
@@ -3720,6 +3869,7 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/lens.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
@@ -3791,6 +3941,14 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
+        "crates/simbiguity-optics/src/aberration.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",

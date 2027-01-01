@@ -10,6 +10,7 @@ lib.rs: pub extern "C" fn thermal_new(kind: u32) -> u32
 lib.rs: pub extern "C" fn thermal_free(h: u32) -> i32
 lib.rs: pub extern "C" fn thermal_advance(h: u32, seconds: f64) -> i32
 lib.rs: pub extern "C" fn thermal_set_heater(h: u32, on: i32) -> i32
+lib.rs: pub extern "C" fn thermal_set_fin_params(h: u32, length: f64, convection: f64, conductivity: f64) -> i32
 lib.rs: pub extern "C" fn thermal_draw(h: u32, width: f64, height: f64) -> i32
 lib.rs: pub extern "C" fn thermal_readouts(h: u32) -> i32
 lib.rs: pub extern "C" fn thermal_text_ptr(h: u32) -> *const u8
@@ -46,6 +47,7 @@ view.rs: pub enum Kind
 view.rs: Kind :: Tea
 view.rs: Kind :: Room
 view.rs: Kind :: Lamp
+view.rs: Kind :: Fin
 view.rs: impl Kind :: pub fn from_code(n: u32) -> Option<Kind>
 view.rs: impl Kind :: pub fn window(self) -> f64
 view.rs: impl Kind :: pub fn time_unit(self) -> (f64, &'static str)
@@ -54,6 +56,8 @@ view.rs: pub fn chart_axes(kind: Kind, time: f64, width: f64, height: f64) -> Ax
 view.rs: pub fn validate_seconds(seconds: f64) -> Result<f64, ThermalError>
 view.rs: pub struct View
 view.rs: impl View :: pub fn new(kind: Kind) -> Result<View, ThermalError>
+view.rs: impl View :: pub fn fin_params(&self) -> PinFinParams
+view.rs: impl View :: pub fn set_fin_params(&mut self, length: f64, convection: f64, conductivity: f64) -> Result<(), ThermalError>
 view.rs: impl View :: pub fn scene(&self) -> &Scene
 view.rs: impl View :: pub fn heater_on(&self) -> bool
 view.rs: impl View :: pub fn kind(&self) -> Kind

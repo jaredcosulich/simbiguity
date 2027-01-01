@@ -973,12 +973,14 @@
       ],
       "name": "bake_floor_caustics_texture",
       "namedMethods": [
+        "chunks_exact_mut",
         "enumerate",
         "iter",
         "len",
         "max",
         "min",
-        "take"
+        "take",
+        "zip"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::bake_wall_caustics_texture": {
@@ -993,6 +995,7 @@
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::COPING_HEIGHT",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb",
         "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::write_srgb_pixel",
@@ -1004,10 +1007,14 @@
       "name": "bake_wall_caustics_texture",
       "namedMethods": [
         "abs",
+        "chunks_exact_mut",
         "clamp",
+        "enumerate",
         "exp",
+        "floor",
         "max",
-        "min"
+        "min",
+        "saturating_sub"
       ]
     },
     "crates/simbiguity-optics-wasm/src/caustics_lighting.rs::beer_lambert_rgb": {
@@ -1063,6 +1070,7 @@
       ],
       "name": "write_srgb_pixel",
       "namedMethods": [
+        "len",
         "lookup"
       ]
     },
@@ -3123,10 +3131,12 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_radius",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_point",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
@@ -3189,15 +3199,27 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::cyl_radius",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_height",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_point",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::focal_length",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::spectacles_distance",
         "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::worn"
       ],
       "name": "LensesSession::default"
+    },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration"
+      ],
+      "imports": [],
+      "name": "LensesSession::edge_rays"
     },
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::eye_distance": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
@@ -3238,6 +3260,16 @@
       ],
       "imports": [],
       "name": "LensesSession::focal_length"
+    },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::default",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration"
+      ],
+      "imports": [],
+      "name": "LensesSession::lens_form"
     },
     "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::object_distance": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
@@ -3328,6 +3360,18 @@
         "push"
       ]
     },
+    "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration": {
+      "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::edge_rays",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::LensesSession::lens_form",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::session_mut",
+        "crates/simbiguity-optics-wasm/src/lib.rs::clear_err",
+        "crates/simbiguity-optics-wasm/src/lib.rs::fail_i32"
+      ],
+      "name": "optics_lenses_set_aberration"
+    },
     "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic": {
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [],
@@ -3396,6 +3440,7 @@
       "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "importedBy": [
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
@@ -3847,6 +3892,7 @@
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_free",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_new",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
@@ -3882,6 +3928,7 @@
         "crates/simbiguity-optics-wasm/src/caustics_abi.rs::optics_caustics_zoom",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_eval",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_free",
+        "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_aberration",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_anamorphic",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_bench",
         "crates/simbiguity-optics-wasm/src/lenses.rs::optics_lenses_set_magnifier",
@@ -4720,6 +4767,7 @@
         "crates/simbiguity-optics-wasm/src/lib.rs"
       ],
       "declaresModules": [
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lenses/render.rs"
@@ -4730,6 +4778,7 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/aberration.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
         "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",

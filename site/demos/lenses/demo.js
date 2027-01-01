@@ -34,6 +34,7 @@ async function main() {
     bench.setBench(state.bench);
     if (state.bench === "magnifier") {
       bench.setMagnifier(state);
+      bench.setAberration(state);
     } else if (state.bench === "spectacles") {
       bench.setSpectacles({
         mode: state.spectaclesMode,
@@ -45,7 +46,7 @@ async function main() {
     }
 
     lastResult = bench.eval();
-    drawDiagram(diagramCanvas, lastResult, diagramOptions());
+    drawDiagram(diagramCanvas, lastResult, { ...diagramOptions(), edgeRays: state.edgeRays });
 
     if (lastResult.viewCount === 2) {
       viewMainTitle.textContent = "On the table (anamorphic smear)";
@@ -65,7 +66,9 @@ async function main() {
       blitRgba(viewMain, lastResult.views[0], lastResult.viewWidth, lastResult.viewHeight);
       diagramHint.textContent =
         state.bench === "magnifier"
-          ? "Drag left or right on the ray diagram to slide the engraved plate across the focal point F."
+          ? state.edgeRays
+            ? "Exact Snell trace at 5 aperture heights: marginal rays cross short of the paraxial focus F′. Flip the lens to compare."
+            : "Drag left or right on the ray diagram to slide the engraved plate across the focal point F."
           : "Toggle between bare eye and prescribed spectacles to see rays focus onto the retina.";
     }
 
@@ -81,12 +84,12 @@ async function main() {
 
   let dragging = false;
   function updateFromPointer(e) {
-    if (!lastResult || state.bench !== "magnifier") return;
+    if (!lastResult || state.bench !== "magnifier" || state.edgeRays) return;
     const u = objectDistanceFromPointer(e.clientX, diagramCanvas.getBoundingClientRect(), lastResult.bounds);
     go({ objectDistanceM: u });
   }
   diagramCanvas.addEventListener("pointerdown", (e) => {
-    if (state.bench !== "magnifier") return;
+    if (state.bench !== "magnifier" || state.edgeRays) return;
     dragging = true;
     diagramCanvas.setPointerCapture(e.pointerId);
     updateFromPointer(e);
@@ -104,7 +107,7 @@ async function main() {
     render();
   });
   window.addEventListener("resize", () => {
-    if (lastResult) drawDiagram(diagramCanvas, lastResult, diagramOptions());
+    if (lastResult) drawDiagram(diagramCanvas, lastResult, { ...diagramOptions(), edgeRays: state.edgeRays });
   });
 
   render();

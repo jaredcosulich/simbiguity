@@ -1,6 +1,6 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./optics.exports.js";
-import { LENS_BENCHES, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
+import { LENS_BENCHES, LENS_FORMS, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
 import {
   encodeBasinCode,
   renderCausticFrame,
@@ -11,6 +11,7 @@ import {
 export {
   EXPORTS,
   LENS_BENCHES,
+  LENS_FORMS,
   decodeLensesEval,
   encodeBasinCode,
   renderCausticFrame,

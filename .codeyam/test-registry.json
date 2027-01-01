@@ -100,6 +100,96 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies best_form_shape_q and best_form_radii reproduce the requested focal length via lensmaker and return an infinite rear radius when q_opt = 1.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::best_form_radii_satisfies_lensmaker_and_plano_edge_case",
+      "line": 396,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the best-form singlet (r1 = 58.33 mm, r2 = -350 mm) matches the Seidel minimum of 10.714 m^-1 within 3% and beats the curved-first lens.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::best_form_singlet_has_least_aberration",
+      "line": 324,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies curved-first longitudinal spherical aberration at h = 10 mm against an independent two-surface closed-form Snell reference (1.1709 mm within 1e-6 mm).",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::curved_first_lsa_at_10_mm_matches_two_surface_reference",
+      "line": 245,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Checks that the small-aperture (h = 2 mm) curved-first LSA/h^2 matches the third-order Seidel thin-lens prediction of 11.667 m^-1 within 1.5%.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::curved_first_small_aperture_lsa_matches_seidel",
+      "line": 280,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies flat-first longitudinal spherical aberration at h = 10 mm matches paraxial focus (105.0000 mm) minus the exact closed-form crossing (4.5820 mm within 1e-6 mm).",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::flat_first_lsa_at_10_mm_matches_closed_form",
+      "line": 225,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pins the exact flat-first marginal ray crossing at h = 15 mm against the single-surface closed form (94.4362 mm within 1e-6 mm) so large-angle Snell refraction cannot drift undetected.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::flat_first_marginal_ray_crosses_at_closed_form_point",
+      "line": 199,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Checks that the small-aperture (h = 2 mm) flat-first LSA/h^2 matches the third-order Seidel thin-lens prediction of 45.000 m^-1 within 0.5%.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::flat_first_small_aperture_lsa_matches_seidel",
+      "line": 263,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exercises error paths of longitudinal_spherical_aberration: zero/NaN height, empty system, invalid surface parameters, reversed surface order, and ray miss.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::longitudinal_spherical_aberration_rejects_invalid_inputs",
+      "line": 416,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Checks Seidel coefficient invariants: symmetry under (q, p) -> (-q, -p), global minimum at q_opt = -2(n^2 - 1)p/(n + 2), and strict positivity for n > 1.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::seidel_coefficient_symmetry_minimum_and_positivity",
+      "line": 369,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Confirms flipping the plano-convex lens from flat-first to curved-first reduces small-aperture spherical aberration by the Seidel 27/7 (~3.857) ratio.",
+      "file": "crates/simbiguity-optics/src/aberration.rs",
+      "format": "cargo",
+      "key": "aberration::tests::turning_the_lens_round_cuts_aberration_by_seidel_ratio",
+      "line": 301,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test `lightning_incremental_matches_full_solve`: verifies that warm-started incremental growth (`lightning_new_incremental`, `lightning_step_growth`, and `lightning_begin_strike`) produces a bit-identical strike path, 3D bolt segment count, readouts, and FNV-1a fingerprint to the full one-shot solve for every preset with the same seed.",
       "file": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "format": "cargo",
@@ -5458,10 +5548,12 @@
       "runner": "cargo"
     },
     {
-      "description": "Computing a `256 × 256` caustic irradiance map must stay within the `<= 2 ms` real-time budget so games and interactive demos can run it every frame.",
+      "description": "Computing a 256x256 caustic irradiance map must stay within the 2 ms real-time budget.",
+      "file": "crates/simbiguity-optics/tests/caustics_budget.rs",
       "format": "cargo",
       "key": "caustics_256x256",
-      "registeredAt": "2026-12-14T16:58:04Z",
+      "line": 22,
+      "registeredAt": "2027-01-01T06:28:28.517307170+00:00",
       "runner": "realtime-budget"
     },
     {
@@ -5490,6 +5582,15 @@
       "line": 701,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
+    },
+    {
+      "description": "Measures per-stage p50/p99 and full animated caustics frame cost at 2560x1440 over 120 frames, asserting total frame stays within 4.0 ms p99.",
+      "file": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+      "format": "cargo",
+      "key": "caustics_demo_frame_stage_timings",
+      "line": 300,
+      "registeredAt": "2027-01-01T06:25:35.958357887+00:00",
+      "runner": "realtime-budget"
     },
     {
       "description": "Plan acceptance (`caustics_frames_bit_identical_after_300_frames == 0`): stepping the drop preset for 300 frames produces 0 differing bits between the optimised path (SIMD undamped tank + single-pass RGB map + SrgbLut texture bake) and an independent scalar reference across heightfield, RGB caustic maps, all 20 `OUT_F64` readouts, and floor/wall RGBA textures.",
@@ -5523,7 +5624,7 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
       "format": "cargo",
       "key": "caustics_lighting::tests::beer_lambert_attenuates_red_stronger_than_blue",
-      "line": 308,
+      "line": 332,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -23424,7 +23525,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_anamorphic_round_trip",
-      "line": 297,
+      "line": 323,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23433,8 +23534,17 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_distance_spectacles_focal_infinity_and_errors",
-      "line": 323,
+      "line": 349,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies exact edge-ray spherical-aberration mode across flat-first, curved-first, and best-form singlets: 5 marginal rays (15 kind-10 segments), exact LSA ordering, Seidel coefficients, and ABI error codes.",
+      "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
+      "format": "cargo",
+      "key": "lenses::tests::lenses_bench_edge_rays_spherical_aberration_forms_and_errors",
+      "line": 391,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "cargo"
     },
     {
@@ -23442,7 +23552,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_image_04_lens_2m_object",
-      "line": 278,
+      "line": 304,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23451,7 +23561,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_magnifier_5cm_relaxed",
-      "line": 228,
+      "line": 254,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -23460,7 +23570,7 @@
       "file": "crates/simbiguity-optics-wasm/src/lenses.rs",
       "format": "cargo",
       "key": "lenses::tests::lenses_bench_reading_glasses_1m_near_point",
-      "line": 252,
+      "line": 278,
       "registeredAt": "2026-12-27T18:30:41.016522369+00:00",
       "runner": "cargo"
     },
@@ -48719,7 +48829,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › assembles demo health reports with pass advisory and fail classifications",
-      "line": 317,
+      "line": 396,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -49682,7 +49792,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › builds valid probe init script and exercises probe helper contracts",
-      "line": 653,
+      "line": 732,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -51284,7 +51394,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › clouds_demo_load_seconds",
-      "line": 198,
+      "line": 200,
       "registeredAt": "2027-01-01T04:14:56.789317860+00:00",
       "runner": "node-browser"
     },
@@ -51824,7 +51934,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › computes long frame counts hitch ratios and worst hitch summary fields",
-      "line": 393,
+      "line": 472,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -53242,6 +53352,15 @@
       "runner": "node"
     },
     {
+      "description": "Decodes edge-ray spherical-aberration header slots, lens form marker, and Seidel coefficient.",
+      "file": "site/js/engines/optics-lenses.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes edge-ray aberration metrics and lens form from marginal marker",
+      "line": 66,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Eight lights, the most the PBR shader holds, decode in order.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -54344,7 +54463,7 @@
       "file": "site/js/engines/optics-lenses.test.js",
       "format": "junit-xml",
       "key": "test › delegates bench setters eval multi-view RGBA buffers and free",
-      "line": 68,
+      "line": 86,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54425,7 +54544,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › demo_health_detects_blank_canvas",
-      "line": 95,
+      "line": 97,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -54434,7 +54553,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › demo_health_detects_object_object_readout",
-      "line": 126,
+      "line": 128,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -54452,7 +54571,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › demos_without_ready_signal",
-      "line": 719,
+      "line": 798,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -54911,7 +55030,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › dispatches patches for every control interaction",
-      "line": 86,
+      "line": 97,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55397,7 +55516,7 @@
       "file": "site/demos/lenses/diagram.test.js",
       "format": "junit-xml",
       "key": "test › draws a filled triangular arrowhead",
-      "line": 50,
+      "line": 51,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55498,6 +55617,15 @@
       "key": "test › draws every preset chart without error and ignores null inputs",
       "line": 71,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Draws five marginal Snell rays and the marginal focus marker only when the edge-rays toggle is on.",
+      "file": "site/demos/lenses/diagram.test.js",
+      "format": "junit-xml",
+      "key": "test › draws five marginal rays and marginal marker when edge rays toggle is enabled",
+      "line": 102,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
     {
@@ -58664,7 +58792,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats anamorphic cylinder bench readouts",
-      "line": 134,
+      "line": 147,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -58990,6 +59118,15 @@
       "key": "test › formats each readout with its unit",
       "line": 22,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats spherical-aberration edge-ray readouts in millimetres alongside Seidel predictions for all three lens forms.",
+      "file": "site/demos/lenses/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats edge-ray spherical aberration readouts in millimetres for every lens form",
+      "line": 161,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
     {
@@ -59339,7 +59476,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats magnifier readouts for virtual real and infinity states",
-      "line": 53,
+      "line": 66,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59380,6 +59517,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats positive, negative, zero, and infinite distances directly in millimetres.",
+      "file": "site/demos/lenses/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats metre distances directly as millimetres",
+      "line": 16,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats latest values across load-ms, seconds, ms, and FLIP units with em-dash fallback for nulls.",
       "file": "site/status/perf-history.test.js",
       "format": "junit-xml",
@@ -59393,7 +59539,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats millimetre centimetre metre and infinite lengths",
-      "line": 14,
+      "line": 27,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59618,7 +59764,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats reading and distance spectacles readouts",
-      "line": 108,
+      "line": 121,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59726,7 +59872,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats signed optical powers in dioptres",
-      "line": 25,
+      "line": 38,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60095,7 +60241,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › formats virtual real and at-infinity thin lens equations",
-      "line": 35,
+      "line": 48,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60707,7 +60853,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › gaits_interaction_frame_ms_p95",
-      "line": 771,
+      "line": 850,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -60716,7 +60862,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › gaits_interaction_frame_ms_p95_hardware_budget",
-      "line": 793,
+      "line": 872,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -61940,7 +62086,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › house_demo_load_seconds",
-      "line": 152,
+      "line": 154,
       "registeredAt": "2027-01-01T00:45:17.436796239+00:00",
       "runner": "node"
     },
@@ -64766,7 +64912,7 @@
       "file": "site/demos/lenses/diagram.test.js",
       "format": "junit-xml",
       "key": "test › maps pointer x to clamped object distance",
-      "line": 39,
+      "line": 40,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -64982,7 +65128,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › marks active optical bench tab pressed",
-      "line": 43,
+      "line": 46,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -65945,7 +66091,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › normalizes and classifies individual demo entries directly",
-      "line": 458,
+      "line": 537,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67205,7 +67351,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › parses demo-health CLI flags and runner flags",
-      "line": 620,
+      "line": 699,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -67304,7 +67450,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › parses interaction specs and millisecond readout strings",
-      "line": 295,
+      "line": 374,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
     },
@@ -68656,6 +68802,15 @@
       "key": "test › preserves four decimals for smooth water roughness",
       "line": 43,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Preserves late frames that create render targets (opcode 15) beyond MAX_RECORDED_FRAMES so replay never drops target allocation.",
+      "file": "site/js/executor-recorder.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves late persistent setup frames beyond the six-frame cap",
+      "line": 175,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
     {
@@ -70114,6 +70269,15 @@
       "key": "test › reads swirl for the tank only",
       "line": 84,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Reads live and Landau tennis-racket flip intervals and maps NaN bridge values to null.",
+      "file": "site/js/engines/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › reads tennisRacketFlipInterval finite values and maps NaN to null",
+      "line": 243,
+      "registeredAt": "2027-01-01T06:38:36.779377169+00:00",
       "runner": "node"
     },
     {
@@ -71696,7 +71860,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › rejects non-bridge wasm via loadPhysics with options",
-      "line": 243,
+      "line": 267,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -73136,7 +73300,7 @@
       "file": "site/demos/lenses/diagram.test.js",
       "format": "junit-xml",
       "key": "test › resizes canvas and blits RGBA buffer via ImageData",
-      "line": 103,
+      "line": 144,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74117,7 +74281,7 @@
       "file": "site/demos/lenses/state.test.js",
       "format": "junit-xml",
       "key": "test › returns empty string for default state",
-      "line": 75,
+      "line": 80,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75269,7 +75433,7 @@
       "file": "site/demos/lenses/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips every bench configuration through hash string",
-      "line": 81,
+      "line": 86,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -78779,7 +78943,7 @@
       "file": "site/demos/lenses/diagram.test.js",
       "format": "junit-xml",
       "key": "test › strokes segments and renders markers for every optical bench",
-      "line": 61,
+      "line": 62,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79319,7 +79483,7 @@
       "file": "site/demos/lenses/controls.test.js",
       "format": "junit-xml",
       "key": "test › synchronizes tabs panels sliders and eye-point label to state",
-      "line": 54,
+      "line": 57,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79769,7 +79933,7 @@
       "file": "site/js/engines/optics-lenses.test.js",
       "format": "junit-xml",
       "key": "test › throws bridge last error when handle allocation fails",
-      "line": 132,
+      "line": 157,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -82046,7 +82210,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › weather_demo_load_seconds",
-      "line": 244,
+      "line": 286,
       "registeredAt": "2027-01-01T04:14:56.789317860+00:00",
       "runner": "node-browser"
     },
@@ -83144,7 +83308,7 @@
       "file": "site/demos/lenses/readouts.test.js",
       "format": "junit-xml",
       "key": "test › writes readout values to matching r-prefixed elements",
-      "line": 150,
+      "line": 206,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },

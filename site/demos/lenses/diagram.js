@@ -3,6 +3,8 @@
 
 import { OBJECT_MAX_M, OBJECT_MIN_M } from "./state.js";
 
+export const MARGINAL_RAY_KIND = 10;
+
 export const COLORS = Object.freeze({
   0: "#8c96a6", // optical axis / table
   1: "#2563eb", // converging lens / shiny cylinder wall
@@ -14,6 +16,7 @@ export const COLORS = Object.freeze({
   7: "#059669", // principal ray 3 (emerald)
   8: "#9333ea", // dashed virtual extension
   9: "#475569", // eye / cornea / cylinder body
+  10: "#e11d48", // exact marginal / edge ray (Snell trace)
 });
 
 /** Maps a pointer horizontal coordinate on the diagram to a clamped object distance `u` (m). */
@@ -34,8 +37,69 @@ export function drawArrowHead(ctx, x1, y1, x2, y2, size = 8) {
   ctx.fill();
 }
 
+/** Renders one element or focus marker onto `ctx`. */
+function drawMarker(ctx, m, result, { mapX, mapY, h, scale, labelColor, showEdgeRays }) {
+  const mx = mapX(m.x);
+  const my = mapY(m.y);
+  if (m.kind === 0 || m.kind === 1) {
+    ctx.fillStyle = "#2563eb";
+    ctx.beginPath();
+    ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = labelColor;
+    ctx.fillText(m.kind === 0 ? "F" : "F′", mx, my + 17 * scale);
+  } else if (m.kind === 2) {
+    ctx.fillStyle = labelColor;
+    const lbl =
+      result.bench === "anamorphic"
+        ? "Cylinder"
+        : result.bench === "spectacles"
+          ? "Glasses"
+          : "Lens";
+    ctx.fillText(lbl, mx, h - 7 * scale);
+  } else if (m.kind === 3) {
+    ctx.fillStyle = "#16a34a";
+    if (result.bench === "magnifier") {
+      ctx.fillText("Object", mx, Math.max(15 * scale, my - 10 * scale));
+    } else {
+      const axisY = mapY(0);
+      ctx.fillText("Object", mx, Math.min(h - 7 * scale, axisY + 17 * scale));
+    }
+  } else if (m.kind === 4) {
+    ctx.fillStyle = m.value > 0.5 ? "#dc2626" : "#9333ea";
+    const offset = my < h * 0.5 ? -9 * scale : 16 * scale;
+    ctx.fillText(
+      m.value > 0.5 ? "Real image" : "Virtual image",
+      mx,
+      Math.min(h - 7 * scale, Math.max(15 * scale, my + offset)),
+    );
+  } else if (m.kind === 5) {
+    ctx.fillStyle = labelColor;
+    ctx.beginPath();
+    ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(result.bench === "anamorphic" ? "Eye" : "Retina", mx, Math.max(15 * scale, my - 10 * scale));
+  } else if (m.kind === 6) {
+    ctx.fillStyle = m.value > 0.5 ? "#16a34a" : "#dc2626";
+    ctx.beginPath();
+    ctx.arc(mx, my, 5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(m.value > 0.5 ? "Sharp focus" : "Out of focus", mx, my + 18 * scale);
+  } else if (m.kind === 7) {
+    ctx.fillStyle = "#16a34a";
+    ctx.fillText("Table smear", mx, my + 16 * scale);
+  } else if (m.kind === 8 && showEdgeRays) {
+    ctx.fillStyle = COLORS[MARGINAL_RAY_KIND];
+    ctx.beginPath();
+    ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText("Marginal", mx, Math.max(15 * scale, my - 10 * scale));
+  }
+}
+
 /** Strokes all Rust-computed ray segments and element markers onto `canvas`. */
-export function drawDiagram(canvas, result, { dpr = 1, dark = false } = {}) {
+export function drawDiagram(canvas, result, { dpr = 1, dark = false, edgeRays } = {}) {
+  const showEdgeRays = edgeRays ?? (result.edgeRays !== false);
   const scale = Math.min(dpr || 1, 2);
   const w = Math.max(320, Math.round((canvas.clientWidth || 320) * scale));
   const h = Math.max(200, Math.round((canvas.clientHeight || 200) * scale));
@@ -54,6 +118,7 @@ export function drawDiagram(canvas, result, { dpr = 1, dark = false } = {}) {
   const mapY = (y) => h - padY - ((y - yMin) / (yMax - yMin)) * (h - 2 * padY);
 
   for (const s of result.segments) {
+    if (s.kind === MARGINAL_RAY_KIND && !showEdgeRays) continue;
     const x1 = mapX(s.x1);
     const y1 = mapY(s.y1);
     const x2 = mapX(s.x2);
@@ -81,58 +146,9 @@ export function drawDiagram(canvas, result, { dpr = 1, dark = false } = {}) {
   ctx.font = `600 ${Math.round(12 * scale)}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   const labelColor = dark ? "#e2e8f0" : "#1e293b";
-
+  const markerView = { mapX, mapY, h, scale, labelColor, showEdgeRays };
   for (const m of result.markers) {
-    const mx = mapX(m.x);
-    const my = mapY(m.y);
-    if (m.kind === 0 || m.kind === 1) {
-      ctx.fillStyle = "#2563eb";
-      ctx.beginPath();
-      ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = labelColor;
-      ctx.fillText(m.kind === 0 ? "F" : "F′", mx, my + 17 * scale);
-    } else if (m.kind === 2) {
-      ctx.fillStyle = labelColor;
-      const lbl =
-        result.bench === "anamorphic"
-          ? "Cylinder"
-          : result.bench === "spectacles"
-            ? "Glasses"
-            : "Lens";
-      ctx.fillText(lbl, mx, h - 7 * scale);
-    } else if (m.kind === 3) {
-      ctx.fillStyle = "#16a34a";
-      if (result.bench === "magnifier") {
-        ctx.fillText("Object", mx, Math.max(15 * scale, my - 10 * scale));
-      } else {
-        const axisY = mapY(0);
-        ctx.fillText("Object", mx, Math.min(h - 7 * scale, axisY + 17 * scale));
-      }
-    } else if (m.kind === 4) {
-      ctx.fillStyle = m.value > 0.5 ? "#dc2626" : "#9333ea";
-      const offset = my < h * 0.5 ? -9 * scale : 16 * scale;
-      ctx.fillText(
-        m.value > 0.5 ? "Real image" : "Virtual image",
-        mx,
-        Math.min(h - 7 * scale, Math.max(15 * scale, my + offset)),
-      );
-    } else if (m.kind === 5) {
-      ctx.fillStyle = labelColor;
-      ctx.beginPath();
-      ctx.arc(mx, my, 4 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillText(result.bench === "anamorphic" ? "Eye" : "Retina", mx, Math.max(15 * scale, my - 10 * scale));
-    } else if (m.kind === 6) {
-      ctx.fillStyle = m.value > 0.5 ? "#16a34a" : "#dc2626";
-      ctx.beginPath();
-      ctx.arc(mx, my, 5 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillText(m.value > 0.5 ? "Sharp focus" : "Out of focus", mx, my + 18 * scale);
-    } else if (m.kind === 7) {
-      ctx.fillStyle = "#16a34a";
-      ctx.fillText("Table smear", mx, my + 16 * scale);
-    }
+    drawMarker(ctx, m, result, markerView);
   }
   ctx.restore();
 }

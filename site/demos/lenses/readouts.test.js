@@ -2,12 +2,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  edgeRaysReadoutText,
   fmtDioptres,
   fmtLen,
+  fmtMm,
   formatThinLensEquation,
   readoutText,
   writeReadouts,
 } from "./readouts.js";
+
+describe("fmtMm", () => {
+  // Formats positive, negative, zero, and infinite distances directly in millimetres.
+  it("formats metre distances directly as millimetres", () => {
+    assert.equal(fmtMm(0.004582), "4.6 mm");
+    assert.equal(fmtMm(0.001171), "1.2 mm");
+    assert.equal(fmtMm(-0.01), "−10.0 mm");
+    assert.equal(fmtMm(0), "0.0 mm");
+    assert.equal(fmtMm(Infinity), "∞");
+  });
+});
 
 describe("fmtLen", () => {
   // Formats metres cleanly as mm, cm, m, or infinity with minus sign preserved.
@@ -142,6 +155,49 @@ describe("readoutText", () => {
     assert.equal(anam.equation, "r = d − 2(d·n)n → table y = 0");
     assert.equal(anam.blur, "Exact specular reflection");
     assert.match(anam.magnification, /1\.60×/);
+  });
+
+  // Formats spherical-aberration edge-ray readouts in millimetres alongside Seidel predictions for all three lens forms.
+  it("formats edge-ray spherical aberration readouts in millimetres for every lens form", () => {
+    const flat = readoutText({
+      bench: "magnifier",
+      edgeRays: true,
+      lensForm: "flat-first",
+      focalLengthM: 0.1,
+      powerDioptres: 10,
+      rayHeightM: 0.01,
+      lsaM: 0.004582,
+      seidelLsaM: 0.0045,
+      seidelCoeff: 45.0,
+    });
+    assert.equal(flat.equation, "LSA = 4.6 mm · Seidel 4.5 mm (h = 10.0 mm)");
+    assert.equal(flat.magnification, "Seidel 45.00 m⁻¹");
+    assert.match(flat.power, /flat first/);
+    assert.match(flat.blur, /4\.6 mm longitudinal aberration \(Seidel 4\.5 mm\)/);
+
+    const curved = edgeRaysReadoutText({
+      lensForm: "curved-first",
+      focalLengthM: 0.1,
+      powerDioptres: 10,
+      rayHeightM: 0.01,
+      lsaM: 0.001171,
+      seidelLsaM: 0.001167,
+      seidelCoeff: 11.667,
+    });
+    assert.equal(curved.equation, "LSA = 1.2 mm · Seidel 1.2 mm (h = 10.0 mm)");
+    assert.match(curved.power, /curved first/);
+
+    const best = edgeRaysReadoutText({
+      lensForm: "best-form",
+      focalLengthM: 0.1,
+      powerDioptres: 10,
+      rayHeightM: 0.01,
+      lsaM: 0.001065,
+      seidelLsaM: 0.001071,
+      seidelCoeff: 10.714,
+    });
+    assert.equal(best.equation, "LSA = 1.1 mm · Seidel 1.1 mm (h = 10.0 mm)");
+    assert.match(best.power, /Best-form singlet/);
   });
 });
 

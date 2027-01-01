@@ -23,11 +23,13 @@ pub(crate) fn beer_lambert_rgb(depth: f64, path_scale: f64) -> [f64; 3] {
 
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn write_srgb_pixel(dst: &mut [u8], p: usize, rgb: [f64; 3], srgb_lut: &SrgbLut) {
-    dst[p] = srgb_lut.lookup(rgb[0]);
-    dst[p + 1] = srgb_lut.lookup(rgb[1]);
-    dst[p + 2] = srgb_lut.lookup(rgb[2]);
-    dst[p + 3] = 255;
+fn write_srgb_pixel(px: &mut [u8], rgb: [f64; 3], srgb_lut: &SrgbLut) {
+    if px.len() >= 4 {
+        px[0] = srgb_lut.lookup(rgb[0]);
+        px[1] = srgb_lut.lookup(rgb[1]);
+        px[2] = srgb_lut.lookup(rgb[2]);
+        px[3] = 255;
+    }
 }
 
 /// Bakes the live dispersive RGB floor caustic texture with Beer–Lambert
@@ -55,8 +57,18 @@ pub(crate) fn bake_floor_caustics_texture(
     let ch0 = &spectral.channels[0][..count];
     let ch1 = &spectral.channels[1][..count];
     let ch2 = &spectral.channels[2][..count];
+    let glow_k = [
+        0.48 + 0.52 * beer_floor[0],
+        0.48 + 0.52 * beer_floor[1],
+        0.48 + 0.52 * beer_floor[2],
+    ];
     let pixels = &mut tex.pixels[..count * 4];
-    for (idx, &alb) in base_albedo.iter().enumerate().take(count) {
+    for (idx, (&alb, px)) in base_albedo
+        .iter()
+        .take(count)
+        .zip(pixels.chunks_exact_mut(4))
+        .enumerate()
+    {
         let r_ratio = ch0[idx] / fr;
         let g_ratio = ch1[idx] / fg;
         let b_ratio = ch2[idx] / fb;
@@ -67,14 +79,16 @@ pub(crate) fn bake_floor_caustics_texture(
             let disp_diff = (ratios[c] - mean_r) * 1.45;
             let ratio = (mean_r + disp_diff).max(0.0);
             let direct = 0.22 + 0.78 * ratio;
-            let filament = (ratio - 0.95).max(0.0);
-            let caustic_glow = filament / (1.0 + 0.26 * filament);
-            let lin = (alb[c] * direct * beer_floor[c]
-                + caustic_glow * (0.48 + 0.52 * beer_floor[c]) * 0.92)
-                * sun_tint[c];
+            let lin = if ratio > 0.95 {
+                let filament = ratio - 0.95;
+                let caustic_glow = filament / (1.0 + 0.26 * filament);
+                (alb[c] * direct * beer_floor[c] + caustic_glow * glow_k[c] * 0.92) * sun_tint[c]
+            } else {
+                (alb[c] * direct * beer_floor[c]) * sun_tint[c]
+            };
             out_rgb[c] = lin / (0.64 + 0.48 * lin.max(0.0));
         }
-        write_srgb_pixel(pixels, idx * 4, out_rgb, srgb_lut);
+        write_srgb_pixel(px, out_rgb, srgb_lut);
     }
 }
 
@@ -148,8 +162,13 @@ pub(crate) fn bake_wall_caustics_texture(
     let ch0 = &spectral.channels[0];
     let ch1 = &spectral.channels[1];
     let ch2 = &spectral.channels[2];
-    for j in 0..h {
-        let v = (j as f64 + 0.5) / h as f64;
+    let inv_w = 1.0 / w as f64;
+    let inv_h = 1.0 / h as f64;
+    let edge_band = (ny / 4).max(4);
+    let max_nx = nx.saturating_sub(1);
+    let pixels = &mut wtex.pixels[..w * h * 4];
+    for (j, row_px) in pixels.chunks_exact_mut(w * 4).enumerate() {
+        let v = (j as f64 + 0.5) * inv_h;
         let sub_depth = ((waterline_frac - v) * total_wall_h).max(0.0);
         let is_submerged = v < waterline_frac;
         let beer = beer_lambert_rgb(sub_depth, 1.35);
@@ -158,15 +177,16 @@ pub(crate) fn bake_wall_caustics_texture(
         } else {
             0.0
         };
-        let tile_row = ((v * total_wall_h * 4.5) as usize) % 2;
-        let grout_y = float::abs((v * total_wall_h * 4.5) % 1.0 - 0.5) > 0.45;
-        let edge_band = (ny / 4).max(4);
+        let one_minus_w = 1.0 - wall_caustic_weight;
+        let v_tiles = v * total_wall_h * 4.5;
+        let tile_row = (v_tiles as usize) & 1;
+        let grout_y = float::abs((v_tiles - float::floor(v_tiles)) - 0.5) > 0.45;
         let src_j = ((sub_depth / depth.max(0.1)).min(1.0) * (edge_band - 1) as f64) as usize;
         let src_row = src_j.min(ny - 1) * nx;
-        for i in 0..w {
-            let u = (i as f64 + 0.5) / w as f64;
-            let tile_col = ((u * 8.0) as usize) % 2;
-            let grout_x = float::abs((u * 8.0) % 1.0 - 0.5) > 0.45;
+        for (i, px) in row_px.chunks_exact_mut(4).enumerate() {
+            let u8 = (i as f64 + 0.5) * inv_w * 8.0;
+            let tile_col = (u8 as usize) & 1;
+            let grout_x = float::abs((u8 - float::floor(u8)) - 0.5) > 0.45;
             let grout = grout_x || grout_y;
 
             let base = if is_pool {
@@ -196,14 +216,18 @@ pub(crate) fn bake_wall_caustics_texture(
 
             let mut rgb = [0.0_f64; 3];
             if is_submerged {
-                let idx = src_row + i.min(nx - 1);
+                let idx = src_row + i.min(max_nx);
                 let ratios = [ch0[idx] / fr, ch1[idx] / fg, ch2[idx] / fb];
                 for c in 0..3 {
-                    let direct =
-                        0.34 + 0.64 * (1.0 - wall_caustic_weight + wall_caustic_weight * ratios[c]);
-                    let glow = ((ratios[c] - 1.0).max(0.0) * wall_caustic_weight)
-                        / (1.0 + 0.30 * (ratios[c] - 1.0).max(0.0));
-                    let lin = (base[c] * direct * beer[c] + glow * 0.74 * beer[c]) * sun_tint[c];
+                    let r = ratios[c];
+                    let direct = 0.34 + 0.64 * (one_minus_w + wall_caustic_weight * r);
+                    let lin = if r > 1.0 {
+                        let excess = r - 1.0;
+                        let glow = (excess * wall_caustic_weight) / (1.0 + 0.30 * excess);
+                        (base[c] * direct * beer[c] + glow * 0.74 * beer[c]) * sun_tint[c]
+                    } else {
+                        (base[c] * direct * beer[c]) * sun_tint[c]
+                    };
                     rgb[c] = lin / (0.68 + 0.48 * lin.max(0.0));
                 }
             } else {
@@ -211,7 +235,7 @@ pub(crate) fn bake_wall_caustics_texture(
                     rgb[c] = (base[c] * 0.92 * sun_tint[c]).clamp(0.0, 1.0);
                 }
             }
-            write_srgb_pixel(&mut wtex.pixels, (j * w + i) * 4, rgb, srgb_lut);
+            write_srgb_pixel(px, rgb, srgb_lut);
         }
     }
 }

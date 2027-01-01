@@ -2,6 +2,13 @@
 // equations (`1/u + 1/v = 1/f`), magnification, image kind, prescription in
 // dioptres and blur circle. Pure apart from `writeReadouts`.
 
+/** Formats a small distance in metres directly as millimetres (e.g. "4.6 mm"). */
+export function fmtMm(m) {
+  if (!Number.isFinite(m)) return "∞";
+  const sign = m < 0 ? "−" : "";
+  return `${sign}${(Math.abs(m) * 1000).toFixed(1)} mm`;
+}
+
 /** Formats a distance in metres cleanly as cm or m. */
 export function fmtLen(m) {
   if (!Number.isFinite(m)) return "∞";
@@ -33,11 +40,33 @@ export function formatThinLensEquation(u, v, f, atInfinity) {
   return `1/${u.toFixed(3)} + 1/${vStr} = 1/${f.toFixed(3)} (${invU} ${vSign} ${Math.abs(invV).toFixed(1)} = ${invF} D)`;
 }
 
+/** Formats the spherical-aberration readout block when edge-ray tracing is active. Pure. */
+export function edgeRaysReadoutText(r) {
+  const formLabel =
+    r.lensForm === "curved-first"
+      ? "Plano-convex (curved first, q = +1)"
+      : r.lensForm === "best-form"
+        ? "Best-form singlet (q = +0.71)"
+        : "Plano-convex (flat first, q = −1)";
+  const lsa = fmtMm(r.lsaM);
+  const seidel = fmtMm(r.seidelLsaM);
+  const hMm = fmtMm(r.rayHeightM);
+  return {
+    equation: `LSA = ${lsa} · Seidel ${seidel} (h = ${hMm})`,
+    distances: `f ${fmtLen(r.focalLengthM)} · h ${hMm} · n = 1.5`,
+    magnification: `Seidel ${(r.seidelCoeff ?? 0).toFixed(2)} m⁻¹`,
+    kind: "Exact Snell trace (5 rays across aperture)",
+    power: `${fmtDioptres(r.powerDioptres)} ${formLabel}`,
+    blur: `${lsa} longitudinal aberration (Seidel ${seidel})`,
+  };
+}
+
 /**
  * Formats all readout rows for a decoded `LensesBench.eval()` result. Pure.
  */
 export function readoutText(r) {
   if (r.bench === "magnifier") {
+    if (r.edgeRays) return edgeRaysReadoutText(r);
     const kind = r.atInfinity
       ? "At infinity (relaxed eye)"
       : `${r.isReal ? "Real" : "Virtual"}, ${r.isInverted ? "inverted" : "upright"}`;

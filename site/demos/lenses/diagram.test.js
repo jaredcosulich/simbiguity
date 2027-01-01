@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  MARGINAL_RAY_KIND,
   blitRgba,
   drawArrowHead,
   drawDiagram,
@@ -95,6 +96,46 @@ describe("drawDiagram", () => {
     assert.ok(labels.includes("Sharp focus"));
     assert.ok(labels.includes("Table smear"));
     assert.ok(ctx.ops.some(([k]) => k === "setLineDash"));
+  });
+
+  // Draws five marginal Snell rays and the marginal focus marker only when the edge-rays toggle is on.
+  it("draws five marginal rays and marginal marker when edge rays toggle is enabled", () => {
+    const heights = [-0.01, -0.005, 0, 0.005, 0.01];
+    const marginalSegments = heights.map((y) => ({
+      x1: -0.03,
+      y1: y,
+      x2: 0.1,
+      y2: 0,
+      kind: MARGINAL_RAY_KIND,
+      style: 0,
+    }));
+    const result = {
+      bench: "magnifier",
+      edgeRays: true,
+      bounds: { xMin: -0.03, xMax: 0.125, yMin: -0.016, yMax: 0.016 },
+      segments: [
+        { x1: -0.03, y1: 0, x2: 0.125, y2: 0, kind: 0, style: 0 },
+        ...marginalSegments,
+      ],
+      markers: [
+        { x: 0.105, y: 0, kind: 1, value: 0.1 },
+        { x: 0.1004, y: 0, kind: 8, value: 45.0 },
+      ],
+    };
+
+    const ctxOn = makeFakeContext();
+    const canvasOn = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctxOn };
+    drawDiagram(canvasOn, result, { edgeRays: true });
+    assert.equal(ctxOn.ops.filter(([k]) => k === "stroke").length, 6);
+    const labelsOn = ctxOn.ops.filter(([k]) => k === "fillText").map(([, t]) => t);
+    assert.ok(labelsOn.includes("Marginal"));
+
+    const ctxOff = makeFakeContext();
+    const canvasOff = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctxOff };
+    drawDiagram(canvasOff, result, { edgeRays: false });
+    assert.equal(ctxOff.ops.filter(([k]) => k === "stroke").length, 1);
+    const labelsOff = ctxOff.ops.filter(([k]) => k === "fillText").map(([, t]) => t);
+    assert.ok(!labelsOff.includes("Marginal"));
   });
 });
 

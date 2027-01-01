@@ -7,7 +7,7 @@
 //   #bench=spectacles&far=0.5    distance glasses for a 0.5 m far point (-2 D)
 //   #bench=anamorphic            anamorphic cylinder mirror on a smeared table
 
-import { LENS_BENCHES } from "../../js/engines/optics.js";
+import { LENS_BENCHES, LENS_FORMS } from "../../js/engines/optics.js";
 
 export const FOCAL_MIN_M = 0.025;
 export const FOCAL_MAX_M = 0.40;
@@ -25,6 +25,8 @@ export const DEFAULTS = Object.freeze({
   focalLengthM: 0.05,
   objectDistanceM: 0.04,
   apertureM: 0.03,
+  edgeRays: false,
+  lensForm: "flat-first",
   spectaclesMode: "reading",
   eyePointM: 1.0,
   worn: false,
@@ -36,6 +38,7 @@ export const DEFAULTS = Object.freeze({
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const round3 = (x) => Math.round(x * 1000) / 1000;
+const isFlagOn = (v) => v === "on" || v === "1" || v === "true";
 
 /**
  * Parses URL hash parameters into a validated Lenses & Mirrors state object.
@@ -66,8 +69,10 @@ export function stateFromHash(hash) {
     eyePointM = 0.5;
   }
 
-  const glassesRaw = p.get("glasses");
-  const worn = glassesRaw === "on" || glassesRaw === "1" || glassesRaw === "true";
+  const worn = isFlagOn(p.get("glasses"));
+  const edgeRays = isFlagOn(p.get("edge"));
+  const formRaw = p.get("form");
+  const lensForm = LENS_FORMS.includes(formRaw) ? formRaw : DEFAULTS.lensForm;
 
   return {
     bench,
@@ -80,6 +85,8 @@ export function stateFromHash(hash) {
         ? clamp(round3(uRaw), OBJECT_MIN_M, OBJECT_MAX_M)
         : DEFAULTS.objectDistanceM,
     apertureM: DEFAULTS.apertureM,
+    edgeRays,
+    lensForm,
     spectaclesMode,
     eyePointM,
     worn,
@@ -104,6 +111,8 @@ export function hashFromState(state) {
   if (s.bench === "magnifier") {
     if (s.objectDistanceM !== DEFAULTS.objectDistanceM) p.push(`u=${s.objectDistanceM}`);
     if (s.focalLengthM !== DEFAULTS.focalLengthM) p.push(`f=${s.focalLengthM}`);
+    if (s.edgeRays) p.push("edge=on");
+    if (s.lensForm !== DEFAULTS.lensForm) p.push(`form=${s.lensForm}`);
   } else if (s.bench === "spectacles") {
     if (s.spectaclesMode === "distance") {
       p.push(`far=${s.eyePointM}`);

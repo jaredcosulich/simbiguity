@@ -28,11 +28,11 @@ pub(crate) fn linear_to_srgb_u8(lin: f64) -> u8 {
 /// Bit-identical lookup accelerator for [`linear_to_srgb_u8`].
 ///
 /// Precomputes the exact IEEE-754 `f64` threshold for each of the 255 sRGB
-/// step transitions `k -> k + 1` plus a 1024-bucket power-of-two hint table so
+/// step transitions `k -> k + 1` plus a 4096-bucket power-of-two hint table so
 /// every texture bake avoids `f64::powf` while returning the exact same byte.
 pub(crate) struct SrgbLut {
     thresh: [f64; 255],
-    hint: [u8; 1025],
+    hint: [u8; 4097],
 }
 
 impl SrgbLut {
@@ -40,7 +40,7 @@ impl SrgbLut {
     pub(crate) fn new() -> alloc::boxed::Box<Self> {
         let mut lut = alloc::boxed::Box::new(Self {
             thresh: [0.0_f64; 255],
-            hint: [0_u8; 1025],
+            hint: [0_u8; 4097],
         });
         let one_bits = 1.0_f64.to_bits();
         for (k, slot) in lut.thresh.iter_mut().enumerate() {
@@ -62,7 +62,7 @@ impl SrgbLut {
         }
 
         for (b, slot) in lut.hint.iter_mut().enumerate() {
-            *slot = linear_to_srgb_u8(b as f64 * (1.0 / 1024.0));
+            *slot = linear_to_srgb_u8(b as f64 * (1.0 / 4096.0));
         }
 
         lut
@@ -77,7 +77,7 @@ impl SrgbLut {
         if lin >= 1.0 {
             return 255;
         }
-        let idx = ((lin * 1024.0) as usize).min(1023);
+        let idx = ((lin * 4096.0) as usize).min(4095);
         let mut lo = self.hint[idx];
         let hi = self.hint[idx + 1];
         while lo < hi && lin >= self.thresh[lo as usize] {

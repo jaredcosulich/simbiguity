@@ -300,7 +300,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 |---|---|
 | status | `thermal_abi_version`, `thermal_last_error_len`, `thermal_last_error_ptr` |
 | determinism | `thermal_det_probe`, `thermal_det_replay`, `thermal_fingerprint` |
-| scene | `thermal_advance`, `thermal_draw`, `thermal_free`, `thermal_new`, `thermal_readouts`, `thermal_set_heater`, `thermal_text_ptr` |
+| scene | `thermal_advance`, `thermal_draw`, `thermal_free`, `thermal_new`, `thermal_readouts`, `thermal_set_fin_params`, `thermal_set_heater`, `thermal_text_ptr` |
 | drawing | `thermal_commands_len`, `thermal_commands_ptr`, `thermal_labels_len`, `thermal_labels_ptr`, `thermal_mesh_count`, `thermal_mesh_indices_len`, `thermal_mesh_indices_ptr`, `thermal_mesh_vertices_len`, `thermal_mesh_vertices_ptr` |
 
 ### chemistry: `simbiguity_chemistry_wasm.wasm`, `engines/chemistry.js`
@@ -527,7 +527,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `optics_abi_version`, `optics_last_error_len`, `optics_last_error_ptr`, `optics_out_len`, `optics_out_ptr`, `optics_rgba_len`, `optics_rgba_ptr` |
 | determinism | `optics_det_probe`, `optics_det_replay`, `optics_fingerprint` |
-| simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_set_lens`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_lenses_eval`, `optics_lenses_free`, `optics_lenses_new`, `optics_lenses_set_anamorphic`, `optics_lenses_set_bench`, `optics_lenses_set_magnifier`, `optics_lenses_set_spectacles`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
+| simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_set_lens`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_lenses_eval`, `optics_lenses_free`, `optics_lenses_new`, `optics_lenses_set_aberration`, `optics_lenses_set_anamorphic`, `optics_lenses_set_bench`, `optics_lenses_set_magnifier`, `optics_lenses_set_spectacles`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
 | drawing | `optics_caustics_cmd_len`, `optics_caustics_cmd_ptr`, `optics_caustics_mesh_count`, `optics_caustics_mesh_indices_len`, `optics_caustics_mesh_indices_ptr`, `optics_caustics_mesh_surface_len`, `optics_caustics_mesh_surface_ptr`, `optics_caustics_mesh_vertices_len`, `optics_caustics_mesh_vertices_ptr`, `optics_caustics_render_frame`, `optics_caustics_texture_count`, `optics_caustics_texture_height`, `optics_caustics_texture_len`, `optics_caustics_texture_ptr`, `optics_caustics_texture_srgb`, `optics_caustics_texture_width` |
 
 ### rivers: `simbiguity_rivers_wasm.wasm`, `engines/rivers.js`

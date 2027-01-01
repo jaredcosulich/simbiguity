@@ -7,7 +7,7 @@ use crate::presets::{PresetKind, ScaleMode};
 
 /// Telemetry snapshot formatted to JSON for the browser sidebar & charts.
 #[derive(Debug, Clone)]
-pub struct OrbitsReadoutData {
+pub struct OrbitsReadoutData<'a> {
     /// Active preset.
     pub preset: PresetKind,
     /// Active scale mode.
@@ -71,13 +71,29 @@ pub struct OrbitsReadoutData {
     /// Minimum Neptune–Pluto distance observed (`AU`).
     pub neptune_pluto_min_au: f64,
     /// Sampled resonance series `(year, phi_deg)` for chart rendering.
-    pub resonance_series: Vec<(f64, f64)>,
+    pub resonance_series: &'a [(f64, f64)],
     /// Sampled integrator showdown series `(year, yoshida_err, leapfrog_err, rk4_err)`.
-    pub showdown_series: Vec<(f64, f64, f64, f64)>,
+    pub showdown_series: &'a [(f64, f64, f64, f64)],
+    /// Kozai preset initial planet inclination `i₀` (deg).
+    pub kozai_init_incl_deg: f64,
+    /// Kozai preset live planet osculating eccentricity `e`.
+    pub kozai_eccentricity: f64,
+    /// Kozai preset live planet osculating inclination `i` (deg).
+    pub kozai_inclination_deg: f64,
+    /// Kozai preset live conserved quantity `√(1 − e²)·cos i`.
+    pub kozai_constant: f64,
+    /// Kozai preset relative drift of `√(1 − e²)·cos i` from initial value.
+    pub kozai_constant_drift: f64,
+    /// Kozai preset analytical quadrupole peak eccentricity `e_max = √(1 − (5/3) cos² i₀)`.
+    pub kozai_predicted_e_max: f64,
+    /// Kozai preset maximum eccentricity observed so far in this run.
+    pub kozai_observed_e_max: f64,
+    /// Sampled Kozai history `(year, eccentricity, inclination_deg)` for chart rendering.
+    pub kozai_series: &'a [(f64, f64, f64)],
 }
 
 /// Writes `data` as compact JSON into `out`.
-pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String) {
+pub fn format_readouts(data: &OrbitsReadoutData<'_>, out: &mut String) {
     out.clear();
     let _ = write!(
         out,
@@ -93,7 +109,11 @@ pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String) {
          \"l1Escaped\":{},\"l1Total\":{},\"sunEarthL1Km\":{:.0},\"jupiterMu\":{:.6e},\
          \"neptunePlutoRatio\":{:.4},\"resonanceAngleDeg\":{:.2},\
          \"resonanceHalfAmpDeg\":{:.2},\"resonanceStatus\":\"{}\",\
-         \"neptunePlutoMinAu\":{:.3},\"resonanceSeries\":[",
+         \"neptunePlutoMinAu\":{:.3},\
+         \"kozaiInitInclDeg\":{:.2},\"kozaiEccentricity\":{:.4},\
+         \"kozaiInclinationDeg\":{:.2},\"kozaiConstant\":{:.4},\
+         \"kozaiConstantDrift\":{:.4e},\"kozaiPredictedEMax\":{:.4},\
+         \"kozaiObservedEMax\":{:.4},\"resonanceSeries\":[",
         data.preset.slug(),
         if data.scale_mode == ScaleMode::Orrery {
             "orrery"
@@ -131,6 +151,13 @@ pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String) {
         data.resonance_half_amp_deg,
         data.resonance_status,
         data.neptune_pluto_min_au,
+        data.kozai_init_incl_deg,
+        data.kozai_eccentricity,
+        data.kozai_inclination_deg,
+        data.kozai_constant,
+        data.kozai_constant_drift,
+        data.kozai_predicted_e_max,
+        data.kozai_observed_e_max,
     );
 
     for (i, &(yr, phi)) in data.resonance_series.iter().enumerate() {
@@ -145,6 +172,13 @@ pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String) {
             out.push(',');
         }
         let _ = write!(out, "[{yr:.2},{ey:.3e},{el:.3e},{er:.3e}]");
+    }
+    out.push_str("],\"kozaiSeries\":[");
+    for (i, &(yr, e, inc_deg)) in data.kozai_series.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "[{yr:.1},{e:.4},{inc_deg:.2}]");
     }
     out.push_str("]}");
 }

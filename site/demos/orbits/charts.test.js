@@ -5,6 +5,7 @@ import {
   drawChart,
   drawHohmannChart,
   drawKeplerChart,
+  drawKozaiChart,
   drawResonanceChart,
   drawShowdownChart,
   drawTrojansChart,
@@ -56,14 +57,20 @@ function baseReadouts(preset) {
       [20, 4e-10, 2e-7, 5e-5],
       [40, 5e-10, 2e-7, 2e-4],
     ],
+    kozaiPredictedEMax: 0.8381,
+    kozaiSeries: [
+      [0, 0.01, 65.0],
+      [2500, 0.838, 39.2],
+      [5000, 0.02, 64.9],
+    ],
   };
 }
 
 describe("drawChart", () => {
-  // Dispatches cleanly across all five presets and safely ignores null canvas or readouts.
+  // Dispatches cleanly across all six presets and safely ignores null canvas or readouts.
   it("draws every preset chart without error and ignores null inputs", () => {
     drawChart(null, null);
-    for (const preset of ["inner", "hohmann", "trojans", "resonance", "showdown"]) {
+    for (const preset of ["inner", "hohmann", "trojans", "resonance", "showdown", "kozai"]) {
       const c = makeCanvas();
       drawChart(c, baseReadouts(preset));
       assert.ok(c.ops.some((o) => o[0] === "fillRect"));
@@ -128,5 +135,28 @@ describe("drawShowdownChart", () => {
     assert.ok(texts.includes("RK4"));
     assert.ok(texts.includes("Leapfrog"));
     assert.ok(texts.includes("Yoshida4"));
+  });
+});
+
+describe("drawKozaiChart", () => {
+  // Plots eccentricity and inclination series with dashed e_max and critical inclination markers.
+  it("draws eccentricity inclination curves and predicted peak marker", () => {
+    const c = makeCanvas();
+    drawKozaiChart(c.ctx, c.width, c.height, baseReadouts("kozai"));
+    assert.ok(c.ops.some((o) => o[0] === "setLineDash" && o[1].length === 2));
+    const texts = c.ops.filter((o) => o[0] === "fillText").map((o) => o[1]);
+    assert.ok(texts.some((t) => t.includes("e_max 0.838")));
+    assert.ok(texts.includes("e(t)"));
+    assert.ok(texts.includes("i(t)"));
+    assert.ok(texts.some((t) => t.includes("5000 yr")));
+
+    const below = makeCanvas();
+    drawKozaiChart(below.ctx, below.width, below.height, {
+      ...baseReadouts("kozai"),
+      kozaiPredictedEMax: 0,
+      kozaiSeries: [],
+    });
+    const belowTexts = below.ops.filter((o) => o[0] === "fillText").map((o) => o[1]);
+    assert.ok(!belowTexts.some((t) => t.includes("e_max 0.000")));
   });
 });

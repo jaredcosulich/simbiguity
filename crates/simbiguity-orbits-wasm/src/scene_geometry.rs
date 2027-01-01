@@ -7,11 +7,13 @@ use std::vec::Vec;
 use core::f64::consts::{PI, TAU};
 
 use simbiguity_math::{float::sin_cos, Mat4, Vec3};
-use simbiguity_orbits::{Body, Integrator, OrbitsError, System, GM_SUN, JPL_J2000_PLANETS};
+use simbiguity_orbits::{
+    elements_to_state, Body, Elements, Integrator, OrbitsError, System, GM_SUN, JPL_J2000_PLANETS,
+};
 use simbiguity_render::{Instances, Material, Mesh, MeshId, NodeId, Scene};
 use simbiguity_sky::bright_stars;
 
-use crate::presets::PresetKind;
+use crate::presets::{ecliptic_m_to_scene, PresetKind, ScaleMode};
 
 /// Obliquity of the ecliptic at J2000.0 (radians, 23.4392911°).
 const OBLIQUITY_J2000: f64 = 23.439_291_1 * PI / 180.0;
@@ -38,6 +40,11 @@ pub(crate) fn build_preset_system(
             }
             sys.shift_to_barycentre();
             Ok((sys, indices))
+        }
+        PresetKind::Kozai => {
+            let sys =
+                System::planet_in_binary_kozai(65.0_f64.to_radians(), Integrator::WisdomHolman)?;
+            Ok((sys, Vec::new()))
         }
         PresetKind::Inner | PresetKind::Hohmann | PresetKind::Showdown => {
             let mut sys = System::with_seed(Integrator::Yoshida4, seed);
@@ -156,6 +163,26 @@ pub(crate) fn build_annulus_mesh(r_inner: f64, r_outer: f64, segments: u32) -> M
         indices,
         surface: Vec::new(),
     }
+}
+
+/// Samples a closed Keplerian orbit into a 3D tube mesh in scene coordinates.
+pub(crate) fn build_orbit_tube_mesh(
+    el: &Elements,
+    gm: f64,
+    scale_mode: ScaleMode,
+    tube_radius: f64,
+    samples: usize,
+) -> Mesh {
+    let n = samples.max(12);
+    let mut pts = Vec::with_capacity(n + 1);
+    for k in 0..=n {
+        let mut e_k = *el;
+        e_k.mean_anomaly = (k as f64 / n as f64) * TAU;
+        if let Ok((pos_m, _)) = elements_to_state(&e_k, gm) {
+            pts.push(ecliptic_m_to_scene(pos_m, scale_mode));
+        }
+    }
+    Mesh::tube(&pts, tube_radius, 6)
 }
 
 /// Builds a double-sided translucent triangle fan from the Sun (`0, 0, 0`) to

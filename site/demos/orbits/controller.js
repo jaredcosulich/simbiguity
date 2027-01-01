@@ -49,6 +49,9 @@ function queryElements(doc) {
     rateVal: doc.getElementById("rate-val"),
     hohmannActions: doc.getElementById("hohmann-actions"),
     trojanActions: doc.getElementById("trojan-actions"),
+    kozaiActions: doc.getElementById("kozai-actions"),
+    kozaiIncSlider: doc.getElementById("kozai-inc-slider"),
+    kozaiIncVal: doc.getElementById("kozai-inc-val"),
     launchMars: doc.getElementById("launch-mars"),
     launchVenus: doc.getElementById("launch-venus"),
     reseedTrojans: doc.getElementById("reseed-trojans"),
@@ -58,6 +61,7 @@ function queryElements(doc) {
       trojans: doc.getElementById("box-trojans"),
       resonance: doc.getElementById("box-resonance"),
       showdown: doc.getElementById("box-showdown"),
+      kozai: doc.getElementById("box-kozai"),
     },
   };
 }
@@ -78,12 +82,15 @@ function bindControlListeners(els, handlers) {
   els.launchMars?.addEventListener("click", () => handlers.onLaunchHohmann("mars"));
   els.launchVenus?.addEventListener("click", () => handlers.onLaunchHohmann("venus"));
   els.reseedTrojans?.addEventListener("click", () => handlers.onAddTrojans(48));
+  els.kozaiIncSlider?.addEventListener("input", () =>
+    handlers.onKozaiInclination(Number(els.kozaiIncSlider.value)),
+  );
 }
 
 function buildHandlers(ctx) {
   return {
     onPreset(preset) {
-      ctx.setState({ ...ctx.getState(), preset, days: 0, cam: null });
+      ctx.setState({ ...ctx.getState(), preset, days: 0, cam: null, inclination: null });
       ctx.rebuild();
     },
     onStep() {
@@ -128,6 +135,14 @@ function buildHandlers(ctx) {
       const sim = ctx.getSim();
       if (!sim) return;
       sim.addTrojans(count);
+      ctx.draw();
+    },
+    onKozaiInclination(inclinationDeg) {
+      if (!Number.isFinite(inclinationDeg)) return;
+      const clamped = Math.max(0, Math.min(180, inclinationDeg));
+      ctx.setState({ ...ctx.getState(), inclination: clamped });
+      ctx.getSim()?.setKozaiInclination(clamped);
+      ctx.syncMeta();
       ctx.draw();
     },
   };
@@ -196,7 +211,11 @@ export function createOrbitsController({
       sim.setIntegrator(state.integrator);
       if (els.integratorSelect) els.integratorSelect.value = state.integrator;
     } else if (els.integratorSelect) {
-      els.integratorSelect.value = state.preset === "resonance" ? "wisdom-holman" : "yoshida4";
+      els.integratorSelect.value =
+        state.preset === "resonance" || state.preset === "kozai" ? "wisdom-holman" : "yoshida4";
+    }
+    if (state.preset === "kozai" && state.inclination !== null) {
+      sim.setKozaiInclination(state.inclination);
     }
     if (state.days > 0) sim.step(state.days);
     if (state.cam) {

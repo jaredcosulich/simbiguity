@@ -21,6 +21,7 @@ describe("parseHash", () => {
       still: false,
       integrator: null,
       cam: null,
+      inclination: null,
     });
     assert.equal(parseHash("#preset=nonexistent&scale=bogus").preset, "inner");
     assert.equal(parseHash("#preset=nonexistent&scale=bogus").scale, "orrery");
@@ -39,7 +40,20 @@ describe("parseHash", () => {
       still: true,
       integrator: "rk4",
       cam: [45, 25, 18],
+      inclination: null,
     });
+  });
+
+  // Parses valid Kozai preset and inclination parameter and rejects out-of-range inclinations.
+  it("parses kozai preset and valid inclination while rejecting out of range values", () => {
+    const valid = parseHash("#preset=kozai&inclination=50&still=1");
+    assert.equal(valid.preset, "kozai");
+    assert.equal(valid.inclination, 50);
+    assert.equal(valid.still, true);
+
+    assert.equal(parseHash("#preset=kozai&inclination=-5").inclination, null);
+    assert.equal(parseHash("#preset=kozai&inclination=200").inclination, null);
+    assert.equal(parseHash("#preset=kozai&inclination=abc").inclination, null);
   });
 
   // Rejects unknown integrators, non-positive days, and incomplete camera tuples cleanly.
@@ -61,6 +75,7 @@ describe("stepButtonLabel", () => {
     assert.equal(stepButtonLabel("trojans"), "+180 d");
     assert.equal(stepButtonLabel("resonance"), "+10 yr");
     assert.equal(stepButtonLabel("showdown"), "+5 yr");
+    assert.equal(stepButtonLabel("kozai"), "+500 yr");
     assert.equal(stepButtonLabel("unknown"), `+${PRESET_META.inner.stepDays} d`);
   });
 });

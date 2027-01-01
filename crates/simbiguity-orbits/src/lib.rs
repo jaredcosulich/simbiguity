@@ -93,8 +93,8 @@ pub use kepler::{
 };
 pub use resonance::{classify_resonance, period_ratio, resonant_angle, ResonanceBehaviour};
 pub use system::{
-    circular_speed, Body, BodyId, System, SystemInput, SystemSnapshot, SystemState, TestParticle,
-    TestParticleId,
+    circular_speed, kozai_constant, kozai_max_eccentricity, Body, BodyId, System, SystemInput,
+    SystemSnapshot, SystemState, TestParticle, TestParticleId, KOZAI_CRITICAL_INCLINATION_RAD,
 };
 pub use three_body::{
     jacobi_constant, l1_distance_from_secondary, l4_libration_frequencies, lagrange_points,

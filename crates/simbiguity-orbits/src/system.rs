@@ -10,7 +10,9 @@ use crate::constants::G_NEWTON;
 use crate::error::OrbitsError;
 use crate::integrate::{step_system, Integrator};
 use crate::kepler::{propagate_universal, state_to_elements, Elements};
-pub use crate::presets::circular_speed;
+pub use crate::presets::{
+    circular_speed, kozai_constant, kozai_max_eccentricity, KOZAI_CRITICAL_INCLINATION_RAD,
+};
 pub use crate::system_sim::{SystemInput, SystemSnapshot, SystemState};
 
 /// Newtype identifier for a massive body inside a [`System`].

@@ -4,20 +4,18 @@
 use std::string::String;
 use std::vec::Vec;
 
-use core::f64::consts::TAU;
-
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_orbits::{
-    areal_velocity, lagrange_points, period, BodyId, Integrator, System, DAY, GM_SUN,
-    JPL_J2000_PLANETS,
+    areal_velocity, lagrange_points, period, BodyId, Integrator, System, TestParticleId, DAY,
+    GM_SUN, JPL_J2000_PLANETS,
 };
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, Mesh, MeshId, NodeId, OrbitCamera, Scene,
 };
 
 use crate::presets::{body_visual_radius, ecliptic_m_to_scene, PresetKind, ScaleMode};
-use crate::scene_geometry::{build_wedge_fan, set_node_sphere};
+use crate::scene_geometry::{build_orbit_tube_mesh, build_wedge_fan, set_node_sphere};
 use crate::textures::PlanetTextures;
 
 /// Orbit trail sample count per planet.
@@ -57,6 +55,11 @@ pub struct OrbitsView {
     pub(crate) trojan_l1_count: usize,
     /// Mercury equal-area wedge spread measured from the 12 wedges.
     pub(crate) equal_area_spread: f64,
+    /// Kozai preset initial inclination (deg), initial conserved constant, peak `e`, and chart samples.
+    pub(crate) kozai_init_incl_deg: f64,
+    pub(crate) kozai_initial_constant: f64,
+    pub(crate) kozai_observed_e_max: f64,
+    pub(crate) kozai_series: Vec<(f64, f64, f64)>,
     /// 3D scene and camera.
     pub scene: Scene,
     /// Orbit camera.
@@ -75,6 +78,11 @@ pub struct OrbitsView {
     pub(crate) you_are_here_node: Option<NodeId>,
     /// Index in `scene.instances` for L4, L5, L1 Trojan particle swarms (when active).
     pub(crate) trojan_inst_indices: Option<(usize, usize, usize)>,
+    /// Kozai preset companion star, planet, and orbit-trail handles.
+    pub(crate) kozai_companion_node: Option<NodeId>,
+    pub(crate) kozai_companion_trail_mesh: Option<MeshId>,
+    pub(crate) kozai_planet_node: Option<NodeId>,
+    pub(crate) kozai_planet_trail_mesh: Option<MeshId>,
     /// Planet procedural textures.
     #[allow(dead_code)]
     pub(crate) textures: PlanetTextures,
@@ -164,15 +172,8 @@ impl OrbitsView {
                 .system
                 .osculating_elements(body_id)
                 .unwrap_or_else(|_| JPL_J2000_PLANETS[p_idx].elements_j2000());
-            let mut pts = Vec::with_capacity(ORBIT_RING_SAMPLES + 1);
-            for k in 0..=ORBIT_RING_SAMPLES {
-                let mut e_k = el;
-                e_k.mean_anomaly = (k as f64 / ORBIT_RING_SAMPLES as f64) * TAU;
-                if let Ok((pos_m, _)) = simbiguity_orbits::elements_to_state(&e_k, GM_SUN) {
-                    pts.push(ecliptic_m_to_scene(pos_m, self.scale_mode));
-                }
-            }
-            let mesh = Mesh::tube(&pts, tube_r, 6);
+            let mesh =
+                build_orbit_tube_mesh(&el, GM_SUN, self.scale_mode, tube_r, ORBIT_RING_SAMPLES);
             if let Some(slot) = self
                 .scene
                 .meshes
@@ -180,6 +181,46 @@ impl OrbitsView {
             {
                 *slot = mesh;
             }
+        }
+        if self.preset == PresetKind::Kozai {
+            if let Some(comp_mesh) = self.kozai_companion_trail_mesh {
+                if let Ok(el) = self.system.osculating_elements(BodyId(1)) {
+                    let mesh = build_orbit_tube_mesh(
+                        &el,
+                        2.0 * GM_SUN,
+                        self.scale_mode,
+                        tube_r * 1.15,
+                        ORBIT_RING_SAMPLES,
+                    );
+                    if let Some(slot) = self.scene.meshes.get_mut(comp_mesh.0 as usize) {
+                        *slot = mesh;
+                    }
+                }
+            }
+            self.rebuild_kozai_planet_trail();
+        }
+        self.bump_mesh_version();
+    }
+
+    pub(crate) fn rebuild_kozai_planet_trail(&mut self) {
+        let Some(pm) = self.kozai_planet_trail_mesh else {
+            return;
+        };
+        let tube_r = match self.scale_mode {
+            ScaleMode::Orrery => 0.024,
+            ScaleMode::TrueScale => 0.045,
+        };
+        let mesh = self
+            .system
+            .particle_osculating_elements(TestParticleId(0))
+            .map_or_else(
+                |_| Mesh::default(),
+                |el| {
+                    build_orbit_tube_mesh(&el, GM_SUN, self.scale_mode, tube_r, ORBIT_RING_SAMPLES)
+                },
+            );
+        if let Some(slot) = self.scene.meshes.get_mut(pm.0 as usize) {
+            *slot = mesh;
         }
         self.bump_mesh_version();
     }
@@ -220,42 +261,7 @@ impl OrbitsView {
             *position = Vec3::ZERO;
         }
 
-        // Spin planets slightly with time for visual life.
-        let spin_rad = (self.system.time_s() / DAY) * 0.35;
-
-        for (i, &p_idx) in self.planet_indices.iter().enumerate() {
-            let rel_m = self.system.bodies()[i + 1].pos - sun_pos_m;
-            let pos = ecliptic_m_to_scene(rel_m, self.scale_mode);
-            let r = body_visual_radius(Some(p_idx), self.scale_mode);
-            let rot = Mat4::rotation(Quat::from_axis_angle(
-                Vec3::Y,
-                spin_rad * (0.4 + 0.1 * (i as f64)),
-            ));
-            let xform = Mat4::translation(pos) * rot * Mat4::scale(Vec3::new(r, r, r));
-            if let Some(n) = self.scene.nodes.get_mut(self.planet_nodes[i].0) {
-                n.transform = xform;
-            }
-            // Saturn's iconic tilted ring disc (26.7° obliquity).
-            if p_idx == 5 {
-                if let Some(rn) = self.saturn_ring_node {
-                    let tilt =
-                        Mat4::rotation(Quat::from_axis_angle(Vec3::X, 26.7_f64.to_radians()));
-                    let ring_xf = Mat4::translation(pos) * tilt * Mat4::scale(Vec3::new(r, r, r));
-                    if let Some(n) = self.scene.nodes.get_mut(rn.0) {
-                        n.transform = ring_xf;
-                    }
-                }
-            }
-            // Earth "You are here" marker ring in True Scale mode.
-            if p_idx == 2 {
-                if let Some(yah) = self.you_are_here_node {
-                    if let Some(n) = self.scene.nodes.get_mut(yah.0) {
-                        n.visible = self.scale_mode == ScaleMode::TrueScale;
-                        n.transform = Mat4::translation(pos);
-                    }
-                }
-            }
-        }
+        self.sync_planet_transforms(sun_pos_m);
 
         // Hohmann spacecraft sphere.
         if let Some(cn) = self.hohmann_craft_node {
@@ -270,53 +276,97 @@ impl OrbitsView {
             }
         }
 
-        // Lagrange point markers & Trojan/L1 swarms.
+        if self.preset == PresetKind::Kozai {
+            self.sync_kozai_transforms(sun_pos_m, sun_r);
+        }
         if self.preset == PresetKind::Trojans {
-            if let Some(jup_idx) = self.planet_indices.iter().position(|&p| p == 4) {
-                let jup = self.system.bodies()[jup_idx + 1];
-                let r_j = jup.pos - sun_pos_m;
-                let v_j = jup.vel - self.system.bodies()[0].vel;
-                let mu = jup.gm / (self.system.bodies()[0].gm + jup.gm);
-                if let Ok(lp) = lagrange_points(mu) {
-                    let r_hat = r_j.normalize().unwrap_or(Vec3::X);
-                    let h_hat = r_j.cross(v_j).normalize().unwrap_or(Vec3::Z);
-                    let t_hat = h_hat.cross(r_hat);
-                    let sep = r_j.length();
-                    let pts = [lp.l1, lp.l2, lp.l3, lp.l4, lp.l5];
-                    for (k, &pt_rot) in pts.iter().enumerate() {
-                        // In rotating frame primary is at (-mu, 0), so heliocentric offset is (x + mu, y).
-                        let heliocentric =
-                            r_hat * ((pt_rot.x + mu) * sep) + t_hat * (pt_rot.y * sep);
-                        let p_scene = ecliptic_m_to_scene(heliocentric, self.scale_mode);
-                        if let Some(&nid) = self.lagrange_nodes.get(k) {
-                            set_node_sphere(&mut self.scene, nid, p_scene, 0.085);
-                        }
+            self.sync_trojan_transforms(sun_pos_m);
+        }
+    }
+
+    fn sync_planet_transforms(&mut self, sun_pos_m: Vec3) {
+        let spin_rad = (self.system.time_s() / DAY) * 0.35;
+        for (i, &p_idx) in self.planet_indices.iter().enumerate() {
+            let rel_m = self.system.bodies()[i + 1].pos - sun_pos_m;
+            let pos = ecliptic_m_to_scene(rel_m, self.scale_mode);
+            let r = body_visual_radius(Some(p_idx), self.scale_mode);
+            let rot = Mat4::rotation(Quat::from_axis_angle(
+                Vec3::Y,
+                spin_rad * (0.4 + 0.1 * (i as f64)),
+            ));
+            let xform = Mat4::translation(pos) * rot * Mat4::scale(Vec3::new(r, r, r));
+            if let Some(n) = self.scene.nodes.get_mut(self.planet_nodes[i].0) {
+                n.transform = xform;
+            }
+            if p_idx == 5 {
+                if let Some(rn) = self.saturn_ring_node {
+                    let tilt =
+                        Mat4::rotation(Quat::from_axis_angle(Vec3::X, 26.7_f64.to_radians()));
+                    let ring_xf = Mat4::translation(pos) * tilt * Mat4::scale(Vec3::new(r, r, r));
+                    if let Some(n) = self.scene.nodes.get_mut(rn.0) {
+                        n.transform = ring_xf;
                     }
                 }
             }
-
-            if let Some((i_l4, i_l5, i_l1)) = self.trojan_inst_indices {
-                let parts = self.system.particles();
-                let n4 = self.trojan_l4_count.min(parts.len());
-                let n5 = self.trojan_l5_count.min(parts.len().saturating_sub(n4));
-                let l4_slice = &parts[..n4];
-                let l5_slice = &parts[n4..n4 + n5];
-                let l1_slice = &parts[n4 + n5..];
-
-                if let Some(inst) = self.scene.instances.get_mut(i_l4) {
-                    inst.offsets = l4_slice
-                        .iter()
-                        .map(|p| ecliptic_m_to_scene(p.pos - sun_pos_m, self.scale_mode))
-                        .collect();
+            if p_idx == 2 {
+                if let Some(yah) = self.you_are_here_node {
+                    if let Some(n) = self.scene.nodes.get_mut(yah.0) {
+                        n.visible = self.scale_mode == ScaleMode::TrueScale;
+                        n.transform = Mat4::translation(pos);
+                    }
                 }
-                if let Some(inst) = self.scene.instances.get_mut(i_l5) {
-                    inst.offsets = l5_slice
-                        .iter()
-                        .map(|p| ecliptic_m_to_scene(p.pos - sun_pos_m, self.scale_mode))
-                        .collect();
+            }
+        }
+    }
+
+    fn sync_kozai_transforms(&mut self, sun_pos_m: Vec3, sun_r: f64) {
+        if let (Some(comp_node), Some(comp)) =
+            (self.kozai_companion_node, self.system.bodies().get(1))
+        {
+            let pos = ecliptic_m_to_scene(comp.pos - sun_pos_m, self.scale_mode);
+            set_node_sphere(&mut self.scene, comp_node, pos, sun_r * 0.85);
+        }
+        if let (Some(p_node), Some(p)) = (self.kozai_planet_node, self.system.particles().first()) {
+            let pos = ecliptic_m_to_scene(p.pos - sun_pos_m, self.scale_mode);
+            let pr = if self.scale_mode == ScaleMode::Orrery {
+                0.16
+            } else {
+                0.12
+            };
+            set_node_sphere(&mut self.scene, p_node, pos, pr);
+        }
+    }
+
+    fn sync_trojan_transforms(&mut self, sun_pos_m: Vec3) {
+        if let Some(jup_idx) = self.planet_indices.iter().position(|&p| p == 4) {
+            let jup = self.system.bodies()[jup_idx + 1];
+            let r_j = jup.pos - sun_pos_m;
+            let v_j = jup.vel - self.system.bodies()[0].vel;
+            let mu = jup.gm / (self.system.bodies()[0].gm + jup.gm);
+            if let Ok(lp) = lagrange_points(mu) {
+                let r_hat = r_j.normalize().unwrap_or(Vec3::X);
+                let h_hat = r_j.cross(v_j).normalize().unwrap_or(Vec3::Z);
+                let t_hat = h_hat.cross(r_hat);
+                let sep = r_j.length();
+                let pts = [lp.l1, lp.l2, lp.l3, lp.l4, lp.l5];
+                for (k, &pt_rot) in pts.iter().enumerate() {
+                    let heliocentric = r_hat * ((pt_rot.x + mu) * sep) + t_hat * (pt_rot.y * sep);
+                    let p_scene = ecliptic_m_to_scene(heliocentric, self.scale_mode);
+                    if let Some(&nid) = self.lagrange_nodes.get(k) {
+                        set_node_sphere(&mut self.scene, nid, p_scene, 0.085);
+                    }
                 }
-                if let Some(inst) = self.scene.instances.get_mut(i_l1) {
-                    inst.offsets = l1_slice
+            }
+        }
+
+        if let Some((i_l4, i_l5, i_l1)) = self.trojan_inst_indices {
+            let parts = self.system.particles();
+            let n4 = self.trojan_l4_count.min(parts.len());
+            let n5 = self.trojan_l5_count.min(parts.len().saturating_sub(n4));
+            let slices = [&parts[..n4], &parts[n4..n4 + n5], &parts[n4 + n5..]];
+            for (inst_idx, slice) in [i_l4, i_l5, i_l1].into_iter().zip(slices) {
+                if let Some(inst) = self.scene.instances.get_mut(inst_idx) {
+                    inst.offsets = slice
                         .iter()
                         .map(|p| ecliptic_m_to_scene(p.pos - sun_pos_m, self.scale_mode))
                         .collect();

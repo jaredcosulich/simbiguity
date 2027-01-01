@@ -4,7 +4,7 @@ use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_orbits::{Integrator, OrbitsError, System};
+use simbiguity_orbits::{kozai_constant, Integrator, OrbitsError, System};
 use simbiguity_render::{
     CommandBuffer, FrameBuf, Instances, LightSource, Look, LookFlags, Maps, Material, Mesh, MeshId,
     NodeId, Scene,
@@ -24,6 +24,10 @@ struct OverlayHandles {
     hohmann_craft_node: Option<NodeId>,
     lagrange_nodes: Vec<NodeId>,
     trojan_inst_indices: Option<(usize, usize, usize)>,
+    kozai_companion_node: Option<NodeId>,
+    kozai_companion_trail_mesh: Option<MeshId>,
+    kozai_planet_node: Option<NodeId>,
+    kozai_planet_trail_mesh: Option<MeshId>,
 }
 
 fn configure_scene_look_and_sun(scene: &mut Scene) {
@@ -94,84 +98,144 @@ fn build_planet_nodes(
     (planet_nodes, saturn_ring_node, orbit_trail_meshes)
 }
 
+fn build_inner_overlays(scene: &mut Scene) -> (MeshId, MeshId) {
+    let m_even = scene.add_mesh(Mesh::default());
+    let m_odd = scene.add_mesh(Mesh::default());
+    scene.dynamic_meshes.push(m_even);
+    scene.dynamic_meshes.push(m_odd);
+    let mat_even = Material::emissive([0.98, 0.72, 0.22], 0.6, 0.55).with_alpha(0.36);
+    let mat_odd = Material::emissive([0.22, 0.78, 0.92], 0.6, 0.48).with_alpha(0.32);
+    scene.add_node(m_even, Mat4::IDENTITY, mat_even);
+    scene.add_node(m_odd, Mat4::IDENTITY, mat_odd);
+    (m_even, m_odd)
+}
+
+fn build_hohmann_overlays(scene: &mut Scene, marker_mesh: MeshId) -> (MeshId, NodeId) {
+    let tm = scene.add_mesh(Mesh::default());
+    scene.dynamic_meshes.push(tm);
+    let tmat = Material::emissive([0.32, 0.96, 1.0], 0.3, 2.2);
+    scene.add_node(tm, Mat4::IDENTITY, tmat);
+    let cmat = Material::emissive([0.92, 0.98, 1.0], 0.2, 4.0);
+    let cn = scene.add_node(marker_mesh, Mat4::IDENTITY, cmat);
+    (tm, cn)
+}
+
+fn build_trojan_overlays(
+    scene: &mut Scene,
+    marker_mesh: MeshId,
+) -> (Vec<NodeId>, (usize, usize, usize)) {
+    let mut lagrange_nodes = Vec::with_capacity(5);
+    for idx in 0..5 {
+        let col = if idx < 3 {
+            [1.0, 0.38, 0.22]
+        } else {
+            [0.24, 0.96, 0.52]
+        };
+        lagrange_nodes.push(scene.add_node(
+            marker_mesh,
+            Mat4::IDENTITY,
+            Material::emissive(col, 0.3, 2.4),
+        ));
+    }
+    let i_l4 = scene.instances.len();
+    scene.instances.push(Instances {
+        mesh: marker_mesh,
+        material: Material::emissive([0.28, 0.96, 0.56], 0.4, 2.2),
+        scale: 0.068,
+        offsets: Vec::new(),
+    });
+    let i_l5 = scene.instances.len();
+    scene.instances.push(Instances {
+        mesh: marker_mesh,
+        material: Material::emissive([0.22, 0.84, 0.98], 0.4, 2.2),
+        scale: 0.068,
+        offsets: Vec::new(),
+    });
+    let i_l1 = scene.instances.len();
+    scene.instances.push(Instances {
+        mesh: marker_mesh,
+        material: Material::emissive([1.0, 0.45, 0.20], 0.4, 2.4),
+        scale: 0.072,
+        offsets: Vec::new(),
+    });
+    (lagrange_nodes, (i_l4, i_l5, i_l1))
+}
+
+fn build_kozai_overlays(
+    scene: &mut Scene,
+    sphere_mesh: MeshId,
+) -> (NodeId, MeshId, NodeId, MeshId) {
+    let comp_node = scene.add_node(
+        sphere_mesh,
+        Mat4::IDENTITY,
+        Material::emissive([1.0, 0.82, 0.48], 0.25, 8.0),
+    );
+    let comp_trail = scene.add_mesh(Mesh::default());
+    scene.dynamic_meshes.push(comp_trail);
+    scene.add_node(
+        comp_trail,
+        Mat4::IDENTITY,
+        Material::emissive([0.95, 0.74, 0.34], 0.5, 0.65),
+    );
+    let planet_node = scene.add_node(
+        sphere_mesh,
+        Mat4::IDENTITY,
+        Material::emissive([0.32, 0.86, 1.0], 0.3, 3.2),
+    );
+    let planet_trail = scene.add_mesh(Mesh::default());
+    scene.dynamic_meshes.push(planet_trail);
+    scene.add_node(
+        planet_trail,
+        Mat4::IDENTITY,
+        Material::emissive([0.28, 0.88, 1.0], 0.35, 1.8),
+    );
+    (comp_node, comp_trail, planet_node, planet_trail)
+}
+
 fn build_preset_overlays(
     scene: &mut Scene,
     preset: PresetKind,
+    sphere_mesh: MeshId,
     marker_mesh: MeshId,
 ) -> OverlayHandles {
-    let (wedge_even_mesh, wedge_odd_mesh) = if preset == PresetKind::Inner {
-        let m_even = scene.add_mesh(Mesh::default());
-        let m_odd = scene.add_mesh(Mesh::default());
-        scene.dynamic_meshes.push(m_even);
-        scene.dynamic_meshes.push(m_odd);
-        let mat_even = Material::emissive([0.98, 0.72, 0.22], 0.6, 0.55).with_alpha(0.36);
-        let mat_odd = Material::emissive([0.22, 0.78, 0.92], 0.6, 0.48).with_alpha(0.32);
-        scene.add_node(m_even, Mat4::IDENTITY, mat_even);
-        scene.add_node(m_odd, Mat4::IDENTITY, mat_odd);
-        (Some(m_even), Some(m_odd))
-    } else {
-        (None, None)
+    let mut handles = OverlayHandles {
+        wedge_even_mesh: None,
+        wedge_odd_mesh: None,
+        hohmann_trail_mesh: None,
+        hohmann_craft_node: None,
+        lagrange_nodes: Vec::new(),
+        trojan_inst_indices: None,
+        kozai_companion_node: None,
+        kozai_companion_trail_mesh: None,
+        kozai_planet_node: None,
+        kozai_planet_trail_mesh: None,
     };
-
-    let (hohmann_trail_mesh, hohmann_craft_node) = if preset == PresetKind::Hohmann {
-        let tm = scene.add_mesh(Mesh::default());
-        scene.dynamic_meshes.push(tm);
-        let tmat = Material::emissive([0.32, 0.96, 1.0], 0.3, 2.2);
-        scene.add_node(tm, Mat4::IDENTITY, tmat);
-        let cmat = Material::emissive([0.92, 0.98, 1.0], 0.2, 4.0);
-        let cn = scene.add_node(marker_mesh, Mat4::IDENTITY, cmat);
-        (Some(tm), Some(cn))
-    } else {
-        (None, None)
-    };
-
-    let mut lagrange_nodes = Vec::new();
-    let mut trojan_inst_indices = None;
-    if preset == PresetKind::Trojans {
-        for idx in 0..5 {
-            let col = if idx < 3 {
-                [1.0, 0.38, 0.22]
-            } else {
-                [0.24, 0.96, 0.52]
-            };
-            lagrange_nodes.push(scene.add_node(
-                marker_mesh,
-                Mat4::IDENTITY,
-                Material::emissive(col, 0.3, 2.4),
-            ));
+    match preset {
+        PresetKind::Inner => {
+            let (even, odd) = build_inner_overlays(scene);
+            handles.wedge_even_mesh = Some(even);
+            handles.wedge_odd_mesh = Some(odd);
         }
-        let i_l4 = scene.instances.len();
-        scene.instances.push(Instances {
-            mesh: marker_mesh,
-            material: Material::emissive([0.28, 0.96, 0.56], 0.4, 2.2),
-            scale: 0.068,
-            offsets: Vec::new(),
-        });
-        let i_l5 = scene.instances.len();
-        scene.instances.push(Instances {
-            mesh: marker_mesh,
-            material: Material::emissive([0.22, 0.84, 0.98], 0.4, 2.2),
-            scale: 0.068,
-            offsets: Vec::new(),
-        });
-        let i_l1 = scene.instances.len();
-        scene.instances.push(Instances {
-            mesh: marker_mesh,
-            material: Material::emissive([1.0, 0.45, 0.20], 0.4, 2.4),
-            scale: 0.072,
-            offsets: Vec::new(),
-        });
-        trojan_inst_indices = Some((i_l4, i_l5, i_l1));
+        PresetKind::Hohmann => {
+            let (tm, cn) = build_hohmann_overlays(scene, marker_mesh);
+            handles.hohmann_trail_mesh = Some(tm);
+            handles.hohmann_craft_node = Some(cn);
+        }
+        PresetKind::Trojans => {
+            let (nodes, indices) = build_trojan_overlays(scene, marker_mesh);
+            handles.lagrange_nodes = nodes;
+            handles.trojan_inst_indices = Some(indices);
+        }
+        PresetKind::Kozai => {
+            let (cn, ct, pn, pt) = build_kozai_overlays(scene, sphere_mesh);
+            handles.kozai_companion_node = Some(cn);
+            handles.kozai_companion_trail_mesh = Some(ct);
+            handles.kozai_planet_node = Some(pn);
+            handles.kozai_planet_trail_mesh = Some(pt);
+        }
+        PresetKind::Resonance | PresetKind::Showdown => {}
     }
-
-    OverlayHandles {
-        wedge_even_mesh,
-        wedge_odd_mesh,
-        hohmann_trail_mesh,
-        hohmann_craft_node,
-        lagrange_nodes,
-        trojan_inst_indices,
-    }
+    handles
 }
 
 type ShowdownCopy = Option<(System, f64)>;
@@ -236,7 +300,7 @@ impl OrbitsView {
             n.visible = false;
         }
 
-        let overlays = build_preset_overlays(&mut scene, preset, marker_mesh);
+        let overlays = build_preset_overlays(&mut scene, preset, sphere_mesh, marker_mesh);
         let (showdown_leapfrog, showdown_rk4) = build_showdown_copies(preset, &system);
 
         let mut view = Self {
@@ -260,6 +324,10 @@ impl OrbitsView {
             trojan_l5_count: 0,
             trojan_l1_count: 0,
             equal_area_spread: 0.0,
+            kozai_init_incl_deg: 65.0,
+            kozai_initial_constant: kozai_constant(0.01, 65.0_f64.to_radians()),
+            kozai_observed_e_max: 0.01,
+            kozai_series: Vec::new(),
             scene,
             camera: preset_camera(preset, scale_mode),
             sun_node,
@@ -274,6 +342,10 @@ impl OrbitsView {
             lagrange_nodes: overlays.lagrange_nodes,
             you_are_here_node: Some(yah_node),
             trojan_inst_indices: overlays.trojan_inst_indices,
+            kozai_companion_node: overlays.kozai_companion_node,
+            kozai_companion_trail_mesh: overlays.kozai_companion_trail_mesh,
+            kozai_planet_node: overlays.kozai_planet_node,
+            kozai_planet_trail_mesh: overlays.kozai_planet_trail_mesh,
             textures,
             mesh_version: 1,
             seed,
@@ -309,6 +381,9 @@ impl OrbitsView {
             PresetKind::Showdown => {
                 self.record_showdown_sample();
                 self.step_days(40.0 * 365.25)?;
+            }
+            PresetKind::Kozai => {
+                self.record_kozai_sample();
             }
         }
         Ok(())

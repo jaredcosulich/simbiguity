@@ -5,10 +5,10 @@ use simbiguity_math::{
     float::{ln, sqrt},
     Vec3,
 };
-use simbiguity_orbits::{AU, DAY};
+use simbiguity_orbits::{AU, DAY, JULIAN_YEAR};
 use simbiguity_render::OrbitCamera;
 
-/// Showcase preset selector matching the five demo tabs.
+/// Showcase preset selector matching the six demo tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PresetKind {
     /// Inner planets & Mercury's Kepler 2nd-law equal-area wedges.
@@ -21,10 +21,12 @@ pub enum PresetKind {
     Resonance = 3,
     /// Parallel RK4 vs Leapfrog vs Yoshida4 energy-drift showdown (+ true scale).
     Showdown = 4,
+    /// Planet tilted to a distant companion star undergoing Kozai–Lidov cycles.
+    Kozai = 5,
 }
 
 impl PresetKind {
-    /// Parses a numeric preset code (`0..=4`).
+    /// Parses a numeric preset code (`0..=5`).
     pub fn from_code(code: u32) -> Option<Self> {
         match code {
             0 => Some(Self::Inner),
@@ -32,6 +34,7 @@ impl PresetKind {
             2 => Some(Self::Trojans),
             3 => Some(Self::Resonance),
             4 => Some(Self::Showdown),
+            5 => Some(Self::Kozai),
             _ => None,
         }
     }
@@ -44,6 +47,7 @@ impl PresetKind {
             Self::Trojans => "trojans",
             Self::Resonance => "resonance",
             Self::Showdown => "showdown",
+            Self::Kozai => "kozai",
         }
     }
 
@@ -55,6 +59,7 @@ impl PresetKind {
             Self::Trojans => 360.0,
             Self::Resonance => 14_610.0, // ~40 yr/s
             Self::Showdown => 730.5,     // 2 yr/s
+            Self::Kozai => 36_525.0,     // 100 yr/s
         }
     }
 
@@ -66,6 +71,7 @@ impl PresetKind {
             Self::Trojans => 5.0 * DAY,
             Self::Resonance => 30.0 * DAY,
             Self::Showdown => 2.0 * DAY,
+            Self::Kozai => JULIAN_YEAR / 200.0,
         }
     }
 }
@@ -164,6 +170,7 @@ pub fn preset_camera(kind: PresetKind, scale_mode: ScaleMode) -> OrbitCamera {
         (PresetKind::Trojans, ScaleMode::Orrery) => (0.42, 0.95, 13.8),
         (PresetKind::Resonance, ScaleMode::Orrery) => (0.62, 0.62, 20.5),
         (PresetKind::Showdown, ScaleMode::Orrery) => (0.48, 0.76, 17.5),
+        (PresetKind::Kozai, ScaleMode::Orrery) => (0.55, 0.42, 13.5),
         (_, ScaleMode::TrueScale) => (0.50, 0.68, 14.5),
     };
     OrbitCamera {

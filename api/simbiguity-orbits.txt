@@ -106,7 +106,7 @@ lib.rs: pub use error::OrbitsError
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use kepler::{areal_velocity, elements_to_state, period, propagate_universal, solve_kepler, state_to_elements, stumpff_c, stumpff_s, vis_viva, wrap_two_pi, Elements}
 lib.rs: pub use resonance::{classify_resonance, period_ratio, resonant_angle, ResonanceBehaviour}
-lib.rs: pub use system::{circular_speed, Body, BodyId, System, SystemInput, SystemSnapshot, SystemState, TestParticle, TestParticleId}
+lib.rs: pub use system::{circular_speed, kozai_constant, kozai_max_eccentricity, Body, BodyId, System, SystemInput, SystemSnapshot, SystemState, TestParticle, TestParticleId, KOZAI_CRITICAL_INCLINATION_RAD}
 lib.rs: pub use three_body::{jacobi_constant, l1_distance_from_secondary, l4_libration_frequencies, lagrange_points, routh_stable, LagrangePoints, ROUTH_CRITICAL_MU}
 lib.rs: pub use transfer::{hohmann, synodic_period, HohmannTransfer}
 presets.rs: impl System :: pub fn solar_system_j2000() -> Self
@@ -114,6 +114,10 @@ presets.rs: impl System :: pub fn solar_system_with_pluto_j2000() -> Self
 presets.rs: impl System :: pub fn outer_solar_system_with_pluto_j2000() -> Self
 presets.rs: impl System :: pub fn seed_trojan_swarm(&mut self, primary: BodyId, secondary: BodyId, count: usize, l4: bool, spread_m: f64) -> Result<usize, OrbitsError>
 presets.rs: impl System :: pub fn seed_asteroid_belt(&mut self, central: BodyId, count: usize, r_min_m: f64, r_max_m: f64, max_inclination_rad: f64) -> Result<usize, OrbitsError>
+presets.rs: impl System :: pub fn planet_in_binary_kozai(inclination_rad: f64, integrator: Integrator) -> Result<Self, OrbitsError>
+presets.rs: pub const KOZAI_CRITICAL_INCLINATION_RAD: f64 = 0.684_719_203_002_283
+presets.rs: pub fn kozai_max_eccentricity(inclination_rad: f64) -> f64
+presets.rs: pub fn kozai_constant(eccentricity: f64, inclination_rad: f64) -> f64
 presets.rs: pub fn circular_speed(radius_m: f64, gm: f64) -> f64
 resonance.rs: pub enum ResonanceBehaviour
 resonance.rs: ResonanceBehaviour :: Librating
@@ -121,7 +125,7 @@ resonance.rs: ResonanceBehaviour :: Circulating
 resonance.rs: pub fn period_ratio(a_outer: f64, a_inner: f64) -> Result<f64, OrbitsError>
 resonance.rs: pub fn resonant_angle(p: i32, q: i32, lambda_inner: f64, lambda_outer: f64, varpi_outer: f64) -> f64
 resonance.rs: pub fn classify_resonance(angles_rad: &[f64]) -> Result<ResonanceBehaviour, OrbitsError>
-system.rs: pub use crate::presets::circular_speed
+system.rs: pub use crate::presets::{circular_speed, kozai_constant, kozai_max_eccentricity, KOZAI_CRITICAL_INCLINATION_RAD}
 system.rs: pub use crate::system_sim::{SystemInput, SystemSnapshot, SystemState}
 system.rs: pub struct BodyId(pub usize)
 system.rs: impl BodyId :: pub const fn index(self) -> usize

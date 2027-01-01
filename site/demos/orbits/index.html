@@ -77,6 +77,7 @@
     <button role="tab" data-preset="trojans">Jupiter's Trojans (L4/L5)</button>
     <button role="tab" data-preset="resonance">Neptune–Pluto 3:2</button>
     <button role="tab" data-preset="showdown">Integrator showdown</button>
+    <button role="tab" data-preset="kozai">Planet in a binary (Kozai)</button>
   </nav>
 
   <section>
@@ -102,6 +103,12 @@
           </span>
           <span id="trojan-actions" class="extra-actions" hidden>
             <button id="reseed-trojans" type="button">Reseed L4/L5 + L1 swarms</button>
+          </span>
+          <span id="kozai-actions" class="extra-actions" hidden>
+            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.85rem;">
+              <span>Inclination i₀: <b id="kozai-inc-val">65°</b></span>
+              <input id="kozai-inc-slider" type="range" min="0" max="85" step="1" value="65">
+            </label>
           </span>
           <label style="margin-left:auto; display:inline-flex; align-items:center; gap:0.4rem; font-size:0.85rem;">
             <span>Integrator:</span>
@@ -188,6 +195,16 @@
             <div class="row"><span>Yoshida4 |ΔE/E₀|</span><b id="r-sd-y4">–</b></div>
             <div class="row"><span>Leapfrog |ΔE/E₀|</span><b id="r-sd-lf">–</b></div>
             <div class="row"><span>RK4 |ΔE/E₀| (drifts!)</span><b id="r-sd-rk4">–</b></div>
+          </div>
+
+          <div id="box-kozai" class="preset-box" hidden>
+            <h3>Kozai–Lidov Cycle (i_crit = 39.23°)</h3>
+            <div class="row"><span>Initial inclination i₀</span><b id="r-kozai-i0">–</b></div>
+            <div class="row"><span>Live eccentricity e</span><b id="r-kozai-e">–</b></div>
+            <div class="row"><span>Live inclination i</span><b id="r-kozai-i">–</b></div>
+            <div class="row"><span>Conserved √(1−e²)·cos i</span><b id="r-kozai-const">–</b></div>
+            <div class="row"><span>Predicted peak e_max</span><b id="r-kozai-emax-pred">–</b></div>
+            <div class="row"><span>Observed peak e</span><b id="r-kozai-emax-obs">–</b></div>
           </div>
         </div>
       </aside>

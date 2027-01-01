@@ -13,6 +13,7 @@ export const PRESETS = Object.freeze({
   trojans: 2,
   resonance: 3,
   showdown: 4,
+  kozai: 5,
 });
 
 /** Scale mode codes matching `ScaleMode` in `crates/simbiguity-orbits-wasm`. */
@@ -83,6 +84,10 @@ export class OrbitsScene {
 
   addTrojans(count = 48) {
     return this.check(this.w.orbits_add_trojans(this.handle, count >>> 0));
+  }
+
+  setKozaiInclination(inclinationDeg) {
+    return this.check(this.w.orbits_set_kozai_inclination(this.handle, inclinationDeg));
   }
 
   orbit(dYaw, dPitch) {

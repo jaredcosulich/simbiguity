@@ -12,14 +12,16 @@ mod scene;
 mod scene_build;
 mod scene_dynamics;
 mod scene_geometry;
+mod scene_metrics;
 mod textures;
 
 #[cfg(test)]
 mod tests;
 
 use std::cell::RefCell;
+use std::fmt::Write as _;
 
-use simbiguity_orbits::Integrator;
+use simbiguity_orbits::{Integrator, OrbitsError};
 
 pub use determinism::{orbits_det_probe, orbits_det_replay};
 pub use presets::{PresetKind, ScaleMode};
@@ -43,6 +45,25 @@ fn set_error(msg: &str) {
         guard.clear();
         guard.push_str(msg);
     });
+}
+
+fn set_error_display(err: impl core::fmt::Display) {
+    LAST_ERROR.with(|e| {
+        let mut guard = e.borrow_mut();
+        guard.clear();
+        let _ = write!(guard, "{err}");
+    });
+}
+
+fn finish_result(res: Option<Result<(), OrbitsError>>) -> i32 {
+    match res {
+        Some(Ok(())) => 0,
+        Some(Err(e)) => {
+            set_error_display(e);
+            -1
+        }
+        None => -1,
+    }
 }
 
 fn with_view<R>(handle: usize, f: impl FnOnce(&OrbitsView) -> R) -> Option<R> {
@@ -98,13 +119,13 @@ pub extern "C" fn orbits_last_error_len() -> usize {
 }
 
 /// Allocates a new 3D solar-system scene for `preset` (`0=inner`, `1=hohmann`,
-/// `2=trojans`, `3=resonance`, `4=showdown`) and `seed`, returning its handle
+/// `2=trojans`, `3=resonance`, `4=showdown`, `5=kozai`) and `seed`, returning its handle
 /// (or `0` on error).
 #[no_mangle]
 pub extern "C" fn orbits_new(preset: u32, seed: u32) -> usize {
     clear_error();
     let Some(kind) = PresetKind::from_code(preset) else {
-        set_error(&format!("unknown orbits preset code {preset}"));
+        set_error("unknown orbits preset code");
         return 0;
     };
     match OrbitsView::new(kind, u64::from(seed)) {
@@ -114,7 +135,7 @@ pub extern "C" fn orbits_new(preset: u32, seed: u32) -> usize {
             guard.len()
         }),
         Err(e) => {
-            set_error(&format!("{e}"));
+            set_error_display(e);
             0
         }
     }
@@ -139,16 +160,7 @@ pub extern "C" fn orbits_free(handle: usize) {
 #[no_mangle]
 pub extern "C" fn orbits_step(handle: usize, days: f64) -> i32 {
     clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.step_days(days)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            set_error(&format!("{e}"));
-            -1
-        }
-    }
+    finish_result(with_view_mut(handle, |v| v.step_days(days)))
 }
 
 /// Switches between Orrery (`0`) and True Scale (`1`) views.
@@ -156,7 +168,7 @@ pub extern "C" fn orbits_step(handle: usize, days: f64) -> i32 {
 pub extern "C" fn orbits_set_scale_mode(handle: usize, mode: u32) -> i32 {
     clear_error();
     let Some(scale) = ScaleMode::from_code(mode) else {
-        set_error(&format!("unknown scale mode {mode}"));
+        set_error("unknown scale mode");
         return -1;
     };
     if with_view_mut(handle, |v| v.set_scale_mode(scale)).is_some() {
@@ -170,16 +182,7 @@ pub extern "C" fn orbits_set_scale_mode(handle: usize, mode: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn orbits_set_time_rate(handle: usize, days_per_sec: f64) -> i32 {
     clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.set_time_rate(days_per_sec)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            set_error(&format!("{e}"));
-            -1
-        }
-    }
+    finish_result(with_view_mut(handle, |v| v.set_time_rate(days_per_sec)))
 }
 
 /// Sets the active integrator (`0=Yoshida4`, `1=Leapfrog`, `2=WisdomHolman`, `3=Rk4`).
@@ -192,7 +195,7 @@ pub extern "C" fn orbits_set_integrator(handle: usize, code: u32) -> i32 {
         2 => Integrator::WisdomHolman,
         3 => Integrator::Rk4,
         _ => {
-            set_error(&format!("unknown integrator code {code}"));
+            set_error("unknown integrator code");
             return -1;
         }
     };
@@ -207,32 +210,23 @@ pub extern "C" fn orbits_set_integrator(handle: usize, code: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn orbits_launch_hohmann(handle: usize, target: u32) -> i32 {
     clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.launch_hohmann(target)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            set_error(&format!("{e}"));
-            -1
-        }
-    }
+    finish_result(with_view_mut(handle, |v| v.launch_hohmann(target)))
 }
 
 /// Seeds `count` total Trojan & L1 test particles around Jupiter's Lagrange points.
 #[no_mangle]
 pub extern "C" fn orbits_add_trojans(handle: usize, count: u32) -> i32 {
     clear_error();
-    let Some(res) = with_view_mut(handle, |v| v.add_trojans(count)) else {
-        return -1;
-    };
-    match res {
-        Ok(()) => 0,
-        Err(e) => {
-            set_error(&format!("{e}"));
-            -1
-        }
-    }
+    finish_result(with_view_mut(handle, |v| v.add_trojans(count)))
+}
+
+/// Resets the Kozai–Lidov binary preset with initial planet inclination `inclination_deg` (degrees).
+#[no_mangle]
+pub extern "C" fn orbits_set_kozai_inclination(handle: usize, inclination_deg: f64) -> i32 {
+    clear_error();
+    finish_result(with_view_mut(handle, |v| {
+        v.set_kozai_inclination(inclination_deg)
+    }))
 }
 
 /// Orbits the camera by `(d_yaw, d_pitch)` radians.

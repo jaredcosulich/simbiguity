@@ -1,4 +1,27 @@
-// charts.js — 2D canvas diagnostic charts for the five solar-system presets.
+// charts.js — 2D canvas diagnostic charts for the six solar-system presets.
+
+function drawDashedHorizontal(ctx, x0, x1, y, color, dash) {
+  ctx.strokeStyle = color;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  ctx.moveTo(x0, y);
+  ctx.lineTo(x1, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function strokeSeries(ctx, series, xMin, xSpan, padL, pw, yOf, color, lineWidth) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  series.forEach((pt, idx) => {
+    const x = padL + ((pt[0] - xMin) / xSpan) * pw;
+    const y = yOf(pt);
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
 
 export function drawChart(canvas, ro) {
   if (!canvas || !ro) return;
@@ -18,6 +41,8 @@ export function drawChart(canvas, ro) {
     drawHohmannChart(ctx, w, h, ro);
   } else if (ro.preset === "trojans") {
     drawTrojansChart(ctx, w, h, ro);
+  } else if (ro.preset === "kozai") {
+    drawKozaiChart(ctx, w, h, ro);
   } else {
     drawKeplerChart(ctx, w, h, ro);
   }
@@ -39,29 +64,13 @@ export function drawResonanceChart(ctx, w, h, ro) {
     ctx.font = "10px system-ui, sans-serif";
     ctx.fillText(`${deg}°`, 4, y + 3);
   }
-  const y180 = padT + ph * 0.5;
-  ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  ctx.moveTo(padL, y180);
-  ctx.lineTo(w - padR, y180);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  drawDashedHorizontal(ctx, padL, w - padR, padT + ph * 0.5, "rgba(245, 158, 11, 0.45)", [4, 3]);
 
   const series = ro.resonanceSeries || [];
   if (series.length >= 2) {
     const xMin = series[0][0];
     const xMax = Math.max(xMin + 1, series[series.length - 1][0]);
-    ctx.strokeStyle = "#e879f9";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    series.forEach(([yr, phi], idx) => {
-      const x = padL + ((yr - xMin) / (xMax - xMin)) * pw;
-      const y = padT + ph * (1 - phi / 360);
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+    strokeSeries(ctx, series, xMin, xMax - xMin, padL, pw, ([, phi]) => padT + ph * (1 - phi / 360), "#e879f9", 1.8);
     ctx.fillStyle = "#94a3b8";
     ctx.font = "10px system-ui, sans-serif";
     ctx.fillText(`${Math.round(xMin)} yr`, padL, h - 6);
@@ -96,18 +105,20 @@ export function drawShowdownChart(ctx, w, h, ro) {
       { idx: 1, color: "#4ade80", label: "Yoshida4" },
     ];
     for (const c of curves) {
-      ctx.strokeStyle = c.color;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      series.forEach((pt, i) => {
-        const val = Math.max(1e-12, pt[c.idx]);
-        const exp = Math.max(minExp, Math.min(maxExp, Math.log10(val)));
-        const x = padL + ((pt[0] - xMin) / (xMax - xMin)) * pw;
-        const y = padT + ph * (1 - (exp - minExp) / (maxExp - minExp));
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
+      strokeSeries(
+        ctx,
+        series,
+        xMin,
+        xMax - xMin,
+        padL,
+        pw,
+        (pt) => {
+          const exp = Math.max(minExp, Math.min(maxExp, Math.log10(Math.max(1e-12, pt[c.idx]))));
+          return padT + ph * (1 - (exp - minExp) / (maxExp - minExp));
+        },
+        c.color,
+        1.8,
+      );
     }
     ctx.font = "10px system-ui, sans-serif";
     curves.forEach((c, idx) => {
@@ -217,4 +228,53 @@ export function drawTrojansChart(ctx, w, h, ro) {
   ctx.font = "10px system-ui, sans-serif";
   ctx.fillText(`Routh stability: μ_J = ${ro.jupiterMu.toExponential(2)} < 0.03852 (stable)`, pad, 158);
   ctx.fillText(`Sun–Earth L1: ${(ro.sunEarthL1Km / 1e6).toFixed(4)} million km`, pad, 176);
+}
+
+export function drawKozaiChart(ctx, w, h, ro) {
+  const padL = 34, padR = 32, padT = 20, padB = 24;
+  const pw = w - padL - padR;
+  const ph = h - padT - padB;
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  ctx.font = "10px system-ui, sans-serif";
+  for (const eTick of [0, 0.25, 0.5, 0.75, 1.0]) {
+    const y = padT + ph * (1 - eTick);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText(eTick.toFixed(2), 4, y + 3);
+    ctx.fillStyle = "#c084fc";
+    ctx.fillText(`${Math.round(eTick * 90)}°`, w - padR + 4, y + 3);
+  }
+
+  const predE = Number.isFinite(ro.kozaiPredictedEMax) ? ro.kozaiPredictedEMax : 0;
+  if (predE > 0.001) {
+    const yPred = padT + ph * (1 - Math.min(1, predE));
+    drawDashedHorizontal(ctx, padL, w - padR, yPred, "rgba(245, 158, 11, 0.75)", [4, 3]);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillText(`e_max ${predE.toFixed(3)}`, padL + 4, Math.max(padT + 9, yPred - 3));
+  }
+
+  drawDashedHorizontal(ctx, padL, w - padR, padT + ph * (1 - 39.2315 / 90), "rgba(192, 132, 252, 0.45)", [2, 3]);
+
+  const series = ro.kozaiSeries || [];
+  if (series.length >= 2) {
+    const xMin = series[0][0];
+    const xMax = Math.max(xMin + 1, series[series.length - 1][0]);
+    strokeSeries(ctx, series, xMin, xMax - xMin, padL, pw, ([, e]) => padT + ph * (1 - Math.max(0, Math.min(1, e))), "#38bdf8", 1.8);
+    strokeSeries(ctx, series, xMin, xMax - xMin, padL, pw, ([, , i]) => padT + ph * (1 - Math.max(0, Math.min(90, i)) / 90), "#c084fc", 1.5);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${Math.round(xMin)} yr`, padL, h - 6);
+    ctx.fillText(`${Math.round(xMax)} yr`, w - padR - 42, h - 6);
+  }
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText("e(t)", padL, 12);
+  ctx.fillStyle = "#c084fc";
+  ctx.fillText("i(t)", padL + 36, 12);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillText("e_max", padL + 72, 12);
 }

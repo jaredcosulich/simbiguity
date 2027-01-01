@@ -39,6 +39,14 @@ export function formatReadoutMap(ro) {
     map["r-sd-lf"] = last[2].toExponential(2);
     map["r-sd-rk4"] = last[3].toExponential(2);
   }
+  if (Number.isFinite(ro.kozaiEccentricity)) {
+    map["r-kozai-i0"] = `${ro.kozaiInitInclDeg.toFixed(1)}°`;
+    map["r-kozai-e"] = ro.kozaiEccentricity.toFixed(4);
+    map["r-kozai-i"] = `${ro.kozaiInclinationDeg.toFixed(2)}°`;
+    map["r-kozai-const"] = ro.kozaiConstant.toFixed(4);
+    map["r-kozai-emax-pred"] = ro.kozaiPredictedEMax.toFixed(4);
+    map["r-kozai-emax-obs"] = ro.kozaiObservedEMax.toFixed(4);
+  }
   return map;
 }
 
@@ -69,6 +77,10 @@ export function syncUiMeta(els, state, paused) {
   if (els.pauseBtn) els.pauseBtn.textContent = paused ? "Resume" : "Pause";
   if (els.hohmannActions) els.hohmannActions.hidden = state.preset !== "hohmann";
   if (els.trojanActions) els.trojanActions.hidden = state.preset !== "trojans";
+  if (els.kozaiActions) els.kozaiActions.hidden = state.preset !== "kozai";
+  const kozaiInc = Number.isFinite(state.inclination) ? state.inclination : 65;
+  if (els.kozaiIncSlider) els.kozaiIncSlider.value = String(kozaiInc);
+  if (els.kozaiIncVal) els.kozaiIncVal.textContent = `${kozaiInc.toFixed(0)}°`;
   for (const [k, box] of Object.entries(els.boxes || {})) {
     if (box) box.hidden = k !== state.preset;
   }

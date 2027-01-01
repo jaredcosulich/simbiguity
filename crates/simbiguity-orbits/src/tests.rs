@@ -9,11 +9,12 @@ use simbiguity_math::{
 
 use crate::{
     areal_velocity, circular_speed, classify_resonance, elements_to_state, hohmann,
-    jacobi_constant, l1_distance_from_secondary, lagrange_points, period, period_ratio,
-    propagate_universal, resonant_angle, routh_stable, solve_kepler, state_to_elements, stumpff_c,
-    stumpff_s, synodic_period, vis_viva, wrap_two_pi, BodyId, Elements, Integrator, OrbitsError,
-    Planet, ResonanceBehaviour, System, SystemInput, AU, DAY, GM_EARTH, GM_JUPITER, GM_SUN,
-    JPL_J2000_PLANETS, ROUTH_CRITICAL_MU,
+    jacobi_constant, kozai_constant, kozai_max_eccentricity, l1_distance_from_secondary,
+    lagrange_points, period, period_ratio, propagate_universal, resonant_angle, routh_stable,
+    solve_kepler, state_to_elements, stumpff_c, stumpff_s, synodic_period, vis_viva, wrap_two_pi,
+    BodyId, Elements, Integrator, OrbitsError, Planet, ResonanceBehaviour, System, SystemInput,
+    TestParticleId, AU, DAY, GM_EARTH, GM_JUPITER, GM_SUN, JPL_J2000_PLANETS,
+    KOZAI_CRITICAL_INCLINATION_RAD, ROUTH_CRITICAL_MU,
 };
 
 /// `wrap_two_pi` maps positive, negative, and multi-turn angles into `[0, 2π)`.
@@ -327,4 +328,39 @@ fn wisdom_holman_handles_single_central_body_and_fallbacks() {
     // 0 bodies, 0 particles -> no-op fallback without panic.
     let mut empty = System::new(Integrator::WisdomHolman);
     empty.try_step(Seconds(100.0)).expect("empty step");
+}
+
+/// Verifies `kozai_max_eccentricity`, `kozai_constant`, and `planet_in_binary_kozai`
+/// across sub-critical, critical, high-inclination, retrograde, and invalid inputs.
+#[test]
+fn kozai_formulas_and_binary_preset_validation() {
+    assert_eq!(kozai_max_eccentricity(0.0), 0.0);
+    assert_eq!(kozai_max_eccentricity(35.0_f64.to_radians()), 0.0);
+    assert!(kozai_max_eccentricity(KOZAI_CRITICAL_INCLINATION_RAD) < 1e-7);
+    assert!(abs(kozai_max_eccentricity(50.0_f64.to_radians()) - 0.558_01) < 1e-4);
+    assert!(abs(kozai_max_eccentricity(65.0_f64.to_radians()) - 0.838_05) < 1e-4);
+    assert!(abs(kozai_max_eccentricity(115.0_f64.to_radians()) - 0.838_05) < 1e-4);
+    assert_eq!(kozai_max_eccentricity(f64::NAN), 0.0);
+
+    let k65 = kozai_constant(0.0, 65.0_f64.to_radians());
+    assert!(abs(k65 - cos(65.0_f64.to_radians())) < 1e-15);
+    assert_eq!(kozai_constant(1.5, 0.5), 0.0);
+
+    let sys = System::planet_in_binary_kozai(65.0_f64.to_radians(), Integrator::Yoshida4)
+        .expect("valid Kozai binary");
+    assert_eq!(sys.bodies().len(), 2);
+    assert_eq!(sys.particles().len(), 1);
+    let (r_cm, v_cm) = sys.barycentre();
+    assert!(r_cm.length() < 1e-12 * AU);
+    assert!(v_cm.length() < 1e-9);
+    let el = sys
+        .particle_osculating_elements(TestParticleId(0))
+        .expect("particle elements");
+    assert!(abs(el.a - AU) / AU < 1e-12);
+    assert!(abs(el.e - 0.01) < 1e-12);
+    assert!(abs(el.i.to_degrees() - 65.0) < 1e-10);
+
+    assert!(System::planet_in_binary_kozai(-0.1, Integrator::Yoshida4).is_err());
+    assert!(System::planet_in_binary_kozai(PI + 0.1, Integrator::Yoshida4).is_err());
+    assert!(System::planet_in_binary_kozai(f64::NAN, Integrator::Yoshida4).is_err());
 }

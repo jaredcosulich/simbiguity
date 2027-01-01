@@ -19,6 +19,7 @@ lib.rs: pub extern "C" fn orbits_set_time_rate(handle: usize, days_per_sec: f64)
 lib.rs: pub extern "C" fn orbits_set_integrator(handle: usize, code: u32) -> i32
 lib.rs: pub extern "C" fn orbits_launch_hohmann(handle: usize, target: u32) -> i32
 lib.rs: pub extern "C" fn orbits_add_trojans(handle: usize, count: u32) -> i32
+lib.rs: pub extern "C" fn orbits_set_kozai_inclination(handle: usize, inclination_deg: f64) -> i32
 lib.rs: pub extern "C" fn orbits_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32
 lib.rs: pub extern "C" fn orbits_zoom(handle: usize, factor: f64) -> i32
 lib.rs: pub extern "C" fn orbits_set_camera(handle: usize, yaw: f64, pitch: f64, dist: f64) -> i32
@@ -47,6 +48,7 @@ presets.rs: PresetKind :: Hohmann = 1
 presets.rs: PresetKind :: Trojans = 2
 presets.rs: PresetKind :: Resonance = 3
 presets.rs: PresetKind :: Showdown = 4
+presets.rs: PresetKind :: Kozai = 5
 presets.rs: impl PresetKind :: pub fn from_code(code: u32) -> Option<Self>
 presets.rs: impl PresetKind :: pub const fn slug(self) -> &'static str
 presets.rs: impl PresetKind :: pub const fn default_days_per_sec(self) -> f64
@@ -93,6 +95,14 @@ readouts.rs: struct OrbitsReadoutData :: pub resonance_status: &'static str
 readouts.rs: struct OrbitsReadoutData :: pub neptune_pluto_min_au: f64
 readouts.rs: struct OrbitsReadoutData :: pub resonance_series: Vec<(f64, f64)>
 readouts.rs: struct OrbitsReadoutData :: pub showdown_series: Vec<(f64, f64, f64, f64)>
+readouts.rs: struct OrbitsReadoutData :: pub kozai_init_incl_deg: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_eccentricity: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_inclination_deg: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_constant: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_constant_drift: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_predicted_e_max: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_observed_e_max: f64
+readouts.rs: struct OrbitsReadoutData :: pub kozai_series: Vec<(f64, f64, f64)>
 readouts.rs: pub fn format_readouts(data: &OrbitsReadoutData, out: &mut String)
 scene.rs: pub struct OrbitsView
 scene.rs: struct OrbitsView :: pub preset: PresetKind
@@ -112,6 +122,7 @@ scene_dynamics.rs: impl OrbitsView :: pub fn step_days(&mut self, days: f64) -> 
 scene_dynamics.rs: impl OrbitsView :: pub fn set_scale_mode(&mut self, mode: ScaleMode)
 scene_dynamics.rs: impl OrbitsView :: pub fn set_integrator(&mut self, integrator: Integrator)
 scene_dynamics.rs: impl OrbitsView :: pub fn set_time_rate(&mut self, days_per_sec: f64) -> Result<(), OrbitsError>
+scene_dynamics.rs: impl OrbitsView :: pub fn set_kozai_inclination(&mut self, inclination_deg: f64) -> Result<(), OrbitsError>
 scene_dynamics.rs: impl OrbitsView :: pub fn launch_hohmann(&mut self, target: u32) -> Result<(), OrbitsError>
 scene_dynamics.rs: impl OrbitsView :: pub fn add_trojans(&mut self, count: u32) -> Result<(), OrbitsError>
 textures.rs: pub const TEX_W: u32 = 96

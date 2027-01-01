@@ -37,6 +37,13 @@ function sampleReadouts(overrides = {}) {
     resonanceHalfAmpDeg: 78.2,
     neptunePlutoMinAu: 18.42,
     showdownSeries: [[40, 1.2e-10, 4.3e-8, 3.8e-5]],
+    kozaiInitInclDeg: 65.0,
+    kozaiEccentricity: 0.4123,
+    kozaiInclinationDeg: 47.85,
+    kozaiConstant: 0.4226,
+    kozaiConstantDrift: 1.2e-4,
+    kozaiPredictedEMax: 0.8381,
+    kozaiObservedEMax: 0.4123,
     ...overrides,
   };
 }
@@ -52,6 +59,12 @@ describe("formatReadoutMap", () => {
     assert.equal(dayMap["r-dv-tot"], "5.594 km/s");
     assert.equal(dayMap["r-trojan-bound"], "32 / 32");
     assert.equal(dayMap["r-sd-rk4"], "3.80e-5");
+    assert.equal(dayMap["r-kozai-i0"], "65.0°");
+    assert.equal(dayMap["r-kozai-e"], "0.4123");
+    assert.equal(dayMap["r-kozai-i"], "47.85°");
+    assert.equal(dayMap["r-kozai-const"], "0.4226");
+    assert.equal(dayMap["r-kozai-emax-pred"], "0.8381");
+    assert.equal(dayMap["r-kozai-emax-obs"], "0.4123");
 
     const yearMap = formatReadoutMap(
       sampleReadouts({ scaleMode: "true", elapsedDays: 7305, elapsedYears: 20.0 }),
@@ -102,6 +115,9 @@ describe("syncUiMeta", () => {
       pauseBtn: { textContent: "" },
       hohmannActions: { hidden: true },
       trojanActions: { hidden: true },
+      kozaiActions: { hidden: true },
+      kozaiIncSlider: { value: "65" },
+      kozaiIncVal: { textContent: "" },
       scaleBtn: { textContent: "" },
       scaleSelect: { value: "orrery" },
       scaleVal: { textContent: "" },
@@ -109,6 +125,7 @@ describe("syncUiMeta", () => {
         inner: { hidden: false },
         hohmann: { hidden: true },
         trojans: { hidden: true },
+        kozai: { hidden: true },
       },
     };
 
@@ -117,10 +134,17 @@ describe("syncUiMeta", () => {
     assert.equal(tabs[0].attrs["aria-selected"], "false");
     assert.equal(els.hohmannActions.hidden, false);
     assert.equal(els.trojanActions.hidden, true);
+    assert.equal(els.kozaiActions.hidden, true);
     assert.equal(els.boxes.hohmann.hidden, false);
     assert.equal(els.boxes.inner.hidden, true);
     assert.equal(els.pauseBtn.textContent, "Resume");
     assert.equal(els.scaleBtn.textContent, "Switch to Orrery");
     assert.equal(els.scaleVal.textContent, "True scale");
+
+    syncUiMeta(els, { preset: "kozai", scale: "orrery", inclination: 50 }, false);
+    assert.equal(els.kozaiActions.hidden, false);
+    assert.equal(els.boxes.kozai.hidden, false);
+    assert.equal(els.kozaiIncSlider.value, "50");
+    assert.equal(els.kozaiIncVal.textContent, "50°");
   });
 });

@@ -62,11 +62,11 @@ fn same_seed_gives_same_fingerprint_and_frame() {
     orbits_free(b);
 }
 
-/// All five presets instantiate, accept scale/integrator/camera controls, and
+/// All six presets instantiate, accept scale/integrator/camera controls, and
 /// encode valid frames without error.
 #[test]
 fn all_five_presets_build_and_respond_to_controls() {
-    for preset in 0u32..5 {
+    for preset in 0u32..6 {
         let h = orbits_new(preset, 42);
         assert!(h > 0, "preset {preset} failed to construct");
         assert_eq!(orbits_set_scale_mode(h, 1), 0);
@@ -83,6 +83,9 @@ fn all_five_presets_build_and_respond_to_controls() {
         if preset == 2 {
             assert_eq!(orbits_add_trojans(h, 36), 0);
         }
+        if preset == 5 {
+            assert_eq!(orbits_set_kozai_inclination(h, 50.0), 0);
+        }
         orbits_free(h);
     }
     // Invalid parameter paths return -1 instead of panicking.
@@ -91,7 +94,73 @@ fn all_five_presets_build_and_respond_to_controls() {
     assert_eq!(orbits_set_time_rate(h, -5.0), -1);
     assert_eq!(orbits_step(h, 0.0), -1);
     assert_eq!(orbits_launch_hohmann(h, 99), -1);
+    assert_eq!(orbits_set_kozai_inclination(h, -1.0), -1);
+    assert_eq!(orbits_set_kozai_inclination(h, 185.0), -1);
+    assert_eq!(orbits_set_kozai_inclination(0, 65.0), -1);
     orbits_free(h);
+}
+
+/// Kozai–Lidov preset exposes live eccentricity/inclination/invariant readouts,
+/// updates predicted `e_max` across the 39.23° threshold, and steps cleanly.
+#[test]
+fn kozai_preset_controls_and_readouts() {
+    let h = orbits_new(5, 42);
+    assert!(h > 0);
+    let read_json = |handle: usize| -> String {
+        let len = orbits_readouts(handle);
+        assert!(len > 0);
+        let ptr = orbits_readouts_ptr(handle);
+        assert!(!ptr.is_null());
+        let bytes = unsafe { std::slice::from_raw_parts(ptr, len as usize) };
+        std::str::from_utf8(bytes).expect("utf8").to_string()
+    };
+
+    let json65 = read_json(h);
+    assert!(json65.contains("\"preset\":\"kozai\""));
+    assert!(json65.contains("\"kozaiInitInclDeg\":65.00"));
+    assert!(json65.contains("\"kozaiPredictedEMax\":0.838"));
+    assert!(json65.contains("\"kozaiSeries\":[["));
+
+    assert_eq!(orbits_step(h, 3652.5), 0);
+    let json_stepped = read_json(h);
+    assert!(json_stepped.contains("\"kozaiConstant\":"));
+    assert!(orbits_frame(h, 160, 120) > 0);
+
+    // Sweeping below critical inclination drops predicted e_max to zero.
+    assert_eq!(orbits_set_kozai_inclination(h, 35.0), 0);
+    let json35 = read_json(h);
+    assert!(json35.contains("\"kozaiInitInclDeg\":35.00"));
+    assert!(json35.contains("\"kozaiPredictedEMax\":0.0000"));
+    assert_eq!(orbits_set_kozai_inclination(h, f64::NAN), -1);
+
+    orbits_free(h);
+}
+
+/// Exercises extracted orbit-tube geometry, sample-stride, and integrator-label helpers.
+#[test]
+fn extracted_scene_geometry_and_metrics_helpers() {
+    use crate::presets::{PresetKind, ScaleMode};
+    use crate::scene_dynamics::sample_stride_for_preset;
+    use crate::scene_geometry::build_orbit_tube_mesh;
+    use crate::scene_metrics::integrator_display_name;
+    use simbiguity_orbits::{Elements, Integrator, AU, GM_SUN};
+
+    let el = Elements {
+        a: AU,
+        e: 0.4,
+        i: 0.8,
+        omega_asc: 0.0,
+        omega_peri: 0.0,
+        mean_anomaly: 0.0,
+    };
+    let mesh = build_orbit_tube_mesh(&el, GM_SUN, ScaleMode::Orrery, 0.02, 24);
+    assert!(!mesh.vertices.is_empty());
+    assert!(!mesh.indices.is_empty());
+
+    assert_eq!(sample_stride_for_preset(PresetKind::Kozai, 600), 10);
+    assert_eq!(sample_stride_for_preset(PresetKind::Inner, 600), 1);
+    assert!(integrator_display_name(Integrator::WisdomHolman).contains("Wisdom-Holman"));
+    assert!(integrator_display_name(Integrator::Yoshida4).contains("Yoshida4"));
 }
 
 /// Bridge-side cross-check: Earth–Sun ecliptic longitude integrated by
@@ -138,8 +207,10 @@ fn preset_helpers_and_procedural_textures() {
         PresetKind::Trojans,
         PresetKind::Resonance,
         PresetKind::Showdown,
+        PresetKind::Kozai,
     ] {
         assert!(preset.default_days_per_sec() > 0.0);
+        assert!(preset.step_dt_s() > 0.0);
     }
 
     let p_orr = ecliptic_m_to_scene(Vec3::new(AU, 0.0, 0.0), ScaleMode::Orrery);

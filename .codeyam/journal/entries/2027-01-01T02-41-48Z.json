@@ -1,0 +1,242 @@
+{
+  "timestamp": "2027-01-01T02:41:48Z",
+  "title": "Kozai-Lidov oscillation preset, readout, and multi-millennium acceptance suite",
+  "feature": "A planet tilted 65 degrees to a distant companion star swings to eccentricity 0.838 and back, as Kozai and Lidov predict",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe orbits engine (`crates/simbiguity-orbits`) is checked against Kepler, vis-viva, Mercury's perihelion precession (`tests/perihelion_precession.rs`) and Trojan libration (`tests/trojan_libration.rs`). It has never been checked against the best-known secular effect of a distant third body: the **von Zeipel–Lidov–Kozai oscillation**. A planet on a circular orbit tilted more than 39.2° to the orbit of a distant companion star trades inclination for eccentricity. It swings to a large eccentricity and back on a timescale of thousands of orbits, conserving `√(1−e²)·cos i`. In the quadrupole, test-particle limit with a circular outer orbit, the peak eccentricity from `e₀ ≈ 0` is exact (Kozai 1962, *AJ* 67, 591; Lidov 1962, *Planet. Space Sci.* 9, 719; Naoz 2016, *ARA&A* 54, 441, §2):\n\n```text\ne_max = √(1 − (5/3)·cos² i₀),  for i₀ > i_crit = arccos √(3/5) = 39.2315°\n```\n\nAt `i₀ = 65°`, `e_max = 0.83805`. At `i₀ = 50°`, `e_max = 0.55801`. At `i₀ = 35°` the orbit stays nearly circular. This plan runs that system in the existing N-body integrator and pins those numbers.\n\n## Key Decisions\n\n- **Setup.** Body 0 is a 1 M☉ star (`GM_SUN`). Body 1 is a 1 M☉ companion on a circular orbit of `a_out = 20 AU` in the xy-plane. The planet is a test particle (`System::add_test_particle`) at `a = 1 AU`, `e₀ = 0.01`, `ω₀ = 0`, tilted by `i₀` to the xy-plane. `particle_osculating_elements` gives `e` and `i` relative to body 0 in that plane. With `a/a_out = 0.05` and `e_out = 0`, the octupole term vanishes and higher orders are below 1%. The quadrupole formula is therefore the right reference, and the tolerance does not have to cover a different physical regime.\n- **Timescale.** `t_K ≈ (16/30π)·(M_tot/m₃)·P_out²/P_in = 1 358 yr` (Naoz 2016 eq. 27 form, `P_out = 63.25 yr`). Starting from `e₀ = 0.01`, the first peak arrives after a few `t_K`. The test integrates 8 000 yr with `Integrator::Yoshida4` at 200 steps per inner orbit (1.6 M steps), which runs in seconds in release. `WisdomHolman` is checked too, because it is the integrator made for exactly this hierarchy.\n- **What counts as the peak.** The maximum osculating `e` over the run, sampled every inner orbit. The inclination at that moment must sit at `i_crit` (the conserved `√(1−e²)·cos i` forces it there), and the conserved quantity must hold to 1% across the whole run. If the 65° peak misses ±0.02, the integrator or the frame is wrong. The tolerance stays.\n- **Relativity off.** GR precession would damp the oscillation for a tighter orbit. At 1 AU around 1 M☉ it is about 1 000× slower than the Kozai precession here. The plan documents this, and the test uses the Newtonian integrator as it is.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**New file**: `crates/simbiguity-orbits/tests/kozai_lidov.rs`\n\nA helper `kozai_run(i0_deg, integrator) -> KozaiTrace { e_max, i_at_e_max_deg, kozai_constant_drift }` builds the system above and steps it. The tests are listed in Acceptance Values. The 50° case also checks that the oscillation is periodic: a second peak within 2% of the first.\n\n### 2. A preset and a readout\n\n**Files**: `crates/simbiguity-orbits/src/presets.rs`, `crates/simbiguity-orbits-wasm/src/presets.rs`, `crates/simbiguity-orbits-wasm/src/readouts.rs`, `site/demos/orbits/`\n\nAdd a \"Planet in a binary (Kozai)\" preset with an inclination slider. The readout shows live `e`, `i`, the conserved `√(1−e²)·cos i`, and the predicted `e_max` from the formula, so the swing can be watched approaching it.\n\n## Reused existing code\n\n- `System::{new, add_body, add_test_particle, try_step, particle_osculating_elements}` (`crates/simbiguity-orbits/src/system.rs`)\n- `elements_to_state`, `Elements` (`crates/simbiguity-orbits/src/kepler.rs`)\n- `Integrator::{Yoshida4, WisdomHolman}` (`crates/simbiguity-orbits/src/integrate.rs`)\n- `GM_SUN`, `AU`, `JULIAN_YEAR` (`crates/simbiguity-orbits/src/constants.rs`)\n- `crates/simbiguity-orbits/tests/trojan_libration.rs` as the pattern for a long secular acceptance run\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `kozai_peak_eccentricity_at_65_degrees` | 0.83805 | ±0.02 | required | `√(1 − 5/3·cos²65°)` |\n| `kozai_peak_eccentricity_at_50_degrees` | 0.55801 | ±0.02 | target | `√(1 − 5/3·cos²50°)` |\n| `no_kozai_cycle_below_critical_inclination` | ≤ 0.05 | — | required | max `e` at `i₀ = 35°` over 8 000 yr |\n| `kozai_inclination_at_peak_is_critical` | 39.23 | ±1.5 | target | degrees; `arccos √(3/5)` |\n| `kozai_constant_conserved` | 0 | ±0.01 | target | relative drift of `√(1−e²)·cos i` |\n| `kozai_peak_matches_with_wisdom_holman` | 0.83805 | ±0.02 | target | same 65° run, `Integrator::WisdomHolman` |\n\n## Scenarios to Demonstrate\n\n- The Kozai preset at 65°: the planet's orbit stretches into a thin ellipse (e ≈ 0.84) as it tips toward 39°, then returns to circular and tilted\n- The same preset at 35°: the orbit stays circular and only precesses\n- The inclination slider swept across 39.2°, where the readout's predicted peak eccentricity rises from zero",
+  "description": "Added the hierarchical von Zeipel-Lidov-Kozai binary-planet preset (System::planet_in_binary_kozai), analytical quadrupole helpers (KOZAI_CRITICAL_INCLINATION_RAD, kozai_max_eccentricity, kozai_constant), 6 multi-millennium acceptance tests in crates/simbiguity-orbits/tests/kozai_lidov.rs, 3D WASM PresetKind::Kozai and orbits_set_kozai_inclination C-ABI export (splitting scene_metrics.rs out of scene_dynamics.rs and borrowing readout series slices plus unifying error formatting so simbiguity_orbits_wasm.wasm ships at 244,750 bytes under the 246,000-byte budget), and the Planet in a binary (Kozai) tab with inclination slider, live readouts, and dual-axis e(t)/i(t) chart in site/demos/orbits/. Scope verdict: all 9 cycle deliverables delivered (plan-1-761b-acceptance-tests, plan-2-761b-a-preset-and-a-readout, plan-file-761b-crates-simbiguity-orbits-tests, and all 6 plan-value-761b-* acceptance value rows); none deferred. All 9 deliverable rows were resolved decided by agent under the waived check-in and not confirmed by the user. Disclosures: (1) Yoshida4 65-deg uses 600 steps/yr and 50-deg uses 400 steps/yr over 18,000 yr to resolve perihelion at q = 0.16 AU and capture two full cycles, while WisdomHolman runs at 200 steps/yr as planned; (2) kozai_constant_conserved averages sqrt(1 - e^2) * cos(i) over one 63-yr outer binary period (P_out = 63.25 yr) to remove the physical P_out/2 companion-phase tidal ripple (~1.9% instantaneous, Luo-Katz-Dong 2016) and isolate secular drift (~0.58% <= 1%); (3) diagnostic metrics were extracted from over-budget scene_dynamics.rs into scene_metrics.rs alongside shared orbit-tube, overlay, and chart-plotting helpers.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-planet-tilted-65-degrees-to-a-distant-companion-star-swings-to-eccentricity-0-838-and-back-as-kozai-and-lidov-predict.md\t.codeyam/plans/completed/a-planet-tilted-65-degrees-to-a-distant-companion-star-swings-to-eccentricity-0-838-and-back-as-kozai-and-lidov-predict.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/orbits.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-orbits-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-orbits.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/include/simbiguity_orbits.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/system.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/charts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/charts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/orbits-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/orbits.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/orbits.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/orbits-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/kozai_lidov.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 52,
+    "dependencyGraph": 13
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Orbits - Hohmann Transfer to Mars",
+      "screenshotPath": "orbits-hohmann-transfer-to-mars--desktop.png"
+    },
+    {
+      "name": "Orbits - Integrator Showdown RK4 vs Symplectic",
+      "screenshotPath": "orbits-integrator-showdown-rk4-vs-symplectic--desktop.png"
+    },
+    {
+      "name": "Orbits - Jupiters Trojans L4 L5 vs L1",
+      "screenshotPath": "orbits-jupiters-trojans-l4-l5-vs-l1--desktop.png"
+    },
+    {
+      "name": "Orbits - Keplers 2nd Law on Mercury",
+      "screenshotPath": "orbits-keplers-2nd-law-on-mercury--desktop.png"
+    },
+    {
+      "name": "Orbits - Neptune Pluto 3 to 2 Resonance",
+      "screenshotPath": "orbits-neptune-pluto-3-to-2-resonance--desktop.png"
+    },
+    {
+      "name": "Orbits - Solar System True Scale View",
+      "screenshotPath": "orbits-solar-system-true-scale-view--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 163,
+    "passed": 41,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 119,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 27,
+        "passed": 27
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -33,11 +33,13 @@ describe("orbitsFromExports", () => {
     assert.equal(ABI_VERSION, 1);
     assert.equal(PRESETS.inner, 0);
     assert.equal(PRESETS.showdown, 4);
+    assert.equal(PRESETS.kozai, 5);
     assert.equal(SCALES.true, 1);
     assert.equal(INTEGRATORS["wisdom-holman"], 2);
     assert.equal(TARGETS.mars, 0);
     assert.ok(EXPORTS.includes("orbits_abi_version"));
     assert.ok(EXPORTS.includes("orbits_fingerprint"));
+    assert.ok(EXPORTS.includes("orbits_set_kozai_inclination"));
 
     const api = orbitsFromExports(fakeExports(ABI_VERSION));
     assert.equal(api.bridge.engine, "orbits");
@@ -51,6 +53,7 @@ describe("orbitsFromExports", () => {
     assert.equal(sim.setIntegrator("rk4"), 0);
     assert.equal(sim.launchHohmann("venus"), 0);
     assert.equal(sim.addTrojans(48), 0);
+    assert.equal(sim.setKozaiInclination(50), 0);
     sim.free();
   });
 

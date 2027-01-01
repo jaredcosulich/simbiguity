@@ -29,6 +29,7 @@ function makeStubSim(preset = "inner") {
     setCamera: (...a) => calls.push(["cam", ...a]),
     launchHohmann: (t) => calls.push(["hohmann", t]),
     addTrojans: (n) => calls.push(["trojans", n]),
+    setKozaiInclination: (deg) => calls.push(["kozaiInc", deg]),
     readouts: () => ({
       preset,
       scaleMode: "orrery",
@@ -159,8 +160,18 @@ describe("createOrbitsController", () => {
     ctrl.handlers.onAddTrojans(48);
     assert.ok(sims[1].calls.some((c) => c[0] === "trojans" && c[1] === 48));
 
+    ctrl.applyHash("#preset=kozai&inclination=50&still=1");
+    assert.equal(sims.length, 3);
+    assert.equal(sims[2].preset, "kozai");
+    assert.ok(sims[2].calls.some((c) => c[0] === "kozaiInc" && c[1] === 50));
+
+    ctrl.handlers.onKozaiInclination(200);
+    assert.ok(sims[2].calls.some((c) => c[0] === "kozaiInc" && c[1] === 180));
+    ctrl.handlers.onKozaiInclination(Number.NaN);
+    assert.equal(sims[2].calls.filter((c) => c[0] === "kozaiInc").length, 2);
+
     ctrl.dispose();
-    assert.equal(sims[1].isFreed(), true);
+    assert.equal(sims[2].isFreed(), true);
     assert.equal(ctrl.getSim(), null);
   });
 });

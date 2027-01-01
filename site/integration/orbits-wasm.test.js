@@ -62,5 +62,13 @@ describe("orbits_deterministic", () => {
     assert.equal(sdRo.scaleMode, "true");
     assert.ok(sdRo.showdownSeries.length >= 2);
     sd.free();
+
+    const koz = api.scene("kozai", 42);
+    const kozRo = koz.readouts();
+    assert.equal(kozRo.preset, "kozai");
+    assert.ok(Math.abs(kozRo.kozaiPredictedEMax - 0.8381) < 0.002);
+    koz.setKozaiInclination(35);
+    assert.equal(koz.readouts().kozaiPredictedEMax, 0);
+    koz.free();
   });
 });

@@ -86,7 +86,7 @@ const float* orbits_mesh_vertices_ptr(uintptr_t handle, uint32_t id);
 
 /*
  * Allocates a new 3D solar-system scene for `preset` (`0=inner`, `1=hohmann`,
- * `2=trojans`, `3=resonance`, `4=showdown`) and `seed`, returning its handle
+ * `2=trojans`, `3=resonance`, `4=showdown`, `5=kozai`) and `seed`, returning its handle
  * (or `0` on error).
  */
 uintptr_t orbits_new(uint32_t preset, uint32_t seed);
@@ -105,6 +105,9 @@ int32_t orbits_set_camera(uintptr_t handle, double yaw, double pitch, double dis
 
 /* Sets the active integrator (`0=Yoshida4`, `1=Leapfrog`, `2=WisdomHolman`, `3=Rk4`). */
 int32_t orbits_set_integrator(uintptr_t handle, uint32_t code);
+
+/* Resets the Kozai–Lidov binary preset with initial planet inclination `inclination_deg` (degrees). */
+int32_t orbits_set_kozai_inclination(uintptr_t handle, double inclination_deg);
 
 /* Switches between Orrery (`0`) and True Scale (`1`) views. */
 int32_t orbits_set_scale_mode(uintptr_t handle, uint32_t mode);

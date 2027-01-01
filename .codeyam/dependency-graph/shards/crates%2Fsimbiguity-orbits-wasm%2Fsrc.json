@@ -146,6 +146,7 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_readouts_ptr",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_camera",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_integrator",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_scale_mode",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_time_rate",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_step",
@@ -448,6 +449,19 @@
         "set_integrator"
       ]
     },
+    "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs::clear_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::with_view_mut"
+      ],
+      "name": "orbits_set_kozai_inclination",
+      "namedMethods": [
+        "set_kozai_inclination"
+      ]
+    },
     "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_scale_mode": {
       "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
       "importedBy": [],
@@ -591,6 +605,7 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_launch_hohmann",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_new",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_integrator",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_scale_mode",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_time_rate",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_step",
@@ -650,6 +665,7 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_orbit",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_camera",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_integrator",
+        "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_kozai_inclination",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_scale_mode",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_set_time_rate",
         "crates/simbiguity-orbits-wasm/src/lib.rs::orbits_step",
@@ -678,6 +694,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::preset",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::initialize_preset_state",
@@ -685,17 +702,23 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_showdown_copies",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_trojan_metrics",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_scale_mode",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_preset_callbacks",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::sample_stride_for_preset",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_preset_system",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_kozai_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_trojan_metrics",
+        "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers",
         "crates/simbiguity-orbits-wasm/src/tests.rs::preset_helpers_and_procedural_textures",
         "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans",
@@ -704,7 +727,8 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::slug",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::step_dt_s",
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode::from_code",
-        "crates/simbiguity-orbits/src/constants.rs::DAY"
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/constants.rs::JULIAN_YEAR"
       ],
       "name": "PresetKind"
     },
@@ -733,6 +757,19 @@
       ],
       "imports": [],
       "name": "PresetKind::Inner"
+    },
+    "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::default_days_per_sec",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::from_code",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::slug",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::step_dt_s",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::preset_camera"
+      ],
+      "imports": [],
+      "name": "PresetKind::Kozai"
     },
     "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance": {
       "filePath": "crates/simbiguity-orbits-wasm/src/presets.rs",
@@ -781,6 +818,7 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans"
@@ -798,6 +836,7 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans",
@@ -814,6 +853,7 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans"
@@ -829,10 +869,12 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans",
-        "crates/simbiguity-orbits/src/constants.rs::DAY"
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/constants.rs::JULIAN_YEAR"
       ],
       "inherentMethod": true,
       "name": "PresetKind::step_dt_s"
@@ -850,13 +892,18 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
+        "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers",
         "crates/simbiguity-orbits-wasm/src/tests.rs::preset_helpers_and_procedural_textures"
       ],
       "imports": [
@@ -928,6 +975,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
         "crates/simbiguity-orbits-wasm/src/tests.rs::preset_helpers_and_procedural_textures"
       ],
@@ -949,8 +997,11 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
         "crates/simbiguity-orbits-wasm/src/tests.rs::preset_helpers_and_procedural_textures"
       ],
       "imports": [
@@ -988,6 +1039,7 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Hohmann",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Inner",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Kozai",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Resonance",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Showdown",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind::Trojans",
@@ -1005,8 +1057,8 @@
       "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts"
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
       ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
@@ -1024,6 +1076,14 @@
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::hohmann_total_km_s",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::integrator_name",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::jupiter_mu",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant_drift",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_eccentricity",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_inclination_deg",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_init_incl_deg",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_observed_e_max",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_predicted_e_max",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_series",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::l1_escaped",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::l1_total",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::mercury_aph_km_s",
@@ -1163,6 +1223,78 @@
       ],
       "imports": [],
       "name": "OrbitsReadoutData::jupiter_mu"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_constant"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant_drift": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_constant_drift"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_eccentricity": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_eccentricity"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_inclination_deg": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_inclination_deg"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_init_incl_deg": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_init_incl_deg"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_observed_e_max": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_observed_e_max"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_predicted_e_max": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_predicted_e_max"
+    },
+    "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_series": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts"
+      ],
+      "imports": [],
+      "name": "OrbitsReadoutData::kozai_series"
     },
     "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::l1_escaped": {
       "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
@@ -1351,8 +1483,8 @@
     "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts": {
       "filePath": "crates/simbiguity-orbits-wasm/src/readouts.rs",
       "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts"
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
       ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
@@ -1370,6 +1502,14 @@
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::hohmann_total_km_s",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::integrator_name",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::jupiter_mu",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_constant_drift",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_eccentricity",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_inclination_deg",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_init_incl_deg",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_observed_e_max",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_predicted_e_max",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::kozai_series",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::l1_escaped",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::l1_total",
         "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData::mercury_aph_km_s",
@@ -1409,6 +1549,13 @@
         "integrator_name",
         "iter",
         "jupiter_mu",
+        "kozai_constant",
+        "kozai_constant_drift",
+        "kozai_eccentricity",
+        "kozai_inclination_deg",
+        "kozai_init_incl_deg",
+        "kozai_observed_e_max",
+        "kozai_predicted_e_max",
         "l1_escaped",
         "l1_total",
         "label",
@@ -1438,6 +1585,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails"
       ],
       "imports": [],
@@ -1456,6 +1604,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
         "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
@@ -1489,6 +1638,14 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::hohmann_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::initial_ang_mom",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::initial_energy",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_init_incl_deg",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_initial_constant",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_observed_e_max",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_series",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::neptune_pluto_min_au",
@@ -1498,6 +1655,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_nodes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::preset",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::resonance_series",
@@ -1509,7 +1667,10 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::showdown_rk4",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::showdown_series",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sun_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::text",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::text_len",
@@ -1523,6 +1684,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::wedge_odd_mesh",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::you_are_here_node",
         "crates/simbiguity-orbits-wasm/src/scene.rs::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_wedge_fan",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::set_node_sphere",
         "crates/simbiguity-orbits-wasm/src/textures.rs::PlanetTextures",
@@ -1534,6 +1696,7 @@
         "crates/simbiguity-orbits/src/kepler.rs::period",
         "crates/simbiguity-orbits/src/system.rs::BodyId",
         "crates/simbiguity-orbits/src/system.rs::System",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId",
         "crates/simbiguity-orbits/src/three_body.rs::lagrange_points",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
@@ -1565,6 +1728,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails"
       ],
@@ -1753,12 +1917,92 @@
       "imports": [],
       "name": "OrbitsView::initial_energy"
     },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_node": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "name": "OrbitsView::kozai_companion_node"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_trail_mesh": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "OrbitsView::kozai_companion_trail_mesh"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_init_incl_deg": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView"
+      ],
+      "imports": [],
+      "name": "OrbitsView::kozai_init_incl_deg"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_initial_constant": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView"
+      ],
+      "imports": [],
+      "name": "OrbitsView::kozai_initial_constant"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_observed_e_max": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView"
+      ],
+      "imports": [],
+      "name": "OrbitsView::kozai_observed_e_max"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_node": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "name": "OrbitsView::kozai_planet_node"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_trail_mesh": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "OrbitsView::kozai_planet_trail_mesh"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_series": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView"
+      ],
+      "imports": [],
+      "name": "OrbitsView::kozai_series"
+    },
     "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::lagrange_nodes": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1797,6 +2041,10 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::hohmann_craft_node",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::hohmann_trail_m",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::hohmann_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::orbit_trail_meshes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::out",
@@ -1804,6 +2052,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_nodes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::preset",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::saturn_ring_node",
@@ -1811,7 +2060,10 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::seed",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sun_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::text",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::text_len",
@@ -1823,6 +2075,7 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::wedge_odd_mesh",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::you_are_here_node",
         "crates/simbiguity-orbits-wasm/src/scene.rs::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_wedge_fan",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::set_node_sphere",
         "crates/simbiguity-orbits/src/constants.rs::DAY",
@@ -1833,6 +2086,7 @@
         "crates/simbiguity-orbits/src/kepler.rs::period",
         "crates/simbiguity-orbits/src/system.rs::BodyId",
         "crates/simbiguity-orbits/src/system.rs::System",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId",
         "crates/simbiguity-orbits/src/three_body.rs::lagrange_points",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
@@ -1882,7 +2136,8 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [],
       "name": "OrbitsView::planet_indices"
@@ -1892,7 +2147,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -1904,6 +2159,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
       ],
       "imports": [
@@ -1943,6 +2199,36 @@
         "len",
         "map",
         "tube"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::ORBIT_RING_SAMPLES",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::bump_mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::rebuild_kozai_planet_trail",
+      "namedMethods": [
+        "bump_mesh_version",
+        "default",
+        "get_mut",
+        "map_or_else",
+        "particle_osculating_elements"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges": {
@@ -2004,35 +2290,34 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version"
       ],
       "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
-        "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
         "crates/simbiguity-orbits-wasm/src/scene.rs::ORBIT_RING_SAMPLES",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::bump_mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::orbit_trail_meshes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_indices",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::preset",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
         "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
         "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
-        "crates/simbiguity-orbits/src/kepler.rs::elements_to_state",
-        "crates/simbiguity-orbits/src/system.rs::BodyId",
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
+        "crates/simbiguity-orbits/src/system.rs::BodyId"
       ],
       "inherentMethod": true,
       "name": "OrbitsView::rebuild_static_trails",
       "namedMethods": [
         "bump_mesh_version",
         "elements_j2000",
-        "elements_to_state",
         "enumerate",
         "get_mut",
         "iter",
         "osculating_elements",
-        "push",
-        "tube",
-        "unwrap_or_else",
-        "with_capacity"
+        "rebuild_kozai_planet_trail",
+        "unwrap_or_else"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::resonance_series": {
@@ -2048,7 +2333,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -2061,9 +2346,13 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode"
@@ -2077,9 +2366,13 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::encode",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_hohmann_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_mercury_wedges",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -2135,6 +2428,80 @@
       ],
       "name": "OrbitsView::sun_node"
     },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::set_node_sphere"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::sync_kozai_transforms",
+      "namedMethods": [
+        "bodies",
+        "first",
+        "get",
+        "particles"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::body_visual_radius",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_indices",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_nodes",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::saturn_ring_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::you_are_here_node",
+        "crates/simbiguity-orbits/src/constants.rs::DAY"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::sync_planet_transforms",
+      "namedMethods": [
+        "bodies",
+        "enumerate",
+        "from_axis_angle",
+        "get_mut",
+        "iter",
+        "new",
+        "rotation",
+        "scale",
+        "time_s",
+        "to_radians",
+        "translation"
+      ]
+    },
     "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
       "importedBy": [
@@ -2142,8 +2509,6 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version"
       ],
       "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -2155,52 +2520,75 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::corona_node",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::hohmann_craft_node",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::lagrange_nodes",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_indices",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_nodes",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::preset",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::saturn_ring_node",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sun_node",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_inst_indices",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_l4_count",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_l5_count",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::you_are_here_node",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::set_node_sphere",
-        "crates/simbiguity-orbits/src/constants.rs::DAY",
-        "crates/simbiguity-orbits/src/three_body.rs::lagrange_points",
         "crates/simbiguity-render/src/scene.rs::LightSource"
       ],
       "inherentMethod": true,
       "name": "OrbitsView::sync_scene_transforms",
       "namedMethods": [
         "bodies",
+        "first",
+        "first_mut",
+        "particles",
+        "sync_kozai_transforms",
+        "sync_planet_transforms",
+        "sync_trojan_transforms"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::lagrange_nodes",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::planet_indices",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scale_mode",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::scene",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_inst_indices",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_l4_count",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::trojan_l5_count",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::set_node_sphere",
+        "crates/simbiguity-orbits/src/three_body.rs::lagrange_points"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::sync_trojan_transforms",
+      "namedMethods": [
+        "bodies",
         "collect",
         "cross",
         "enumerate",
-        "first",
-        "first_mut",
-        "from_axis_angle",
         "get",
         "get_mut",
+        "into_iter",
         "iter",
         "len",
         "length",
         "map",
         "min",
-        "new",
         "normalize",
         "particles",
         "position",
-        "rotation",
         "saturating_sub",
-        "scale",
-        "time_s",
-        "to_radians",
-        "translation",
-        "unwrap_or"
+        "unwrap_or",
+        "zip"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::system": {
@@ -2209,8 +2597,12 @@
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::fingerprint",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [
         "crates/simbiguity-orbits/src/system.rs::System"
@@ -2273,7 +2665,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [],
       "name": "OrbitsView::trojan_inst_indices"
@@ -2291,7 +2683,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [],
       "name": "OrbitsView::trojan_l4_count"
@@ -2301,7 +2693,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [],
       "name": "OrbitsView::trojan_l5_count"
@@ -2335,7 +2727,7 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_planet_transforms"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -2375,6 +2767,10 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_craft_node",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::trojan_inst_indices",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::wedge_even_mesh",
@@ -2388,6 +2784,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_preset_system",
         "crates/simbiguity-orbits-wasm/src/textures.rs::bake_planet_textures",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -2412,6 +2809,7 @@
         "add_trojans",
         "launch_hohmann",
         "rebuild_mercury_wedges",
+        "record_kozai_sample",
         "record_resonance_sample",
         "record_showdown_sample",
         "step_days"
@@ -2421,7 +2819,8 @@
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_trojan_overlays"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -2431,6 +2830,10 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::initialize_preset_state",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_craft_node",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::trojan_inst_indices",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::wedge_even_mesh",
@@ -2444,6 +2847,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_preset_system",
         "crates/simbiguity-orbits-wasm/src/textures.rs::bake_planet_textures",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -2467,7 +2871,8 @@
         "rebuild_static_trails",
         "refresh_readouts",
         "sphere",
-        "sync_scene_transforms"
+        "sync_scene_transforms",
+        "to_radians"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles": {
@@ -2478,6 +2883,10 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_craft_node",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::trojan_inst_indices",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::wedge_even_mesh",
@@ -2513,13 +2922,66 @@
       ],
       "name": "OverlayHandles::hohmann_trail_mesh"
     },
-    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes": {
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_node": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "name": "OverlayHandles::kozai_companion_node"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_trail_mesh": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "OverlayHandles::kozai_companion_trail_mesh"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_node": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "name": "OverlayHandles::kozai_planet_node"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_trail_mesh": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "OverlayHandles::kozai_planet_trail_mesh"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_trojan_overlays"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -2573,6 +3035,72 @@
       ],
       "name": "ShowdownCopy"
     },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_hohmann_overlays": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "build_hohmann_overlays",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "default",
+        "emissive",
+        "push"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_inner_overlays": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "build_inner_overlays",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "default",
+        "emissive",
+        "push",
+        "with_alpha"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_kozai_overlays": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "build_kozai_overlays",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "default",
+        "emissive",
+        "push"
+      ]
+    },
     "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_planet_nodes": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
       "importedBy": [
@@ -2610,32 +3138,29 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_craft_node",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::hohmann_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_companion_trail_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_node",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::kozai_planet_trail_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::trojan_inst_indices",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::wedge_even_mesh",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::wedge_odd_mesh",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Instances",
-        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_hohmann_overlays",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_inner_overlays",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_kozai_overlays",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_trojan_overlays",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "build_preset_overlays",
       "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "default",
-        "emissive",
-        "len",
-        "new",
-        "push",
-        "with_alpha"
+        "new"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_showdown_copies": {
@@ -2655,6 +3180,31 @@
         "clone",
         "energy",
         "set_integrator"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_trojan_overlays": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::build_preset_overlays"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OrbitsView::new",
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs::OverlayHandles::lagrange_nodes",
+        "crates/simbiguity-render/src/scene.rs::Instances",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "build_trojan_overlays",
+      "namedMethods": [
+        "add_node",
+        "emissive",
+        "len",
+        "new",
+        "push",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene_build.rs::configure_scene_look_and_sun": {
@@ -2695,8 +3245,6 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/float.rs::atan2",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2707,34 +3255,24 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
         "crates/simbiguity-orbits-wasm/src/presets.rs::preset_camera",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::add_trojans",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_resonance_metrics",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_trojan_metrics",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::launch_hohmann",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_resonance_sample",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_showdown_sample",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_integrator",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_kozai_inclination",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_scale_mode",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_time_rate",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_preset_callbacks",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::update_hohmann_flight",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::sample_stride_for_preset",
         "crates/simbiguity-orbits/src/constants.rs::AU",
         "crates/simbiguity-orbits/src/constants.rs::DAY",
-        "crates/simbiguity-orbits/src/constants.rs::GM_EARTH_MOON",
-        "crates/simbiguity-orbits/src/constants.rs::GM_JUPITER",
         "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
         "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError",
         "crates/simbiguity-orbits/src/integrate.rs::Integrator",
-        "crates/simbiguity-orbits/src/kepler.rs::vis_viva",
-        "crates/simbiguity-orbits/src/resonance.rs::ResonanceBehaviour",
-        "crates/simbiguity-orbits/src/resonance.rs::classify_resonance",
-        "crates/simbiguity-orbits/src/resonance.rs::period_ratio",
-        "crates/simbiguity-orbits/src/resonance.rs::resonant_angle",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
         "crates/simbiguity-orbits/src/system.rs::BodyId",
         "crates/simbiguity-orbits/src/system.rs::System",
         "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary",
@@ -2754,7 +3292,6 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits/src/constants.rs::AU",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError",
         "crates/simbiguity-orbits/src/system.rs::BodyId",
@@ -2781,61 +3318,6 @@
         "unwrap_or"
       ]
     },
-    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_resonance_metrics": {
-      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-      "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts"
-      ],
-      "imports": [
-        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
-        "crates/simbiguity-orbits/src/resonance.rs::ResonanceBehaviour",
-        "crates/simbiguity-orbits/src/resonance.rs::classify_resonance",
-        "crates/simbiguity-orbits/src/resonance.rs::period_ratio"
-      ],
-      "inherentMethod": true,
-      "name": "OrbitsView::compute_resonance_metrics",
-      "namedMethods": [
-        "collect",
-        "iter",
-        "last",
-        "len",
-        "map",
-        "map_or",
-        "to_degrees",
-        "to_radians",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_trojan_metrics": {
-      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-      "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/float.rs::atan2",
-        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-orbits/src/constants.rs::AU",
-        "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary"
-      ],
-      "inherentMethod": true,
-      "name": "OrbitsView::compute_trojan_metrics",
-      "namedMethods": [
-        "bodies",
-        "enumerate",
-        "iter",
-        "len",
-        "length",
-        "min",
-        "particles",
-        "position",
-        "saturating_sub",
-        "to_degrees",
-        "unwrap_or"
-      ]
-    },
     "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::launch_hohmann": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
       "importedBy": [
@@ -2849,7 +3331,6 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits/src/constants.rs::AU",
         "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
         "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
@@ -2882,117 +3363,12 @@
         "with_seed"
       ]
     },
-    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_resonance_sample": {
-      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-      "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days"
-      ],
-      "imports": [
-        "crates/simbiguity-orbits/src/constants.rs::AU",
-        "crates/simbiguity-orbits/src/constants.rs::DAY",
-        "crates/simbiguity-orbits/src/resonance.rs::resonant_angle",
-        "crates/simbiguity-orbits/src/system.rs::BodyId"
-      ],
-      "inherentMethod": true,
-      "name": "OrbitsView::record_resonance_sample",
-      "namedMethods": [
-        "bodies",
-        "iter",
-        "len",
-        "length",
-        "longitude_of_periapsis",
-        "mean_longitude",
-        "osculating_elements",
-        "position",
-        "push",
-        "remove",
-        "time_s",
-        "to_degrees"
-      ]
-    },
-    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_showdown_sample": {
-      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-      "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-orbits/src/constants.rs::DAY"
-      ],
-      "inherentMethod": true,
-      "name": "OrbitsView::record_showdown_sample",
-      "namedMethods": [
-        "as_ref",
-        "energy",
-        "len",
-        "map_or",
-        "push",
-        "remove",
-        "time_s"
-      ]
-    },
-    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts": {
-      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-      "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::add_trojans",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::launch_hohmann",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_integrator",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_scale_mode",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_time_rate",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_resonance_metrics",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::compute_trojan_metrics",
-        "crates/simbiguity-orbits/src/constants.rs::AU",
-        "crates/simbiguity-orbits/src/constants.rs::DAY",
-        "crates/simbiguity-orbits/src/constants.rs::GM_EARTH_MOON",
-        "crates/simbiguity-orbits/src/constants.rs::GM_JUPITER",
-        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
-        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
-        "crates/simbiguity-orbits/src/integrate.rs::Integrator",
-        "crates/simbiguity-orbits/src/kepler.rs::vis_viva",
-        "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary",
-        "crates/simbiguity-orbits/src/transfer.rs::hohmann"
-      ],
-      "inherentMethod": true,
-      "name": "OrbitsView::refresh_readouts",
-      "namedMethods": [
-        "angular_momentum",
-        "bodies",
-        "clone",
-        "compute_resonance_metrics",
-        "compute_trojan_metrics",
-        "energy",
-        "first",
-        "integrator",
-        "is_finite",
-        "iter",
-        "length",
-        "map",
-        "map_or",
-        "max",
-        "ok",
-        "particles",
-        "position",
-        "time_s",
-        "unwrap_or"
-      ]
-    },
     "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_integrator": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView"
       ],
       "imports": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits/src/integrate.rs::Integrator"
       ],
       "inherentMethod": true,
@@ -3000,6 +3376,34 @@
       "namedMethods": [
         "refresh_readouts",
         "set_integrator"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_kozai_inclination": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits/src/error.rs::OrbitsError",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
+        "crates/simbiguity-orbits/src/system.rs::System"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::set_kozai_inclination",
+      "namedMethods": [
+        "angular_momentum",
+        "clear",
+        "contains",
+        "energy",
+        "integrator",
+        "is_finite",
+        "length",
+        "planet_in_binary_kozai",
+        "rebuild_static_trails",
+        "record_kozai_sample",
+        "refresh_readouts",
+        "sync_scene_transforms",
+        "to_radians"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::set_scale_mode": {
@@ -3010,8 +3414,7 @@
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
-        "crates/simbiguity-orbits-wasm/src/presets.rs::preset_camera",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts"
+        "crates/simbiguity-orbits-wasm/src/presets.rs::preset_camera"
       ],
       "inherentMethod": true,
       "name": "OrbitsView::set_scale_mode",
@@ -3029,7 +3432,6 @@
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView"
       ],
       "imports": [
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError"
       ],
       "inherentMethod": true,
@@ -3047,10 +3449,8 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_resonance_sample",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_showdown_sample",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::refresh_readouts",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::update_hohmann_flight",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_preset_callbacks",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::sample_stride_for_preset",
         "crates/simbiguity-orbits/src/constants.rs::DAY",
         "crates/simbiguity-orbits/src/error.rs::OrbitsError"
       ],
@@ -3060,12 +3460,30 @@
         "is_finite",
         "max",
         "rebuild_hohmann_trail",
-        "record_resonance_sample",
-        "record_showdown_sample",
+        "rebuild_kozai_planet_trail",
         "refresh_readouts",
         "step_dt_s",
+        "step_preset_callbacks",
         "sync_scene_transforms",
-        "try_step",
+        "try_step"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_preset_callbacks": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::update_hohmann_flight"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::step_preset_callbacks",
+      "namedMethods": [
+        "record_kozai_sample",
+        "record_resonance_sample",
+        "record_showdown_sample",
         "update_hohmann_flight"
       ]
     },
@@ -3073,7 +3491,7 @@
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days"
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_preset_callbacks"
       ],
       "imports": [
         "crates/simbiguity-orbits/src/constants.rs::AU",
@@ -3104,6 +3522,21 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::sample_stride_for_preset": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::step_days",
+        "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind"
+      ],
+      "name": "sample_stride_for_preset",
+      "namedMethods": [
+        "max"
+      ]
     },
     "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::OBLIQUITY_J2000": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
@@ -3162,6 +3595,30 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_kozai_planet_trail",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::rebuild_static_trails",
+        "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ecliptic_m_to_scene",
+        "crates/simbiguity-orbits/src/kepler.rs::Elements",
+        "crates/simbiguity-orbits/src/kepler.rs::elements_to_state",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "build_orbit_tube_mesh",
+      "namedMethods": [
+        "max",
+        "push",
+        "tube",
+        "with_capacity"
+      ]
+    },
     "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_preset_system": {
       "filePath": "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
       "importedBy": [
@@ -3189,10 +3646,13 @@
         "bodies",
         "elements_j2000",
         "elements_to_state",
+        "new",
         "outer_solar_system_with_pluto_j2000",
+        "planet_in_binary_kozai",
         "set_integrator",
         "shift_to_barycentre",
         "solar_system_j2000",
+        "to_radians",
         "with_seed"
       ]
     },
@@ -3233,7 +3693,9 @@
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
         "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::mesh_version",
-        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms"
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_kozai_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_scene_transforms",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView::sync_trojan_transforms"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -3252,6 +3714,484 @@
         "scale",
         "translation"
       ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_radius_au",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_status",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv1_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv2_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::remaining_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::time_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::total_km_s"
+      ],
+      "name": "HohmannMetrics"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_radius_au": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::craft_radius_au"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_speed_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::craft_speed_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_status": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::craft_status"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv1_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::dv1_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv2_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::dv2_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::remaining_days": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::remaining_days"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::time_days": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::time_days"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::total_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "HohmannMetrics::total_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::aph_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::peri_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::speed_km_s"
+      ],
+      "name": "MercuryMetrics"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::aph_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "MercuryMetrics::aph_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::peri_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "MercuryMetrics::peri_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::speed_km_s": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [],
+      "name": "MercuryMetrics::speed_km_s"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-orbits-wasm/src/scene.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_radius_au",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_status",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv1_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv2_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::remaining_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::time_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::total_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::aph_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::peri_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_kozai_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_resonance_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_trojan_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_kozai_sample",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_resonance_sample",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_showdown_sample",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::integrator_display_name",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/constants.rs::GM_EARTH_MOON",
+        "crates/simbiguity-orbits/src/constants.rs::GM_JUPITER",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
+        "crates/simbiguity-orbits/src/constants.rs::JULIAN_YEAR",
+        "crates/simbiguity-orbits/src/kepler.rs::vis_viva",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_max_eccentricity",
+        "crates/simbiguity-orbits/src/resonance.rs::ResonanceBehaviour",
+        "crates/simbiguity-orbits/src/resonance.rs::classify_resonance",
+        "crates/simbiguity-orbits/src/resonance.rs::period_ratio",
+        "crates/simbiguity-orbits/src/resonance.rs::resonant_angle",
+        "crates/simbiguity-orbits/src/system.rs::BodyId",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId",
+        "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary",
+        "crates/simbiguity-orbits/src/transfer.rs::hohmann"
+      ],
+      "name": "OrbitsView"
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_radius_au",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_status",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv1_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv2_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::remaining_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::time_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::total_km_s",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
+        "crates/simbiguity-orbits/src/transfer.rs::hohmann"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::compute_hohmann_metrics",
+      "namedMethods": [
+        "bodies",
+        "first",
+        "length",
+        "map_or",
+        "max",
+        "ok",
+        "particles"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_kozai_metrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_max_eccentricity",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::compute_kozai_metrics",
+      "namedMethods": [
+        "map_or",
+        "particle_osculating_elements",
+        "to_degrees",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::aph_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::peri_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::speed_km_s",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
+        "crates/simbiguity-orbits/src/kepler.rs::vis_viva"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::compute_mercury_metrics",
+      "namedMethods": [
+        "bodies",
+        "iter",
+        "length",
+        "map",
+        "position",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_resonance_metrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
+        "crates/simbiguity-orbits/src/resonance.rs::ResonanceBehaviour",
+        "crates/simbiguity-orbits/src/resonance.rs::classify_resonance",
+        "crates/simbiguity-orbits/src/resonance.rs::period_ratio"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::compute_resonance_metrics",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "last",
+        "len",
+        "map",
+        "map_or",
+        "to_degrees",
+        "to_radians",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_trojan_metrics": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::compute_trojan_metrics",
+      "namedMethods": [
+        "bodies",
+        "enumerate",
+        "iter",
+        "len",
+        "length",
+        "min",
+        "particles",
+        "position",
+        "saturating_sub",
+        "to_degrees",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_kozai_sample": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits/src/constants.rs::JULIAN_YEAR",
+        "crates/simbiguity-orbits/src/system.rs::TestParticleId"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::record_kozai_sample",
+      "namedMethods": [
+        "len",
+        "particle_osculating_elements",
+        "push",
+        "remove",
+        "time_s",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_resonance_sample": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/resonance.rs::resonant_angle",
+        "crates/simbiguity-orbits/src/system.rs::BodyId"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::record_resonance_sample",
+      "namedMethods": [
+        "bodies",
+        "iter",
+        "len",
+        "length",
+        "longitude_of_periapsis",
+        "mean_longitude",
+        "osculating_elements",
+        "position",
+        "push",
+        "remove",
+        "time_s",
+        "to_degrees"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::record_showdown_sample": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-orbits/src/constants.rs::DAY"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::record_showdown_sample",
+      "namedMethods": [
+        "as_ref",
+        "energy",
+        "len",
+        "map_or",
+        "push",
+        "remove",
+        "time_s"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::OrbitsReadoutData",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_radius_au",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::craft_status",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv1_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::dv2_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::remaining_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::time_days",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::HohmannMetrics::total_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::aph_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::peri_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::MercuryMetrics::speed_km_s",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_hohmann_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_kozai_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_mercury_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_resonance_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::compute_trojan_metrics",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::integrator_display_name",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::DAY",
+        "crates/simbiguity-orbits/src/constants.rs::GM_EARTH_MOON",
+        "crates/simbiguity-orbits/src/constants.rs::GM_JUPITER",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/presets.rs::kozai_constant",
+        "crates/simbiguity-orbits/src/three_body.rs::l1_distance_from_secondary"
+      ],
+      "inherentMethod": true,
+      "name": "OrbitsView::refresh_readouts",
+      "namedMethods": [
+        "angular_momentum",
+        "clone",
+        "compute_hohmann_metrics",
+        "compute_kozai_metrics",
+        "compute_mercury_metrics",
+        "compute_resonance_metrics",
+        "compute_trojan_metrics",
+        "energy",
+        "integrator",
+        "is_finite",
+        "length",
+        "time_s",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::integrator_display_name": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::OrbitsView::refresh_readouts",
+        "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers"
+      ],
+      "imports": [
+        "crates/simbiguity-orbits/src/integrate.rs::Integrator"
+      ],
+      "name": "integrator_display_name"
     },
     "crates/simbiguity-orbits-wasm/src/tests.rs::__file_root__": {
       "filePath": "crates/simbiguity-orbits-wasm/src/tests.rs",
@@ -3285,6 +4225,28 @@
         "to_degrees"
       ]
     },
+    "crates/simbiguity-orbits-wasm/src/tests.rs::extracted_scene_geometry_and_metrics_helpers": {
+      "filePath": "crates/simbiguity-orbits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-orbits-wasm/src/presets.rs::PresetKind",
+        "crates/simbiguity-orbits-wasm/src/presets.rs::ScaleMode",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::sample_stride_for_preset",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::build_orbit_tube_mesh",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs::integrator_display_name",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/integrate.rs::Integrator",
+        "crates/simbiguity-orbits/src/kepler.rs::Elements"
+      ],
+      "name": "extracted_scene_geometry_and_metrics_helpers",
+      "namedMethods": [
+        "contains",
+        "indices",
+        "is_empty",
+        "vertices"
+      ]
+    },
     "crates/simbiguity-orbits-wasm/src/tests.rs::preset_helpers_and_procedural_textures": {
       "filePath": "crates/simbiguity-orbits-wasm/src/tests.rs",
       "importedBy": [],
@@ -3313,6 +4275,7 @@
         "planets",
         "realistic",
         "saturn_ring",
+        "step_dt_s",
         "textures"
       ]
     },
@@ -3492,6 +4455,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs"
       ],
@@ -3511,6 +4475,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs",
         "crates/simbiguity-orbits/src/integrate.rs"
@@ -3547,6 +4512,11 @@
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+        "crates/simbiguity-orbits-wasm/src/tests.rs",
+        "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
@@ -3559,6 +4529,7 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-render/src/camera.rs"
       ]
     },
@@ -3568,8 +4539,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-orbits-wasm/src/lib.rs",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
-        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs"
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs"
       ],
       "imports": [
         "crates/simbiguity-orbits-wasm/src/presets.rs",
@@ -3585,6 +4556,7 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
@@ -3599,6 +4571,7 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
@@ -3607,7 +4580,7 @@
         "crates/simbiguity-orbits/src/kepler.rs",
         "crates/simbiguity-orbits/src/kepler.rs",
         "crates/simbiguity-orbits/src/kepler.rs",
-        "crates/simbiguity-orbits/src/kepler.rs",
+        "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/three_body.rs",
@@ -3644,6 +4617,7 @@
         "crates/simbiguity-orbits-wasm/src/textures.rs",
         "crates/simbiguity-orbits/src/error.rs",
         "crates/simbiguity-orbits/src/integrate.rs",
+        "crates/simbiguity-orbits/src/presets.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
@@ -3664,35 +4638,26 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-orbits-wasm/src/lib.rs"
+        "crates/simbiguity-orbits-wasm/src/lib.rs",
+        "crates/simbiguity-orbits-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs",
-        "crates/simbiguity-orbits-wasm/src/readouts.rs",
         "crates/simbiguity-orbits-wasm/src/scene.rs",
-        "crates/simbiguity-orbits/src/constants.rs",
-        "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/error.rs",
         "crates/simbiguity-orbits/src/integrate.rs",
-        "crates/simbiguity-orbits/src/kepler.rs",
-        "crates/simbiguity-orbits/src/resonance.rs",
-        "crates/simbiguity-orbits/src/resonance.rs",
-        "crates/simbiguity-orbits/src/resonance.rs",
-        "crates/simbiguity-orbits/src/resonance.rs",
+        "crates/simbiguity-orbits/src/presets.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/system_sim.rs",
@@ -3708,20 +4673,26 @@
         "crates/simbiguity-orbits-wasm/src/lib.rs",
         "crates/simbiguity-orbits-wasm/src/scene.rs",
         "crates/simbiguity-orbits-wasm/src/scene.rs",
+        "crates/simbiguity-orbits-wasm/src/scene.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
-        "crates/simbiguity-orbits-wasm/src/scene_build.rs"
+        "crates/simbiguity-orbits-wasm/src/scene_build.rs",
+        "crates/simbiguity-orbits-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/error.rs",
         "crates/simbiguity-orbits/src/integrate.rs",
+        "crates/simbiguity-orbits/src/kepler.rs",
+        "crates/simbiguity-orbits/src/kepler.rs",
         "crates/simbiguity-orbits/src/kepler.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/system.rs",
@@ -3732,6 +4703,42 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-sky/src/stars.rs"
+      ]
+    },
+    "crates/simbiguity-orbits-wasm/src/scene_metrics.rs": {
+      "declaredBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-orbits-wasm/src/lib.rs",
+        "crates/simbiguity-orbits-wasm/src/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs",
+        "crates/simbiguity-orbits-wasm/src/readouts.rs",
+        "crates/simbiguity-orbits-wasm/src/scene.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/integrate.rs",
+        "crates/simbiguity-orbits/src/kepler.rs",
+        "crates/simbiguity-orbits/src/presets.rs",
+        "crates/simbiguity-orbits/src/presets.rs",
+        "crates/simbiguity-orbits/src/resonance.rs",
+        "crates/simbiguity-orbits/src/resonance.rs",
+        "crates/simbiguity-orbits/src/resonance.rs",
+        "crates/simbiguity-orbits/src/resonance.rs",
+        "crates/simbiguity-orbits/src/system.rs",
+        "crates/simbiguity-orbits/src/system.rs",
+        "crates/simbiguity-orbits/src/three_body.rs",
+        "crates/simbiguity-orbits/src/transfer.rs"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/tests.rs": {
@@ -3752,10 +4759,19 @@
         "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
         "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/presets.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
+        "crates/simbiguity-orbits-wasm/src/scene_metrics.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
         "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/constants.rs",
+        "crates/simbiguity-orbits/src/integrate.rs",
+        "crates/simbiguity-orbits/src/kepler.rs",
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -3766,7 +4782,8 @@
         "expect",
         "from_raw_parts",
         "from_utf8",
-        "is_null"
+        "is_null",
+        "to_string"
       ]
     },
     "crates/simbiguity-orbits-wasm/src/textures.rs": {

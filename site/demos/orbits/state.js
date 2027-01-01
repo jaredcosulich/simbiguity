@@ -46,6 +46,14 @@ export const PRESET_META = Object.freeze({
     stepDays: 1826.25,
     defaultRate: 730.5,
   },
+  kozai: {
+    title: "Planet in a binary (Kozai) — inclination–eccentricity oscillation",
+    blurb: "A planet at 1 AU around a 1 M☉ star perturbed by a 1 M☉ companion on a circular 20 AU orbit. Above the critical inclination i_crit = 39.23°, the von Zeipel–Lidov–Kozai mechanism trades inclination for eccentricity up to e_max = √(1 − (5/3)·cos² i₀) while conserving √(1−e²)·cos i.",
+    caption: "Gold outer ring marks the 20 AU companion orbit in the xy-plane; cyan tube traces the planet's live osculating ellipse as it stretches and tilts.",
+    chartTitle: "Kozai–Lidov cycle — eccentricity e(t) & inclination i(t)",
+    stepDays: 182625,
+    defaultRate: 36525,
+  },
 });
 
 export function parseHash(hash) {
@@ -64,6 +72,9 @@ export function parseHash(hash) {
     const parts = camStr.split(",").map(Number);
     if (parts.length === 3 && parts.every(Number.isFinite)) cam = parts;
   }
+  const rawInc = params.get("inclination");
+  const incNum = rawInc !== null ? Number(rawInc) : NaN;
+  const inclination = Number.isFinite(incNum) && incNum >= 0 && incNum <= 180 ? incNum : null;
   return {
     preset,
     scale,
@@ -72,6 +83,7 @@ export function parseHash(hash) {
     still,
     integrator,
     cam,
+    inclination,
   };
 }
 
@@ -79,6 +91,7 @@ export function stepButtonLabel(preset) {
   const meta = PRESET_META[preset] || PRESET_META.inner;
   if (preset === "resonance") return "+10 yr";
   if (preset === "showdown") return "+5 yr";
+  if (preset === "kozai") return "+500 yr";
   return `+${meta.stepDays} d`;
 }
 

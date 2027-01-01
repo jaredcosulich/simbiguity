@@ -28,6 +28,7 @@ export const EXPORTS = Object.freeze([
   "orbits_readouts_ptr",
   "orbits_set_camera",
   "orbits_set_integrator",
+  "orbits_set_kozai_inclination",
   "orbits_set_scale_mode",
   "orbits_set_time_rate",
   "orbits_step",

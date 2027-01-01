@@ -108,7 +108,7 @@ uint32_t terrain_new(uint64_t seed, uint32_t size);
  */
 uint32_t terrain_new_preset(uint32_t preset, uint64_t seed, uint32_t size);
 
-/* Refreshes and returns the number of live terrain readouts (`16`). */
+/* Refreshes and returns the number of live terrain readouts (`18`). */
 int32_t terrain_readouts(uint32_t handle);
 
 /* Pointer to the terrain readouts `f64` array. */

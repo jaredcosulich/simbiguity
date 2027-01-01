@@ -15,9 +15,10 @@ use simbiguity_terrain::{EvolutionMode, LandscapePreset, LandscapeSim, TerrainEr
 
 use crate::clipmap_field::ErodedClipmapField;
 use crate::sky::compute_terrain_sky;
+use crate::steepness::{compute_channel_steepness, CHANNEL_MIN_AREA_CELLS};
 
 /// Number of `f64` readouts written by [`TerrainView::update_readouts`].
-pub const TERRAIN_READOUT_COUNT: usize = 16;
+pub const TERRAIN_READOUT_COUNT: usize = 18;
 
 /// Camera viewpoint mode for eroded landscapes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -417,14 +418,15 @@ impl TerrainView {
         self.cmds.words().len()
     }
 
-    /// Updates the 16 live readout slots.
+    /// Updates the 18 live readout slots.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn update_readouts(&mut self) {
         let eye = self.camera.eye();
         let ground = self.ground_at(eye.x, eye.z);
         let st = self.sim.state();
         let (min_h, max_h) = st.elevation_range();
-        let lake_cells = st.lake_cell_count();
-        let max_flow_km2 = st.max_flow_area() * 1e-6;
+        let (channel_steepness_ks, expected_steepness_u_over_k) =
+            compute_channel_steepness(&self.sim, CHANNEL_MIN_AREA_CELLS);
         let (rings, verts) = self
             .scene
             .terrain
@@ -448,9 +450,8 @@ impl TerrainView {
             st.elapsed_years,
             st.elapsed_storm_seconds,
             max_h - min_h,
+            channel_steepness_ks,
+            expected_steepness_u_over_k,
         ];
-        // Keep lake / flow metrics accessible via readouts too (note: if callers
-        // inspect raw arrays they also have exact per-cell values).
-        let _ = (lake_cells, max_flow_km2);
     }
 }

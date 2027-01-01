@@ -72,6 +72,14 @@ export function formatErosionTime(preset, years, stormSeconds) {
   return `${y.toLocaleString("en-US")} yr`;
 }
 
+/** Formats mean channel steepness `k_s = S·√A` beside steady-state `U/K`. */
+export function formatChannelSteepness(preset, ks, uOverK) {
+  if (preset === "storm" || !Number.isFinite(ks) || !Number.isFinite(uOverK)) {
+    return "–";
+  }
+  return `k_s = ${ks.toFixed(1)} m (U/K = ${uOverK.toFixed(1)} m)`;
+}
+
 /** Formats readouts specific to an eroded `TerrainWorld`. */
 export function erodedReadoutText(r, preset) {
   const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -87,6 +95,7 @@ export function erodedReadoutText(r, preset) {
     "r-clipmap": `${r.clipmapRings} rings · ${r.clipmapVertices.toLocaleString("en-US")} verts`,
     "r-inst": preset === "storm" ? "Virtual pipes" : "Stream power",
     "r-years": formatErosionTime(preset, r.elapsedYears, r.elapsedStormSeconds),
+    "r-ks": formatChannelSteepness(preset, r.channelSteepnessKs, r.expectedSteepnessUOverK),
   };
 }
 
@@ -107,6 +116,11 @@ export function syncErosionControls(doc, erosionState, running) {
   const counter = doc.getElementById("r-years");
   if (counter && !active) {
     counter.textContent = "–";
+  }
+
+  const ks = doc.getElementById("r-ks");
+  if (ks && !active) {
+    ks.textContent = "–";
   }
 
   const erodeBtn = doc.getElementById("erode-toggle");

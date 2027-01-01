@@ -22,6 +22,7 @@ mod clipmap_field;
 mod determinism;
 mod sky;
 pub mod status;
+mod steepness;
 pub mod view;
 
 use std::cell::RefCell;
@@ -350,7 +351,7 @@ pub extern "C" fn terrain_mesh_indices_ptr(handle: u32, id: u32) -> *const u32 {
     })
 }
 
-/// Refreshes and returns the number of live terrain readouts (`16`).
+/// Refreshes and returns the number of live terrain readouts (`18`).
 #[no_mangle]
 pub extern "C" fn terrain_readouts(handle: u32) -> i32 {
     with_view(handle, ERR_HANDLE, |v| {
@@ -557,5 +558,32 @@ mod tests {
         assert!(terrain_mesh_indices_ptr(h, 999).is_null());
 
         assert_eq!(terrain_free(h), OK);
+    }
+
+    /// On the curated Plateau preset evolved for 20 Myr with hillslope
+    /// diffusion turned off, the bridge channel-steepness readout `k_s`
+    /// (`readouts[16]`) matches the rock-and-uplift target `U/K`
+    /// (`readouts[17]`) within 0.5%.
+    #[test]
+    fn plateau_steady_state_readout_matches_u_over_k() {
+        let mut tv = TerrainView::new(preset_from_u32(0), 42, 32).unwrap();
+        tv.sim.params_mut().diffusivity = 0.0;
+        for _ in 0..10 {
+            tv.step_geological(2_000_000.0);
+        }
+        tv.update_readouts();
+
+        let ks = tv.readouts[16];
+        let u_over_k = tv.readouts[17];
+        assert!(
+            ks > 0.0 && u_over_k > 0.0,
+            "expected positive steepness readouts, got ({ks}, {u_over_k})"
+        );
+        let rel_err = (ks - u_over_k).abs() / u_over_k;
+        assert!(
+            rel_err <= 0.005,
+            "plateau steady-state k_s={ks:.4} m differed from U/K={u_over_k:.4} m by {:.3}% (> 0.5%)",
+            rel_err * 100.0
+        );
     }
 }

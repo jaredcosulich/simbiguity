@@ -21723,6 +21723,17 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Computes per-cell channel steepness k_s = S*sqrt(A), steady-state reference U/(K*k_scale), and stratigraphic contact-pinning flag for an interior fluvial cell meeting the minimum drainage area threshold.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+    "name": "channel_cell_sample",
+    "tags": [
+      "terrain",
+      "wasm",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/steepness.rs"
+  },
+  {
     "description": "Evaluates one colour channel's log-space sum of squared errors against a measured in-plane BRDF table for candidate base colour and metallic values.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
     "name": "channel_sse",
@@ -29099,6 +29110,17 @@
       "spatial-hash"
     ],
     "testFile": "crates/simbiguity-flocks/src/neighbours/mod.rs"
+  },
+  {
+    "description": "Computes mean channel steepness k_s = S*sqrt(A) and steady-state reference U/K across interior fluvial cells with drainage area A >= min_area_cells, excluding Filippov contact-pinned cells when single-stratum cells exist and returning (0, 0) in storm mode.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+    "name": "compute_channel_steepness",
+    "tags": [
+      "terrain",
+      "wasm",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/steepness.rs"
   },
   {
     "description": "Computes the deterministic personal-space clearance displacement for one boid in exact coarse-cell and agent-index summation order.",
@@ -52334,6 +52356,17 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Formats mean channel steepness k_s beside steady-state U/K for the landscape demo river readout, returning an en-dash in storm mode or on non-finite inputs.",
+    "filePath": "site/demos/landscape/erosion.js",
+    "name": "formatChannelSteepness",
+    "tags": [
+      "landscape",
+      "erosion",
+      "readouts"
+    ],
+    "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
     "description": "Formats negative solver current entering a cell as positive charging milliamps, clamping non-charging current to 0 mA and dashing missing values.",
     "filePath": "site/demos/rc-charging/recharge-preset.js",
     "name": "formatChargingMilliamps",
@@ -64070,6 +64103,17 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
+  },
+  {
+    "description": "Returns true when a cell's single-rock stream-power equilibrium elevations straddle a hard-under-soft stratigraphic contact (Filippov sliding mode), where slope is controlled by the lithologic step rather than either stratum's U/K alone.",
+    "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+    "name": "is_contact_pinned",
+    "tags": [
+      "terrain",
+      "wasm",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain-wasm/src/steepness.rs"
   },
   {
     "description": "Returns `true` when node `id` is animated, interpolated, or uses a dynamically updated mesh and should stay outside cached static segments. Static props that merely opt out of lightmap UVs (`baked_lightmap == false`) remain eligible; any transform edit still invalidates the segment hash.",

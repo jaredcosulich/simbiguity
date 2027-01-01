@@ -17,7 +17,7 @@ export const TERRAIN_VIEWS = Object.freeze({
   fly: 1,
 });
 
-/** Names the 16 slots of `terrain_readouts`. Pure. */
+/** Names the 18 slots of `terrain_readouts`. Pure. */
 export function decodeTerrainReadouts(arr) {
   return {
     eye: { x: arr[0], y: arr[1], z: arr[2] },
@@ -32,6 +32,8 @@ export function decodeTerrainReadouts(arr) {
     elapsedYears: arr[13],
     elapsedStormSeconds: arr[14],
     reliefMeters: arr[15],
+    channelSteepnessKs: arr[16] ?? 0,
+    expectedSteepnessUOverK: arr[17] ?? 0,
   };
 }
 
@@ -136,7 +138,7 @@ export class TerrainWorld {
     return new Uint32Array(this.w.memory.buffer, this.w.terrain_commands_ptr(this.handle), len).slice();
   }
 
-  /** Reads and decodes the 16 live readout slots. */
+  /** Reads and decodes the 18 live readout slots. */
   readouts() {
     const len = this._check(this.w.terrain_readouts(this.handle));
     return decodeTerrainReadouts(

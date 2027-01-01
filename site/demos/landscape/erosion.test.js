@@ -10,6 +10,7 @@ import {
   combinedHash,
   erodedReadoutText,
   erosionStateFromHash,
+  formatChannelSteepness,
   formatErosionTime,
   syncErosionControls,
 } from "./erosion.js";
@@ -98,8 +99,19 @@ describe("formatErosionTime", () => {
   });
 });
 
+describe("formatChannelSteepness", () => {
+  // Formats geological k_s beside steady-state U/K and hides the metric in storm mode or on non-finite values.
+  it("formats geological channel steepness and returns dash for storm or invalid inputs", () => {
+    assert.equal(formatChannelSteepness("plateau", 55.56, 55.555), "k_s = 55.6 m (U/K = 55.6 m)");
+    assert.equal(formatChannelSteepness("mesa", 12.34, 0.0), "k_s = 12.3 m (U/K = 0.0 m)");
+    assert.equal(formatChannelSteepness("storm", 55.56, 55.56), "–");
+    assert.equal(formatChannelSteepness("plateau", Number.NaN, 55.56), "–");
+    assert.equal(formatChannelSteepness("plateau", 55.56, Number.POSITIVE_INFINITY), "–");
+  });
+});
+
 describe("erodedReadoutText", () => {
-  // Formats camera position, relief, sun time, transmittances, solver label and elapsed time.
+  // Formats camera position, relief, sun time, transmittances, solver label, elapsed time and channel steepness.
   it("formats geological and storm eroded readouts", () => {
     const sample = {
       eye: { x: 12.4, y: 560.2, z: 1180.1 },
@@ -112,6 +124,8 @@ describe("erodedReadoutText", () => {
       elapsedYears: 1_000_000,
       elapsedStormSeconds: 45,
       reliefMeters: 184.7,
+      channelSteepnessKs: 55.56,
+      expectedSteepnessUOverK: 55.56,
     };
     const geo = erodedReadoutText(sample, "plateau");
     assert.equal(geo["r-pos"], "12 m, 1180 m");
@@ -119,10 +133,12 @@ describe("erodedReadoutText", () => {
     assert.equal(geo["r-sun"], "10:30 (41.2°)");
     assert.equal(geo["r-inst"], "Stream power");
     assert.equal(geo["r-years"], "1.00 Myr");
+    assert.equal(geo["r-ks"], "k_s = 55.6 m (U/K = 55.6 m)");
 
     const storm = erodedReadoutText(sample, "storm");
     assert.equal(storm["r-inst"], "Virtual pipes");
     assert.equal(storm["r-years"], "45 s storm");
+    assert.equal(storm["r-ks"], "–");
   });
 });
 
@@ -139,6 +155,7 @@ function fakeErosionDoc() {
 
   const byId = {
     "r-years": makeEl({ textContent: "1.00 Myr" }),
+    "r-ks": makeEl({ textContent: "k_s = 55.6 m (U/K = 55.6 m)" }),
     "erode-toggle": makeEl(),
     "erode-step": makeEl(),
     "erode-jump": makeEl(),
@@ -172,6 +189,7 @@ describe("syncErosionControls", () => {
 
     syncErosionControls(doc, EROSION_DEFAULTS, false);
     assert.equal(byId["r-years"].textContent, "–");
+    assert.equal(byId["r-ks"].textContent, "–");
     assert.equal(byId["erode-toggle"].textContent, "Erode");
     assert.equal(byId["erode-step"].textContent, "+100 kyr");
     assert.equal(byId["erode-jump"].textContent, "+1 Myr");

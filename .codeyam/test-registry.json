@@ -22726,6 +22726,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Mean knickpoint arrival time at cell 150 is invariant to a 10× change in implicit time step (`dt = 1,000 yr` vs `dt = 100 yr`), with ratio `1.0 ± 1e-9`.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "knickpoint_arrival_does_not_depend_on_time_step",
+      "line": 328,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Knickpoint celerity `C(x) = K·√A(x)` is highest in the lower reach where drainage area is largest: arrival at cell 50 matches `210,217.35 yr` within ±1e-6 relative error, and successive 50-cell reaches take strictly longer to traverse as `√A` decreases upstream.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "knickpoint_celerity_grows_with_drainage_area",
+      "line": 370,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The knickpoint reaches the channel head (cell 200) in `τ(head) = h_head / U` (`1,492,180.96 yr`) within ±1e-6 relative error, confirming the exact response-time identity.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "knickpoint_reaches_channel_head_at_relief_over_uplift",
+      "line": 294,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After a 50 m base-level drop, the knickpoint's mean arrival time at mid-channel (cell 100) matches the kinematic-wave travel time `459,425.20 yr` within ±1e-6 relative error.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "knickpoint_reaches_mid_channel_at_kinematic_wave_time",
+      "line": 259,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The secular Kozai invariant `√(1 − e²)·cos i` (averaged over one outer companion orbit to remove the `P_out / 2` tidal ripple) is conserved to within `1%` relative drift across the full 8 000 yr 65° oscillation.",
       "file": "crates/simbiguity-orbits/tests/kozai_lidov.rs",
       "format": "cargo",
@@ -45720,6 +45756,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Steady-state channel head elevation matches the exact stream-power discrete sum `Σ U·Δx / (K·√A_j) = 1,492.180964 m` within ±1e-9 relative error.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "steady_channel_relief_matches_stream_power_sum",
+      "line": 240,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At steady state, every cell of a uniform bedrock channel satisfies `k_s = S·√A = U/K = 55.555556 m` within both the ±0.1% required band and the ±1e-9 relative target band.",
+      "file": "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+      "format": "cargo",
+      "key": "steady_channel_steepness_is_uplift_over_erodibility",
+      "line": 190,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies steady-state fluvial channels follow Flint slope-area scaling exponent -0.5 within 0.05 for m/n = 0.5.",
       "file": "crates/simbiguity-terrain/tests/acceptance.rs",
       "format": "cargo",
@@ -45735,6 +45789,51 @@
       "key": "steady_state_water_balance",
       "line": 179,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`channel_cell_sample` filters out outlets, low-area cells, and flat/ non-positive slopes, and returns exact `(S·√A, U/(K·k_scale))` for a qualifying fluvial cell.",
+      "file": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "format": "cargo",
+      "key": "steepness::tests::channel_cell_sample_filters_and_computes_exact_ks_and_u_over_k",
+      "line": 205,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`is_contact_pinned` identifies cells whose single-stratum equilibria bracket a hard-under-soft stratigraphic contact (such as the 40 m Granite/Limestone boundary in `Layers::sedimentary_stack`) and returns `false` on uniform rock or strictly interior strata.",
+      "file": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "format": "cargo",
+      "key": "steepness::tests::contact_pinning_detects_hard_under_soft_boundary_only",
+      "line": 284,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A flat landscape with zero relief has no positively sloped channel cells, so `compute_channel_steepness` cleanly returns `(0.0, 0.0)`.",
+      "file": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "format": "cargo",
+      "key": "steepness::tests::flat_landscape_returns_zero_channel_steepness",
+      "line": 182,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Storm-mode landscapes do not evolve under stream power, so channel steepness and reference `U/K` both return `(0.0, 0.0)`.",
+      "file": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "format": "cargo",
+      "key": "steepness::tests::storm_mode_returns_zero_channel_steepness",
+      "line": 169,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A uniform-sandstone geological landscape evolved to steady state with diffusion and talus disabled reports `k_s` matching exact `U / K`.",
+      "file": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "format": "cargo",
+      "key": "steepness::tests::uniform_steady_state_landscape_matches_exact_u_over_k",
+      "line": 304,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
       "runner": "cargo"
     },
     {
@@ -51205,7 +51304,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › clamps negative, oversized and non-finite years",
-      "line": 25,
+      "line": 26,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51421,7 +51520,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › clamps storm seconds to 0 through 600",
-      "line": 35,
+      "line": 36,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -52654,7 +52753,7 @@
       "file": "site/js/terrain-bridge.test.js",
       "format": "junit-xml",
       "key": "test › constructs from exports and copies meshes, fields, frames and readouts",
-      "line": 104,
+      "line": 121,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54483,6 +54582,15 @@
       "key": "test › defaults piano pluck to fourteen percent and rejects unknown string presets",
       "line": 31,
       "registeredAt": "2027-01-01T07:47:01.048764072+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Defaults channelSteepnessKs and expectedSteepnessUOverK to 0 when decoding a legacy 16-slot buffer.",
+      "file": "site/js/terrain-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults steepness slots to zero for shorter legacy arrays",
+      "line": 41,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
       "runner": "node"
     },
     {
@@ -59800,8 +59908,17 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › formats geological and storm eroded readouts",
-      "line": 103,
+      "line": 115,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats geological k_s beside steady-state U/K and hides the metric in storm mode or on non-finite values.",
+      "file": "site/demos/landscape/erosion.test.js",
+      "format": "junit-xml",
+      "key": "test › formats geological channel steepness and returns dash for storm or invalid inputs",
+      "line": 104,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
       "runner": "node"
     },
     {
@@ -60502,7 +60619,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › formats storm seconds, years, kyr and Myr cleanly",
-      "line": 93,
+      "line": 94,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68089,7 +68206,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › parses plateau years, storm seconds and custom seeds",
-      "line": 51,
+      "line": 52,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74641,7 +74758,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › returns defaults for empty or base-world hashes",
-      "line": 45,
+      "line": 46,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -76297,7 +76414,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › rounds finite geological year values",
-      "line": 19,
+      "line": 20,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77485,7 +77602,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › serializes active erosion presets with years or storm and non-default seed",
-      "line": 77,
+      "line": 78,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77503,7 +77620,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › serializes base state when erosion preset is null",
-      "line": 67,
+      "line": 68,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80248,7 +80365,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › syncs labels and aria-pressed across inactive, geological and storm states",
-      "line": 170,
+      "line": 187,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80824,7 +80941,7 @@
       "file": "site/js/terrain-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws when terrain_new_preset returns handle 0",
-      "line": 146,
+      "line": 165,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83002,7 +83119,7 @@
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
       "key": "test › wires preset, toggle, step and jump click handlers",
-      "line": 197,
+      "line": 215,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -88174,6 +88291,15 @@
       "runner": "cargo"
     },
     {
+      "description": "On the curated Plateau preset evolved for 20 Myr with hillslope diffusion turned off, the bridge channel-steepness readout `k_s` (`readouts[16]`) matches the rock-and-uplift target `U/K` (`readouts[17]`) within 0.5%.",
+      "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::plateau_steady_state_readout_matches_u_over_k",
+      "line": 568,
+      "registeredAt": "2027-01-01T08:38:12.792138384+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bilinear point queries (`thickness_at`, `bed_at`, `surface_elevation_at`, `surface_velocity_3d_at`, `abrasion_rate_at`) interpolate interior points accurately and clamp out-of-bounds coordinates safely.",
       "file": "crates/simbiguity-glaciers/src/tests.rs",
       "format": "cargo",
@@ -89324,7 +89450,7 @@
       "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::storm_preset_and_sky_lighting_work",
-      "line": 451,
+      "line": 452,
       "registeredAt": "2026-12-09T08:23:28.919303423+00:00",
       "runner": "cargo"
     },
@@ -89477,7 +89603,7 @@
       "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::terrain_c_abi_lifecycle_and_error_reporting",
-      "line": 407,
+      "line": 408,
       "registeredAt": "2026-12-09T08:23:28.909000719+00:00",
       "runner": "cargo"
     },
@@ -89486,7 +89612,7 @@
       "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::terrain_new_and_buffer_pointer_exports_work",
-      "line": 502,
+      "line": 503,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -89495,7 +89621,7 @@
       "file": "crates/simbiguity-terrain-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::terrain_view_methods_and_preset_mapping",
-      "line": 469,
+      "line": 470,
       "registeredAt": "2026-12-09T08:32:30.521910365+00:00",
       "runner": "cargo"
     },

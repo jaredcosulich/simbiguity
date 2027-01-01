@@ -10,13 +10,14 @@ import {
 import { ABI_VERSION, ENGINE, EXPORTS, terrainFromExports } from "./engines/terrain.js";
 
 describe("decodeTerrainReadouts", () => {
-  // Decodes all 16 float64 readout slots in exact ABI order.
+  // Decodes all 18 float64 readout slots in exact ABI order, including channel steepness k_s and U/K.
   it("names every terrain readout slot", () => {
     const raw = [
       12.5, 560.0, 1180.0, 140.0,
       10.0, 41.5, 2.0, 0.71,
       0.92, 0.86, 0.78,
       6, 12288, 1_000_000, 35, 195.2,
+      55.6, 55.56,
     ];
     assert.deepEqual(decodeTerrainReadouts(raw), {
       eye: { x: 12.5, y: 560.0, z: 1180.0 },
@@ -31,7 +32,22 @@ describe("decodeTerrainReadouts", () => {
       elapsedYears: 1_000_000,
       elapsedStormSeconds: 35,
       reliefMeters: 195.2,
+      channelSteepnessKs: 55.6,
+      expectedSteepnessUOverK: 55.56,
     });
+  });
+
+  // Defaults channelSteepnessKs and expectedSteepnessUOverK to 0 when decoding a legacy 16-slot buffer.
+  it("defaults steepness slots to zero for shorter legacy arrays", () => {
+    const shortRaw = [
+      0, 100, 200, 50,
+      12, 45, 2, 0.7,
+      0.9, 0.85, 0.8,
+      6, 4096, 500_000, 0, 120,
+    ];
+    const decoded = decodeTerrainReadouts(shortRaw);
+    assert.equal(decoded.channelSteepnessKs, 0);
+    assert.equal(decoded.expectedSteepnessUOverK, 0);
   });
 });
 
@@ -47,11 +63,12 @@ function fakeTerrainExports() {
   new Uint8Array(memory.buffer, 272, 4).set([0, 0, 200, 0]);
   new Uint8Array(memory.buffer, 288, 4).set([0, 100, 180, 255]);
   new Uint32Array(memory.buffer, 320, 4).set([9, 8, 7, 6]);
-  new Float64Array(memory.buffer, 384, 16).set([
+  new Float64Array(memory.buffer, 384, 18).set([
     0, 560, 1180, 120,
     10, 40, 2, 0.72,
     0.9, 0.85, 0.78,
     6, 10000, 250_000, 12, 160,
+    29.1, 29.2,
   ]);
   const calls = [];
   const w = {
@@ -89,7 +106,7 @@ function fakeTerrainExports() {
     terrain_mesh_indices_ptr: () => 64,
     terrain_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
     terrain_commands_ptr: () => 320,
-    terrain_readouts: () => 16,
+    terrain_readouts: () => 18,
     terrain_readouts_ptr: () => 384,
     terrain_free: (h) => { calls.push(["free", h]); return 0; },
     terrain_fingerprint: () => 1n,
@@ -125,6 +142,8 @@ describe("TerrainWorld", () => {
     assert.deepEqual(Array.from(fields.riverMask), [0, 100, 180, 255]);
     assert.deepEqual(Array.from(frame), [9, 8, 7, 6]);
     assert.equal(readouts.elapsedYears, 250_000);
+    assert.equal(readouts.channelSteepnessKs, 29.1);
+    assert.equal(readouts.expectedSteepnessUOverK, 29.2);
     assert.equal(world.hash(), 0x1234_5678_9abc_def0n);
 
     world.stepYears(100_000);

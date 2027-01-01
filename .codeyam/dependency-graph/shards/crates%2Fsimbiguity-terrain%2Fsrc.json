@@ -280,6 +280,9 @@
         "crates/simbiguity-terrain/tests/acceptance.rs::flow_accumulation_sums_to_cell_count",
         "crates/simbiguity-terrain/tests/acceptance.rs::priority_flood_leaves_no_pits",
         "crates/simbiguity-terrain/tests/acceptance.rs::region_flood_matches_full_flood_bit_for_bit",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::converged_sandstone_channel",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::measure_knickpoint_arrivals",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::run_stream_power",
         "crates/simbiguity-terrain/tests/unit.rs::public_engine_helpers_and_direct_solvers_work"
       ],
       "imports": [
@@ -975,6 +978,9 @@
         "crates/simbiguity-terrain/src/talus.rs::relax_talus_sweeps",
         "crates/simbiguity-terrain/tests/acceptance.rs::talus_early_exit_matches_fixed_sweeps",
         "crates/simbiguity-terrain/tests/acceptance.rs::talus_relaxes_to_angle_of_repose",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::measure_knickpoint_arrivals",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::run_stream_power",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::sandstone_params",
         "crates/simbiguity-terrain/tests/unit.rs::layers_validation_and_catalog_ordering",
         "crates/simbiguity-terrain/tests/unit.rs::pipe_state_clear_and_zero_dt_noop",
         "crates/simbiguity-terrain/tests/unit.rs::public_engine_helpers_and_direct_solvers_work",
@@ -1232,6 +1238,13 @@
         "crates/simbiguity-terrain/src/presets.rs::build_storm_slope",
         "crates/simbiguity-terrain/tests/acceptance.rs::talus_early_exit_matches_fixed_sweeps",
         "crates/simbiguity-terrain/tests/acceptance.rs::talus_relaxes_to_angle_of_repose",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::knickpoint_arrival_does_not_depend_on_time_step",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::knickpoint_celerity_grows_with_drainage_area",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::knickpoint_reaches_channel_head_at_relief_over_uplift",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::knickpoint_reaches_mid_channel_at_kinematic_wave_time",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::sandstone_params",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::steady_channel_relief_matches_stream_power_sum",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::steady_channel_steepness_is_uplift_over_erodibility",
         "crates/simbiguity-terrain/tests/unit.rs::all_four_presets_demonstrate_their_geomorphology",
         "crates/simbiguity-terrain/tests/unit.rs::layers_validation_and_catalog_ordering",
         "crates/simbiguity-terrain/tests/unit.rs::pipe_state_clear_and_zero_dt_noop",
@@ -1675,6 +1688,7 @@
       "importedBy": [
         "crates/simbiguity-terrain-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-terrain-wasm/src/determinism.rs::fingerprint_sim",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::new",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::reset",
@@ -3824,6 +3838,7 @@
       "filePath": "crates/simbiguity-terrain/src/state.rs",
       "importedBy": [
         "crates/simbiguity-terrain-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::field",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::sync_terrain_and_origin",
@@ -4924,6 +4939,9 @@
         "crates/simbiguity-terrain/src/stream_power.rs::StreamPowerParams::default",
         "crates/simbiguity-terrain/src/stream_power.rs::step_stream_power",
         "crates/simbiguity-terrain/src/stream_power.rs::step_stream_power_general",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::measure_knickpoint_arrivals",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::run_stream_power",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::sandstone_params",
         "crates/simbiguity-terrain/tests/unit.rs::public_engine_helpers_and_direct_solvers_work"
       ],
       "imports": [
@@ -5037,6 +5055,8 @@
         "crates/simbiguity-terrain/src/step.rs::LandscapeSim",
         "crates/simbiguity-terrain/src/step.rs::LandscapeSim::step_years",
         "crates/simbiguity-terrain/src/step.rs::LandscapeSim::step_years_timed",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::measure_knickpoint_arrivals",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs::run_stream_power",
         "crates/simbiguity-terrain/tests/unit.rs::public_engine_helpers_and_direct_solvers_work"
       ],
       "imports": [
@@ -5363,6 +5383,7 @@
         "crates/simbiguity-terrain/src/priority_flood.rs",
         "crates/simbiguity-terrain/src/stream_power.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
         "crates/simbiguity-terrain/tests/unit.rs"
       ],
       "imports": [
@@ -5409,6 +5430,8 @@
         "crates/simbiguity-terrain/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain/src/hillslope.rs",
         "crates/simbiguity-terrain/src/lib.rs",
         "crates/simbiguity-terrain/src/lib.rs",
@@ -5426,6 +5449,8 @@
         "crates/simbiguity-terrain/src/talus.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
         "crates/simbiguity-terrain/tests/unit.rs",
         "crates/simbiguity-terrain/tests/unit.rs",
         "crates/simbiguity-terrain/tests/unit.rs",
@@ -5460,6 +5485,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-terrain-wasm/src/determinism.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs",
         "crates/simbiguity-terrain/src/presets.rs",
@@ -5706,6 +5732,9 @@
         "crates/simbiguity-terrain-wasm/src/lib.rs",
         "crates/simbiguity-terrain-wasm/src/lib.rs",
         "crates/simbiguity-terrain-wasm/src/lib.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs",
@@ -5781,6 +5810,8 @@
         "crates/simbiguity-terrain/src/state.rs",
         "crates/simbiguity-terrain/src/step.rs",
         "crates/simbiguity-terrain/src/step.rs",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
+        "crates/simbiguity-terrain/tests/stream_power_analytic.rs",
         "crates/simbiguity-terrain/tests/unit.rs",
         "crates/simbiguity-terrain/tests/unit.rs",
         "crates/simbiguity-terrain/tests/unit.rs"

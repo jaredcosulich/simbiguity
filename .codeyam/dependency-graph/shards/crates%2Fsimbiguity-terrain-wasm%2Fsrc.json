@@ -1153,6 +1153,75 @@
         "with"
       ]
     },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs::CHANNEL_MIN_AREA_CELLS": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
+        "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::update_readouts"
+      ],
+      "imports": [],
+      "name": "CHANNEL_MIN_AREA_CELLS"
+    },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs::__file_root__": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs::channel_cell_sample": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::is_contact_pinned"
+      ],
+      "name": "channel_cell_sample",
+      "namedMethods": [
+        "at_elevation",
+        "get",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView",
+        "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::update_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::channel_cell_sample",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/state.rs::EvolutionMode"
+      ],
+      "name": "compute_channel_steepness",
+      "namedMethods": [
+        "flow_workspace",
+        "layers",
+        "params",
+        "saturating_sub",
+        "state"
+      ]
+    },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs::is_contact_pinned": {
+      "filePath": "crates/simbiguity-terrain-wasm/src/steepness.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::channel_cell_sample"
+      ],
+      "imports": [],
+      "name": "is_contact_pinned",
+      "namedMethods": [
+        "is_finite",
+        "iter",
+        "len",
+        "skip",
+        "strata",
+        "zip"
+      ]
+    },
     "crates/simbiguity-terrain-wasm/src/view.rs::TERRAIN_READOUT_COUNT": {
       "filePath": "crates/simbiguity-terrain-wasm/src/view.rs",
       "importedBy": [
@@ -1189,6 +1258,8 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs::ErodedClipmapField",
         "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::CHANNEL_MIN_AREA_CELLS",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness",
         "crates/simbiguity-terrain-wasm/src/view.rs::TERRAIN_READOUT_COUNT",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::buf",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::camera",
@@ -1939,6 +2010,8 @@
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::encode"
       ],
       "imports": [
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::CHANNEL_MIN_AREA_CELLS",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs::compute_channel_steepness",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::camera",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::ground_at",
         "crates/simbiguity-terrain-wasm/src/view.rs::TerrainView::hour",
@@ -1958,10 +2031,8 @@
         "elevation_range",
         "eye",
         "ground_at",
-        "lake_cell_count",
         "len",
         "map_or",
-        "max_flow_area",
         "state"
       ]
     },
@@ -2110,6 +2181,7 @@
         "crates/simbiguity-terrain-wasm/src/determinism.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-terrain-wasm/src/status.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs"
       ],
       "importedBy": [],
@@ -2130,6 +2202,7 @@
         "crates/simbiguity-terrain-wasm/src/status.rs",
         "crates/simbiguity-terrain-wasm/src/status.rs",
         "crates/simbiguity-terrain-wasm/src/status.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
         "crates/simbiguity-terrain-wasm/src/view.rs",
@@ -2194,6 +2267,29 @@
         "new"
       ]
     },
+    "crates/simbiguity-terrain-wasm/src/steepness.rs": {
+      "declaredBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-terrain-wasm/src/lib.rs",
+        "crates/simbiguity-terrain-wasm/src/view.rs",
+        "crates/simbiguity-terrain-wasm/src/view.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-terrain/src/layers.rs",
+        "crates/simbiguity-terrain/src/layers.rs",
+        "crates/simbiguity-terrain/src/lib.rs",
+        "crates/simbiguity-terrain/src/state.rs",
+        "crates/simbiguity-terrain/src/state.rs",
+        "crates/simbiguity-terrain/src/state.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
     "crates/simbiguity-terrain-wasm/src/view.rs": {
       "declaredBy": [
         "crates/simbiguity-terrain-wasm/src/lib.rs"
@@ -2222,6 +2318,8 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
+        "crates/simbiguity-terrain-wasm/src/steepness.rs",
         "crates/simbiguity-terrain/src/error.rs",
         "crates/simbiguity-terrain/src/lib.rs",
         "crates/simbiguity-terrain/src/state.rs",

@@ -6,7 +6,6 @@
         "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-math/src/fft.rs::FftPlan::fft",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_square_unnormalized",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_unnormalized",
         "crates/simbiguity-math/src/fft.rs::FftPlan::transform_aos",
         "crates/simbiguity-math/src/fft.rs::fft2d",
@@ -15,7 +14,6 @@
         "crates/simbiguity-math/src/fft.rs::ifft_in_place",
         "crates/simbiguity-math/src/fft.rs::transform_1d_aos_one_shot",
         "crates/simbiguity-math/src/fft.rs::transform_2d",
-        "crates/simbiguity-math/src/fft.rs::transpose_square",
         "crates/simbiguity-math/src/fft/complex.rs::Complex::add",
         "crates/simbiguity-math/src/fft/complex.rs::Complex::add_assign",
         "crates/simbiguity-math/src/fft/complex.rs::Complex::conj",
@@ -296,11 +294,9 @@
         "crates/simbiguity-math/src/fft.rs::FftPlan::fft",
         "crates/simbiguity-math/src/fft.rs::FftPlan::fft_soa",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_batch_soa_unnormalized",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_soa_unnormalized",
-        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft2d_square_unnormalized",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_soa",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_soa_unnormalized",
+        "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_soa_unnormalized_with_scratch",
         "crates/simbiguity-math/src/fft.rs::FftPlan::ifft_unnormalized",
         "crates/simbiguity-math/src/fft.rs::FftPlan::new",
         "crates/simbiguity-math/src/fft.rs::fft2d",
@@ -1076,6 +1072,7 @@
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::cascades",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::new",
         "crates/simbiguity-waves/src/cascades.rs::OceanCascadesF32::plan",
+        "crates/simbiguity-waves/src/cascades.rs::cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_f32_cascades",
         "crates/simbiguity-waves/src/cascades.rs::step_one_f32_cascade",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
@@ -1468,6 +1465,195 @@
         "zip"
       ]
     },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::BLOCK": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::transpose_square"
+      ],
+      "imports": [],
+      "name": "BLOCK"
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_batch_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_columns_soa_unnormalized_banded",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_square_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::run_columns_banded_unchecked",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_banded_rows",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_columns_2d",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::validate_2d_soa_args",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::transpose_square"
+      ],
+      "name": "FftPlan"
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_batch_soa_unnormalized": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::ifft2d_batch_soa_unnormalized",
+      "namedMethods": [
+        "ifft2d_soa_unnormalized",
+        "iter_mut"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_columns_soa_unnormalized_banded": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::run_columns_banded_unchecked",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_columns_2d",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::validate_2d_soa_args"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::ifft2d_columns_soa_unnormalized_banded",
+      "namedMethods": [
+        "run_columns_banded_unchecked",
+        "transform_columns_2d",
+        "validate_2d_soa_args"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_batch_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_columns_2d",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::validate_2d_soa_args"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::ifft2d_soa_unnormalized",
+      "namedMethods": [
+        "transform_1d",
+        "transform_columns_2d",
+        "validate_2d_soa_args"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::run_columns_banded_unchecked",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_banded_rows",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::validate_2d_soa_args"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::ifft2d_soa_unnormalized_banded",
+      "namedMethods": [
+        "ifft2d_soa_unnormalized",
+        "run_columns_banded_unchecked",
+        "transform_banded_rows",
+        "validate_2d_soa_args"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_square_unnormalized": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::transpose_square"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::ifft2d_square_unnormalized",
+      "namedMethods": [
+        "len",
+        "transform_aos"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::run_columns_banded_unchecked": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_columns_soa_unnormalized_banded",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_columns_2d"
+      ],
+      "inherentMethod": true,
+      "name": "FftPlan::run_columns_banded_unchecked",
+      "namedMethods": [
+        "column_strip_8_banded",
+        "fill",
+        "transform_columns_2d"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_banded_rows": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "FftPlan::transform_banded_rows",
+      "namedMethods": [
+        "transform_1d"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::transform_columns_2d": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_columns_soa_unnormalized_banded",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::run_columns_banded_unchecked"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "FftPlan::transform_columns_2d",
+      "namedMethods": [
+        "column_single",
+        "column_strip_8"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::validate_2d_soa_args": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_columns_soa_unnormalized_banded",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_soa_unnormalized_banded"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "FftPlan::validate_2d_soa_args",
+      "namedMethods": [
+        "len",
+        "scratch_len_2d"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_2d.rs::transpose_square": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan",
+        "crates/simbiguity-math/src/fft/f64_2d.rs::FftPlan::ifft2d_square_unnormalized"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_2d.rs::BLOCK"
+      ],
+      "name": "transpose_square",
+      "namedMethods": [
+        "min"
+      ]
+    },
     "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core": {
       "filePath": "crates/simbiguity-math/src/fft/f64_core.rs",
       "importedBy": [
@@ -1477,6 +1663,7 @@
         "crates/simbiguity-math/src/fft.rs::FftPlan::new",
         "crates/simbiguity-math/src/fft.rs::transform_1d_aos_one_shot",
         "crates/simbiguity-math/src/fft.rs::transform_2d",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core",
         "crates/simbiguity-math/src/fft/f64_real.rs::FftPlan",
         "crates/simbiguity-math/src/fft/f64_real.rs::FftPlan::irfft_inner",
         "crates/simbiguity-math/src/fft/f64_real.rs::FftPlan::rfft_inner"
@@ -1485,6 +1672,7 @@
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_single",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::gather_base",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::len",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::new",
@@ -1539,19 +1727,16 @@
       "imports": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_single",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::len",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::odd_radix2",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::tw",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::twiddles",
-        "crates/simbiguity-math/src/fft/f64_kernel.rs::column_strip_8_stage"
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::odd_radix2"
       ],
       "inherentMethod": true,
       "name": "Radix4Core::column_strip_8",
       "namedMethods": [
         "column_single",
         "column_strip_8_stage1",
-        "copy_from_slice",
-        "twiddles"
+        "finish_column_strip_8"
       ]
     },
     "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1": {
@@ -1575,6 +1760,25 @@
         "iter"
       ]
     },
+    "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::len",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::tw",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::twiddles",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::column_strip_8_stage"
+      ],
+      "inherentMethod": true,
+      "name": "Radix4Core::finish_column_strip_8",
+      "namedMethods": [
+        "copy_from_slice",
+        "twiddles"
+      ]
+    },
     "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::gather_base": {
       "filePath": "crates/simbiguity-math/src/fft/f64_core.rs",
       "importedBy": [
@@ -1593,6 +1797,7 @@
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_single",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::new",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::stage1_1d",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::transform_1d"
@@ -1680,7 +1885,7 @@
       "filePath": "crates/simbiguity-math/src/fft/f64_core.rs",
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::new",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::transform_1d",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::twiddles"
@@ -1702,7 +1907,7 @@
       "filePath": "crates/simbiguity-math/src/fft/f64_core.rs",
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8",
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::transform_1d"
       ],
       "imports": [
@@ -1796,6 +2001,98 @@
       ],
       "imports": [],
       "name": "TwiddleRefs::w3r"
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_banded",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_only",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row3_only",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "Radix4Core",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_banded": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded"
+      ],
+      "inherentMethod": true,
+      "name": "Radix4Core::column_strip_8_banded",
+      "namedMethods": [
+        "column_strip_8_stage1_banded",
+        "finish_column_strip_8"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_only",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row3_only",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "inherentMethod": true,
+      "name": "Radix4Core::column_strip_8_stage1_banded",
+      "namedMethods": [
+        "enumerate",
+        "fill",
+        "iter",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::ld2",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::radix4_stage1_f64x2",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::st2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "banded_stage1_row0_and_row3"
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_only": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::ld2",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::st2"
+      ],
+      "name": "banded_stage1_row0_only"
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row3_only": {
+      "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::Radix4Core::column_strip_8_stage1_banded"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::ld2",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs::st2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "banded_stage1_row3_only"
     },
     "crates/simbiguity-math/src/fft/f64_core_wasm.rs::Radix4Core": {
       "filePath": "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
@@ -1958,7 +2255,7 @@
       "filePath": "crates/simbiguity-math/src/fft/f64_kernel.rs",
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
-        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8"
+        "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::finish_column_strip_8"
       ],
       "imports": [
         "crates/simbiguity-math/src/fft/f64_core.rs::TwiddleRefs",
@@ -1978,6 +2275,9 @@
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_only",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row3_only",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::column_strip_8_stage",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::radix4_block_f64",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::scale_f64_simd"
@@ -2024,6 +2324,7 @@
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::radix4_butterfly_f64x2"
       ],
       "imports": [
@@ -2068,6 +2369,9 @@
       "importedBy": [
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core",
         "crates/simbiguity-math/src/fft/f64_core.rs::Radix4Core::column_strip_8_stage1",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_and_row3",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row0_only",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs::banded_stage1_row3_only",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::column_strip_8_stage",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::radix4_block_f64",
         "crates/simbiguity-math/src/fft/f64_kernel.rs::scale_f64_simd"
@@ -2327,9 +2631,25 @@
         "crates/simbiguity-math/src/fft/f32_plan.rs"
       ]
     },
+    "crates/simbiguity-math/src/fft/f64_2d.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/fft.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-math/src/fft.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
     "crates/simbiguity-math/src/fft/f64_core.rs": {
       "importedBy": [
         "crates/simbiguity-math/src/fft.rs",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs",
         "crates/simbiguity-math/src/fft/f64_kernel.rs",
         "crates/simbiguity-math/src/fft/f64_real.rs"
       ],
@@ -2342,6 +2662,24 @@
         "crates/simbiguity-math/src/fft/f64_kernel.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-math/src/fft/f64_core_banded.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/fft.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-math/src/fft.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/fft/f64_core.rs",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs",
+        "crates/simbiguity-math/src/fft/f64_kernel.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-math/src/fft/f64_core_wasm.rs": {
@@ -2372,6 +2710,9 @@
         "crates/simbiguity-math/src/fft/f64_core.rs",
         "crates/simbiguity-math/src/fft/f64_core.rs",
         "crates/simbiguity-math/src/fft/f64_core.rs",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+        "crates/simbiguity-math/src/fft/f64_core_banded.rs",
         "crates/simbiguity-math/src/fft/f64_core_wasm.rs",
         "crates/simbiguity-math/src/fft/f64_real.rs"
       ],

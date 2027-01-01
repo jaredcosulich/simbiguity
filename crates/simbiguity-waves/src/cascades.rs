@@ -1,11 +1,15 @@
 //! Three-cascade spectral ocean combining swell, wind-sea and fine chop
 //! across non-repeating patch lengths with disjoint wavenumber bands.
 
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use simbiguity_core::parallel::Executor;
 use simbiguity_math::{float, FftPlan, FftPlanF32, Vec3};
 
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+use crate::cascades_parallel::{step_parallel_cascades, SCRATCH_PAIR_PAD};
 use crate::error::WaveError;
 use crate::ocean::Ocean;
 use crate::ocean_f32::OceanF32;
@@ -22,7 +26,6 @@ pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0];
 
 /// Three-cascade spectral ocean combining swell, mid wind-waves and fine chop
 /// across non-repeating patch lengths so the sea never tiles visibly.
-#[derive(Debug, Clone)]
 pub struct OceanCascades {
     cascades: [Ocean; 3],
     /// Shared radix-4 SIMD FFT plan reused across all cascades in a single batch.
@@ -30,6 +33,37 @@ pub struct OceanCascades {
     /// Shared L1-resident scratch buffers (`8 * N`) reused across all cascades.
     scratch_re: Vec<f64>,
     scratch_im: Vec<f64>,
+    /// Lazily sized per-FFT disjoint scratch buffers (`[re | im]`, 6 slots for
+    /// up to 2 transforms per cascade) used when an [`Executor`] is attached.
+    #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+    parallel_scratch: [Vec<f64>; 6],
+    #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+    executor: Option<Arc<dyn Executor>>,
+}
+
+impl core::fmt::Debug for OceanCascades {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("OceanCascades")
+            .field("cascades", &self.cascades)
+            .field("plan", &self.plan)
+            .field("threads", &self.threads())
+            .finish()
+    }
+}
+
+impl Clone for OceanCascades {
+    fn clone(&self) -> Self {
+        Self {
+            cascades: self.cascades.clone(),
+            plan: self.plan.clone(),
+            scratch_re: self.scratch_re.clone(),
+            scratch_im: self.scratch_im.clone(),
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            parallel_scratch: self.parallel_scratch.clone(),
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            executor: self.executor.clone(),
+        }
+    }
 }
 
 impl OceanCascades {
@@ -51,34 +85,98 @@ impl OceanCascades {
             plan,
             scratch_re: vec![0.0_f64; scratch_len],
             scratch_im: vec![0.0_f64; scratch_len],
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            parallel_scratch: [
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+            ],
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            executor: None,
         })
     }
 
+    /// Attaches a parallel [`Executor`] so the three cascades, their inverse
+    /// 2D FFTs, and their surface normal/foam bands step concurrently across
+    /// worker threads, bit-identical to single-threaded execution.
+    pub fn set_executor(&mut self, executor: Arc<dyn Executor>) {
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        {
+            let need = self.scratch_re.len() * 2 + SCRATCH_PAIR_PAD;
+            for buf in &mut self.parallel_scratch {
+                if buf.len() != need {
+                    buf.resize(need, 0.0_f64);
+                }
+            }
+            self.executor = Some(executor);
+        }
+        #[cfg(not(any(not(target_arch = "wasm32"), target_os = "wasi")))]
+        {
+            let _ = executor;
+        }
+    }
+
+    /// Reverts this ocean back to single-threaded serial stepping.
+    pub fn clear_executor(&mut self) {
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        {
+            self.executor = None;
+        }
+    }
+
+    /// Returns a clone of the attached [`Executor`], if any.
+    pub fn executor(&self) -> Option<Arc<dyn Executor>> {
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        {
+            self.executor.clone()
+        }
+        #[cfg(not(any(not(target_arch = "wasm32"), target_os = "wasi")))]
+        {
+            None
+        }
+    }
+
+    /// Number of threads configured on this ocean's executor (`1` when serial).
+    pub fn threads(&self) -> usize {
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        {
+            self.executor.as_ref().map_or(1, |e| e.threads())
+        }
+        #[cfg(not(any(not(target_arch = "wasm32"), target_os = "wasi")))]
+        {
+            1
+        }
+    }
+
     /// Evaluates all three cascades at absolute time `t` (seconds), stepping
-    /// each cascade through the shared radix-4 SIMD plan and L1 scratch so its
-    /// displacement grids stay hot in cache from spectrum fill through normals.
+    /// each cascade through the shared radix-4 SIMD plan and L1 scratch (or
+    /// concurrently across worker threads when an [`Executor`] is attached).
     pub fn step(&mut self, t: f64) {
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        if let Some(exec) = self.executor.as_deref() {
+            if exec.threads() > 1 {
+                step_parallel_cascades(
+                    exec,
+                    &mut self.cascades,
+                    &self.plan,
+                    &mut self.parallel_scratch,
+                    t,
+                );
+                return;
+            }
+        }
+        self.step_serial(t);
+    }
+
+    fn step_serial(&mut self, t: f64) {
         for c in &mut self.cascades {
             if !c.prepare_spectrum(t) {
                 continue;
             }
-            let no_chop = c.params().choppiness == 0.0;
-            let (a_re, a_im, b_re, b_im) = c.fft_buffers_mut();
-            if no_chop {
-                let mut batch = [(a_re, b_im)];
-                let _ = self.plan.ifft2d_batch_soa_unnormalized(
-                    &mut batch,
-                    &mut self.scratch_re,
-                    &mut self.scratch_im,
-                );
-            } else {
-                let mut batch = [(a_re, a_im), (b_re, b_im)];
-                let _ = self.plan.ifft2d_batch_soa_unnormalized(
-                    &mut batch,
-                    &mut self.scratch_re,
-                    &mut self.scratch_im,
-                );
-            }
+            c.run_banded_ffts(&self.plan, &mut self.scratch_re, &mut self.scratch_im);
             c.finalize_surface();
         }
     }
@@ -303,10 +401,83 @@ mod tests {
         assert!((nc64.height_at(2.0, 5.0) - nc32.height_at(2.0, 5.0)).abs() <= 1e-2);
     }
 
+    use simbiguity_core::parallel::ThreadPool;
     use simbiguity_core::timing::{
         check_ratio_budget, measure_interleaved_ratio, throughput_reference_work_loop,
-        RatioMeasurement,
+        FramePacingStats, RatioMeasurement,
     };
+
+    /// Verifies `OceanCascades` produces bit-identical displacement, normals,
+    /// and foam across serial execution and 1-, 2-, and 4-thread `ThreadPool`
+    /// executors, covering choppy waves, zero-chop waves, redundant same-time
+    /// steps, `Clone`, `Debug`, `executor`, and `clear_executor`.
+    #[test]
+    fn ocean_cascades_parallel_matches_serial_bit_identically() {
+        for choppiness in [1.1, 0.0] {
+            let mut params = OceanParams::open_sea(10.0, 100.0, 250.0, 32, 42);
+            params.choppiness = choppiness;
+            let mut serial =
+                OceanCascades::new(params, DEFAULT_CASCADE_SIZES).expect("serial cascades");
+            assert_eq!(serial.threads(), 1);
+            assert!(serial.executor().is_none());
+
+            let steps = [0.0, 0.1, 0.2, 0.2, 0.3];
+            for &t in &steps {
+                serial.step(t);
+            }
+
+            for threads in [1usize, 2, 4] {
+                let pool = Arc::new(ThreadPool::new(threads));
+                let mut par =
+                    OceanCascades::new(params, DEFAULT_CASCADE_SIZES).expect("parallel cascades");
+                par.set_executor(pool);
+                assert_eq!(par.threads(), threads);
+                assert!(par.executor().is_some());
+                assert!(alloc::format!("{par:?}").contains("OceanCascades"));
+
+                let mut cloned = par.clone();
+                assert_eq!(cloned.threads(), threads);
+
+                for &t in &steps {
+                    par.step(t);
+                    cloned.step(t);
+                }
+
+                for idx in 0..3 {
+                    assert_eq!(
+                        par.cascades()[idx].displacement(),
+                        serial.cascades()[idx].displacement(),
+                        "disp mismatch (chop={choppiness}, threads={threads}, cascade={idx})"
+                    );
+                    assert_eq!(
+                        par.cascades()[idx].normals(),
+                        serial.cascades()[idx].normals(),
+                        "normals mismatch (chop={choppiness}, threads={threads}, cascade={idx})"
+                    );
+                    assert_eq!(
+                        par.cascades()[idx].foam(),
+                        serial.cascades()[idx].foam(),
+                        "foam mismatch (chop={choppiness}, threads={threads}, cascade={idx})"
+                    );
+                    assert_eq!(
+                        cloned.cascades()[idx].displacement(),
+                        serial.cascades()[idx].displacement(),
+                    );
+                }
+
+                par.clear_executor();
+                assert_eq!(par.threads(), 1);
+                assert!(par.executor().is_none());
+                par.step(0.4);
+                let mut serial_next = serial.clone();
+                serial_next.step(0.4);
+                assert_eq!(
+                    par.cascades()[2].displacement(),
+                    serial_next.cascades()[2].displacement()
+                );
+            }
+        }
+    }
 
     /// Maximum allowed median ratio of one `3 × 256²` `OceanCascades::step`
     /// over `throughput_reference_work_loop(500_000)`.
@@ -451,13 +622,46 @@ mod tests {
         assert!(m3.median_ratio <= m3.max_ratio);
     }
 
-    /// Stepping three `256 × 256` cascades natively stays within the same-run
+    /// Plan acceptance value (advisory): stepping three `256 × 256` cascades
+    /// natively with a 4-thread [`ThreadPool`] holds `<= 2.0 ms` per step
+    /// (raw per-step p99 and max via `FramePacingStats::record`, no averaging).
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn ocean_256_step_cost() {
+        const FRAMES: usize = 120;
+        const BUDGET_MS: f64 = 2.0;
+
+        let mut params = OceanParams::open_sea(10.0, 100.0, 250.0, 256, 7);
+        params.spectrum = SpectrumKind::PiersonMoskowitz;
+        let mut cascades =
+            OceanCascades::new(params, DEFAULT_CASCADE_SIZES).expect("3x256 cascades");
+        let threads = std::thread::available_parallelism()
+            .map_or(4, |n| n.get())
+            .clamp(1, 8);
+        cascades.set_executor(Arc::new(ThreadPool::new(threads)));
+        // One warm-up step seeds the uniform-dt phasor rotor and wakes pool workers.
+        cascades.step(0.1);
+
+        let enforce_budget = should_enforce_step_cost_budget(cfg!(optimized_waves), cfg!(coverage));
+        let frames = if enforce_budget { FRAMES } else { 4 };
+        let stats = FramePacingStats::record(frames, |frame| {
+            let t = 0.1 + ((frame + 1) as f64) * 0.1;
+            cascades.step(t);
+            core::hint::black_box(cascades.cascades()[0].displacement()[0].y);
+        });
+        assert!(cascades.significant_wave_height() > 1.5);
+        std::eprintln!("{}", stats.summary("ocean_256_step_cost"));
+        stats
+            .check_budget(BUDGET_MS, enforce_budget, "ocean_256_step_cost")
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Stepping three `256 × 256` cascades serially stays within the same-run
     /// SIMD throughput ratio budget (`OCEAN_256_STEP_MAX_RATIO` ×
-    /// `throughput_reference_work_loop(500_000)`) whenever `simbiguity-waves`
-    /// is compiled with optimisations enabled.
+    /// `throughput_reference_work_loop(500_000)`) across x86_64 and ARM runners.
     #[test]
     #[ignore = "same_run_ratio"]
-    fn ocean_256_step_cost() {
+    fn ocean_256_step_ratio() {
         const REF_ITERS: u32 = 500_000;
         let mut params = OceanParams::open_sea(10.0, 100.0, 250.0, 256, 7);
         params.spectrum = SpectrumKind::PiersonMoskowitz;
@@ -478,7 +682,7 @@ mod tests {
         }
         assert!(cascades.significant_wave_height() > 1.5);
         std::eprintln!(
-            "ocean_256_step_cost: median {:.3}x of throughput_ref({}) (range {:.3}x..{:.3}x; step {:.2} ms vs ref {:.2} ms)",
+            "ocean_256_step_ratio: median {:.3}x of throughput_ref({}) (range {:.3}x..{:.3}x; step {:.2} ms vs ref {:.2} ms)",
             measurement.median_ratio,
             REF_ITERS,
             measurement.min_ratio,

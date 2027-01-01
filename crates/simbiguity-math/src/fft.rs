@@ -29,11 +29,14 @@ mod f32_core;
 mod f32_kernel;
 mod f32_plan;
 mod f32_real;
+mod f64_2d;
 #[cfg(not(target_arch = "wasm32"))]
 mod f64_core;
 #[cfg(target_arch = "wasm32")]
 #[path = "fft/f64_core_wasm.rs"]
 mod f64_core;
+#[cfg(not(target_arch = "wasm32"))]
+mod f64_core_banded;
 mod f64_kernel;
 mod f64_real;
 
@@ -221,35 +224,9 @@ impl FftPlan {
         Ok(())
     }
 
-    /// Unnormalized 2D inverse FFT on a square `N × N` AoS grid (`data.len() == N*N`)
-    /// using caller-provided `scratch` of length `≥ N*N` to avoid allocations.
-    pub fn ifft2d_square_unnormalized(
-        &self,
-        data: &mut [Complex],
-        scratch: &mut [Complex],
-    ) -> Result<(), FftError> {
-        let n = self.core.len;
-        let expected = n * n;
-        validate_len(data.len(), expected)?;
-        validate_min_len(scratch.len(), expected)?;
-        for row in 0..n {
-            let start = row * n;
-            self.transform_aos(true, &mut data[start..start + n]);
-        }
-        transpose_square(data, &mut scratch[..expected], n);
-        for col in 0..n {
-            let start = col * n;
-            self.transform_aos(true, &mut scratch[start..start + n]);
-        }
-        transpose_square(&scratch[..expected], data, n);
-        Ok(())
-    }
-
-    /// Unnormalized 2D SoA inverse FFT on a square `N × N` grid using
-    /// caller-provided `scratch_re` and `scratch_im` of length `>= 8 * N`
-    /// ([`Self::scratch_len_2d`]) with zero per-call heap allocations and no
-    /// full-grid transpose.
-    pub fn ifft2d_soa_unnormalized(
+    /// Unnormalized inverse 1D SoA FFT in place using caller-provided scratch
+    /// slices of length `>= self.len()` to avoid repeated stack or heap init.
+    pub fn ifft_soa_unnormalized_with_scratch(
         &self,
         re: &mut [f64],
         im: &mut [f64],
@@ -257,52 +234,11 @@ impl FftPlan {
         scratch_im: &mut [f64],
     ) -> Result<(), FftError> {
         let n = self.core.len;
-        let expected = n * n;
-        validate_len(re.len(), expected)?;
-        validate_len(im.len(), expected)?;
-        let need = self.scratch_len_2d();
-        validate_min_len(scratch_re.len(), need)?;
-        validate_min_len(scratch_im.len(), need)?;
-        if n <= 1 {
-            return Ok(());
-        }
-
-        for row in 0..n {
-            let start = row * n;
-            self.core.transform_1d(
-                true,
-                &mut re[start..start + n],
-                &mut im[start..start + n],
-                scratch_re,
-                scratch_im,
-            );
-        }
-
-        let mut col = 0usize;
-        while col + 8 <= n {
-            self.core
-                .column_strip_8(true, re, im, n, col, scratch_re, scratch_im);
-            col += 8;
-        }
-        while col < n {
-            self.core
-                .column_single(true, re, im, n, col, scratch_re, scratch_im);
-            col += 1;
-        }
-        Ok(())
-    }
-
-    /// Batched unnormalized 2D SoA inverse FFTs sharing this plan and L1
-    /// scratch across multiple `N × N` grids.
-    pub fn ifft2d_batch_soa_unnormalized(
-        &self,
-        grids: &mut [(&mut [f64], &mut [f64])],
-        scratch_re: &mut [f64],
-        scratch_im: &mut [f64],
-    ) -> Result<(), FftError> {
-        for (re, im) in grids.iter_mut() {
-            self.ifft2d_soa_unnormalized(re, im, scratch_re, scratch_im)?;
-        }
+        validate_len(re.len(), n)?;
+        validate_len(im.len(), n)?;
+        validate_min_len(scratch_re.len(), n)?;
+        validate_min_len(scratch_im.len(), n)?;
+        self.core.transform_1d(true, re, im, scratch_re, scratch_im);
         Ok(())
     }
 
@@ -320,7 +256,7 @@ impl FftPlan {
         }
     }
 
-    fn transform_aos(&self, inverse: bool, data: &mut [Complex]) {
+    pub(super) fn transform_aos(&self, inverse: bool, data: &mut [Complex]) {
         let n = self.core.len;
         if n <= 1 {
             return;
@@ -340,27 +276,6 @@ impl FftPlan {
         for ((c, &r), &i) in data.iter_mut().zip(re.iter()).zip(im.iter()) {
             *c = Complex { re: r, im: i };
         }
-    }
-}
-
-/// Cache-blocked square transpose (`dst[c * n + r] = src[r * n + c]`).
-fn transpose_square(src: &[Complex], dst: &mut [Complex], n: usize) {
-    const BLOCK: usize = 16;
-    let mut r0 = 0usize;
-    while r0 < n {
-        let r_end = (r0 + BLOCK).min(n);
-        let mut c0 = 0usize;
-        while c0 < n {
-            let c_end = (c0 + BLOCK).min(n);
-            for r in r0..r_end {
-                let src_row = r * n;
-                for c in c0..c_end {
-                    dst[c * n + r] = src[src_row + c];
-                }
-            }
-            c0 += BLOCK;
-        }
-        r0 += BLOCK;
     }
 }
 

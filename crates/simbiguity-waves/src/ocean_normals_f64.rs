@@ -55,14 +55,47 @@ pub(crate) fn compute_normals_and_foam_soa_f64(
     normals: &mut [Vec3],
     foam: &mut [f64],
 ) {
+    compute_normals_and_foam_soa_f64_rows(
+        n,
+        patch_size,
+        foam_threshold,
+        0,
+        n,
+        dx,
+        h,
+        dz,
+        disp,
+        normals,
+        foam,
+    );
+}
+
+/// Computes upward unit surface normals, horizontal-Jacobian whitecap foam,
+/// and interleaved `Vec3(Dx, h, Dz)` displacements for row band `z_start..z_end`
+/// into output slices covering that exact band (`(z_end - z_start) * n`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn compute_normals_and_foam_soa_f64_rows(
+    n: usize,
+    patch_size: f64,
+    foam_threshold: f64,
+    z_start: usize,
+    z_end: usize,
+    dx: &[f64],
+    h: &[f64],
+    dz: &[f64],
+    disp_band: &mut [Vec3],
+    normals_band: &mut [Vec3],
+    foam_band: &mut [f64],
+) {
     let mask = n - 1;
     let params = NormalFoamParamsF64::new(n, patch_size, foam_threshold);
     let simd_len = (n.saturating_sub(2)) & !1;
 
-    for iz in 0..n {
+    for iz in z_start..z_end {
         let zm = ((iz + n - 1) & mask) * n;
         let z0 = iz * n;
         let zp = ((iz + 1) & mask) * n;
+        let out_off = (iz - z_start) * n;
 
         let dx_row = &dx[z0..z0 + n];
         let h_row = &h[z0..z0 + n];
@@ -73,9 +106,9 @@ pub(crate) fn compute_normals_and_foam_soa_f64(
         let dx_zp = &dx[zp..zp + n];
         let h_zp = &h[zp..zp + n];
         let dz_zp = &dz[zp..zp + n];
-        let disp_row = &mut disp[z0..z0 + n];
-        let norm_row = &mut normals[z0..z0 + n];
-        let foam_row = &mut foam[z0..z0 + n];
+        let disp_row = &mut disp_band[out_off..out_off + n];
+        let norm_row = &mut normals_band[out_off..out_off + n];
+        let foam_row = &mut foam_band[out_off..out_off + n];
 
         scalar_normal_foam_f64(
             0,

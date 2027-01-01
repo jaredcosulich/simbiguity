@@ -11,6 +11,10 @@ cascades.rs: pub use crate::cascades4::{OceanCascades4F32, DEFAULT_CASCADE_SIZES
 cascades.rs: pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0]
 cascades.rs: pub struct OceanCascades
 cascades.rs: impl OceanCascades :: pub fn new(params: OceanParams, patch_sizes: [f64; 3]) -> Result<OceanCascades, WaveError>
+cascades.rs: impl OceanCascades :: pub fn set_executor(&mut self, executor: Arc<dyn Executor>)
+cascades.rs: impl OceanCascades :: pub fn clear_executor(&mut self)
+cascades.rs: impl OceanCascades :: pub fn executor(&self) -> Option<Arc<dyn Executor>>
+cascades.rs: impl OceanCascades :: pub fn threads(&self) -> usize
 cascades.rs: impl OceanCascades :: pub fn step(&mut self, t: f64)
 cascades.rs: impl OceanCascades :: pub fn cascades(&self) -> &[Ocean; 3]
 cascades.rs: impl OceanCascades :: pub fn height_at(&self, x: f64, z: f64) -> f64
@@ -122,13 +126,6 @@ ocean.rs: impl Ocean :: pub fn time(&self) -> f64
 ocean.rs: impl Ocean :: pub fn displacement(&self) -> &[Vec3]
 ocean.rs: impl Ocean :: pub fn normals(&self) -> &[Vec3]
 ocean.rs: impl Ocean :: pub fn foam(&self) -> &[f64]
-ocean.rs: impl Ocean :: pub fn sample_displacement(&self, x: f64, z: f64) -> Vec3
-ocean.rs: impl Ocean :: pub fn height_at(&self, x: f64, z: f64) -> f64
-ocean.rs: impl Ocean :: pub fn normal_at(&self, x: f64, z: f64) -> Vec3
-ocean.rs: impl Ocean :: pub fn foam_at(&self, x: f64, z: f64) -> f64
-ocean.rs: impl Ocean :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
-ocean.rs: impl Ocean :: pub fn significant_wave_height(&self) -> f64
-ocean.rs: impl Ocean :: pub fn foam_coverage(&self) -> f64
 ocean.rs: pub use crate::cascades::{OceanCascades, DEFAULT_CASCADE_SIZES}
 ocean_f32.rs: pub struct OceanF32
 ocean_f32.rs: impl OceanF32 :: pub fn new(params: OceanParams) -> Result<OceanF32, WaveError>
@@ -165,6 +162,13 @@ ocean_params.rs: impl OceanParams :: pub fn open_sea(wind_speed: f64, depth: f64
 ocean_params.rs: pub struct OceanSnapshot
 ocean_params.rs: struct OceanSnapshot :: pub params: OceanParams
 ocean_params.rs: struct OceanSnapshot :: pub time: f64
+ocean_query.rs: impl Ocean :: pub fn sample_displacement(&self, x: f64, z: f64) -> Vec3
+ocean_query.rs: impl Ocean :: pub fn height_at(&self, x: f64, z: f64) -> f64
+ocean_query.rs: impl Ocean :: pub fn normal_at(&self, x: f64, z: f64) -> Vec3
+ocean_query.rs: impl Ocean :: pub fn foam_at(&self, x: f64, z: f64) -> f64
+ocean_query.rs: impl Ocean :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+ocean_query.rs: impl Ocean :: pub fn significant_wave_height(&self) -> f64
+ocean_query.rs: impl Ocean :: pub fn foam_coverage(&self) -> f64
 pipe.rs: pub const SPEED_OF_SOUND: f64 = 343.0
 pipe.rs: pub const END_CORRECTION: f64 = 0.61
 pipe.rs: pub enum PipeEnd

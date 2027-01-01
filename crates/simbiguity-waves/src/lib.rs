@@ -57,10 +57,14 @@ extern crate std;
 pub mod audio;
 pub mod cascades;
 mod cascades4;
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+mod cascades_parallel;
 mod double_slit;
 pub mod error;
 pub mod line;
 pub mod ocean;
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+mod ocean_band_f64;
 pub mod ocean_f32;
 mod ocean_grid;
 mod ocean_normals_f32;
@@ -68,6 +72,8 @@ mod ocean_normals_f64;
 pub mod ocean_params;
 mod ocean_phasor_f32;
 mod ocean_phasor_f64;
+mod ocean_phasor_state_f64;
+mod ocean_query;
 mod ocean_spectrum;
 pub mod pipe;
 pub mod spectrum;

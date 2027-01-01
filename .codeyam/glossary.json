@@ -10542,6 +10542,36 @@
     "testFile": "crates/simbiguity-colour-wasm/src/scenes.rs"
   },
   {
+    "description": "Banded radix-4 stage-1 column strip kernel when both row 0 and conjugate mirror row 3 carry energy while middle rows are zero.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+    "name": "banded_stage1_row0_and_row3",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f64_2d.rs"
+  },
+  {
+    "description": "Banded radix-4 stage-1 column strip kernel when only row 0 in the 4-point gather carries non-zero energy.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+    "name": "banded_stage1_row0_only",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f64_2d.rs"
+  },
+  {
+    "description": "Banded radix-4 stage-1 column strip kernel when only the conjugate mirror row 3 carries non-zero energy.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_core_banded.rs",
+    "name": "banded_stage1_row3_only",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-math/src/fft/f64_2d.rs"
+  },
+  {
     "description": "Computes a difference-of-Gaussians high-frequency bandpass residual plane from a luminance buffer.",
     "filePath": "crates/simbiguity-reference/src/detail.rs",
     "name": "bandpass_plane",
@@ -29004,6 +29034,12 @@
     "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
   },
   {
+    "description": "Computes upward unit surface normals, horizontal-Jacobian whitecap foam, and interleaved `Vec3(Dx, h, Dz)` displacements for row band `z_start..z_end` into output slices covering that exact band (`(z_end - z_start) * n`).",
+    "filePath": "crates/simbiguity-waves/src/ocean_normals_f64.rs",
+    "name": "compute_normals_and_foam_soa_f64_rows",
+    "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
+  },
+  {
     "description": "Computes the Vicsek polarization order parameter phi across 2D heading angles.",
     "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
     "name": "compute_order_parameter",
@@ -35987,6 +36023,12 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Finds the largest upper-half row index `iz` in `0..=n/2` carrying any non-zero initial Fourier amplitude (`h0` or `h0c`), or `None` if flat.",
+    "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
+    "name": "detect_active_max_z",
+    "testFile": "crates/simbiguity-waves/src/ocean_spectrum.rs"
+  },
+  {
     "description": "Determines the effective alpha-test cutoff threshold for a material with an alpha texture or cutout mode.",
     "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
     "name": "detect_alpha_cutoff",
@@ -42710,6 +42752,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
+    "description": "Evaluates one scalar Tessendorf Fourier mode and its vertical velocity derivative from precomputed spectrum tables.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "eval_mode_scalar",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Evaluates a single 2D Fourier mode's JONSWAP/Pierson-Moskowitz amplitude and finite-depth dispersion frequency.",
     "filePath": "crates/simbiguity-waves/src/ocean_spectrum.rs",
     "name": "eval_mode_spectrum",
@@ -46383,6 +46435,26 @@
     "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
   },
   {
+    "description": "Unified banded packed-spectrum fill driver parameterized by a zero-cost PhasorSourceF64.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "fill_packed_spectra_with",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Evaluates and packs two adjacent interior Fourier modes and their conjugate mirrors using F64x2 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "fill_pair_row_simd",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Packs layered grains deterministically into the crater-impact sand bed.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "fill_sand_bed",
@@ -46405,6 +46477,16 @@
     "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
     "name": "fill_scalar_bin_f64",
     "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Packs two adjacent interior f64 Fourier modes and their conjugate mirrors into SoA FFT buffers using F64x2 SIMD.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "fill_simd_pair_f64",
+    "tags": [
+      "waves",
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
@@ -65030,6 +65112,15 @@
     "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
+    "description": "Loads two adjacent f64 values into an F64x2 SIMD vector for parallel row-band spectrum filling.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "ld2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Loads two contiguous f64 phasor or spectrum values into an F64x2 SIMD register.",
     "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
     "name": "ld2",
@@ -79393,6 +79484,17 @@
     ]
   },
   {
+    "description": "Computes displacement, unit surface normals, and Jacobian whitecap foam concurrently across disjoint row bands.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "parallel_finalize_surfaces",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Executes `job(chunk_idx, range, out_chunk)` over every chunk of `chunks`, handing each chunk its own disjoint mutable slice of `stride` elements per logical index. Fast-paths inline with zero heap allocation when `exec.threads() <= 1` or `chunks.chunks() <= 1`.",
     "filePath": "crates/simbiguity-core/src/parallel.rs",
     "name": "parallel_for_chunks_mut",
@@ -79403,6 +79505,28 @@
     "filePath": "crates/simbiguity-core/src/parallel.rs",
     "name": "parallel_for_chunks_pair_mut",
     "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
+    "description": "Dispatches parallel fused spectrum fills and L1-hot 1D inverse row FFTs across dense row bands and sparse cascades.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "parallel_prepare_and_row_ffts",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
+    "description": "Dispatches up to six independent banded column-strip 2D inverse FFTs across worker threads with anti-aliased scratch.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "parallel_run_column_ffts",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Returns true when `state` overrides any physical preset parameter.",
@@ -104831,6 +104955,12 @@
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
   },
   {
+    "description": "Fuses steady-state uniform-`dt` phasor rotation (with optional unit-circle renormalisation) into the packed SoA Fourier buffer fill for active rows `0..=active_max_z`, avoiding a separate pass over `phasor_c` and `phasor_s`.",
+    "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
+    "name": "rotate_and_fill_packed_spectra_f64",
+    "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
     "description": "Rotates an orthonormal tangent and bitangent pair in the tangent plane by a given angle in radians.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "rotate_tangent",
@@ -106623,6 +106753,17 @@
     "testFile": "xtask/src/perf_history_tests.rs"
   },
   {
+    "description": "Runs one or two banded 2D inverse SoA FFTs for a single ocean cascade depending on whether choppiness is zero.",
+    "filePath": "crates/simbiguity-waves/src/ocean.rs",
+    "name": "run_banded_ffts_raw",
+    "tags": [
+      "waves",
+      "ocean",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/ocean.rs"
+  },
+  {
     "description": "Invokes cargo package --locked for every publishable crate in computed publish order.",
     "filePath": "xtask/src/publish.rs",
     "name": "run_cargo_package",
@@ -106896,6 +107037,28 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Fills packed Fourier buffers and runs active 1D inverse row FFTs for a sparse band-limited f64 ocean cascade.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "run_sparse_cascade_rows",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
+    "description": "Executes a worker thread's slice of Stage-1 dense spectrum row bands or sparse cascade row FFTs.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "run_stage1_slice",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Validates parameters, warms up a Windkessel simulation over warmup_cycles cardiac beats, and records one steady-state cycle's PulseSummary.",
@@ -115448,6 +115611,17 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Partitions a dense f64 Ocean cascade into four disjoint SpectrumRowBand jobs for parallel fill and L1-hot row IFFTs.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "split_dense_spectrum_bands",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Splits an ARCHITECTURE.md diagram line into left Engines tokens and optional right-column Presentation annotation text.",
     "filePath": "xtask/src/new_engine_edits.rs",
     "name": "split_diagram_line",
@@ -115468,6 +115642,17 @@
     "filePath": "crates/simbiguity-core/src/parallel.rs",
     "name": "split_disjoint_strided_mut",
     "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
+    "description": "Splits an N x N row-major Fourier grid into four disjoint upper/mirror row slice pairs using split_at_mut.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "split_grid_4_bands",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Splits a top-level JSON array of objects into individual object slices respecting quoted strings.",
@@ -115547,6 +115732,28 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/scene.rs"
+  },
+  {
+    "description": "Splits an immutable upper-half rotor buffer into four disjoint row-band slices aligned with split_grid_4_bands.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "split_upper_4",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
+    "description": "Splits a mutable upper-half phasor buffer into four disjoint row-band slices aligned with split_grid_4_bands.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "split_upper_4_mut",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Luminous intensity of a spot light with its flux concentrated in a cone of given outer angle.",
@@ -115875,6 +116082,15 @@
     "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
+    "description": "Stores an F64x2 SIMD vector to two adjacent f64 elements in a row-band buffer.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "st2",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Stores two f64 phasor or spectrum values from an F64x2 SIMD register.",
     "filePath": "crates/simbiguity-waves/src/ocean_phasor_f64.rs",
     "name": "st2",
@@ -115882,6 +116098,15 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_phasor_f64.rs"
+  },
+  {
+    "description": "Stores an F64x2 SIMD vector in reversed lane order into a conjugate mirror row-band buffer.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "st2_rev",
+    "tags": [
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Stores two f64 values from an F64x2 SIMD register in reversed lane order for conjugate frequency bins.",
@@ -117727,6 +117952,17 @@
     "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
+    "description": "Steps all three f64 ocean cascades concurrently across an Executor in three bit-identical stages.",
+    "filePath": "crates/simbiguity-waves/src/cascades_parallel.rs",
+    "name": "step_parallel_cascades",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Shared CPU [`PhotoRenderer`] time-budget stepper across render bridges.",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "step_photo",
@@ -117832,6 +118068,16 @@
     "testFile": "crates/simbiguity-waves/src/tank_step.rs"
   },
   {
+    "description": "Reads or rotates one scalar phasor bin in place with optional Newton-Raphson unit-circle renormalisation.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "step_scalar",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Steps the active quakes WASM scene forward and updates rolling histories/flashes.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
     "name": "step_scene",
@@ -117840,6 +118086,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Reads or rotates two adjacent phasor bins as F64x2 in place with optional unit-circle renormalisation.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "step_simd",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Steps one full-tile modal phasor across an L1 F32x4 tile using time-vectorized 8-sample unrolled rotations.",
@@ -124066,6 +124322,16 @@
     "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
+    "description": "Runs one or two 1D inverse SoA row FFTs on a freshly populated ocean spectrum row using caller scratch.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "transform_row_pair",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Transforms a TriMesh's positions and normals by a 4x4 node matrix prior to shared lightmap UV packing.",
     "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
     "name": "transform_trimesh_mat4",
@@ -124143,9 +124409,13 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
-    "description": "Cache-blocked square transpose (`dst[c * n + r] = src[r * n + c]`).",
-    "filePath": "crates/simbiguity-math/src/fft.rs",
+    "description": "Cache-blocked 16x16 square matrix transpose used by AoS 2D inverse FFTs.",
+    "filePath": "crates/simbiguity-math/src/fft/f64_2d.rs",
     "name": "transpose_square",
+    "tags": [
+      "ocean-fft",
+      "math"
+    ],
     "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
@@ -134769,6 +135039,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Writes one evaluated scalar Fourier mode into the packed SoA height, chop, and velocity row buffers.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "write_bin_scalar",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
+  },
+  {
     "description": "Appends the bloomComposite JSON reference section for composite.frag parity.",
     "filePath": "xtask/src/shader_parity_composite.rs",
     "name": "write_bloom_composite_section",
@@ -134876,6 +135156,16 @@
       "justification": "Writes side-by-side comparison PNGs to disk for the investigation report; the PNG encoder it calls is unit-tested.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Writes the Hermitian conjugate partner of an evaluated scalar Fourier mode into the mirror row buffers.",
+    "filePath": "crates/simbiguity-waves/src/ocean_band_f64.rs",
+    "name": "write_conj_scalar",
+    "tags": [
+      "waves",
+      "ocean-fft"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades.rs"
   },
   {
     "description": "Writes generated crates/<name>/README.md files for all publishable crates when missing or changed.",

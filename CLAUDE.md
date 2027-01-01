@@ -66,9 +66,13 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
   through `Executor` / `ThreadPool`, bit-identical to one thread, cutting the
   Chromium sea step from ~7.2 ms (1 thread) to ~3.1 ms (4 threads, ~2.4×) and
   bringing browser ratios down to ~3–4× (ceilings tightened from 75 to 25 in
-  `site/bench-budget.txt`). The `f64` reference `ocean_256_step_cost`
-  (`crates/simbiguity-waves/src/cascades.rs`) continues to guard 3 × 256² `f64`
-  regressions via a same-run ratio against the throughput reference loop.
+  `site/bench-budget.txt`). The `f64` `OceanCascades` engine
+  (`crates/simbiguity-waves/src/cascades.rs`) also supports `Executor` /
+  `ThreadPool` bit-identical parallel stepping with banded 2D inverse FFTs and
+  fused phasor rotation: `ocean_256_step_cost` pins 3 × 256² native steps
+  `<= 2.0 ms` (p99 and max via `FramePacingStats`), while `ocean_256_step_ratio`
+  continues to guard serial 3 × 256² `f64` regressions via a same-run ratio
+  against the throughput reference loop.
 
 ## Layout
 

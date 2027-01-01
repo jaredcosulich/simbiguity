@@ -16,8 +16,8 @@ use super::f64_kernel::{
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Radix4Core {
     pub(super) len: usize,
-    odd_radix2: bool,
-    gather_base: Vec<usize>,
+    pub(super) odd_radix2: bool,
+    pub(super) gather_base: Vec<usize>,
     tw_stride: usize,
     /// Nine contiguous planes of length `tw_stride`:
     /// `[w1r, w2r, w3r, w1i_fwd, w2i_fwd, w3i_fwd, w1i_inv, w2i_inv, w3i_inv]`.
@@ -193,9 +193,26 @@ impl Radix4Core {
         let sr = &mut scratch_re[..8 * n];
         let si = &mut scratch_im[..8 * n];
         self.column_strip_8_stage1(inverse, re, im, stride, col, sr, si);
+        let start_q = if self.odd_radix2 { 2usize } else { 4usize };
+        self.finish_column_strip_8(inverse, re, im, stride, col, sr, si, start_q);
+    }
 
+    /// Runs post-stage-1 radix-4 stages over the `8 × n` strip scratch and
+    /// scatters the transformed columns back to `re`/`im`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn finish_column_strip_8(
+        &self,
+        inverse: bool,
+        re: &mut [f64],
+        im: &mut [f64],
+        stride: usize,
+        col: usize,
+        sr: &mut [f64],
+        si: &mut [f64],
+        mut q: usize,
+    ) {
+        let n = self.len;
         let tw = self.twiddles(inverse);
-        let mut q = if self.odd_radix2 { 2usize } else { 4usize };
         let mut tw_off = 0usize;
         while q * 4 <= n {
             column_strip_8_stage(inverse, sr, si, n, q, &tw, tw_off);
@@ -248,27 +265,37 @@ impl Radix4Core {
                 let s2 = (base + q2) * stride + col;
                 let s3 = (base + q3) * stride + col;
                 let d0 = (g * 4) * 8;
+                let re0 = &re[s0..s0 + 8];
+                let im0 = &im[s0..s0 + 8];
+                let re1 = &re[s1..s1 + 8];
+                let im1 = &im[s1..s1 + 8];
+                let re2 = &re[s2..s2 + 8];
+                let im2 = &im[s2..s2 + 8];
+                let re3 = &re[s3..s3 + 8];
+                let im3 = &im[s3..s3 + 8];
+                let sr_blk = &mut sr[d0..d0 + 32];
+                let si_blk = &mut si[d0..d0 + 32];
                 for lane in 0..4 {
                     let h = lane * 2;
                     let (yr, yi) = radix4_stage1_f64x2(
                         inverse,
-                        ld2(re, s0 + h),
-                        ld2(im, s0 + h),
-                        ld2(re, s1 + h),
-                        ld2(im, s1 + h),
-                        ld2(re, s2 + h),
-                        ld2(im, s2 + h),
-                        ld2(re, s3 + h),
-                        ld2(im, s3 + h),
+                        ld2(re0, h),
+                        ld2(im0, h),
+                        ld2(re1, h),
+                        ld2(im1, h),
+                        ld2(re2, h),
+                        ld2(im2, h),
+                        ld2(re3, h),
+                        ld2(im3, h),
                     );
-                    st2(sr, d0 + h, yr[0]);
-                    st2(si, d0 + h, yi[0]);
-                    st2(sr, d0 + 8 + h, yr[1]);
-                    st2(si, d0 + 8 + h, yi[1]);
-                    st2(sr, d0 + 16 + h, yr[2]);
-                    st2(si, d0 + 16 + h, yi[2]);
-                    st2(sr, d0 + 24 + h, yr[3]);
-                    st2(si, d0 + 24 + h, yi[3]);
+                    st2(sr_blk, h, yr[0]);
+                    st2(si_blk, h, yi[0]);
+                    st2(sr_blk, 8 + h, yr[1]);
+                    st2(si_blk, 8 + h, yi[1]);
+                    st2(sr_blk, 16 + h, yr[2]);
+                    st2(si_blk, 16 + h, yi[2]);
+                    st2(sr_blk, 24 + h, yr[3]);
+                    st2(si_blk, 24 + h, yi[3]);
                 }
             }
         }

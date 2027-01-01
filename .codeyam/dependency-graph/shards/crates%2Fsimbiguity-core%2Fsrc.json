@@ -1248,7 +1248,10 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_foam_fields_parallel",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
-        "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::step"
+        "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::step",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_finalize_surfaces",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_prepare_and_row_ffts",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_run_column_ffts"
       ],
       "imports": [
         "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
@@ -1475,11 +1478,20 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::set_executor",
         "crates/simbiguity-waves-wasm/src/threads.rs::attach_pool",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::cascades",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::executor",
+        "crates/simbiguity-waves/src/cascades.rs::OceanCascades::set_executor",
+        "crates/simbiguity-waves/src/cascades.rs::executor",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::executor",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::set_executor",
-        "crates/simbiguity-waves/src/cascades4.rs::executor"
+        "crates/simbiguity-waves/src/cascades4.rs::executor",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_finalize_surfaces",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_prepare_and_row_ffts",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_run_column_ffts",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::step_parallel_cascades"
       ],
       "imports": [
         "crates/simbiguity-core/src/parallel.rs::Executor::run",
@@ -1652,7 +1664,9 @@
         "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_foam_fields_parallel"
+        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_foam_fields_parallel",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_finalize_surfaces",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_prepare_and_row_ffts"
       ],
       "imports": [
         "crates/simbiguity-core/src/parallel.rs::Chunks",
@@ -1697,7 +1711,8 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs::pack_cascades_parallel",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32",
         "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::cascades",
-        "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::step"
+        "crates/simbiguity-waves/src/cascades4.rs::OceanCascades4F32::step",
+        "crates/simbiguity-waves/src/cascades_parallel.rs::parallel_run_column_ffts"
       ],
       "imports": [
         "crates/simbiguity-core/src/parallel.rs::Chunks",
@@ -3374,6 +3389,7 @@
         "crates/simbiguity-waves/src/line.rs::Line::params",
         "crates/simbiguity-waves/src/line.rs::Line::step",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::step",
         "crates/simbiguity-waves/src/string.rs::WaveString",
         "crates/simbiguity-waves/src/string.rs::WaveString::step",
@@ -3921,6 +3937,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::__file_root__",
         "crates/simbiguity-waves/examples/waves_quickstart.rs::__file_root__",
         "crates/simbiguity-waves/src/ocean.rs::Ocean",
+        "crates/simbiguity-waves/src/ocean.rs::Ocean::step",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::blow",
         "crates/simbiguity-waves/src/string.rs::WaveString::pluck",
         "crates/simbiguity-waves/src/tank_tests.rs::__file_root__",
@@ -4799,7 +4816,6 @@
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs::quakes_quiet_frame_cost_ratio",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
@@ -4910,7 +4926,6 @@
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs::quakes_quiet_frame_cost_ratio",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
@@ -5017,7 +5032,6 @@
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
         "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_advance_cost",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
         "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio",
@@ -5339,9 +5353,14 @@
         "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-waves-wasm/src/threads.rs",
+        "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
         "crates/simbiguity-waves/src/cascades4.rs",
-        "crates/simbiguity-waves/src/cascades4.rs"
+        "crates/simbiguity-waves/src/cascades4.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs",
+        "crates/simbiguity-waves/src/cascades_parallel.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/parallel/pool.rs",
@@ -6621,9 +6640,6 @@
         "crates/simbiguity-physics/src/contact_tests.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",
         "crates/simbiguity-physics/src/hands_tests.rs",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
-        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
@@ -6705,6 +6721,7 @@
         "crates/simbiguity-texture/tests/wood_budget.rs",
         "crates/simbiguity-texture/tests/wood_budget.rs",
         "crates/simbiguity-texture/tests/wood_budget.rs",
+        "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",

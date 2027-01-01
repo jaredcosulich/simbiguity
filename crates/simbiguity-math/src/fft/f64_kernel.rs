@@ -71,7 +71,7 @@ pub(super) fn radix4_stage1_scalar(
 
 /// Twiddle-free two-wide [`F64x2`] radix-4 butterfly.
 #[cfg(not(target_arch = "wasm32"))]
-#[inline]
+#[inline(always)]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn radix4_stage1_f64x2(
     inverse: bool,
@@ -107,7 +107,7 @@ pub(super) fn radix4_stage1_f64x2(
 
 /// Twiddled two-wide [`F64x2`] radix-4 decimation-in-time butterfly.
 #[cfg(not(target_arch = "wasm32"))]
-#[inline]
+#[inline(always)]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn radix4_butterfly_f64x2(
     inverse: bool,
@@ -214,18 +214,26 @@ pub(super) fn column_strip_8_stage(
             let (w2r, w2i) = (F64x2::splat(tw.w2r[tj]), F64x2::splat(tw.w2i[tj]));
             let (w3r, w3i) = (F64x2::splat(tw.w3r[tj]), F64x2::splat(tw.w3i[tj]));
             let base = j * 8;
+            let r0j = &mut r0[base..base + 8];
+            let i0j = &mut i0[base..base + 8];
+            let r1j = &mut r1[base..base + 8];
+            let i1j = &mut i1[base..base + 8];
+            let r2j = &mut r2[base..base + 8];
+            let i2j = &mut i2[base..base + 8];
+            let r3j = &mut r3[base..base + 8];
+            let i3j = &mut i3[base..base + 8];
             for lane in 0..4 {
-                let p = base + lane * 2;
+                let p = lane * 2;
                 let (yr, yi) = radix4_butterfly_f64x2(
                     inverse,
-                    ld2(r0, p),
-                    ld2(i0, p),
-                    ld2(r1, p),
-                    ld2(i1, p),
-                    ld2(r2, p),
-                    ld2(i2, p),
-                    ld2(r3, p),
-                    ld2(i3, p),
+                    ld2(r0j, p),
+                    ld2(i0j, p),
+                    ld2(r1j, p),
+                    ld2(i1j, p),
+                    ld2(r2j, p),
+                    ld2(i2j, p),
+                    ld2(r3j, p),
+                    ld2(i3j, p),
                     w1r,
                     w1i,
                     w2r,
@@ -233,14 +241,14 @@ pub(super) fn column_strip_8_stage(
                     w3r,
                     w3i,
                 );
-                st2(r0, p, yr[0]);
-                st2(i0, p, yi[0]);
-                st2(r1, p, yr[1]);
-                st2(i1, p, yi[1]);
-                st2(r2, p, yr[2]);
-                st2(i2, p, yi[2]);
-                st2(r3, p, yr[3]);
-                st2(i3, p, yi[3]);
+                st2(r0j, p, yr[0]);
+                st2(i0j, p, yi[0]);
+                st2(r1j, p, yr[1]);
+                st2(i1j, p, yi[1]);
+                st2(r2j, p, yr[2]);
+                st2(i2j, p, yi[2]);
+                st2(r3j, p, yr[3]);
+                st2(i3j, p, yi[3]);
             }
         }
         blk_off += m8;

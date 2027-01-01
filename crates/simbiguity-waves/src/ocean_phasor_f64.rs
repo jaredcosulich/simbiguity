@@ -1,12 +1,9 @@
-//! Double-precision (`f64`) SIMD phasor recurrence and packed-spectrum fill
-//! kernels for [`crate::Ocean`].
+//! Double-precision (`f64`) SIMD packed-spectrum fill kernels (plain and
+//! fused with steady-state phasor rotation) for [`crate::Ocean`].
 
-use alloc::vec;
-use alloc::vec::Vec;
+use simbiguity_math::F64x2;
 
-use simbiguity_math::{float, F64x2};
-
-use crate::ocean_spectrum::is_same_dt;
+use crate::ocean_phasor_state_f64::PhasorStateF64;
 
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 fn ld2(s: &[f64], i: usize) -> F64x2 {
@@ -27,133 +24,6 @@ fn st2_rev(s: &mut [f64], i: usize, v: F64x2) {
     s[i + 1] = a;
 }
 
-/// Number of uniform-`dt` phasor recurrence steps between SIMD Newton-Raphson
-/// unit-circle renormalisations in `f64`.
-const PHASOR_RENORM_INTERVAL: u32 = 64;
-
-/// Per-bin `(cos(ωt), sin(ωt))` phasor recurrence state in `f64`.
-#[derive(Debug, Clone)]
-pub(crate) struct PhasorStateF64 {
-    pub c: Vec<f64>,
-    pub s: Vec<f64>,
-    rotor_c: Vec<f64>,
-    rotor_s: Vec<f64>,
-    cached_dt: Option<f64>,
-    steps: u32,
-}
-
-impl PhasorStateF64 {
-    /// Initializes all phasors to `(1, 0)` at `t = 0`.
-    pub(crate) fn new(len: usize) -> Self {
-        Self {
-            c: vec![1.0_f64; len],
-            s: vec![0.0_f64; len],
-            rotor_c: vec![1.0_f64; len],
-            rotor_s: vec![0.0_f64; len],
-            cached_dt: None,
-            steps: 0,
-        }
-    }
-
-    /// Advances all bins to time `t` using SIMD complex rotation when `dt`
-    /// matches the cached step, or exact [`float::sin_cos`] otherwise.
-    pub(crate) fn advance(&mut self, omega: &[f64], t: f64, prev_time: f64, dt: f64) {
-        if t == 0.0 {
-            self.c.fill(1.0);
-            self.s.fill(0.0);
-            self.steps = 0;
-            return;
-        }
-        if let Some(cdt) = self.cached_dt {
-            if dt.is_finite() && dt != 0.0 && is_same_dt(dt, cdt, t) {
-                self.rotate_simd();
-                return;
-            }
-        }
-        self.seed_exact(omega, t, prev_time, dt);
-    }
-
-    fn rotate_simd(&mut self) {
-        self.steps += 1;
-        let renorm = self.steps >= PHASOR_RENORM_INTERVAL;
-        if renorm {
-            self.steps = 0;
-        }
-        let half_v = F64x2::splat(0.5);
-        let three_v = F64x2::splat(3.0);
-        let len = self.c.len();
-        if self.s.len() < len || self.rotor_c.len() < len || self.rotor_s.len() < len {
-            return;
-        }
-        let pairs = len / 2;
-        let aligned = pairs * 2;
-        let (c_s, s_s) = (&mut self.c[..aligned], &mut self.s[..aligned]);
-        let (rc_s, rs_s) = (&self.rotor_c[..aligned], &self.rotor_s[..aligned]);
-        for p in 0..pairs {
-            let i = p * 2;
-            let c = ld2(c_s, i);
-            let s = ld2(s_s, i);
-            let dc = ld2(rc_s, i);
-            let ds = ld2(rs_s, i);
-            let mut nc = c * dc - s * ds;
-            let mut ns = s * dc + c * ds;
-            if renorm {
-                let inv = half_v * (three_v - (nc * nc + ns * ns));
-                nc *= inv;
-                ns *= inv;
-            }
-            st2(c_s, i, nc);
-            st2(s_s, i, ns);
-        }
-        for i in aligned..len {
-            let (c, s) = (self.c[i], self.s[i]);
-            let (dc, ds) = (self.rotor_c[i], self.rotor_s[i]);
-            let mut nc = c * dc - s * ds;
-            let mut ns = s * dc + c * ds;
-            if renorm {
-                let inv = 0.5 * (3.0 - (nc * nc + ns * ns));
-                nc *= inv;
-                ns *= inv;
-            }
-            self.c[i] = nc;
-            self.s[i] = ns;
-        }
-    }
-
-    fn seed_exact(&mut self, omega: &[f64], t: f64, prev_time: f64, dt: f64) {
-        let reuse_as_rotor = prev_time == 0.0 && dt.is_finite() && dt != 0.0;
-        let compute_rotor = !reuse_as_rotor && dt.is_finite() && dt != 0.0;
-        for (i, &w) in omega.iter().enumerate() {
-            if w == 0.0 {
-                self.c[i] = 1.0;
-                self.s[i] = 0.0;
-                if reuse_as_rotor || compute_rotor {
-                    self.rotor_c[i] = 1.0;
-                    self.rotor_s[i] = 0.0;
-                }
-            } else {
-                let (s, c) = float::sin_cos(w * t);
-                self.c[i] = c;
-                self.s[i] = s;
-                if reuse_as_rotor {
-                    self.rotor_c[i] = c;
-                    self.rotor_s[i] = s;
-                } else if compute_rotor {
-                    let (ds, dc) = float::sin_cos(w * dt);
-                    self.rotor_c[i] = dc;
-                    self.rotor_s[i] = ds;
-                }
-            }
-        }
-        self.cached_dt = if reuse_as_rotor || compute_rotor {
-            Some(dt)
-        } else {
-            None
-        };
-        self.steps = 0;
-    }
-}
-
 /// Read-only `f64` spectrum tables needed to populate packed FFT buffers.
 pub(crate) struct SpectrumTablesF64<'a> {
     pub h0_re: &'a [f64],
@@ -163,31 +33,193 @@ pub(crate) struct SpectrumTablesF64<'a> {
     pub omega: &'a [f64],
     pub chop_kx: &'a [f64],
     pub chop_kz: &'a [f64],
-    pub phasor_c: &'a [f64],
-    pub phasor_s: &'a [f64],
+}
+
+/// Zero-cost abstraction supplying `(cos(ωt), sin(ωt))` phasors either by
+/// reading precomputed slices or by rotating a [`PhasorStateF64`] in place.
+trait PhasorSourceF64 {
+    fn next_scalar(&mut self, idx: usize) -> (f64, f64);
+    fn next_simd(&mut self, idx: usize) -> (F64x2, F64x2);
+}
+
+struct ReadPhasorsF64<'a> {
+    c: &'a [f64],
+    s: &'a [f64],
+}
+
+impl PhasorSourceF64 for ReadPhasorsF64<'_> {
+    #[inline(always)]
+    fn next_scalar(&mut self, idx: usize) -> (f64, f64) {
+        (self.c[idx], self.s[idx])
+    }
+
+    #[inline(always)]
+    fn next_simd(&mut self, idx: usize) -> (F64x2, F64x2) {
+        (ld2(self.c, idx), ld2(self.s, idx))
+    }
+}
+
+struct RotatePhasorsF64<'a, const RENORM: bool> {
+    phasors: &'a mut PhasorStateF64,
+    half_v: F64x2,
+    three_v: F64x2,
+}
+
+impl<const RENORM: bool> PhasorSourceF64 for RotatePhasorsF64<'_, RENORM> {
+    #[inline(always)]
+    fn next_scalar(&mut self, idx: usize) -> (f64, f64) {
+        let (c, s) = (self.phasors.c[idx], self.phasors.s[idx]);
+        let (dc, ds) = (self.phasors.rotor_c[idx], self.phasors.rotor_s[idx]);
+        let mut nc = c * dc - s * ds;
+        let mut ns = s * dc + c * ds;
+        if RENORM {
+            let inv = 0.5 * (3.0 - (nc * nc + ns * ns));
+            nc *= inv;
+            ns *= inv;
+        }
+        self.phasors.c[idx] = nc;
+        self.phasors.s[idx] = ns;
+        (nc, ns)
+    }
+
+    #[inline(always)]
+    fn next_simd(&mut self, idx: usize) -> (F64x2, F64x2) {
+        let c = ld2(&self.phasors.c, idx);
+        let s = ld2(&self.phasors.s, idx);
+        let dc = ld2(&self.phasors.rotor_c, idx);
+        let ds = ld2(&self.phasors.rotor_s, idx);
+        let mut nc = c * dc - s * ds;
+        let mut ns = s * dc + c * ds;
+        if RENORM {
+            let inv = self.half_v * (self.three_v - (nc * nc + ns * ns));
+            nc *= inv;
+            ns *= inv;
+        }
+        st2(&mut self.phasors.c, idx, nc);
+        st2(&mut self.phasors.s, idx, ns);
+        (nc, ns)
+    }
 }
 
 /// Fills packed SoA Fourier buffers `(buf_a_re, buf_a_im, buf_b_re, buf_b_im)`
-/// for one `n × n` `f64` ocean grid using [`F64x2`] SIMD across interior rows.
+/// for active rows `0..=active_max_z` (and their conjugate mirrors) of one
+/// `n × n` `f64` ocean grid using [`F64x2`] SIMD across interior rows.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn fill_packed_spectra_f64(
     n: usize,
+    active_max_z: usize,
     no_chop: bool,
     tbl: &SpectrumTablesF64<'_>,
+    phasor_c: &[f64],
+    phasor_s: &[f64],
+    buf_a_re: &mut [f64],
+    buf_a_im: &mut [f64],
+    buf_b_re: &mut [f64],
+    buf_b_im: &mut [f64],
+) {
+    let mut src = ReadPhasorsF64 {
+        c: phasor_c,
+        s: phasor_s,
+    };
+    fill_packed_spectra_with(
+        n,
+        active_max_z,
+        no_chop,
+        tbl,
+        &mut src,
+        buf_a_re,
+        buf_a_im,
+        buf_b_re,
+        buf_b_im,
+    );
+}
+
+/// Fuses steady-state uniform-`dt` phasor rotation (with optional unit-circle
+/// renormalisation) into the packed SoA Fourier buffer fill for active rows
+/// `0..=active_max_z`, avoiding a separate pass over `phasor_c` and `phasor_s`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn rotate_and_fill_packed_spectra_f64(
+    n: usize,
+    active_max_z: usize,
+    no_chop: bool,
+    renorm: bool,
+    tbl: &SpectrumTablesF64<'_>,
+    phasors: &mut PhasorStateF64,
+    buf_a_re: &mut [f64],
+    buf_a_im: &mut [f64],
+    buf_b_re: &mut [f64],
+    buf_b_im: &mut [f64],
+) {
+    let half_v = F64x2::splat(0.5);
+    let three_v = F64x2::splat(3.0);
+    if renorm {
+        let mut src = RotatePhasorsF64::<true> {
+            phasors,
+            half_v,
+            three_v,
+        };
+        fill_packed_spectra_with(
+            n,
+            active_max_z,
+            no_chop,
+            tbl,
+            &mut src,
+            buf_a_re,
+            buf_a_im,
+            buf_b_re,
+            buf_b_im,
+        );
+    } else {
+        let mut src = RotatePhasorsF64::<false> {
+            phasors,
+            half_v,
+            three_v,
+        };
+        fill_packed_spectra_with(
+            n,
+            active_max_z,
+            no_chop,
+            tbl,
+            &mut src,
+            buf_a_re,
+            buf_a_im,
+            buf_b_re,
+            buf_b_im,
+        );
+    }
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn fill_packed_spectra_with<S: PhasorSourceF64>(
+    n: usize,
+    active_max_z: usize,
+    no_chop: bool,
+    tbl: &SpectrumTablesF64<'_>,
+    src: &mut S,
     buf_a_re: &mut [f64],
     buf_a_im: &mut [f64],
     buf_b_re: &mut [f64],
     buf_b_im: &mut [f64],
 ) {
     let half = n / 2;
+    let max_z = active_max_z.min(half);
 
-    for iz in [0usize, half] {
-        let row = iz * n;
+    for ix in 0..=half {
+        let (c, s) = src.next_scalar(ix);
+        let neg_idx = (n - ix) % n;
+        fill_scalar_bin_f64(
+            ix, neg_idx, no_chop, tbl, c, s, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
+        );
+    }
+    if max_z == half {
+        let row = half * n;
         for ix in 0..=half {
             let idx = row + ix;
+            let (c, s) = src.next_scalar(idx);
             let neg_idx = row + ((n - ix) % n);
             fill_scalar_bin_f64(
-                idx, neg_idx, no_chop, tbl, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
+                idx, neg_idx, no_chop, tbl, c, s, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
             );
         }
     }
@@ -195,62 +227,35 @@ pub(crate) fn fill_packed_spectra_f64(
     let one_v = F64x2::splat(1.0);
     let pairs = n.saturating_sub(2) / 2;
     let simd_end = 1 + pairs * 2;
-    for iz in 1..half {
+    let interior_end = max_z.min(half.saturating_sub(1));
+    for iz in 1..=interior_end {
         let row = iz * n;
         let neg_row = (n - iz) * n;
+        let (c0, s0) = src.next_scalar(row);
         fill_scalar_bin_f64(
-            row, neg_row, no_chop, tbl, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
+            row, neg_row, no_chop, tbl, c0, s0, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
         );
 
         for p in 0..pairs {
             let ix = 1 + p * 2;
             let idx = row + ix;
             let m_idx = neg_row + (n - ix - 1);
-            let (c, s) = (ld2(tbl.phasor_c, idx), ld2(tbl.phasor_s, idx));
-            let (ar, ai) = (ld2(tbl.h0_re, idx), ld2(tbl.h0_im, idx));
-            let (br, bi) = (ld2(tbl.h0c_re, idx), ld2(tbl.h0c_im, idx));
-            let w = ld2(tbl.omega, idx);
-
-            let p_re = ar * c + ai * s;
-            let p_im = ai * c - ar * s;
-            let q_re = br * c - bi * s;
-            let q_im = bi * c + br * s;
-            let h_re = p_re + q_re;
-            let h_im = p_im + q_im;
-            let dh_re = w * (p_im - q_im);
-            let dh_im = -(w * (p_re - q_re));
-
-            if no_chop {
-                st2(buf_a_re, idx, h_re - dh_im);
-                st2(buf_b_im, idx, h_im + dh_re);
-                st2_rev(buf_a_re, m_idx, h_re + dh_im);
-                st2_rev(buf_b_im, m_idx, -h_im + dh_re);
-            } else {
-                let ckx = ld2(tbl.chop_kx, idx);
-                let ckz = ld2(tbl.chop_kz, idx);
-                let scale_a = one_v - ckx;
-                let scale_neg = one_v + ckx;
-
-                st2(buf_a_re, idx, h_re * scale_a);
-                st2(buf_a_im, idx, h_im * scale_a);
-                st2_rev(buf_a_re, m_idx, h_re * scale_neg);
-                st2_rev(buf_a_im, m_idx, -(h_im * scale_neg));
-
-                let dz_re = -(ckz * h_im);
-                let dz_im = ckz * h_re;
-                st2(buf_b_re, idx, dz_re - dh_im);
-                st2(buf_b_im, idx, dz_im + dh_re);
-                st2_rev(buf_b_re, m_idx, dz_re + dh_im);
-                st2_rev(buf_b_im, m_idx, -dz_im + dh_re);
-            }
+            let (c, s) = src.next_simd(idx);
+            fill_simd_pair_f64(
+                idx, m_idx, no_chop, one_v, tbl, c, s, buf_a_re, buf_a_im, buf_b_re, buf_b_im,
+            );
         }
 
         for ix in simd_end..n {
+            let idx = row + ix;
+            let (c, s) = src.next_scalar(idx);
             fill_scalar_bin_f64(
-                row + ix,
+                idx,
                 neg_row + (n - ix),
                 no_chop,
                 tbl,
+                c,
+                s,
                 buf_a_re,
                 buf_a_im,
                 buf_b_re,
@@ -260,18 +265,72 @@ pub(crate) fn fill_packed_spectra_f64(
     }
 }
 
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn fill_simd_pair_f64(
+    idx: usize,
+    m_idx: usize,
+    no_chop: bool,
+    one_v: F64x2,
+    tbl: &SpectrumTablesF64<'_>,
+    c: F64x2,
+    s: F64x2,
+    buf_a_re: &mut [f64],
+    buf_a_im: &mut [f64],
+    buf_b_re: &mut [f64],
+    buf_b_im: &mut [f64],
+) {
+    let (ar, ai) = (ld2(tbl.h0_re, idx), ld2(tbl.h0_im, idx));
+    let (br, bi) = (ld2(tbl.h0c_re, idx), ld2(tbl.h0c_im, idx));
+    let w = ld2(tbl.omega, idx);
+
+    let p_re = ar * c + ai * s;
+    let p_im = ai * c - ar * s;
+    let q_re = br * c - bi * s;
+    let q_im = bi * c + br * s;
+    let h_re = p_re + q_re;
+    let h_im = p_im + q_im;
+    let dh_re = w * (p_im - q_im);
+    let dh_im = -(w * (p_re - q_re));
+
+    if no_chop {
+        st2(buf_a_re, idx, h_re - dh_im);
+        st2(buf_b_im, idx, h_im + dh_re);
+        st2_rev(buf_a_re, m_idx, h_re + dh_im);
+        st2_rev(buf_b_im, m_idx, -h_im + dh_re);
+    } else {
+        let ckx = ld2(tbl.chop_kx, idx);
+        let ckz = ld2(tbl.chop_kz, idx);
+        let scale_a = one_v - ckx;
+        let scale_neg = one_v + ckx;
+
+        st2(buf_a_re, idx, h_re * scale_a);
+        st2(buf_a_im, idx, h_im * scale_a);
+        st2_rev(buf_a_re, m_idx, h_re * scale_neg);
+        st2_rev(buf_a_im, m_idx, -(h_im * scale_neg));
+
+        let dz_re = -(ckz * h_im);
+        let dz_im = ckz * h_re;
+        st2(buf_b_re, idx, dz_re - dh_im);
+        st2(buf_b_im, idx, dz_im + dh_re);
+        st2_rev(buf_b_re, m_idx, dz_re + dh_im);
+        st2_rev(buf_b_im, m_idx, -dz_im + dh_re);
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn fill_scalar_bin_f64(
     idx: usize,
     neg_idx: usize,
     no_chop: bool,
     tbl: &SpectrumTablesF64<'_>,
+    c: f64,
+    s: f64,
     buf_a_re: &mut [f64],
     buf_a_im: &mut [f64],
     buf_b_re: &mut [f64],
     buf_b_im: &mut [f64],
 ) {
-    let (c, s) = (tbl.phasor_c[idx], tbl.phasor_s[idx]);
     let (ar, ai) = (tbl.h0_re[idx], tbl.h0_im[idx]);
     let (br, bi) = (tbl.h0c_re[idx], tbl.h0c_im[idx]);
     let w = tbl.omega[idx];
@@ -316,39 +375,109 @@ fn fill_scalar_bin_f64(
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
+    use crate::ocean_params::OceanParams;
+    use crate::ocean_spectrum::build_initial_spectrum;
+
     use super::*;
 
-    /// Verifies `PhasorStateF64` tracks exact `sin_cos(ωt)` across multiple
-    /// renormalisation intervals (200 steps) while keeping unit magnitude,
-    /// resetting cleanly at `t = 0` and falling back accurately on irregular `dt`.
+    /// Verifies fused `rotate_and_fill_packed_spectra_f64` produces bit-identical
+    /// packed Fourier grids to separate `PhasorStateF64::advance` +
+    /// `fill_packed_spectra_f64` across regular and renormalisation steps, for
+    /// both choppy and zero-chop modes and banded/full `active_max_z`.
     #[test]
-    fn phasor_f64_recurrence_renormalizes_and_tracks_exact_trig() {
-        let omega = [0.0, 0.5, 1.7, 4.3];
-        let mut st = PhasorStateF64::new(omega.len());
-        let dt = 0.05;
-        let mut t = 0.0;
-        for _ in 0..200 {
-            let next = t + dt;
-            st.advance(&omega, next, t, dt);
-            t = next;
+    fn fused_rotate_and_fill_matches_separate_advance_and_fill() {
+        let n = 16usize;
+        let total = n * n;
+        for (no_chop, active_max_z) in [(false, n / 2), (true, n / 2), (false, 3)] {
+            let mut params = OceanParams::open_sea(10.0, 100.0, 120.0, n, 42);
+            if no_chop {
+                params.choppiness = 0.0;
+            }
+            let init = build_initial_spectrum(&params);
+            let half_total = init.omega.len();
+            let tbl = SpectrumTablesF64 {
+                h0_re: &init.tables[0..half_total],
+                h0_im: &init.tables[half_total..2 * half_total],
+                h0c_re: &init.tables[2 * half_total..3 * half_total],
+                h0c_im: &init.tables[3 * half_total..4 * half_total],
+                omega: &init.omega,
+                chop_kx: &init.tables[4 * half_total..5 * half_total],
+                chop_kz: &init.tables[5 * half_total..6 * half_total],
+            };
+
+            let mut sep_phasors = PhasorStateF64::new(half_total);
+            let mut fused_phasors = PhasorStateF64::new(half_total);
+            let active_len = (active_max_z + 1) * n;
+            let dt = 0.05;
+            let mut prev_t = 0.0;
+            // Step across a full renormalisation interval (65 steps) to exercise
+            // both `RENORM = false` and `RENORM = true`.
+            for step in 1..=66 {
+                let t = (step as f64) * dt;
+                sep_phasors.advance(&init.omega, t, prev_t, dt);
+                let (mut sa_re, mut sa_im, mut sb_re, mut sb_im) = (
+                    vec![0.0; total],
+                    vec![0.0; total],
+                    vec![0.0; total],
+                    vec![0.0; total],
+                );
+                fill_packed_spectra_f64(
+                    n,
+                    active_max_z,
+                    no_chop,
+                    &tbl,
+                    &sep_phasors.c,
+                    &sep_phasors.s,
+                    &mut sa_re,
+                    &mut sa_im,
+                    &mut sb_re,
+                    &mut sb_im,
+                );
+
+                let (mut fa_re, mut fa_im, mut fb_re, mut fb_im) = (
+                    vec![0.0; total],
+                    vec![0.0; total],
+                    vec![0.0; total],
+                    vec![0.0; total],
+                );
+                if let Some(renorm) =
+                    fused_phasors.prepare_fused_step(&init.omega, active_len, t, prev_t, dt)
+                {
+                    rotate_and_fill_packed_spectra_f64(
+                        n,
+                        active_max_z,
+                        no_chop,
+                        renorm,
+                        &tbl,
+                        &mut fused_phasors,
+                        &mut fa_re,
+                        &mut fa_im,
+                        &mut fb_re,
+                        &mut fb_im,
+                    );
+                } else {
+                    fill_packed_spectra_f64(
+                        n,
+                        active_max_z,
+                        no_chop,
+                        &tbl,
+                        &fused_phasors.c,
+                        &fused_phasors.s,
+                        &mut fa_re,
+                        &mut fa_im,
+                        &mut fb_re,
+                        &mut fb_im,
+                    );
+                }
+
+                assert_eq!(fa_re, sa_re, "a_re mismatch at step {step}");
+                assert_eq!(fa_im, sa_im, "a_im mismatch at step {step}");
+                assert_eq!(fb_re, sb_re, "b_re mismatch at step {step}");
+                assert_eq!(fb_im, sb_im, "b_im mismatch at step {step}");
+                prev_t = t;
+            }
         }
-        for (i, &w) in omega.iter().enumerate() {
-            let (es, ec) = float::sin_cos(w * t);
-            let mag = float::sqrt(st.c[i] * st.c[i] + st.s[i] * st.s[i]);
-            assert!((mag - 1.0).abs() <= 1e-12, "unit drift {mag}");
-            assert!((st.c[i] - ec).abs() <= 1e-10, "cos drift");
-            assert!((st.s[i] - es).abs() <= 1e-10, "sin drift");
-        }
-        // Irregular dt reseeds exact trig.
-        let t_jump = t + 0.37;
-        st.advance(&omega, t_jump, t, 0.37);
-        for (i, &w) in omega.iter().enumerate() {
-            let (es, ec) = float::sin_cos(w * t_jump);
-            assert_eq!(st.c[i], ec);
-            assert_eq!(st.s[i], es);
-        }
-        st.advance(&omega, 0.0, t_jump, -t_jump);
-        assert_eq!(st.c, vec![1.0; 4]);
-        assert_eq!(st.s, vec![0.0; 4]);
     }
 }

@@ -1,8 +1,14 @@
 [[entry]]
 file = "src/cascades.rs"
 test = "ocean_256_step_cost"
+kind = "RealtimeBudget"
+guards = "3x256^2 f64 OceanCascades parallel step p99 and max <= 2.0 ms over 120 steps (FramePacingStats)"
+
+[[entry]]
+file = "src/cascades.rs"
+test = "ocean_256_step_ratio"
 kind = "SameRunRatio"
-guards = "3x256^2 ocean cascade step ratio vs SIMD throughput reference work loop"
+guards = "3x256^2 f64 OceanCascades serial step ratio vs SIMD throughput reference work loop"
 
 [[entry]]
 file = "src/cascades.rs"

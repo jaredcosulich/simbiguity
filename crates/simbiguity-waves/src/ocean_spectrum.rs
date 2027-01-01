@@ -113,6 +113,30 @@ pub(crate) fn build_initial_spectrum(params: &OceanParams) -> InitialSpectrum {
     InitialSpectrum { omega, tables }
 }
 
+/// Finds the largest upper-half row index `iz` in `0..=n/2` carrying any
+/// non-zero initial Fourier amplitude (`h0` or `h0c`), or `None` if flat.
+pub(crate) fn detect_active_max_z(
+    n: usize,
+    h0_re: &[f64],
+    h0_im: &[f64],
+    h0c_re: &[f64],
+    h0c_im: &[f64],
+) -> Option<usize> {
+    let half = n / 2;
+    for iz in (0..=half).rev() {
+        let start = iz * n;
+        let end = start + n;
+        let has_energy = h0_re[start..end].iter().any(|&v| v != 0.0)
+            || h0_im[start..end].iter().any(|&v| v != 0.0)
+            || h0c_re[start..end].iter().any(|&v| v != 0.0)
+            || h0c_im[start..end].iter().any(|&v| v != 0.0);
+        if has_energy {
+            return Some(iz);
+        }
+    }
+    None
+}
+
 /// Returns whether two time steps agree within IEEE-754 accumulation drift.
 #[inline]
 pub(crate) fn is_same_dt(dt: f64, cached_dt: f64, t: f64) -> bool {
@@ -278,5 +302,17 @@ mod tests {
         let lam = dominant_wavelength_for(&params);
         let c = dominant_phase_speed_for(&params);
         assert!(lam > 10.0 && c > 2.0);
+
+        let zeros = vec![0.0_f64; 9 * 16];
+        assert_eq!(
+            detect_active_max_z(16, &zeros, &zeros, &zeros, &zeros),
+            None
+        );
+        let mut banded = zeros.clone();
+        banded[3 * 16 + 5] = 0.25;
+        assert_eq!(
+            detect_active_max_z(16, &banded, &zeros, &zeros, &zeros),
+            Some(3)
+        );
     }
 }

@@ -6,23 +6,14 @@
 
 use std::time::Instant;
 
+mod common;
+
+use common::uniform_chute_bed;
 use simbiguity_avalanche::{
     slab_factor_of_safety, voellmy_terminal_velocity, will_arrest, AvalancheField, AvalancheInput,
     AvalancheState, Boundary, VoellmyParams, DEG_TO_RAD, DRY_DEPTH_EPS,
 };
 use simbiguity_core::{Seconds, Simulation, Snapshot};
-
-fn uniform_chute_bed(width: usize, height: usize, dx: f64, slope_deg: f64) -> Vec<f64> {
-    let slope_tan = (slope_deg * DEG_TO_RAD).tan();
-    let mut bed = Vec::with_capacity(width * height);
-    for _iz in 0..height {
-        for ix in 0..width {
-            let x = (ix as f64 + 0.5) * dx;
-            bed.push(1000.0 - slope_tan * x);
-        }
-    }
-    bed
-}
 
 fn parabolic_pile(w: usize, h: usize, dx: f64, c_m: f64, half_l: f64, d_m: f64) -> Vec<f64> {
     let row: Vec<f64> = (0..w)

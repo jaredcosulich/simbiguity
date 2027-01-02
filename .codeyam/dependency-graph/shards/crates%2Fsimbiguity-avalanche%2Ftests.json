@@ -144,7 +144,6 @@
         "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
         "crates/simbiguity-avalanche/src/voellmy.rs::will_arrest",
-        "crates/simbiguity-avalanche/tests/acceptance.rs::uniform_chute_bed",
         "crates/simbiguity-core/src/simulation.rs::Seconds"
       ],
       "name": "avalanche_stops_on_gentle_runout_slope",
@@ -267,7 +266,6 @@
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
         "crates/simbiguity-avalanche/tests/acceptance.rs::coulomb_pile_metrics",
         "crates/simbiguity-avalanche/tests/acceptance.rs::parabolic_pile",
-        "crates/simbiguity-avalanche/tests/acceptance.rs::uniform_chute_bed",
         "crates/simbiguity-core/src/simulation.rs::Seconds"
       ],
       "name": "run_coulomb_pile_chute",
@@ -282,23 +280,6 @@
         "step"
       ]
     },
-    "crates/simbiguity-avalanche/tests/acceptance.rs::uniform_chute_bed": {
-      "filePath": "crates/simbiguity-avalanche/tests/acceptance.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
-        "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
-        "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic"
-      ],
-      "imports": [
-        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD"
-      ],
-      "name": "uniform_chute_bed",
-      "namedMethods": [
-        "push",
-        "tan",
-        "with_capacity"
-      ]
-    },
     "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic": {
       "filePath": "crates/simbiguity-avalanche/tests/acceptance.rs",
       "importedBy": [],
@@ -308,7 +289,6 @@
         "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
         "crates/simbiguity-avalanche/src/voellmy.rs::voellmy_terminal_velocity",
-        "crates/simbiguity-avalanche/tests/acceptance.rs::uniform_chute_bed",
         "crates/simbiguity-core/src/simulation.rs::Seconds"
       ],
       "name": "voellmy_terminal_velocity_matches_analytic",
@@ -427,6 +407,486 @@
         "wet_snow",
         "xi"
       ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_MU": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab"
+      ],
+      "imports": [],
+      "name": "ACCEL_MU"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_SLOPE_DEG": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab"
+      ],
+      "imports": [],
+      "name": "ACCEL_SLOPE_DEG"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "imports": [],
+      "name": "DECEL_MU"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "imports": [],
+      "name": "DECEL_SLOPE_DEG"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "imports": [],
+      "name": "DEPTH_M"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DT": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_for",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_to_rest"
+      ],
+      "imports": [],
+      "name": "DT"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DX": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "imports": [],
+      "name": "DX"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::HEIGHT": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "imports": [],
+      "name": "HEIGHT"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "imports": [],
+      "name": "RUNOUT_U0"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::WIDTH": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "imports": [],
+      "name": "WIDTH"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "imports": [],
+      "name": "XI"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::__file_root__": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::accel_closed_form": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY",
+        "crates/simbiguity-avalanche/src/voellmy.rs::voellmy_terminal_velocity"
+      ],
+      "name": "accel_closed_form",
+      "namedMethods": [
+        "cos",
+        "cosh",
+        "ln",
+        "sin",
+        "tanh"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_scales": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_speed_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_stopping_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY"
+      ],
+      "name": "decel_scales",
+      "namedMethods": [
+        "cos",
+        "sin",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_speed_closed_form": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_scales"
+      ],
+      "name": "decel_speed_closed_form",
+      "namedMethods": [
+        "atan",
+        "tan"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_stopping_closed_form": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_scales"
+      ],
+      "name": "decel_stopping_closed_form",
+      "namedMethods": [
+        "atan",
+        "ln"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::voellmy_closed_forms_satisfy_the_ode"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::accel_closed_form"
+      ],
+      "name": "max_accel_ode_residual",
+      "namedMethods": [
+        "abs",
+        "cos",
+        "max",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::voellmy_closed_forms_satisfy_the_ode"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_scales",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_speed_closed_form"
+      ],
+      "name": "max_decel_ode_residual",
+      "namedMethods": [
+        "abs",
+        "max"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_16_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_2_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_8_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_travel_at_8_s_follows_log_cosh"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::ACCEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::accel_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_for",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field"
+      ],
+      "name": "measure_released_slab"
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_16_s_follows_tanh": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "released_slab_speed_at_16_s_follows_tanh",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_2_s_follows_tanh": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "released_slab_speed_at_2_s_follows_tanh",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_8_s_follows_tanh": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "released_slab_speed_at_8_s_follows_tanh",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_travel_at_8_s_follows_log_cosh": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "released_slab_travel_at_8_s_follows_log_cosh",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_speed_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_for",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "runout_slab_speed_at_5_s_follows_tangent_law",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_stopping_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_to_rest",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "runout_slab_stops_after_voellmy_stopping_distance",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_stopping_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_to_rest",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula"
+      ],
+      "name": "runout_slab_stops_at_voellmy_stopping_time",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_for": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DT",
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "step_slab_for",
+      "namedMethods": [
+        "mean_active_speed",
+        "round",
+        "step"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_to_rest": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DT",
+        "crates/simbiguity-core/src/simulation.rs::Seconds"
+      ],
+      "name": "step_slab_to_rest",
+      "namedMethods": [
+        "mean_active_speed",
+        "round",
+        "step"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::voellmy_closed_forms_satisfy_the_ode"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/voellmy.rs::DEG_TO_RAD",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_MU",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DECEL_SLOPE_DEG",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::RUNOUT_U0",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_speed_closed_form",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::decel_stopping_closed_form"
+      ],
+      "name": "stopping_distance_simpson_residual",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::measure_released_slab",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/savage_hutter.rs::Boundary",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DEPTH_M",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::DX",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::HEIGHT",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::WIDTH",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::XI"
+      ],
+      "name": "uniform_slab_field",
+      "namedMethods": [
+        "dry_snow",
+        "expect",
+        "new",
+        "set_boundary",
+        "set_depth",
+        "set_uniform_velocity"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::verify_pinned_formula": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_16_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_2_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_speed_at_8_s_follows_tanh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::released_slab_travel_at_8_s_follows_log_cosh",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_speed_at_5_s_follows_tangent_law",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_after_voellmy_stopping_distance",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::runout_slab_stops_at_voellmy_stopping_time"
+      ],
+      "imports": [],
+      "name": "verify_pinned_formula",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs::voellmy_closed_forms_satisfy_the_ode": {
+      "filePath": "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_accel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::max_decel_ode_residual",
+        "crates/simbiguity-avalanche/tests/voellmy_transients.rs::stopping_distance_simpson_residual"
+      ],
+      "name": "voellmy_closed_forms_satisfy_the_ode",
+      "namedMethods": [
+        "abs",
+        "max"
+      ]
     }
   },
   "files": {
@@ -468,6 +928,19 @@
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-core/src/simulation.rs"
+      ]
+    },
+    "crates/simbiguity-avalanche/tests/voellmy_transients.rs": {
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-avalanche/src/savage_hutter.rs",
+        "crates/simbiguity-avalanche/src/sim.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs"
       ]
     }

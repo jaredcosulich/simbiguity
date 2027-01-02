@@ -101,6 +101,8 @@ pub struct PackState {
     pub width: usize,
     /// Grid height (rows).
     pub height: usize,
+    /// Grid cell spacing `Δx = Δy`, metres.
+    pub cell_size_m: f64,
     /// Elapsed simulated time, seconds.
     pub elapsed_s: f64,
     /// Ice concentration `A ∈ [0, 1]` per cell (row-major `y * width + x`).
@@ -187,5 +189,160 @@ impl PackState {
         let cx = x.min(self.width.saturating_sub(1));
         let cy = y.min(self.height.saturating_sub(1));
         self.concentration[cy * self.width + cx]
+    }
+}
+
+/// Cell-center coordinate in metres along one grid axis.
+#[inline]
+fn cell_center_m(index: usize, cell_size_m: f64) -> f64 {
+    (index as f64 + 0.5) * cell_size_m
+}
+
+impl PackState {
+    /// First pass of [`PackState::volume_moments`]: accumulates total ocean
+    /// ice volume and unnormalized first moments `(total, sum_x, sum_y)`.
+    fn first_volume_moments(&self) -> (f64, f64, f64) {
+        let dx = self.cell_size_m;
+        let mut total = 0.0_f64;
+        let mut sum_x = 0.0_f64;
+        let mut sum_y = 0.0_f64;
+
+        for y in 0..self.height {
+            let row = y * self.width;
+            let py = cell_center_m(y, dx);
+            for x in 0..self.width {
+                let idx = row + x;
+                if self.land[idx] {
+                    continue;
+                }
+                let v = self.volume[idx];
+                total += v;
+                sum_x += v * cell_center_m(x, dx);
+                sum_y += v * py;
+            }
+        }
+        (total, sum_x, sum_y)
+    }
+
+    /// Second pass of [`PackState::volume_moments`]: computes central
+    /// variances `(var_x, var_y)` around `(cx, cy)` for positive `total`.
+    fn central_volume_variance(&self, cx: f64, cy: f64, total: f64) -> (f64, f64) {
+        let dx = self.cell_size_m;
+        let mut m2_x = 0.0_f64;
+        let mut m2_y = 0.0_f64;
+
+        for y in 0..self.height {
+            let row = y * self.width;
+            let dy = cell_center_m(y, dx) - cy;
+            let dy2 = dy * dy;
+            for x in 0..self.width {
+                let idx = row + x;
+                if self.land[idx] {
+                    continue;
+                }
+                let v = self.volume[idx];
+                let dxi = cell_center_m(x, dx) - cx;
+                m2_x += v * dxi * dxi;
+                m2_y += v * dy2;
+            }
+        }
+        (m2_x / total, m2_y / total)
+    }
+
+    /// Volume-weighted spatial moments over all ocean cells:
+    /// `(total_volume, centroid_x_m, centroid_y_m, variance_x_m2, variance_y_m2)`.
+    ///
+    /// Cell `(x, y)` is centered at `((x + 0.5) · cell_size_m, (y + 0.5) · cell_size_m)`.
+    /// Returns all zeros when total ocean ice volume is non-positive.
+    pub fn volume_moments(&self) -> (f64, f64, f64, f64, f64) {
+        let (total, sum_x, sum_y) = self.first_volume_moments();
+        if total <= 0.0 {
+            return (0.0, 0.0, 0.0, 0.0, 0.0);
+        }
+        let cx = sum_x / total;
+        let cy = sum_y / total;
+        let (var_x, var_y) = self.central_volume_variance(cx, cy, total);
+        (total, cx, cy, var_x, var_y)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+
+    use super::*;
+
+    fn empty_state(width: usize, height: usize, cell_size_m: f64) -> PackState {
+        let len = width * height;
+        PackState {
+            width,
+            height,
+            cell_size_m,
+            elapsed_s: 0.0,
+            concentration: vec![0.0; len],
+            thickness: vec![0.0; len],
+            ridge_thickness: vec![0.0; len],
+            volume: vec![0.0; len],
+            land: vec![false; len],
+        }
+    }
+
+    /// Verifies `PackState::volume_moments` returns all zeros on an ice-free grid.
+    #[test]
+    fn volume_moments_returns_zeros_when_empty() {
+        let state = empty_state(4, 4, 500.0);
+        assert_eq!(state.volume_moments(), (0.0, 0.0, 0.0, 0.0, 0.0));
+    }
+
+    /// Verifies a single occupied cell yields its exact cell-center coordinates
+    /// and zero spatial variance.
+    #[test]
+    fn volume_moments_single_cell_matches_cell_center() {
+        let mut state = empty_state(6, 5, 500.0);
+        let idx = 3 * 6 + 2;
+        state.volume[idx] = 0.75;
+
+        let (total, cx, cy, var_x, var_y) = state.volume_moments();
+        assert!((total - 0.75).abs() < 1e-12);
+        assert!((cx - 2.5 * 500.0).abs() < 1e-12);
+        assert!((cy - 3.5 * 500.0).abs() < 1e-12);
+        assert!(var_x.abs() < 1e-12);
+        assert!(var_y.abs() < 1e-12);
+    }
+
+    /// Verifies two equal-mass cells separated along x and y yield the exact
+    /// midpoint centroid and `(Δ/2)²` variance on each axis.
+    #[test]
+    fn volume_moments_two_point_masses_match_exact_centroid_and_variance() {
+        let dx = 250.0;
+        let mut state = empty_state(10, 10, dx);
+        state.volume[2 * 10 + 1] = 1.0;
+        state.volume[6 * 10 + 5] = 1.0;
+
+        let (total, cx, cy, var_x, var_y) = state.volume_moments();
+        assert!((total - 2.0).abs() < 1e-12);
+        assert!((cx - 3.5 * dx).abs() < 1e-12);
+        assert!((cy - 4.5 * dx).abs() < 1e-12);
+        let expected_var = (2.0 * dx) * (2.0 * dx);
+        assert!((var_x - expected_var).abs() < 1e-9);
+        assert!((var_y - expected_var).abs() < 1e-9);
+    }
+
+    /// Verifies `PackState::volume_moments` excludes land cells even if they
+    /// hold non-zero volume values.
+    #[test]
+    fn volume_moments_ignores_land_cells() {
+        let dx = 500.0;
+        let mut state = empty_state(5, 5, dx);
+        state.volume[6] = 2.0;
+        state.volume[4 * 5 + 4] = 100.0;
+        state.land[4 * 5 + 4] = true;
+
+        let (total, cx, cy, var_x, var_y) = state.volume_moments();
+        assert!((total - 2.0).abs() < 1e-12);
+        assert!((cx - 1.5 * dx).abs() < 1e-12);
+        assert!((cy - 1.5 * dx).abs() < 1e-12);
+        assert!(var_x.abs() < 1e-12);
+        assert!(var_y.abs() < 1e-12);
     }
 }

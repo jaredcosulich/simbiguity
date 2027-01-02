@@ -102,6 +102,7 @@ impl IcePack {
             state: PackState {
                 width,
                 height,
+                cell_size_m: params.cell_size_m,
                 elapsed_s: 0.0,
                 concentration: vec![a0; len],
                 thickness: vec![h0; len],
@@ -147,6 +148,53 @@ impl IcePack {
                 self.has_land = self.state.land.iter().any(|&b| b);
             }
         }
+    }
+
+    /// Validates cell coordinates `(x, y)` and returns the row-major index.
+    fn cell_index(&self, x: usize, y: usize) -> Result<usize, IceError> {
+        if x >= self.state.width {
+            return Err(IceError::OutOfRange {
+                name: "x",
+                value: x as f64,
+                min: 0.0,
+                max: (self.state.width - 1) as f64,
+            });
+        }
+        if y >= self.state.height {
+            return Err(IceError::OutOfRange {
+                name: "y",
+                value: y as f64,
+                min: 0.0,
+                max: (self.state.height - 1) as f64,
+            });
+        }
+        Ok(y * self.state.width + x)
+    }
+
+    /// Sets ocean cell `(x, y)` to `concentration` (`0..=1`) and `thickness_m`
+    /// (`>= 0`), writing `volume = concentration * thickness_m` and keeping
+    /// the advection scratch buffers consistent. Land cells remain ice-free.
+    pub fn set_cell(
+        &mut self,
+        x: usize,
+        y: usize,
+        concentration: f64,
+        thickness_m: f64,
+    ) -> Result<(), IceError> {
+        let idx = self.cell_index(x, y)?;
+        let a = check_range(concentration, 0.0, 1.0, "concentration")?;
+        let h = check_non_negative(thickness_m, "thickness_m")?;
+        if self.state.land[idx] {
+            return Ok(());
+        }
+        let vol = a * h;
+        self.state.concentration[idx] = a;
+        self.state.thickness[idx] = h;
+        self.state.volume[idx] = vol;
+        self.state.ridge_thickness[idx] = 0.0;
+        self.next_vol[idx] = vol;
+        self.next_area[idx] = a;
+        Ok(())
     }
 
     /// Adds deterministic seeded heterogeneity to initial thickness and
@@ -320,5 +368,105 @@ mod tests {
             assert_eq!(simd.fingerprint(), scalar.fingerprint());
             assert_eq!(simd.state(), scalar.state());
         }
+    }
+
+    /// Verifies `IcePack::set_cell` writes concentration, thickness, volume,
+    /// clears ridge thickness, and keeps scratch buffers in sync on ocean cells.
+    #[test]
+    fn set_cell_updates_ocean_cell_and_scratch_buffers() {
+        let mut pack = IcePack::new(6, 5, 0.0, 0.0, PackParams::default()).expect("valid pack");
+        let idx = 3 * 6 + 2;
+        pack.state.ridge_thickness[idx] = 0.4;
+
+        pack.set_cell(2, 3, 0.5, 1.2).expect("valid ocean cell");
+
+        assert!((pack.state.concentration[idx] - 0.5).abs() < 1e-12);
+        assert!((pack.state.thickness[idx] - 1.2).abs() < 1e-12);
+        assert!((pack.state.volume[idx] - 0.6).abs() < 1e-12);
+        assert_eq!(pack.state.ridge_thickness[idx], 0.0);
+        assert!((pack.next_vol[idx] - 0.6).abs() < 1e-12);
+        assert!((pack.next_area[idx] - 0.5).abs() < 1e-12);
+    }
+
+    /// Verifies `IcePack::set_cell` rejects out-of-bounds coordinates and
+    /// invalid concentration or thickness values without mutating state.
+    #[test]
+    fn set_cell_validates_bounds_and_parameters() {
+        let mut pack = IcePack::new(4, 3, 0.25, 1.0, PackParams::default()).expect("valid pack");
+        let before = pack.clone();
+
+        assert!(matches!(
+            pack.set_cell(4, 0, 0.5, 1.0),
+            Err(IceError::OutOfRange { name: "x", .. })
+        ));
+        assert!(matches!(
+            pack.set_cell(0, 3, 0.5, 1.0),
+            Err(IceError::OutOfRange { name: "y", .. })
+        ));
+        assert!(matches!(
+            pack.set_cell(1, 1, -0.01, 1.0),
+            Err(IceError::OutOfRange {
+                name: "concentration",
+                ..
+            })
+        ));
+        assert!(matches!(
+            pack.set_cell(1, 1, 1.01, 1.0),
+            Err(IceError::OutOfRange {
+                name: "concentration",
+                ..
+            })
+        ));
+        assert!(matches!(
+            pack.set_cell(1, 1, f64::NAN, 1.0),
+            Err(IceError::InvalidParameter {
+                name: "concentration",
+                ..
+            })
+        ));
+        assert!(matches!(
+            pack.set_cell(1, 1, 0.5, -0.1),
+            Err(IceError::InvalidParameter {
+                name: "thickness_m",
+                ..
+            })
+        ));
+        assert!(matches!(
+            pack.set_cell(1, 1, 0.5, f64::INFINITY),
+            Err(IceError::InvalidParameter {
+                name: "thickness_m",
+                ..
+            })
+        ));
+        assert_eq!(pack, before);
+    }
+
+    /// Verifies `IcePack::set_cell` leaves coastal land cells ice-free.
+    #[test]
+    fn set_cell_leaves_land_cells_ice_free() {
+        let mut pack = IcePack::new(4, 4, 0.0, 0.0, PackParams::default()).expect("valid pack");
+        pack.set_land(2, 1, true);
+
+        pack.set_cell(2, 1, 0.8, 2.0)
+            .expect("valid params on land cell");
+
+        let idx = 4 + 2;
+        assert_eq!(pack.state.concentration[idx], 0.0);
+        assert_eq!(pack.state.thickness[idx], 0.0);
+        assert_eq!(pack.state.volume[idx], 0.0);
+    }
+
+    /// Verifies `IcePack::set_cell` accepts boundary values `0.0` and `1.0`
+    /// for concentration and `0.0` for thickness.
+    #[test]
+    fn set_cell_accepts_zero_and_unit_boundary_values() {
+        let mut pack = IcePack::new(4, 4, 0.5, 1.0, PackParams::default()).expect("valid pack");
+        pack.set_cell(0, 0, 0.0, 0.0).expect("zero ice valid");
+        pack.set_cell(3, 3, 1.0, 0.0).expect("unit area zero thick");
+
+        assert_eq!(pack.state.volume[0], 0.0);
+        assert_eq!(pack.state.concentration[0], 0.0);
+        assert_eq!(pack.state.concentration[15], 1.0);
+        assert_eq!(pack.state.volume[15], 0.0);
     }
 }

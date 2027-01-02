@@ -12535,6 +12535,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Donor-cell upwind transport adds exactly `144 · Cx(1 − Cx) · dx² = 5.33264e6 m²` to the x-variance of the drifting ice patch over 24 h.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "donor_cell_variance_grows_by_c_one_minus_c_in_x",
+      "line": 138,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Donor-cell upwind transport adds exactly `144 · |Cy|(1 − |Cy|) · dx² = 2.77960e6 m²` to the y-variance of the drifting ice patch over 24 h.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "donor_cell_variance_grows_by_c_one_minus_c_in_y",
+      "line": 157,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "In Goss & Deneubourg's (1989) asymmetric double-bridge experiment with branch length ratio 2:1, ants initially explore both bridges and then lock > 80% of bridge traffic onto the shorter upper branch without any leader or map.",
       "file": "crates/simbiguity-stigmergy/tests/acceptance.rs",
       "format": "cargo",
@@ -18208,6 +18226,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Under a uniform 10 m/s westerly wind for 24 h, the volume-weighted patch centroid moves east by exactly `wf · 10 · cos(25°) · 86,400 = 13,019.57 m`.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "free_drift_patch_centroid_moves_u_t_east",
+      "line": 99,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Under a uniform 10 m/s westerly wind and 25° Northern Hemisphere Ekman turning, the volume-weighted patch centroid moves south by exactly `−wf · 10 · sin(25°) · 86,400 = −6,071.13 m`.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "free_drift_patch_centroid_moves_v_t_south",
+      "line": 119,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Conservative donor-cell fluxes conserve total ice volume over 24 h of free drift to within `1e-12` relative error.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "free_drift_transport_conserves_volume",
+      "line": 211,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Free-drift wind-speed factor `√(ρ_a C_a / (ρ_w C_w))` with textbook polar drag constants equals `0.01663` (`±1e-5`, Nansen's ~2% rule).",
       "file": "crates/simbiguity-ice/tests/acceptance.rs",
       "format": "cargo",
@@ -20033,6 +20078,15 @@
       "format": "cargo",
       "key": "halfar_error_shrinks_with_grid_refinement",
       "registeredAt": "2026-12-29T23:57:05Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halving both `dx` (250 m) and `dt` (300 s, 288 steps = 24 h) keeps the Courant number fixed and halves numerical variance growth to `2.66632e6 m²`, proving first-order diffusive convergence in grid spacing.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "halving_dx_and_dt_halves_numerical_diffusion",
+      "line": 177,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
       "runner": "cargo"
     },
     {
@@ -33104,12 +33158,84 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `IcePack::set_cell` accepts boundary values `0.0` and `1.0` for concentration and `0.0` for thickness.",
+      "file": "crates/simbiguity-ice/src/pack.rs",
+      "format": "cargo",
+      "key": "pack::tests::set_cell_accepts_zero_and_unit_boundary_values",
+      "line": 462,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `IcePack::set_cell` leaves coastal land cells ice-free.",
+      "file": "crates/simbiguity-ice/src/pack.rs",
+      "format": "cargo",
+      "key": "pack::tests::set_cell_leaves_land_cells_ice_free",
+      "line": 446,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `IcePack::set_cell` writes concentration, thickness, volume, clears ridge thickness, and keeps scratch buffers in sync on ocean cells.",
+      "file": "crates/simbiguity-ice/src/pack.rs",
+      "format": "cargo",
+      "key": "pack::tests::set_cell_updates_ocean_cell_and_scratch_buffers",
+      "line": 376,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `IcePack::set_cell` rejects out-of-bounds coordinates and invalid concentration or thickness values without mutating state.",
+      "file": "crates/simbiguity-ice/src/pack.rs",
+      "format": "cargo",
+      "key": "pack::tests::set_cell_validates_bounds_and_parameters",
+      "line": 394,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `IcePack::step_with_forcing_scalar` matches the SIMD path bit-for-bit on both open-ocean (`!has_land`) and coastal-barrier grids.",
       "file": "crates/simbiguity-ice/src/pack.rs",
       "format": "cargo",
       "key": "pack::tests::step_with_forcing_scalar_matches_simd_bit_for_bit",
-      "line": 298,
+      "line": 346,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `PackState::volume_moments` excludes land cells even if they hold non-zero volume values.",
+      "file": "crates/simbiguity-ice/src/pack_state.rs",
+      "format": "cargo",
+      "key": "pack_state::tests::volume_moments_ignores_land_cells",
+      "line": 334,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `PackState::volume_moments` returns all zeros on an ice-free grid.",
+      "file": "crates/simbiguity-ice/src/pack_state.rs",
+      "format": "cargo",
+      "key": "pack_state::tests::volume_moments_returns_zeros_when_empty",
+      "line": 292,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a single occupied cell yields its exact cell-center coordinates and zero spatial variance.",
+      "file": "crates/simbiguity-ice/src/pack_state.rs",
+      "format": "cargo",
+      "key": "pack_state::tests::volume_moments_single_cell_matches_cell_center",
+      "line": 300,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies two equal-mass cells separated along x and y yield the exact midpoint centroid and `(Δ/2)²` variance on each axis.",
+      "file": "crates/simbiguity-ice/src/pack_state.rs",
+      "format": "cargo",
+      "key": "pack_state::tests::volume_moments_two_point_masses_match_exact_centroid_and_variance",
+      "line": 316,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
       "runner": "cargo"
     },
     {
@@ -45420,6 +45546,15 @@
       "key": "simd::tests::pure_rust_ieee_sqrt_matches_hardware_to_zero_ulp",
       "line": 2336,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The SIMD `step_with_forcing` path agrees bit-for-bit with the scalar reference `step_with_forcing_scalar` over the full 24 h free-drift run.",
+      "file": "crates/simbiguity-ice/tests/free_drift_transport.rs",
+      "format": "cargo",
+      "key": "simd_and_scalar_transport_agree_bit_for_bit",
+      "line": 224,
+      "registeredAt": "2027-01-02T09:32:50.247729699+00:00",
       "runner": "cargo"
     },
     {

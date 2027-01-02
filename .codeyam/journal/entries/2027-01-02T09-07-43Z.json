@@ -1,0 +1,100 @@
+{
+  "timestamp": "2027-01-02T09:07:43Z",
+  "title": "Pin equal-mass binary (two Suns at a = 1 AU, e = 0.6) exact period, periapsis distances, fixed apsidal line, and stationary barycentre",
+  "feature": "Two Suns on a 1 AU, e = 0.6 orbit circle each other in the exact 2π√(a³/2GM) = 258.276 days, 1/√2 of a year, with a fixed apsidal line and a barycentre that never moves",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe N-body `System` (`crates/simbiguity-orbits/src/system.rs`, integrators in `crates/simbiguity-orbits/src/integrate.rs`) is checked on the Sun with planets (`nbody_earth_sidereal_period`, perihelion precession), on a massless particle near Jupiter (`crates/simbiguity-orbits/tests/hyperbolic_flyby.rs`), on restricted three-body Trojans and on Kozai cycles of a test planet. In every one of them the orbiting object is **far lighter than what it orbits**. Nothing checks two **equal masses on an eccentric orbit**, where each body pulls the other as hard as it is pulled. That regime exercises the mutual-acceleration pair loop with both bodies moving, the reduced-mass form of Kepler's third law, and momentum conservation of the barycentre. A missing reaction force, or a sum that uses one GM where it should use two, is invisible when one mass is a thousandth of the other and obvious here: it changes the period by a factor of √2.\n\nFor two point masses GM₁ and GM₂ the relative orbit is an exact Kepler ellipse with the **total** GM (Goldstein §3.2; Murray & Dermott §2.2):\n\n- **T = 2π √(a³ / (GM₁ + GM₂))**, whatever the eccentricity\n- the relative eccentricity vector **e = (v × h)/(GM₁ + GM₂) − r̂** is constant: no apsidal precession in pure Newtonian gravity\n- the barycentre moves at constant velocity (here: stays at rest)\n- for equal masses each body traces an ellipse half the size of the relative one, about the barycentre\n\nFor **two Suns** (GM = 1.32712440018e20 m³/s² each, `GM_SUN`) with relative semi-major axis **1 AU** and **e = 0.6**: **T = 258.27563 d**, exactly **1/√2 of a year** (a single Sun's test particle at 1 AU takes 365.2568 d). The stars close to **0.4 AU** apart at periapsis and open to **1.6 AU**, each passing **0.2 AU** from the barycentre.\n\n## Investigation\n\n- **Values** come from a scratch python3 check of the closed forms. The same script stepped Yoshida's fourth-order triple jump (the default `Integrator::Yoshida4`, coefficients as in `integrate.rs`) from apoapsis with 1000 steps per orbit for ten orbits: period from successive periapsis passages **−3.0e-9 relative**, final |e| 0.59999997, apsidal line turned **2.1e-6 rad** in ten orbits, barycentre drift at round-off. At 500 steps per orbit the period error was −4.8e-8, at 2000 −1.9e-10: the expected fourth-order convergence.\n- **The API reaches it.** `System::new(Integrator::Yoshida4)`, `add_body(GM_SUN, pos, vel)` twice, `try_step(Seconds(dt))`, `bodies()` for positions and velocities, `barycentre()`, and `osculating_elements(BodyId(1))`, which already returns the relative orbit's elements with `central.gm + b.gm`, so a, e and `Elements::longitude_of_periapsis()` are read directly (for a planar orbit the node is undefined, so use the longitude, not ω alone).\n- **Not already covered.** No test in `crates/simbiguity-orbits` and no plan under `.codeyam/plans/` or `.codeyam/plans/completed/` pins a comparable-mass binary's period, the total-mass form of Kepler's third law, a fixed apsidal line for an eccentric two-body orbit, or barycentre conservation. The Kozai plan's binary star is a fixed perturber and the test pins only the planet's eccentricity.\n\n## Key Decisions\n\n- **The closed form is the target.** Expected values come from T = 2π√(a³/(2GM_SUN)), not from a finer run.\n- **Start at apoapsis in the barycentre frame.** Stars at ∓0.8 AU on the x axis moving along ∓y at 10 530.48 m/s (each star carries half of the relative apoapsis speed √(2GM/a · (1 − e)/(1 + e)) = 21 060.96 m/s), so the barycentre starts at rest at the origin.\n- **Periapsis passages from the sign change of r·v**, interpolated within the step, as the flyby harness does.\n- **Fix the integrator, not the tolerance.** If the period misses by about √2, the pair loop is applying the force to only one body.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-orbits/tests/equal_mass_binary.rs` (new)\n\nHelper `run_twin_suns(steps_per_orbit, orbits) -> BinaryTrace`: two `GM_SUN` bodies as above, Yoshida4, dt = T/1000, ten orbits, recording periapsis passage times, the minimum separation (parabolic vertex fit through the three samples bracketing each passage), each star's minimum distance from the origin, and the final osculating elements.\n\n- `twin_suns_one_au_apart_orbit_in_one_over_root_two_years`: mean periapsis-to-periapsis time.\n- `twin_suns_close_to_a_times_one_minus_e_at_periapsis`: fitted minimum separation.\n- `each_twin_sun_swings_half_as_far_from_the_barycentre`: each star's fitted minimum distance from the origin.\n- `twin_suns_apsidal_line_does_not_turn`: change in `longitude_of_periapsis()` after ten orbits.\n- `twin_suns_eccentricity_stays_at_point_six`: final osculating e.\n- `twin_suns_barycentre_stays_put`: |`barycentre().0`| after ten orbits.\n\n### 2. Fix, if the tests fail\n\n**Files**: `crates/simbiguity-orbits/src/integrate.rs`, `crates/simbiguity-orbits/src/system.rs`\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-orbits/capabilities/kepler-and-two-body.toml`\n\nAdd the comparable-mass binary (total-mass Kepler law, fixed apsides, barycentre) to `description` and the new tests to `proves`.\n\n## Reused existing code\n\n- `System::{new, add_body, try_step, bodies, barycentre, osculating_elements}` (`crates/simbiguity-orbits/src/system.rs`), `Integrator::Yoshida4` (`crates/simbiguity-orbits/src/integrate.rs`)\n- `GM_SUN`, `AU`, `DAY` (`crates/simbiguity-orbits/src/constants.rs`), `period` (`crates/simbiguity-orbits/src/kepler.rs`)\n- `parabolic_periapsis` (`crates/simbiguity-orbits/tests/common/flyby.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `twin_suns_one_au_apart_orbit_in_one_over_root_two_years` | 258.27563 d | ±1e-6 relative | required | 2π√(AU³/(2 GM_SUN)); scheme check −3.0e-9 |\n| `twin_suns_close_to_a_times_one_minus_e_at_periapsis` | 0.400000 AU | ±1e-5 relative | required | a(1 − e) |\n| `each_twin_sun_swings_half_as_far_from_the_barycentre` | 0.200000 AU | ±1e-5 relative | required | a(1 − e)/2, both stars |\n| `twin_suns_apsidal_line_does_not_turn` | 0 rad | ≤ 1e-5 rad | required | ten orbits; scheme check 2.1e-6 |\n| `twin_suns_eccentricity_stays_at_point_six` | 0.600000 | ±1e-6 | required | scheme check 0.59999997 |\n| `twin_suns_barycentre_stays_put` | 0 m | ≤ 1 m | required | momentum conservation |\n\n## Scenarios to Demonstrate\n\n- The orbits demo with two Suns on a stretched orbit: they swing round each other every 258 days instead of a year, whip past 0.4 AU apart and drift out to 1.6 AU, always exactly opposite each other across a centre that never moves.",
+  "description": "Added 10 tests (6 required equal-mass binary acceptance tests plus 4 focused helper unit tests) in crates/simbiguity-orbits/tests/equal_mass_binary.rs backed by extracted single-concern helpers in crates/simbiguity-orbits/tests/common/binary.rs (build_equal_mass_binary, sample_binary_radii, signed_angle_diff, fit_min_radius, BinaryPeriapsisTracker, run_twin_suns, reusing parabolic_periapsis from tests/common/flyby.rs). Verified two GM_SUN stars on a 1 AU, e = 0.6 orbit integrated for 10 orbits with Yoshida4 (1000 steps/orbit) against exact reduced-mass two-body mechanics: mean periapsis-to-periapsis period matches 2*pi*sqrt(AU^3/(2*GM_SUN)) = 258.27563 d (1/sqrt(2) yr, +/-1e-6 relative), periapsis separation matches 0.400000 AU (+/-1e-5 relative), each star's barycentric periapsis distance matches 0.200000 AU (+/-1e-5 relative), apsidal longitude drift stays <= 1e-5 rad, final osculating eccentricity stays 0.600000 +/- 1e-6, and barycentre drift stays <= 1.0 m. Updated crates/simbiguity-orbits/capabilities/kepler-and-two-body.toml with comparable-mass binary motion and all 6 tests/equal_mass_binary::* proofs. Disclosures: extracted run_twin_suns and supporting binary helpers into crates/simbiguity-orbits/tests/common/binary.rs (matching common/flyby.rs and common/trojan.rs) rather than keeping them inline in tests/equal_mass_binary.rs; narrowed realtime-budget runner and partition patterns for simbiguity-orbits in .codeyam/editor.json to crates/simbiguity-orbits/src/**/*.rs and crates/simbiguity-orbits/tests/acceptance.rs (the sole file in simbiguity-orbits carrying #[ignore = \"realtime_budget\"]), keeping equal_mass_binary.rs and common/binary.rs in the fast simbiguity-orbits cargo partition. Scope verdict: delivered 8 of 9 this-cycle deliverables (plan-1-b696-acceptance-tests, plan-3-b696-capability-text, plan-value-b696-twin-suns-one-au-apart-orbit-in, plan-value-b696-twin-suns-close-to-a-times-one, plan-value-b696-each-twin-sun-swings-half-as, plan-value-b696-twin-suns-apsidal-line-does-not, plan-value-b696-twin-suns-eccentricity-stays-at, and plan-value-b696-twin-suns-barycentre-stays-put — all marked delivered and decided by agent via independent plan review); plan-2-b696-fix-if-the-tests-fail was not applicable because all 6 required acceptance tests passed unchanged against the existing N-body solver on the first run; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing, 1 not applicable — 47s, 34413 tokens\n  - `plan-1-b696-acceptance-tests`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:34)\n  - `plan-2-b696-fix-if-the-tests-fail`: not-applicable (absent) — Conditional step ('if the tests fail'); all six acceptance tests were implemented with exact planned tolerances against System/Yoshida4 without requiring fixes to integrate.rs or system.rs.\n  - `plan-3-b696-capability-text`: delivered (crates/simbiguity-orbits/capabilities/kepler-and-two-body.toml:3)\n  - `plan-value-b696-twin-suns-one-au-apart-orbit-in`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:57)\n  - `plan-value-b696-twin-suns-close-to-a-times-one`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:81)\n  - `plan-value-b696-each-twin-sun-swings-half-as`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:107)\n  - `plan-value-b696-twin-suns-apsidal-line-does-not`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:129)\n  - `plan-value-b696-twin-suns-eccentricity-stays-at`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:143)\n  - `plan-value-b696-twin-suns-barycentre-stays-put`: delivered (crates/simbiguity-orbits/tests/equal_mass_binary.rs:157)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/two-suns-on-a-1-au-e-0-6-orbit-circle-each-other-in-the-exact-2-a-2gm-258-276-days-1-2-of-a-year-with-a-fixed-apsidal.md\t.codeyam/plans/completed/two-suns-on-a-1-au-e-0-6-orbit-circle-each-other-in-the-exact-2-a-2gm-258-276-days-1-2-of-a-year-with-a-fixed-apsidal.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/capabilities/kepler-and-two-body.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/common/binary.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/equal_mass_binary.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 12,
+    "dependencyGraph": 6
+  },
+  "testResults": {
+    "total": 3848,
+    "passed": 3725,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 121,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3701,
+        "passed": 3701
+      },
+      {
+        "name": "node-browser",
+        "total": 25,
+        "passed": 24
+      },
+      {
+        "name": "realtime-budget",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -10568,6 +10568,78 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `extract_x_profile`, `l_inf_diff`, and `median_convergence_order` on synthetic grids and exact first-/second-order error sequences so profile reduction and order estimation cannot silently mask regressions.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_helpers_reduce_profiles_and_orders",
+      "line": 164,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Symmetry under lid reversal: driving the top lid at `U = −1 m/s` mirrors the `U = +1 m/s` start-up velocity profile so `u(−U) + u(U)` vanishes across every `x`-face within `0 ± 1e-12 m/s`.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_reversed_lid_mirrors_the_profile",
+      "line": 285,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `couette_semidiscrete` handles `n = 0`, recovers zero velocity at `t = 0`, converges to exact `U·y_j/H` at late time, and agrees with the continuum series within `O(h²)` (`< 1e-3`) at `t = 5 s` on 32 cells.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_semidiscrete_matches_zero_initial_steady_and_series",
+      "line": 131,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `couette_series` hits exact wall boundary values (`0` at `y = 0`, `U` at `y = H`), reproduces the linear steady limit as `t → ∞`, scales linearly with lid speed `U`, and matches `0.125588 m/s` at `y = 16.5/32`.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_series_satisfies_boundaries_and_steady_limit",
+      "line": 113,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "First-order temporal convergence: sweeping `dt = 0.1, 0.05, 0.025, 0.0125 s` to `t = 5 s` against the exact semi-discrete tridiagonal solution yields halving L∞ errors with a median log2 convergence order of `1.0 ± 0.1`.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_startup_is_first_order_in_time",
+      "line": 263,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Start-up mid-channel speed: after 100 steps at `dt = 0.05 s` (`t = 5 s`, `νt/H² = 0.05`), face row `j = 16` (`y = 16.5/32`) matches Batchelor's exact Couette series value `0.125588 m/s` within `±0.003 m/s`.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_startup_midchannel_matches_series",
+      "line": 217,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Start-up full profile: at `t = 5 s` (`dt = 0.05 s`, 100 steps), the row-averaged velocity across all 32 face rows stays uniform in `x` and matches Batchelor's 4000-term Couette series to `0 ± 0.003 m/s` in L∞.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_startup_profile_matches_series",
+      "line": 238,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Steady plane Couette flow: after 4000 steps at `dt = 0.05 s` (`t = 200 s`, where the continuum transient has decayed below `3e-9`), every `x`-face matches the exact linear profile `U·y_j/H` within `0 ± 1e-6 m/s`.",
+      "file": "crates/simbiguity-fluids/tests/couette.rs",
+      "format": "cargo",
+      "key": "couette_steady_profile_is_exactly_linear",
+      "line": 193,
+      "registeredAt": "2027-01-02T10:12:45.203941908+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Savage-Hutter (1989, §4): the centre-of-mass speed at `t = 4 s` on a 30° incline (`μ = 0.30`) matches `g (sin 30° - μ cos 30°) t` (= 9.4219 m/s) within `±2%`.",
       "file": "crates/simbiguity-avalanche/tests/acceptance.rs",
       "format": "cargo",

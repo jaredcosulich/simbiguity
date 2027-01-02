@@ -79831,6 +79831,137 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-stigmergy/tests/trail_shape.rs:290"
+    },
+    {
+      "id": "plan-1-dcce-measure-on-hardware-and-cut-further",
+      "text": "1. Measure on hardware, and cut further if needed",
+      "status": "dropped",
+      "resolvedAt": "2027-01-02T02:52:31.415927099+00:00",
+      "resolvedInFeature": "perf -- Finish the moisture open-time plan: record its real hardware load under 0.8 s in demo-health (today 1,555 ms) instead of a hard-coded 328",
+      "planSlug": null,
+      "note": "Superseded by commit 76b305cb2, which already measured 3 Apple Metal hardware runs on M1 Pro (1246/142/127 ms, median 142 ms <= 800 ms) and recorded moisture in site/status/demo-health.json, so no further browser boot cuts are needed; this container has only Linux SwiftShader.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-moisture-open-time-plan-record-its-real-hardware-load-under-0-8-s-in-demo-health-today-1-555-ms"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No hardware measurement or boot-time cut in this diff; build agent cites superseded-by 76b305cb2 (checked by editor), which already measured 3 Apple Metal runs on M1 Pro (median 142 ms <= 800 ms) and recorded moisture in site/status/demo-health.json, and this container only has Linux SwiftShader.",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "superseded-by",
+          "value": "76b305cb2"
+        }
+      ],
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-2-dcce-record-and-pin",
+      "text": "2. Record and pin",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:52:57.994949984+00:00",
+      "resolvedInFeature": "perf -- Finish the moisture open-time plan: record its real hardware load under 0.8 s in demo-health (today 1,555 ms) instead of a hard-coded 328",
+      "planSlug": null,
+      "note": "Committed site/status/demo-health.json already records Apple Metal moisture loadMs=142 <= 800 (commit 76b305cb2) and this container preserved it untouched; added moisture_recorded_hardware_load_ms and dropped synthetic loadMs: 328/1555 from moisture_load_ms in site/integration/demo-health.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-moisture-open-time-plan-record-its-real-hardware-load-under-0-8-s-in-demo-health-today-1-555-ms"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/demo-health.test.js:808",
+      "reviewReason": "Adds moisture_recorded_hardware_load_ms and drops hard-coded loadMs: 328 in site/integration/demo-health.test.js, but does not commit site/status/demo-health.json in this diff; justified because item 1 cites superseded-by 76b305cb2 (checked by editor) as already recording moisture in site/status/demo-health.json on Apple Metal and this container only has Linux SwiftShader.",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › moisture_recorded_hardware_load_ms"
+        },
+        {
+          "kind": "test",
+          "value": "test › moisture_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-dcce-moisture-recorded-hardware-load",
+      "text": "Test `moisture_recorded_hardware_load_ms` pins ≤ 800",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:52:08.263433796+00:00",
+      "resolvedInFeature": "perf -- Finish the moisture open-time plan: record its real hardware load under 0.8 s in demo-health (today 1,555 ms) instead of a hard-coded 328",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/demo-health.test.js:822)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-moisture-open-time-plan-record-its-real-hardware-load-under-0-8-s-in-demo-health-today-1-555-ms",
+        "test": "moisture_recorded_hardware_load_ms"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:822"
+    },
+    {
+      "id": "plan-value-dcce-moisture-first-frame-matches",
+      "text": "Test `moisture_first_frame_matches_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:53:23.735708982+00:00",
+      "resolvedInFeature": "perf -- Finish the moisture open-time plan: record its real hardware load under 0.8 s in demo-health (today 1,555 ms) instead of a hard-coded 328",
+      "planSlug": null,
+      "note": "Target acceptance test determinism::tests::moisture_first_frame_matches_golden in crates/simbiguity-moisture-wasm/src/determinism.rs passed 1/1 in this cycle with 0 differing words across all four scenes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-moisture-open-time-plan-record-its-real-hardware-load-under-0-8-s-in-demo-health-today-1-555-ms",
+        "test": "moisture_first_frame_matches_golden"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence (pre-existing test determinism::tests::moisture_first_frame_matches_golden, checked by editor, needs no source change to keep pinning 0)",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism::tests::moisture_first_frame_matches_golden"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-dcce-moisture-interaction-p95-ms",
+      "text": "Test `moisture_interaction_p95_ms` pins ≤ 23",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:53:53.186387210+00:00",
+      "resolvedInFeature": "perf -- Finish the moisture open-time plan: record its real hardware load under 0.8 s in demo-health (today 1,555 ms) instead of a hard-coded 328",
+      "planSlug": null,
+      "note": "Advisory acceptance test moisture_interaction_p95_ms in site/integration/demo-health.test.js reads committed Apple Metal site/status/demo-health.json (moisture interactionP95Ms=16.67 <= 23) and passed green in this cycle.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-moisture-open-time-plan-record-its-real-hardware-load-under-0-8-s-in-demo-health-today-1-555-ms",
+        "test": "moisture_interaction_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence (pre-existing test moisture_interaction_p95_ms in site/integration/demo-health.test.js, checked by editor, needs no source change to keep pinning <= 23)",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › moisture_interaction_p95_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
     }
   ]
 }

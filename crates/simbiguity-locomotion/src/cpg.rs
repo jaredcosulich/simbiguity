@@ -11,211 +11,13 @@
 //! `simbiguity-locomotion` remains an independent Layer-3 engine with no
 //! cross-engine dependencies.
 
-use core::f64::consts::TAU;
+use core::f64::consts::{PI, TAU};
 
-use simbiguity_math::float::{clamp_f64, floor, sin, sqrt};
+use simbiguity_math::float::{floor, sin};
 
 use crate::allometry::LimbArrangement;
 use crate::error::LocomotionError;
-
-/// Legged locomotion gait pattern.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Gait {
-    /// Inverted-pendulum walk (duty factor > 0.5; lateral sequence in quadrupeds).
-    Walk,
-    /// Bipedal spring-mass run (duty factor < 0.5 with aerial flight phases).
-    Run,
-    /// Symmetrical quadruped trot: diagonal pairs (FL+HR, FR+HL) move in phase.
-    Trot,
-    /// Symmetrical quadruped pace: lateral pairs (FL+HL, FR+HR) move in phase.
-    Pace,
-    /// Asymmetrical three-beat quadruped canter with one diagonal pair.
-    Canter,
-    /// Asymmetrical four-beat transverse gallop with a gathered suspension phase.
-    Gallop,
-}
-
-impl Gait {
-    /// Returns `true` if `self` is physically valid for `arrangement`.
-    pub const fn is_valid_for(self, arrangement: LimbArrangement) -> bool {
-        match arrangement {
-            LimbArrangement::Biped => matches!(self, Gait::Walk | Gait::Run),
-            LimbArrangement::Quadruped => {
-                matches!(
-                    self,
-                    Gait::Walk | Gait::Trot | Gait::Pace | Gait::Canter | Gait::Gallop
-                )
-            }
-        }
-    }
-
-    /// Returns `true` for bouncing spring-mass gaits (everything except [`Gait::Walk`]).
-    pub const fn is_running(self) -> bool {
-        !matches!(self, Gait::Walk)
-    }
-
-    /// Selects the natural gait from the dimensionless Froude number
-    /// $\mathrm{Fr} = v^2 / (g L)$ (Alexander 1989), with mild hysteresis around
-    /// each boundary so speed fluctuations near a threshold do not chatter.
-    pub fn select_by_froude(
-        arrangement: LimbArrangement,
-        froude: f64,
-        current: Gait,
-        prefers_pace: bool,
-    ) -> Gait {
-        let fr = if froude.is_finite() && froude > 0.0 {
-            froude
-        } else {
-            0.0
-        };
-        match arrangement {
-            LimbArrangement::Biped => match current {
-                Gait::Walk => {
-                    if fr >= 0.50 {
-                        Gait::Run
-                    } else {
-                        Gait::Walk
-                    }
-                }
-                _ => {
-                    if fr < 0.46 {
-                        Gait::Walk
-                    } else {
-                        Gait::Run
-                    }
-                }
-            },
-            LimbArrangement::Quadruped => {
-                let mid_gait = if prefers_pace { Gait::Pace } else { Gait::Trot };
-                match current {
-                    Gait::Walk => {
-                        if fr >= 2.80 {
-                            Gait::Gallop
-                        } else if fr >= 1.80 {
-                            Gait::Canter
-                        } else if fr >= 0.50 {
-                            mid_gait
-                        } else {
-                            Gait::Walk
-                        }
-                    }
-                    Gait::Trot | Gait::Pace => {
-                        if fr >= 2.80 {
-                            Gait::Gallop
-                        } else if fr >= 1.80 {
-                            Gait::Canter
-                        } else if fr < 0.46 {
-                            Gait::Walk
-                        } else {
-                            mid_gait
-                        }
-                    }
-                    Gait::Canter => {
-                        if fr >= 2.80 {
-                            Gait::Gallop
-                        } else if fr < 0.46 {
-                            Gait::Walk
-                        } else if fr < 1.65 {
-                            mid_gait
-                        } else {
-                            Gait::Canter
-                        }
-                    }
-                    Gait::Gallop => {
-                        if fr < 0.46 {
-                            Gait::Walk
-                        } else if fr < 1.65 {
-                            mid_gait
-                        } else if fr < 2.60 {
-                            Gait::Canter
-                        } else {
-                            Gait::Gallop
-                        }
-                    }
-                    Gait::Run => {
-                        if fr < 0.50 {
-                            Gait::Walk
-                        } else if fr < 1.80 {
-                            mid_gait
-                        } else if fr < 2.80 {
-                            Gait::Canter
-                        } else {
-                            Gait::Gallop
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Target relative phase offsets in stride cycles `[0, 1)` for up to 4 legs.
-    ///
-    /// - Biped order: `[Left, Right, _, _]`
-    /// - Quadruped order: `[FrontLeft, FrontRight, HindLeft, HindRight]`
-    pub const fn target_phase_offsets(self, arrangement: LimbArrangement) -> [f64; 4] {
-        match arrangement {
-            LimbArrangement::Biped => [0.0, 0.5, 0.0, 0.0],
-            LimbArrangement::Quadruped => match self {
-                // Lateral-sequence walk: HL (0.00) -> FL (0.25) -> HR (0.50) -> FR (0.75)
-                Gait::Walk => [0.25, 0.75, 0.0, 0.50],
-                // Diagonal pairs: FL+HR (0.00) and FR+HL (0.50)
-                Gait::Trot | Gait::Run => [0.0, 0.50, 0.50, 0.0],
-                // Lateral pairs: FL+HL (0.00) and FR+HR (0.50)
-                Gait::Pace => [0.0, 0.50, 0.0, 0.50],
-                // Three-beat asymmetric canter: HL (0.00) -> HR+FL (0.34) -> FR (0.66)
-                Gait::Canter => [0.34, 0.66, 0.0, 0.34],
-                // Transverse four-beat gallop: HL (0.00) -> HR (0.17) -> FL (0.45) -> FR (0.63)
-                Gait::Gallop => [0.45, 0.63, 0.0, 0.17],
-            },
-        }
-    }
-
-    /// Duty factor $\beta$ (fraction of each stride cycle a foot spends on the
-    /// ground) as a function of Froude number.
-    ///
-    /// Walking strictly obeys $\beta > 0.5$; running, trotting, pacing,
-    /// cantering and galloping strictly obey $\beta < 0.5$.
-    pub fn duty_factor(self, froude: f64) -> f64 {
-        let fr = if froude.is_finite() && froude > 0.0 {
-            froude
-        } else {
-            0.0
-        };
-        match self {
-            Gait::Walk => clamp_f64(0.70 - 0.24 * (fr / 0.50).min(1.0), 0.56, 0.72),
-            Gait::Run => clamp_f64(0.44 - 0.06 * (fr - 0.50).max(0.0), 0.26, 0.44),
-            Gait::Trot | Gait::Pace => clamp_f64(0.46 - 0.06 * (fr - 0.50).max(0.0), 0.30, 0.46),
-            Gait::Canter => clamp_f64(0.36 - 0.03 * (fr - 1.80).max(0.0), 0.26, 0.36),
-            Gait::Gallop => clamp_f64(0.30 - 0.015 * (fr - 2.80).max(0.0), 0.20, 0.30),
-        }
-    }
-
-    /// Computes a realistic stride frequency in Hz from speed, leg length and
-    /// gravity (Alexander & Jayes 1983; Heglund & Taylor 1988).
-    pub fn stride_frequency_hz(self, speed_m_s: f64, leg_length_m: f64, gravity: f64) -> f64 {
-        if !speed_m_s.is_finite()
-            || speed_m_s <= 1e-4
-            || !leg_length_m.is_finite()
-            || leg_length_m <= 0.0
-            || !gravity.is_finite()
-            || gravity <= 0.0
-        {
-            return 0.0;
-        }
-        let fr = (speed_m_s * speed_m_s) / (gravity * leg_length_m);
-        let natural_hz = sqrt(gravity / leg_length_m) / TAU;
-        // Dimensionless stride frequency scales gently with Fr^0.35 and shifts
-        // upward slightly across running gaits.
-        let base_mult = match self {
-            Gait::Walk => 1.35 + 1.10 * sqrt(fr.min(1.0)),
-            Gait::Run => 1.70 + 0.85 * sqrt(fr.min(6.0)),
-            Gait::Trot | Gait::Pace => 1.80 + 0.80 * sqrt(fr.min(6.0)),
-            Gait::Canter => 2.10 + 0.55 * sqrt(fr.min(8.0)),
-            Gait::Gallop => 2.35 + 0.45 * sqrt(fr.min(12.0)),
-        };
-        clamp_f64(natural_hz * base_mult, 0.35, 6.5)
-    }
-}
+pub use crate::gait::Gait;
 
 /// Wraps an angle in radians to `[0, 2π)` deterministically.
 fn wrap_tau(theta: f64) -> f64 {
@@ -224,6 +26,16 @@ fn wrap_tau(theta: f64) -> f64 {
         0.0
     } else if wrapped < 0.0 {
         wrapped + TAU
+    } else {
+        wrapped
+    }
+}
+
+/// Wraps an angle in radians to `(-π, π]` deterministically.
+fn wrap_signed_pi(theta: f64) -> f64 {
+    let wrapped = wrap_tau(theta);
+    if wrapped > PI {
+        wrapped - TAU
     } else {
         wrapped
     }
@@ -397,8 +209,118 @@ impl CentralPatternGenerator {
         wrap_unit(pb - pa)
     }
 
+    /// Returns leg `leg`'s signed phase error relative to the gait mean in
+    /// `(-π, π]` radians: the wrapped `δ_leg − mean(δ)` where
+    /// `δ_i = θ_i − 2π ψ_i`.
+    ///
+    /// Returns `0.0` if `leg >= self.leg_count()`.
+    pub fn phase_error(&self, leg: usize) -> f64 {
+        let n = self.arrangement.leg_count();
+        if leg >= n {
+            return 0.0;
+        }
+        let delta_leg = self.phases_rad[leg] - TAU * self.target_offsets[leg];
+        let mut sum_diff = 0.0;
+        for j in 0..n {
+            let delta_j = self.phases_rad[j] - TAU * self.target_offsets[j];
+            sum_diff += wrap_signed_pi(delta_leg - delta_j);
+        }
+        wrap_signed_pi(sum_diff / (n as f64))
+    }
+
     /// Number of active oscillators (`2` or `4`).
     pub const fn leg_count(&self) -> usize {
         self.arrangement.leg_count()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use core::f64::consts::{PI, TAU};
+
+    use super::{wrap_signed_pi, CentralPatternGenerator, Gait};
+    use crate::allometry::LimbArrangement;
+
+    fn adler_phase(phi0: f64, k: f64, t: f64) -> f64 {
+        2.0 * ((0.5 * phi0).tan() * (-k * t).exp()).atan()
+    }
+
+    /// Verifies `wrap_signed_pi` maps angles deterministically into `(-pi, pi]` across cut boundaries.
+    #[test]
+    fn wrap_signed_pi_maps_into_half_open_pi_interval() {
+        assert!((wrap_signed_pi(0.0) - 0.0).abs() <= 1e-15);
+        assert!((wrap_signed_pi(PI) - PI).abs() <= 1e-15);
+        assert!((wrap_signed_pi(-PI) - PI).abs() <= 1e-15);
+        assert!((wrap_signed_pi(TAU) - 0.0).abs() <= 1e-15);
+        assert!((wrap_signed_pi(PI + 0.25) - (-PI + 0.25)).abs() <= 1e-14);
+        assert!((wrap_signed_pi(-3.0 * TAU + 0.4) - 0.4).abs() <= 1e-14);
+    }
+
+    /// Verifies biped `phase_error` returns `±phi/2` along the exact Adler re-locking curve.
+    #[test]
+    fn phase_error_biped_matches_exact_adler_curve() {
+        let mut cpg =
+            CentralPatternGenerator::new(LimbArrangement::Biped, Gait::Walk, 10.0).unwrap();
+        assert!(cpg.phase_error(0).abs() <= 1e-15);
+        assert!(cpg.phase_error(1).abs() <= 1e-15);
+
+        cpg.perturb_phase(1, 1.0);
+        assert!((cpg.phase_error(1) - 0.5).abs() <= 1e-14);
+        assert!((cpg.phase_error(0) + 0.5).abs() <= 1e-14);
+
+        for _ in 0..50 {
+            cpg.step(0.004, 1.5);
+        }
+        let expected_phi = adler_phase(1.0, 10.0, 0.2);
+        assert!((cpg.phase_error(1) - 0.5 * expected_phi).abs() <= 1e-7);
+        assert!((cpg.phase_error(0) + 0.5 * expected_phi).abs() <= 1e-7);
+    }
+
+    /// Verifies quadruped `phase_error` returns `+3*phi/4` on a single kicked leg and `-phi/4` on the other three.
+    #[test]
+    fn phase_error_quadruped_matches_exact_adler_curve() {
+        let mut cpg =
+            CentralPatternGenerator::new(LimbArrangement::Quadruped, Gait::Trot, 10.0).unwrap();
+        cpg.perturb_phase(0, 1.0);
+        assert!((cpg.phase_error(0) - 0.75).abs() <= 1e-14);
+        for leg in 1..4 {
+            assert!((cpg.phase_error(leg) + 0.25).abs() <= 1e-14);
+        }
+
+        for _ in 0..50 {
+            cpg.step(0.004, 1.5);
+        }
+        let expected_phi = adler_phase(1.0, 10.0, 0.2);
+        assert!((cpg.phase_error(0) - 0.75 * expected_phi).abs() <= 1e-7);
+        for leg in 1..4 {
+            assert!((cpg.phase_error(leg) + 0.25 * expected_phi).abs() <= 1e-7);
+        }
+        assert!(((cpg.phase_error(0) - cpg.phase_error(1)) - expected_phi).abs() <= 1e-7);
+    }
+
+    /// Verifies `phase_error` is invariant when legs straddle the `0 / 2*pi` phase wrap seam.
+    #[test]
+    fn phase_error_is_invariant_across_tau_wrap_boundary() {
+        let mut cpg =
+            CentralPatternGenerator::new(LimbArrangement::Quadruped, Gait::Trot, 10.0).unwrap();
+        // Shift every leg uniformly to near 2*pi, then kick leg 0 across the wrap seam.
+        for leg in 0..4 {
+            cpg.perturb_phase(leg, TAU - 0.2);
+        }
+        cpg.perturb_phase(0, 0.6);
+        assert!((cpg.phase_error(0) - 0.45).abs() <= 1e-14);
+        for leg in 1..4 {
+            assert!((cpg.phase_error(leg) + 0.15).abs() <= 1e-14);
+        }
+    }
+
+    /// Verifies `phase_error` returns `0.0` for out-of-bounds leg indices instead of panicking.
+    #[test]
+    fn phase_error_returns_zero_for_out_of_bounds_leg() {
+        let mut biped =
+            CentralPatternGenerator::new(LimbArrangement::Biped, Gait::Walk, 10.0).unwrap();
+        biped.perturb_phase(1, 1.0);
+        assert_eq!(biped.phase_error(2), 0.0);
+        assert_eq!(biped.phase_error(99), 0.0);
     }
 }

@@ -2476,6 +2476,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies a biped leg kicked by 1.0 rad re-locks along the exact Adler curve to 0.1475995 rad at 0.2 s within ±1e-7 rad.",
+      "file": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "format": "cargo",
+      "key": "biped_phase_error_relocks_along_adler_curve",
+      "line": 97,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that an open base terminal correctly places the BJT in cutoff region.",
       "file": "crates/simbiguity-circuits/tests/bjt.rs",
       "format": "cargo",
@@ -10854,6 +10863,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies biped `phase_error` returns `±phi/2` along the exact Adler re-locking curve.",
+      "file": "crates/simbiguity-locomotion/src/cpg.rs",
+      "format": "cargo",
+      "key": "cpg::tests::phase_error_biped_matches_exact_adler_curve",
+      "line": 261,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `phase_error` is invariant when legs straddle the `0 / 2*pi` phase wrap seam.",
+      "file": "crates/simbiguity-locomotion/src/cpg.rs",
+      "format": "cargo",
+      "key": "cpg::tests::phase_error_is_invariant_across_tau_wrap_boundary",
+      "line": 303,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies quadruped `phase_error` returns `+3*phi/4` on a single kicked leg and `-phi/4` on the other three.",
+      "file": "crates/simbiguity-locomotion/src/cpg.rs",
+      "format": "cargo",
+      "key": "cpg::tests::phase_error_quadruped_matches_exact_adler_curve",
+      "line": 281,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `phase_error` returns `0.0` for out-of-bounds leg indices instead of panicking.",
+      "file": "crates/simbiguity-locomotion/src/cpg.rs",
+      "format": "cargo",
+      "key": "cpg::tests::phase_error_returns_zero_for_out_of_bounds_leg",
+      "line": 319,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `wrap_signed_pi` maps angles deterministically into `(-pi, pi]` across cut boundaries.",
+      "file": "crates/simbiguity-locomotion/src/cpg.rs",
+      "format": "cargo",
+      "key": "cpg::tests::wrap_signed_pi_maps_into_half_open_pi_interval",
+      "line": 250,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies antisymmetric coupling leaves the gait clock's mean phase advancing at exactly omega*t = 1.884956 rad in 0.2 s at 1.5 Hz within ±1e-12 rad.",
+      "file": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "format": "cargo",
+      "key": "cpg_mean_phase_advances_at_exactly_omega",
+      "line": 175,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies RK4 integration of the CPG re-locking error converges at fourth order (4.0 ± 0.2) across h = 4, 2, 1, 0.5 ms.",
+      "file": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "format": "cargo",
+      "key": "cpg_relock_error_converges_at_fourth_order",
+      "line": 205,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Real work does register: spinning on arithmetic for 30 ms of wall time on an otherwise idle thread charges a clearly nonzero amount of CPU time, so the stopwatch is not simply stuck at zero.",
       "file": "xtask/src/cpu_clock.rs",
       "format": "cargo",
@@ -18656,6 +18728,33 @@
       "key": "furniture::tests::table_and_chair_ergonomic_dimensions",
       "line": 55,
       "registeredAt": "2026-12-09T22:40:08.498368956+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies bipedal Froude hysteresis prevents chatter between Walk and Run near Fr = 0.50.",
+      "file": "crates/simbiguity-locomotion/src/gait.rs",
+      "format": "cargo",
+      "key": "gait::tests::select_biped_gait_applies_walk_run_hysteresis",
+      "line": 224,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies non-finite or negative Froude numbers clamp safely to Walk.",
+      "file": "crates/simbiguity-locomotion/src/gait.rs",
+      "format": "cargo",
+      "key": "gait::tests::select_by_froude_sanitizes_non_finite_and_negative_inputs",
+      "line": 255,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies quadrupedal Froude selection respects hysteresis and the pace preference flag.",
+      "file": "crates/simbiguity-locomotion/src/gait.rs",
+      "format": "cargo",
+      "key": "gait::tests::select_quadruped_gait_respects_hysteresis_and_pace",
+      "line": 233,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
       "runner": "cargo"
     },
     {
@@ -38058,6 +38157,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies a single kicked quadruped leg re-locks along the exact Adler curve to 0.1475995 rad at 0.2 s while the three un-kicked legs stay mutually equal to 1e-12 rad.",
+      "file": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "format": "cargo",
+      "key": "quadruped_kicked_leg_relocks_along_adler_curve",
+      "line": 127,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance: encoding the default Town frame produces at least 100 command words.",
       "file": "crates/simbiguity-quakes-wasm/tests/bridge.rs",
       "format": "cargo",
@@ -46770,6 +46878,15 @@
       "key": "slow_gusts_amplify_by_the_exact_factor_below_resonance",
       "line": 124,
       "registeredAt": "2027-01-02T07:11:15.800480659+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a small kick (phi0 = 0.01 rad) re-locks in the linear limit at exponential rate K = 10.0 s^-1 within ±1e-4 relative.",
+      "file": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "format": "cargo",
+      "key": "small_kick_relocks_at_rate_k",
+      "line": 222,
+      "registeredAt": "2027-01-02T10:58:52.146604694+00:00",
       "runner": "cargo"
     },
     {

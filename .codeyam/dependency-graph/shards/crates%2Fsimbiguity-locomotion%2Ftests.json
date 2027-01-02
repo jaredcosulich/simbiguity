@@ -242,9 +242,9 @@
         "crates/simbiguity-locomotion/src/allometry.rs::natural_pendulum_omega",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
         "crates/simbiguity-locomotion/src/cpg.rs::wrap_unit",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::InvertedPendulum",
         "crates/simbiguity-locomotion/src/pendulum.rs::speed_for_froude",
         "crates/simbiguity-locomotion/src/pendulum.rs::vault_height_offset",
@@ -300,7 +300,7 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "running_duty_factor_below_half",
       "namedMethods": [
@@ -460,7 +460,7 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "trot_diagonal_pairs_in_phase",
       "namedMethods": [
@@ -511,7 +511,7 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number"
       ],
       "name": "walk_to_run_froude_number",
@@ -532,7 +532,7 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "walking_duty_factor_above_half",
       "namedMethods": [
@@ -543,6 +543,217 @@
         "human",
         "iter",
         "set_target_speed",
+        "step"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k"
+      ],
+      "imports": [],
+      "name": "COUPLING_K_RAD_S"
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k"
+      ],
+      "imports": [],
+      "name": "RUN_DURATION_S"
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k"
+      ],
+      "imports": [],
+      "name": "STRIDE_FREQ_HZ"
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::adler_phase": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve"
+      ],
+      "imports": [],
+      "name": "adler_phase",
+      "namedMethods": [
+        "atan",
+        "exp",
+        "tan"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::adler_phase",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases"
+      ],
+      "name": "biped_phase_error_relocks_along_adler_curve",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "new",
+        "perturb_phase",
+        "phase_error",
+        "target_phase_offsets"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_relock_error_converges_at_fourth_order"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::adler_phase",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases"
+      ],
+      "name": "biped_relock_error_at_dt",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "new",
+        "perturb_phase",
+        "round",
+        "target_phase_offsets"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases"
+      ],
+      "name": "cpg_mean_phase_advances_at_exactly_omega",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "map",
+        "new",
+        "perturb_phase",
+        "sum",
+        "target_phase_offsets"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_relock_error_converges_at_fourth_order": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::observed_order_from_halvings"
+      ],
+      "name": "cpg_relock_error_converges_at_fourth_order",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::observed_order_from_halvings": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_relock_error_converges_at_fourth_order"
+      ],
+      "imports": [],
+      "name": "observed_order_from_halvings",
+      "namedMethods": [
+        "log2",
+        "sort_by",
+        "total_cmp"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::adler_phase",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases"
+      ],
+      "name": "quadruped_kicked_leg_relocks_along_adler_curve",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "new",
+        "perturb_phase",
+        "phase_error",
+        "target_phase_offsets"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::COUPLING_K_RAD_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::RUN_DURATION_S",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::STRIDE_FREQ_HZ",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases"
+      ],
+      "name": "small_kick_relocks_at_rate_k",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "ln",
+        "new",
+        "perturb_phase",
+        "target_phase_offsets"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases": {
+      "filePath": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator"
+      ],
+      "name": "unwrapped_phases",
+      "namedMethods": [
+        "leg_count",
+        "phase_rad",
         "step"
       ]
     },
@@ -762,7 +973,6 @@
         "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/error.rs",
         "crates/simbiguity-locomotion/src/fly/aero.rs",
         "crates/simbiguity-locomotion/src/fly/aero.rs",
@@ -774,6 +984,7 @@
         "crates/simbiguity-locomotion/src/fly/plan.rs",
         "crates/simbiguity-locomotion/src/fly/plan.rs",
         "crates/simbiguity-locomotion/src/fly/plan.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
@@ -801,6 +1012,14 @@
         "crates/simbiguity-locomotion/src/swim/plan.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs": {
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-locomotion/src/cpg.rs",
+        "crates/simbiguity-locomotion/src/gait.rs"
       ]
     },
     "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs": {

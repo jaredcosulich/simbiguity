@@ -71,6 +71,7 @@ mod animal;
 pub mod cpg;
 pub mod error;
 pub mod fly;
+mod gait;
 pub mod ik;
 pub mod pendulum;
 mod skeleton;

@@ -481,10 +481,10 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
@@ -495,6 +495,11 @@
         "crates/simbiguity-locomotion/src/state.rs::LegId::for_arrangement",
         "crates/simbiguity-locomotion/src/stepping.rs::init_leg_pose",
         "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -779,8 +784,8 @@
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number",
         "crates/simbiguity-locomotion/src/pendulum.rs::vault_height_offset",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput",
@@ -873,7 +878,7 @@
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState",
         "crates/simbiguity-locomotion/src/stepping.rs::init_leg_pose",
@@ -933,7 +938,7 @@
         "crates/simbiguity-locomotion/src/animal.rs::Animal::plan",
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::vault_height_offset",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin",
@@ -993,8 +998,8 @@
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState",
         "crates/simbiguity-locomotion/src/state.rs::FootContact",
@@ -1126,7 +1131,7 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/animal.rs::state",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "Animal::gait"
@@ -1142,7 +1147,7 @@
         "crates/simbiguity-locomotion/src/animal.rs::Animal::update_speed_gait_and_cpg"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "Animal::gait_override"
     },
@@ -1227,8 +1232,8 @@
         "crates/simbiguity-locomotion/src/animal.rs::Animal::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/error.rs::LocomotionError"
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "Animal::new",
@@ -1300,8 +1305,8 @@
         "crates/simbiguity-locomotion/src/animal.rs::Animal::plan",
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/error.rs::LocomotionError"
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "Animal::set_gait_override",
@@ -1413,7 +1418,7 @@
         "crates/simbiguity-locomotion/src/animal.rs::State",
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number",
         "crates/simbiguity-locomotion/src/pendulum.rs::vault_height_offset",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput",
@@ -1502,7 +1507,7 @@
         "crates/simbiguity-locomotion/src/animal.rs::Animal::step",
         "crates/simbiguity-locomotion/src/animal.rs::cpg",
         "crates/simbiguity-locomotion/src/animal.rs::state",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/pendulum.rs::froude_number",
         "crates/simbiguity-math/src/float.rs::exp"
       ],
@@ -1612,6 +1617,12 @@
         "crates/simbiguity-locomotion/src/stepping.rs::init_leg_pose",
         "crates/simbiguity-locomotion/src/stepping.rs::update_legs_and_ik",
         "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::unwrapped_phases",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -1623,6 +1634,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::perturb_phase",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_cycle",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_offset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phases_rad",
@@ -1630,13 +1642,11 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::target_offsets",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/cpg.rs::wrap_signed_pi",
         "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau",
         "crates/simbiguity-locomotion/src/cpg.rs::wrap_unit",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-math/src/float.rs::sin"
       ],
       "name": "CentralPatternGenerator"
@@ -1650,13 +1660,10 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::perturb_phase",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_cycle",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement"
@@ -1682,6 +1689,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::perturb_phase",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_cycle",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step"
       ],
@@ -1706,11 +1714,9 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::leg_count",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phases_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::target_offsets",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
         "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau",
-        "crates/simbiguity-locomotion/src/error.rs::LocomotionError"
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "CentralPatternGenerator::new",
@@ -1733,10 +1739,8 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::leg_count",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phases_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::target_offsets",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
-        "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau"
+        "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "CentralPatternGenerator::new_preset",
@@ -1781,6 +1785,24 @@
         "leg_count"
       ]
     },
+    "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error": {
+      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::leg_count",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phases_rad",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::target_offsets",
+        "crates/simbiguity-locomotion/src/cpg.rs::wrap_signed_pi"
+      ],
+      "inherentMethod": true,
+      "name": "CentralPatternGenerator::phase_error",
+      "namedMethods": [
+        "leg_count"
+      ]
+    },
     "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_offset": {
       "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
       "importedBy": [
@@ -1820,6 +1842,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::perturb_phase",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_cycle",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_rad",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step"
       ],
@@ -1848,9 +1871,7 @@
       "imports": [
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::target_offsets",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "inherentMethod": true,
       "name": "CentralPatternGenerator::set_gait",
@@ -1886,6 +1907,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::rhs",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait"
       ],
@@ -1894,284 +1916,20 @@
     },
     "crates/simbiguity-locomotion/src/cpg.rs::Gait": {
       "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::decode_gait_override",
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::encode_gait",
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_diagrams_eval",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_gait_override",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::spawn",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
-        "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::gait_slug",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::horse_walk_trot_speed_at_froude_half",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::human_walk_run_speed_at_froude_half",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_ground_and_scene_helpers",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::trot_diagonal_hooves_land_together",
-        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs::Quickstart",
-        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs::Quickstart::human_gait",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::build_validated",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::compute_vertical_trajectory",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::cpg",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::gait",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::gait_override",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::new",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::set_gait_override",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::step",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal::update_speed_gait_and_cpg",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_running",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
-        "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
-        "crates/simbiguity-locomotion/src/state.rs::AnimalInput",
-        "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetGaitOverride",
-        "crates/simbiguity-locomotion/src/state.rs::AnimalState",
-        "crates/simbiguity-locomotion/src/state.rs::AnimalState::gait",
-        "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
-        "crates/simbiguity-locomotion/tests/acceptance.rs::running_duty_factor_below_half",
-        "crates/simbiguity-locomotion/tests/acceptance.rs::trot_diagonal_pairs_in_phase",
-        "crates/simbiguity-locomotion/tests/acceptance.rs::walk_to_run_froude_number",
-        "crates/simbiguity-locomotion/tests/acceptance.rs::walking_duty_factor_above_half",
-        "crates/simbiguity/src/prelude.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_running",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sqrt"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "Gait"
     },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Canter"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Gallop"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Pace"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Run"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Trot"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk": {
+    "crates/simbiguity-locomotion/src/cpg.rs::wrap_signed_pi": {
       "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_running",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets"
-      ],
-      "imports": [],
-      "name": "Gait::Walk"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::duty_factor": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::phase_error"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk",
-        "crates/simbiguity-math/src/float.rs::clamp_f64"
+        "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau"
       ],
-      "inherentMethod": true,
-      "name": "Gait::duty_factor",
-      "namedMethods": [
-        "is_finite",
-        "max",
-        "min"
-      ]
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_running": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk"
-      ],
-      "inherentMethod": true,
-      "name": "Gait::is_running"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::is_valid_for": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk"
-      ],
-      "inherentMethod": true,
-      "name": "Gait::is_valid_for"
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::select_by_froude": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk"
-      ],
-      "inherentMethod": true,
-      "name": "Gait::select_by_froude",
-      "namedMethods": [
-        "is_finite"
-      ]
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::stride_frequency_hz": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sqrt"
-      ],
-      "inherentMethod": true,
-      "name": "Gait::stride_frequency_hz",
-      "namedMethods": [
-        "is_finite",
-        "min"
-      ]
-    },
-    "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets": {
-      "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::arrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Canter",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Gallop",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Pace",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Run",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Trot",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait::Walk"
-      ],
-      "inherentMethod": true,
-      "name": "Gait::target_phase_offsets"
+      "name": "wrap_signed_pi"
     },
     "crates/simbiguity-locomotion/src/cpg.rs::wrap_tau": {
       "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
@@ -2180,7 +1938,8 @@
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::perturb_phase",
-        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step"
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::step",
+        "crates/simbiguity-locomotion/src/cpg.rs::wrap_signed_pi"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor"
@@ -2315,6 +2074,311 @@
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError::NonPositiveStep"
       ],
       "name": "LocomotionError::fmt"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::decode_gait_override",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::encode_gait",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_diagrams_eval",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_gait_override",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::spawn",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
+        "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::gait_slug",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::horse_walk_trot_speed_at_froude_half",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::human_walk_run_speed_at_froude_half",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_ground_and_scene_helpers",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::trot_diagonal_hooves_land_together",
+        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs::Quickstart",
+        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs::Quickstart::human_gait",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::build_validated",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::compute_vertical_trajectory",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::cpg",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::gait",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::gait_override",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::new",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::set_gait_override",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::step",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal::update_speed_gait_and_cpg",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::new_preset",
+        "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator::set_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_running",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait",
+        "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
+        "crates/simbiguity-locomotion/src/state.rs::AnimalInput",
+        "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetGaitOverride",
+        "crates/simbiguity-locomotion/src/state.rs::AnimalState",
+        "crates/simbiguity-locomotion/src/state.rs::AnimalState::gait",
+        "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
+        "crates/simbiguity-locomotion/tests/acceptance.rs::running_duty_factor_below_half",
+        "crates/simbiguity-locomotion/tests/acceptance.rs::trot_diagonal_pairs_in_phase",
+        "crates/simbiguity-locomotion/tests/acceptance.rs::walk_to_run_froude_number",
+        "crates/simbiguity-locomotion/tests/acceptance.rs::walking_duty_factor_above_half",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_phase_error_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::biped_relock_error_at_dt",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::cpg_mean_phase_advances_at_exactly_omega",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::quadruped_kicked_leg_relocks_along_adler_curve",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs::small_kick_relocks_at_rate_k",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_running",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "Gait"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Canter"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Gallop"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Pace"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Run": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Run"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Trot"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_running",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets",
+        "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "imports": [],
+      "name": "Gait::Walk"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::duty_factor": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::duty_factor",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::is_running": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::is_running"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::is_valid_for": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::is_valid_for"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait",
+        "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::select_by_froude",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::stride_frequency_hz": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::stride_frequency_hz",
+      "namedMethods": [
+        "is_finite",
+        "min"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::Gait::target_phase_offsets": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk"
+      ],
+      "inherentMethod": true,
+      "name": "Gait::target_phase_offsets"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::select_biped_gait": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk"
+      ],
+      "name": "select_biped_gait"
+    },
+    "crates/simbiguity-locomotion/src/gait.rs::select_quadruped_gait": {
+      "filePath": "crates/simbiguity-locomotion/src/gait.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::select_by_froude"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Canter",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Gallop",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Pace",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Run",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Trot",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait::Walk"
+      ],
+      "name": "select_quadruped_gait"
     },
     "crates/simbiguity-locomotion/src/ik.rs::KneeBend": {
       "filePath": "crates/simbiguity-locomotion/src/ik.rs",
@@ -2536,7 +2600,6 @@
         "crates/simbiguity-locomotion/src/allometry.rs::natural_pendulum_omega",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-locomotion/src/cpg.rs::CentralPatternGenerator",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
         "crates/simbiguity-locomotion/src/cpg.rs::wrap_unit",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
         "crates/simbiguity-locomotion/src/fly/aero.rs::WingAngles",
@@ -2552,6 +2615,7 @@
         "crates/simbiguity-locomotion/src/fly/plan.rs::FlyerPlan",
         "crates/simbiguity-locomotion/src/fly/plan.rs::FlyerPreset",
         "crates/simbiguity-locomotion/src/fly/plan.rs::WING_STRIPS",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/ik.rs::KneeBend",
         "crates/simbiguity-locomotion/src/ik.rs::TwoLinkAngles",
         "crates/simbiguity-locomotion/src/ik.rs::TwoLinkPose",
@@ -2850,7 +2914,7 @@
         "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
         "crates/simbiguity-locomotion/src/allometry.rs::Species",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms",
@@ -2972,7 +3036,7 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
         "crates/simbiguity-math/src/float.rs::cos",
@@ -4293,7 +4357,7 @@
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetGaitOverride",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetGroundHeight",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetHeading",
@@ -4307,7 +4371,7 @@
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "AnimalInput::SetGaitOverride"
     },
@@ -4349,7 +4413,7 @@
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-locomotion/src/gait.rs::Gait",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState::duty_factor",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState::foot_contacts",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState::froude_number",
@@ -4417,7 +4481,7 @@
         "crates/simbiguity-locomotion/src/state.rs::AnimalState"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait"
+        "crates/simbiguity-locomotion/src/gait.rs::Gait"
       ],
       "name": "AnimalState::gait"
     },
@@ -5144,7 +5208,10 @@
         "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
+        "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/fly/plan.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
@@ -5163,6 +5230,7 @@
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -5207,8 +5275,8 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/error.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-locomotion/src/pendulum.rs",
         "crates/simbiguity-locomotion/src/pendulum.rs",
         "crates/simbiguity-locomotion/src/state.rs",
@@ -5234,34 +5302,23 @@
         "crates/simbiguity-locomotion/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/lib.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
-        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs",
-        "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
         "crates/simbiguity-locomotion/src/lib.rs",
-        "crates/simbiguity-locomotion/src/lib.rs",
-        "crates/simbiguity-locomotion/src/skeleton.rs",
-        "crates/simbiguity-locomotion/src/state.rs",
         "crates/simbiguity-locomotion/src/stepping.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
-        "crates/simbiguity-locomotion/tests/acceptance.rs",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/error.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
@@ -5291,6 +5348,34 @@
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": []
+    },
+    "crates/simbiguity-locomotion/src/gait.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+        "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs",
+        "crates/simbiguity-locomotion/src/animal.rs",
+        "crates/simbiguity-locomotion/src/cpg.rs",
+        "crates/simbiguity-locomotion/src/lib.rs",
+        "crates/simbiguity-locomotion/src/lib.rs",
+        "crates/simbiguity-locomotion/src/skeleton.rs",
+        "crates/simbiguity-locomotion/src/state.rs",
+        "crates/simbiguity-locomotion/tests/acceptance.rs",
+        "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs",
+        "crates/simbiguity/src/prelude.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
     },
     "crates/simbiguity-locomotion/src/ik.rs": {
       "declaredBy": [
@@ -5338,6 +5423,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/error.rs",
         "crates/simbiguity-locomotion/src/fly/mod.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
         "crates/simbiguity-locomotion/src/pendulum.rs",
         "crates/simbiguity-locomotion/src/skeleton.rs",
@@ -5363,7 +5449,6 @@
         "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/error.rs",
         "crates/simbiguity-locomotion/src/error.rs",
         "crates/simbiguity-locomotion/src/fly/aero.rs",
@@ -5380,6 +5465,8 @@
         "crates/simbiguity-locomotion/src/fly/plan.rs",
         "crates/simbiguity-locomotion/src/fly/plan.rs",
         "crates/simbiguity-locomotion/src/fly/plan.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
         "crates/simbiguity-locomotion/src/ik.rs",
@@ -5485,7 +5572,7 @@
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -5585,7 +5672,7 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
+        "crates/simbiguity-locomotion/src/gait.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs"
       ]

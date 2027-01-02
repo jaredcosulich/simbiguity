@@ -1,13 +1,23 @@
 [[capability]]
 name = "rivers.shallow-water.hydraulic-jump"
-description = "Shock-capturing supercritical-to-subcritical hydraulic jump obeying the Belanger conjugate depth ratio."
-model = "Conservative finite-volume HLL flux capturing Rankine-Hugoniot shock jumps without spurious oscillations."
+description = "Shock-capturing supercritical-to-subcritical hydraulic jump obeying the Belanger conjugate depth ratio and steady subcritical flow over a shoal matching Bernoulli's free-surface drawdown with uniform discharge."
+model = "Conservative finite-volume HLL flux capturing Rankine-Hugoniot shock jumps without spurious oscillations, paired with Audusse hydrostatic reconstruction and single-stage MUSCL-Hancock bed-slope balancing for steady moving flow over variable topography."
 assumptions = [
   "Horizontal frictionless channel across the jump transition.",
   "1D momentum balance across a stationary normal jump (Belanger equation).",
+  "Frictionless steady subcritical flow over a smooth submerged shoal obeying Bernoulli energy and mass conservation.",
 ]
-valid_range = "Upstream Froude number Fr1 > 1 transitioning to subcritical Fr2 < 1."
+valid_range = "Upstream Froude number Fr1 > 1 transitioning to subcritical Fr2 < 1, or steady subcritical flow (Fr < 1) over submerged topography."
 references = [
   { title = "Toro (2001), Shock-Capturing Methods for Free-Surface Shallow Flows, Wiley", url = "https://www.wiley.com/en-us/Shock+Capturing+Methods+for+Free+Surface+Shallow+Flows-p-9780471987666" },
+  { title = "Goutal & Maurel (1997), Proceedings of the 2nd Workshop on Dam-Break Wave Simulation, EDF-DER Report HE-43/97/016/B", url = "https://doi.org/10.1002/fld.3741" },
+  { title = "Delestre, Lucas, Ksinant, Darboux, Laguerre, Vo, James & Cordier (2013), SWASHES: a compilation of shallow water analytic solutions for hydraulic and environmental studies, Int. J. Numer. Meth. Fluids 72(3):269-300", url = "https://doi.org/10.1002/fld.3741" },
 ]
-proves = ["field::tests::hydraulic_jump_depth_ratio"]
+proves = [
+  "field::tests::hydraulic_jump_depth_ratio",
+  "tests/steady_bump::subcritical_flow_over_a_bump_dips_to_the_bernoulli_crest_depth",
+  "tests/steady_bump::flank_depth_at_nine_metres_matches_bernoulli",
+  "tests/steady_bump::steady_discharge_is_uniform_over_the_bump",
+  "tests/steady_bump::depth_returns_to_two_metres_either_side_of_the_bump",
+  "tests/steady_bump::steady_flow_over_the_bump_has_stopped_changing",
+]

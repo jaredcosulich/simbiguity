@@ -46,6 +46,7 @@ pub mod error;
 pub mod field;
 mod field_adapter;
 pub mod friction;
+mod hancock;
 pub mod hll;
 mod muscl;
 pub mod reconstruct;

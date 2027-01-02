@@ -22063,6 +22063,16 @@
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
+    "description": "Evaluates the scalar Audusse second-order centered bed-slope source term for a single wet cell.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "centered_bed_source_cell",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
     "description": "Blends Holland cyclostrophic and Atkinson-Holliday relations to compute central pressure from V_max.",
     "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
     "name": "central_pressure_for_vmax",
@@ -29873,6 +29883,16 @@
       "tonemapping"
     ],
     "testFile": "xtask/src/shader_parity_composite_tests.rs"
+  },
+  {
+    "description": "Computes single-stage MUSCL-Hancock half-step predicted primitive states (h, u, v) for one row with SIMD on native/wasm-simd and scalar fallback on non-SIMD wasm32, skipping dry cells and thin steep-slope films.",
+    "filePath": "crates/simbiguity-rivers/src/hancock.rs",
+    "name": "compute_hancock_predicted_row",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hancock.rs"
   },
   {
     "description": "Computes the smooth central-difference surface normal for a heightfield cell in render coordinates.",
@@ -58980,6 +59000,16 @@
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
+    "description": "Scalar per-cell MUSCL-Hancock half-step predictor kernel matching the 2-wide F64x2 SIMD lane order bit-for-bit for native/WASM determinism.",
+    "filePath": "crates/simbiguity-rivers/src/hancock.rs",
+    "name": "hancock_cell_scalar",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hancock.rs"
+  },
+  {
     "description": "Material of the glowing marker at the hand: gold when the grip is easy, shading to red as strain reaches the hand's strength.",
     "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
     "name": "hand_marker",
@@ -76983,6 +77013,16 @@
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
+    "description": "2-wide F64x2 branchless minmod slope limiter bit-identical to scalar minmod.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "minmod_x2",
+    "tags": [
+      "rivers",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
+  },
+  {
     "description": "Sums total texels across a square power-of-two mip chain from topDim down to 4x4.",
     "filePath": "site/js/texture-residency-upload.js",
     "name": "mipChainTexelsJs",
@@ -91329,6 +91369,16 @@
       "ui"
     ],
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
+    "description": "Computes X/Z minmod slopes and MUSCL-Hancock half-step predicted states for a grid row into MusclScratch.",
+    "filePath": "crates/simbiguity-rivers/src/hancock.rs",
+    "name": "prepare_hancock_row",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/tests/steady_bump.rs"
   },
   {
     "description": "Fills the six reusable per-frame NoiseLattice tables for capillary, foam, and dye octaves from the current velocity bounds without allocating.",
@@ -117575,6 +117625,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Computes scalar packed minmod MUSCL slopes [dh, deta, du, dv] for a single cell.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "slope_cell_scalar",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
     "description": "Computes the fraction of falling snow retained by a slope, tapering from 1 below 35 degrees to 0 at or above snow's 50-degree critical angle.",

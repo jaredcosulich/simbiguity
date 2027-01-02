@@ -10,11 +10,9 @@ use simbiguity_math::simd::F64x2;
 use simbiguity_math::{Vec2, Vec3};
 
 use crate::error::RiversError;
+use crate::hancock::prepare_hancock_row;
 use crate::muscl::{accumulate_x_faces_row, accumulate_z_faces_pair, scalar_audusse_corrected};
-use crate::reconstruct::{
-    add_centered_bed_source_range, compute_slopes_3slice, compute_x_slopes_row, ghost_state,
-    MusclScratch, Slope4,
-};
+use crate::reconstruct::{add_centered_bed_source_range, ghost_state, MusclScratch};
 use crate::wetdry::{froude_number, recover_velocity, wave_celerity, GRAVITY, H_DRY};
 
 /// Boundary condition applied along one edge of a [`RiverField`].
@@ -984,7 +982,8 @@ impl RiverField {
         }
     }
 
-    /// Evaluates Z-direction MUSCL slopes, interior faces, and boundary faces for row `z`.
+    /// Evaluates Z-direction MUSCL interior faces and boundary faces for row `z`
+    /// using the precomputed Z-slopes and half-step predicted row states.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     #[allow(clippy::too_many_arguments)]
     fn eval_muscl_z_row(
@@ -994,31 +993,26 @@ impl RiverField {
         north_bc: Boundary,
         south_bc: Boundary,
         bed: &[f64],
-        depth_src: &[f64],
-        uv_src: &[f64],
-        uv_stride: usize,
+        muscl: &MusclScratch,
         ring_dh: &mut [Vec<f64>; 2],
         ring_dhu: &mut [Vec<f64>; 2],
         ring_dhv: &mut [Vec<f64>; 2],
-        sz: &mut [Vec<Slope4>; 2],
     ) {
         let cur = z & 1;
         let prev = cur ^ 1;
         let row = z * w;
-        let v_off = w + 8;
+        let (ph_c, pu_c, pv_c) = muscl.pred_row(cur, w);
 
         if z == 0 {
-            sz[cur][..w].fill([0.0; 4]);
-            let uv_0 = &uv_src[..uv_stride];
             Self::accumulate_z_boundary_row(
                 true,
                 north_bc,
                 h_rows,
                 bed,
                 0,
-                &depth_src[..w],
-                &uv_0[..w],
-                &uv_0[v_off..v_off + w],
+                ph_c,
+                pu_c,
+                pv_c,
                 &mut ring_dh[cur][..w],
                 &mut ring_dhu[cur][..w],
                 &mut ring_dhv[cur][..w],
@@ -1026,32 +1020,7 @@ impl RiverField {
         } else {
             let prev_row = row - w;
             let (bed_p, bed_c) = (&bed[prev_row..prev_row + w], &bed[row..row + w]);
-            let (d_p, d_c) = (&depth_src[prev_row..prev_row + w], &depth_src[row..row + w]);
-            let uv_p = &uv_src[(z - 1) * uv_stride..(z - 1) * uv_stride + uv_stride];
-            let uv_c = &uv_src[z * uv_stride..z * uv_stride + uv_stride];
-
-            if z + 1 < h_rows {
-                let next_row = row + w;
-                let uv_n = &uv_src[(z + 1) * uv_stride..(z + 1) * uv_stride + uv_stride];
-                compute_slopes_3slice(
-                    bed_p,
-                    bed_c,
-                    &bed[next_row..next_row + w],
-                    d_p,
-                    d_c,
-                    &depth_src[next_row..next_row + w],
-                    &uv_p[..w],
-                    &uv_c[..w],
-                    &uv_n[..w],
-                    &uv_p[v_off..v_off + w],
-                    &uv_c[v_off..v_off + w],
-                    &uv_n[v_off..v_off + w],
-                    &mut sz[cur][..w],
-                );
-            } else {
-                sz[cur][..w].fill([0.0; 4]);
-            }
-
+            let (ph_p, pu_p, pv_p) = muscl.pred_row(prev, w);
             let (dh_prev, dh_cur) = Self::split_ring_pair(ring_dh, prev, w);
             let (dhu_prev, dhu_cur) = Self::split_ring_pair(ring_dhu, prev, w);
             let (dhv_prev, dhv_cur) = Self::split_ring_pair(ring_dhv, prev, w);
@@ -1059,14 +1028,14 @@ impl RiverField {
             accumulate_z_faces_pair(
                 bed_p,
                 bed_c,
-                d_p,
-                d_c,
-                &uv_p[..w],
-                &uv_c[..w],
-                &uv_p[v_off..v_off + w],
-                &uv_c[v_off..v_off + w],
-                &sz[prev][..w],
-                &sz[cur][..w],
+                ph_p,
+                ph_c,
+                pu_p,
+                pu_c,
+                pv_p,
+                pv_c,
+                &muscl.sz[prev][..w],
+                &muscl.sz[cur][..w],
                 dh_prev,
                 dhu_prev,
                 dhv_prev,
@@ -1075,21 +1044,20 @@ impl RiverField {
                 dhv_cur,
             );
             if z + 1 < h_rows {
-                add_centered_bed_source_range(0, w, bed_c, d_c, &sz[cur][..w], dhv_cur);
+                add_centered_bed_source_range(0, w, bed_c, ph_c, &muscl.sz[cur][..w], dhv_cur);
             }
         }
 
         if z + 1 == h_rows {
-            let uv_last = &uv_src[z * uv_stride..z * uv_stride + uv_stride];
             Self::accumulate_z_boundary_row(
                 false,
                 south_bc,
                 h_rows,
                 bed,
                 row,
-                &depth_src[row..row + w],
-                &uv_last[..w],
-                &uv_last[v_off..v_off + w],
+                ph_c,
+                pu_c,
+                pv_c,
                 &mut ring_dh[cur][..w],
                 &mut ring_dhu[cur][..w],
                 &mut ring_dhv[cur][..w],
@@ -1112,7 +1080,6 @@ impl RiverField {
             || !matches!(north_bc, Boundary::Closed)
             || !matches!(south_bc, Boundary::Closed);
         let uv_stride = self.uv_stride;
-        let v_off = w + 8;
         let mut next_max_wave = 0.0_f64;
 
         // Stream row-by-row through a 2-row L1-resident ring buffer: once row z
@@ -1122,21 +1089,29 @@ impl RiverField {
             let cur = z & 1;
             let prev = cur ^ 1;
             let row = z * w;
+            prepare_hancock_row(
+                z,
+                w,
+                h_rows,
+                do_x,
+                do_z,
+                0.5 * scale,
+                &self.state.bed,
+                &self.state.depth,
+                &self.uv_buf,
+                uv_stride,
+                &mut self.muscl,
+            );
 
             if do_x {
-                let bed_r = &self.state.bed[row..row + w];
-                let d_r = &self.state.depth[row..row + w];
-                let uv_r = &self.uv_buf[z * uv_stride..z * uv_stride + uv_stride];
-                let u_r = &uv_r[..w];
-                let v_r = &uv_r[v_off..v_off + w];
-                compute_x_slopes_row(bed_r, d_r, u_r, v_r, &mut self.muscl.sx);
+                let (ph_c, pu_c, pv_c) = self.muscl.pred_row(cur, w);
                 accumulate_x_faces_row(
                     west_bc,
                     east_bc,
-                    bed_r,
-                    d_r,
-                    u_r,
-                    v_r,
+                    &self.state.bed[row..row + w],
+                    ph_c,
+                    pu_c,
+                    pv_c,
                     &self.muscl.sx,
                     &mut self.ring_dh[cur][..w],
                     &mut self.ring_dhu[cur][..w],
@@ -1156,13 +1131,10 @@ impl RiverField {
                     north_bc,
                     south_bc,
                     &self.state.bed,
-                    &self.state.depth,
-                    &self.uv_buf,
-                    uv_stride,
+                    &self.muscl,
                     &mut self.ring_dh,
                     &mut self.ring_dhu,
                     &mut self.ring_dhv,
-                    &mut self.muscl.sz,
                 );
             }
 

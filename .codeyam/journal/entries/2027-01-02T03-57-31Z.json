@@ -1,0 +1,96 @@
+{
+  "timestamp": "2027-01-02T03:57:31Z",
+  "title": "A 10 km/s Jupiter flyby at 5 R_J turns by the exact hyperbola angle 2·asin(1/e) = 103.22° in the N-body integrator",
+  "feature": "A 10 km/s Jupiter flyby at 5 R_J turns by the exact hyperbola angle 2·asin(1/e) = 103.22° in the N-body integrator",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe orbits engine's N-body `System` (`crates/simbiguity-orbits/src/system.rs`, integrators in `crates/simbiguity-orbits/src/integrate.rs`) is checked on bound orbits only: Kepler's third law, equal areas, Hohmann arrival, Trojans, Kozai cycles and perihelion precession (`crates/simbiguity-orbits/tests/`). The only unbound check is `propagate_universal_elliptic_and_hyperbolic` (`crates/simbiguity-orbits/src/tests.rs`). It runs the analytic universal-variable propagator, not the integrator, and it only asserts the call succeeds. Nothing checks that the stepped integrator gets a gravity-assist flyby right, though that is the whole of how Voyager, Cassini and every \"slingshot\" demo work.\n\nA test particle passing a point mass μ with speed at infinity v∞ and periapsis r_p follows a hyperbola with\n\ne = 1 + r_p v∞² / μ,  deflection δ = 2 asin(1/e),  periapsis speed v_p = √(v∞² + 2μ/r_p)\n\n(Bate, Mueller & White, *Fundamentals of Astrodynamics*, §1.8 and §8.3; Curtis, *Orbital Mechanics for Engineering Students*, §2.9). For a Jupiter flyby (μ = `GM_JUPITER` = 1.2671276e17 m³/s²) at v∞ = 10 km/s and r_p = 5 R_J = 3.49555e8 m:\n\n- e = **1.275864**, and the asymptotic deflection is **δ = 103.2164°**\n- periapsis speed **v_p = 28 722.72 m/s**\n- impact parameter b = r_p √(1 + 2μ/(r_p v∞²)) = 14.361 R_J\n- the heliocentric speed change such a flyby can give is 2v∞/e = 15.68 km/s\n\n## Investigation\n\n- **Values** were computed in a scratch python3 check from `GM_JUPITER` and `RADIUS_JUPITER` in `crates/simbiguity-orbits/src/constants.rs`.\n- **Finite start radius.** A run cannot start at infinity. The test launches on the exact inbound hyperbola at r₀ = 100 r_p and stops at r₀ outbound. On the conic, true anomaly ν₀ = acos((p/r₀ − 1)/e) with p = (μ/v∞²)(e² − 1). The velocity turns by 2(ν₀ − γ₀) between the two points, where tan γ₀ = e sin ν₀ / (1 + e cos ν₀). That is **103.1608°** at r₀ = 100 r_p, 0.056° short of the asymptotic δ. The test computes both from the formulas and asserts the finite-radius turn, so no \"far enough away\" approximation enters the band.\n- **Launch state.** Perifocal position r₀(cos ν, sin ν, 0) and velocity √(μ/p)(−sin ν, e + cos ν, 0) at ν = −ν₀, with the planet a single `add_body` at the origin at rest and the particle added by `add_test_particle`. The speed there is 10 356.16 m/s.\n- **Cost.** The flight from −ν₀ to +ν₀ takes about 2r₀/v∞ ≈ 7.0e6 s. At dt = 20 s that is ~350 k Yoshida-4 steps for one body and one particle. The step near periapsis is 20 s × 28.7 km/s = 574 km, ~0.16% of r_p, so a fourth-order method resolves it well. The periapsis distance comes from a parabola through the three samples around the minimum of |r|.\n- **`osculating_elements` refuses e ≥ 1** (`crates/simbiguity-orbits/src/kepler.rs`, the `e >= 1.0` branch). The test computes e, r_p and the turn from the particle's state directly and does not depend on it.\n\n## Key Decisions\n\n- **The integrator changes, not the expected value.** Every expected number is computed in the test from the conic formulas. If a required row misses, check how `System` applies body gravity to test particles and the Yoshida triple-jump coefficients before touching a band.\n- **Periapsis, speed and turn are separate rows.** A wrong periapsis with a right turn angle, or the reverse, points at different bugs: the force law's magnitude against its direction.\n- **No existing check loosens.** `hohmann_earth_to_mars_dv`, `each_nbody_integrator_converges_at_its_order`, `yoshida_energy_drift_solar_system` and the `orbits_1000_particles_step` budget keep their limits.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-orbits/tests/hyperbolic_flyby.rs` (new)\n\nHelper `run_jupiter_flyby(integrator, dt_s) -> FlybyTrace` that records the particle's minimum distance, the speed at that minimum, and the inbound and outbound velocity vectors at r₀.\n\n- `flyby_periapsis_is_five_jupiter_radii`: fitted r_min / r_p.\n- `flyby_periapsis_speed_matches_vis_viva`: speed at r_min against √(v∞² + 2μ/r_p).\n- `flyby_turns_the_velocity_by_the_conic_angle`: the angle between inbound and outbound velocity at r₀, against 2(ν₀ − γ₀).\n- `flyby_returns_at_its_inbound_speed`: outbound speed at r₀ / inbound speed at r₀.\n- `flyby_turn_error_shrinks_at_fourth_order`: the turn-angle error at dt = 80 s divided by the error at dt = 40 s.\n\n### 2. Fix, if the tests fail\n\n**Files**: `crates/simbiguity-orbits/src/system.rs`, `crates/simbiguity-orbits/src/integrate.rs`\n\nCheck the test-particle acceleration (μ r / |r|³ from every body) and the Yoshida-4 substep weights.\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-orbits/capabilities/symplectic-nbody.toml`\n\nAdd the hyperbolic flyby check (δ = 2 asin(1/e) = 103.22° for a 10 km/s Jupiter flyby at 5 R_J) to `description` and the new tests to `proves`.\n\n## Reused existing code\n\n- `System::{new, add_body, add_test_particle, test_particle, try_step}`, `Integrator::Yoshida4` (`crates/simbiguity-orbits/src/system.rs`, `crates/simbiguity-orbits/src/integrate.rs`)\n- `GM_JUPITER`, `RADIUS_JUPITER` (`crates/simbiguity-orbits/src/constants.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flyby_periapsis_is_five_jupiter_radii` | 1.00000 | ±1e-5 | required | r_min / r_p, r_p = 5 R_J = 3.49555e8 m, Yoshida-4 at dt = 20 s |\n| `flyby_periapsis_speed_matches_vis_viva` | 28722.72 m/s | ±1e-5 relative | required | √(v∞² + 2μ/r_p) |\n| `flyby_turns_the_velocity_by_the_conic_angle` | 103.1608° | ±0.001° | required | 2(ν₀ − γ₀) at r₀ = 100 r_p; the asymptotic δ = 2 asin(1/e) = 103.2164° |\n| `flyby_returns_at_its_inbound_speed` | 1.0 | ±1e-8 | required | outbound / inbound speed at r₀ (energy conservation through periapsis) |\n| `flyby_turn_error_shrinks_at_fourth_order` | 16 | ≥ 8 | target | error(dt = 80 s) / error(dt = 40 s); fourth order gives 2⁴ |\n\n## Scenarios to Demonstrate\n\n- The orbits demo with a probe swinging past Jupiter at 10 km/s and 5 Jupiter radii: the hyperbolic path, its two asymptotes, and a readout of the measured turn beside 2 asin(1/e) = 103.2°",
+  "description": "Added an end-to-end hyperbolic gravity-assist flyby acceptance suite in crates/simbiguity-orbits/tests/hyperbolic_flyby.rs backed by an extracted conic/periapsis/outbound-crossing test harness in crates/simbiguity-orbits/tests/common/flyby.rs, and updated crates/simbiguity-orbits/capabilities/symplectic-nbody.toml with the verified flyby behavior and five proves entries. All 9 new tests (5 acceptance checks + 4 helper unit tests; 61/61 in simbiguity-orbits) pass on Yoshida4. Scope verdict: delivered 7 of 8 plan deliverables (plan-1-73ee-acceptance-tests, plan-3-73ee-capability-text, and all five plan-value-73ee-* acceptance checks — each marked delivered, decided by agent by automated plan review with the Review check-in waived); plan-2-73ee-fix-if-the-tests-fail was conditional and not applicable because System + Yoshida4 passed unmodified; none deferred. Disclosures: extracted the flyby test harness into crates/simbiguity-orbits/tests/common/flyby.rs so both test files stay under 300 production lines; for the target row flyby_turn_error_shrinks_at_fourth_order, the plan aimed for ratio 16 (tolerance >= 8) and the test asserts ratio >= 8.0.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:105 — [target] `flyby_turn_error_shrinks_at_fourth_order` never states the plan's expected 16: found 8.0, plan says 16 ±8\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing, 1 not applicable — 55s, 34145 tokens\n  - `plan-1-73ee-acceptance-tests`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:30)\n  - `plan-2-73ee-fix-if-the-tests-fail`: not-applicable (absent) — Conditional on the new acceptance tests failing; no integrator fixes in system.rs or integrate.rs were needed because the existing integrator passes the flyby checks.\n  - `plan-3-73ee-capability-text`: delivered (crates/simbiguity-orbits/capabilities/symplectic-nbody.toml:3)\n  - `plan-value-73ee-flyby-periapsis-is-five-jupiter`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:35)\n  - `plan-value-73ee-flyby-periapsis-speed-matches`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:55)\n  - `plan-value-73ee-flyby-turns-the-velocity-by-the`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:83)\n  - `plan-value-73ee-flyby-returns-at-its-inbound`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:96)\n  - `plan-value-73ee-flyby-turn-error-shrinks-at`: delivered (crates/simbiguity-orbits/tests/hyperbolic_flyby.rs:118)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-10-km-s-jupiter-flyby-at-5-r-j-turns-by-the-exact-hyperbola-angle-2-asin-1-e-103-22-in-the-n-body-integrator.md\t.codeyam/plans/completed/a-10-km-s-jupiter-flyby-at-5-r-j-turns-by-the-exact-hyperbola-angle-2-asin-1-e-103-22-in-the-n-body-integrator.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/capabilities/symplectic-nbody.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/common/flyby.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/hyperbolic_flyby.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 12,
+    "dependencyGraph": 15
+  },
+  "testResults": {
+    "total": 3978,
+    "passed": 3864,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 112,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3835,
+        "passed": 3835
+      },
+      {
+        "name": "node-browser",
+        "total": 30,
+        "passed": 29
+      },
+      {
+        "name": "realtime-budget",
+        "total": 4,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

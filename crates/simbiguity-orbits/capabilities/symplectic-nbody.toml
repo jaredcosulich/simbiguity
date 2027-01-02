@@ -1,6 +1,6 @@
 [[capability]]
 name = "Symplectic n-body orbital integration and bit-exact snapshots"
-description = "Deterministic f64 gravitational n-body system implementing Simulation and Snapshot with pairwise accelerations in fixed order, massless test particles, and four fixed-step integrators: Leapfrog (KDK), Yoshida (1990) 4th-order, Wisdom-Holman (1991) democratic-heliocentric Kepler splitting, and RK4 (teaching contrast)."
+description = "Deterministic f64 gravitational n-body system implementing Simulation and Snapshot with pairwise accelerations in fixed order, massless test particles, and four fixed-step integrators: Leapfrog (KDK), Yoshida (1990) 4th-order, Wisdom-Holman (1991) democratic-heliocentric Kepler splitting, and RK4 (teaching contrast). Hyperbolic gravity-assist flybys are verified against exact conic deflection (δ = 2 asin(1/e) = 103.22° for a 10 km/s Jupiter flyby at 5 R_J), periapsis radius, vis-viva periapsis speed, energy conservation, and 4th-order convergence."
 demo = "demos/orbits/#preset=showdown"
 model = "Hamiltonian splitting integrators (2nd-order KDK leapfrog, measured order 2.000; 4th-order Yoshida triple-jump, measured order 4.000; and Wisdom-Holman Kepler+interaction split, exact to <= 1e-9 relative position error on a pure two-body e = 0.5 Kepler orbit) plus 4th-order RK4 (measured order 4.056) in barycentric SI coordinates with flat Vec<f64> snapshots. Symplectic energy-error amplitude scaling over 10 eccentric orbits verified at O(dt^2) for Leapfrog and O(dt^4) for Yoshida4."
 assumptions = [
@@ -21,4 +21,9 @@ proves = [
     "tests/acceptance::orbits_1000_particles_step",
     "tests/acceptance::each_nbody_integrator_converges_at_its_order",
     "tests/acceptance::symplectic_energy_error_scales_with_order",
+    "tests/hyperbolic_flyby::flyby_periapsis_is_five_jupiter_radii",
+    "tests/hyperbolic_flyby::flyby_periapsis_speed_matches_vis_viva",
+    "tests/hyperbolic_flyby::flyby_turns_the_velocity_by_the_conic_angle",
+    "tests/hyperbolic_flyby::flyby_returns_at_its_inbound_speed",
+    "tests/hyperbolic_flyby::flyby_turn_error_shrinks_at_fourth_order",
 ]

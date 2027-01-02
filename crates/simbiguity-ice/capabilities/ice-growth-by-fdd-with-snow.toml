@@ -1,6 +1,6 @@
 [[capability]]
 name = "Ice growth by freezing degree-days with snow insulation and flooding"
-description = "Closed-form Stefan square-root growth (k = 2.2 W/(m·K), ρ = 917 kg/m³, L_f = 334 kJ/kg), Anderson (1961) lake-ice and Lebedev (1938) sea-ice empirical FDD fits, snow ice-equivalent thermal resistance, Archimedes freeboard, and snow-load flooding into opaque white snow-ice."
+description = "Closed-form Stefan square-root growth (k = 2.2 W/(m·K), ρ = 917 kg/m³, L_f = 334 kJ/kg) and snow-modified Stefan growth (h + r)² = (h₀ + r)² + 2k_iΔT t/(ρL) with ice-equivalent snow resistance r = (k_i/k_s)·h_s, Anderson (1961) lake-ice and Lebedev (1938) sea-ice empirical FDD fits, snow ice-equivalent thermal resistance, Archimedes freeboard, and snow-load flooding into opaque white snow-ice."
 demo = "demos/frozen-lake/#preset=snow-flood"
 model = "Exact Stefan conduction integral through ice + snow-ice + snow layers with Leppäranta (1983) negative-freeboard flooding."
 assumptions = [
@@ -20,4 +20,10 @@ proves = [
     "tests/acceptance::lebedev_sea_ice_1000_fdd",
     "tests/acceptance::snow_equivalent_ice_thickness",
     "tests/acceptance::snow_flooding_threshold",
+    "tests/snow_covered_growth::snow_covered_ice_after_30_days_matches_snow_modified_stefan",
+    "tests/snow_covered_growth::snow_covered_ice_after_60_days_matches_snow_modified_stefan",
+    "tests/snow_covered_growth::bare_ice_from_30_cm_after_30_days_matches_stefan",
+    "tests/snow_covered_growth::snow_ice_interface_temperature_after_30_days_matches_linear_profile",
+    "tests/snow_covered_growth::snow_covered_growth_never_floods",
+    "tests/snow_covered_growth::snow_covered_stefan_helper_matches_composed_hourly_roots",
 ]

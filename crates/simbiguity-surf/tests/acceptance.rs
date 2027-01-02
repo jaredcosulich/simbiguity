@@ -148,6 +148,18 @@ fn breaking_depth_matches_mccowan_ratio() {
     );
 }
 
+/// Returns the maximum positive wave set-up (`m`) over active wet cells
+/// (`-bed > 0.14 m`).
+fn max_wet_setup(sim: &SurfZone) -> f64 {
+    let mut peak = 0.0_f64;
+    for (&b, &s) in sim.bed().iter().zip(sim.setup().iter()) {
+        if -b > 0.14 && s > peak {
+            peak = s;
+        }
+    }
+    peak
+}
+
 /// Under 1.5 m incoming swell over a submerged sandbar split by a central rip
 /// channel gap, radiation-stress setup gradients generate a concentrated
 /// offshore rip jet of at least `0.5 m/s`.
@@ -168,6 +180,11 @@ fn rip_channel_generates_offshore_jet() {
     for _ in 0..135 {
         sim.step(Seconds(0.2));
     }
+    let peak_setup = max_wet_setup(&sim);
+    assert!(
+        peak_setup > 0.05,
+        "expected positive wave set-up driving rip circulation, got {peak_setup:.4} m"
+    );
     let peak_rip = sim.state().max_rip_speed;
     assert!(
         peak_rip >= 0.5,
@@ -181,6 +198,177 @@ fn rip_channel_generates_offshore_jet() {
     assert!(
         ux_center < -0.35,
         "expected strong seaward (negative u_x) jet in central channel, got {ux_center:.3} m/s"
+    );
+}
+
+/// Steps the default planar beach until the alongshore-mean wave set-up
+/// converges (`max |dη̄/dt| < 1e-6 m/s`).
+fn converged_planar_surf_zone() -> SurfZone {
+    let params = SurfParams::default();
+    let w = params.width;
+    let h = params.height;
+    let dt = 0.2_f64;
+    let mut sim = SurfZone::planar(params).expect("default planar surf zone");
+    let mut prev_col_setup = vec![0.0_f64; w];
+    let mut converged = false;
+
+    for step_idx in 0..2000 {
+        sim.step(Seconds(dt));
+        let mut max_rate = 0.0_f64;
+        for (ix, prev) in prev_col_setup.iter_mut().enumerate() {
+            let mut sum = 0.0;
+            for iz in 0..h {
+                sum += sim.setup()[iz * w + ix];
+            }
+            let mean_s = sum / (h as f64);
+            let rate = (mean_s - *prev).abs() / dt;
+            if rate > max_rate {
+                max_rate = rate;
+            }
+            *prev = mean_s;
+        }
+        if step_idx >= 50 && max_rate < 1.0e-6 {
+            converged = true;
+            break;
+        }
+    }
+    assert!(
+        converged,
+        "planar surf zone failed to reach steady setup (|dη̄/dt| < 1e-6 m/s) within 2000 steps"
+    );
+    sim
+}
+
+/// Computes `(setup_slope_over_tan_beta, mean_total_depth_saturation, max_abs_vel_x)`
+/// on a converged planar beach over the inner surf-zone fit window
+/// `0.2 h_b <= h <= 0.8 h_b`, where `h_b` is the still-water depth at which
+/// alongshore-mean `breaker_intensity` first turns positive.
+fn measure_planar_surf_zone(sim: &SurfZone) -> (f64, f64, f64) {
+    let p = sim.params();
+    let w = p.width;
+    let h = p.height;
+    let dx = p.cell_size;
+    let bed = sim.bed();
+    let setup = sim.setup();
+    let wh = sim.wave_height();
+    let brk = sim.breaker_intensity();
+    let vx = sim.vel_x();
+
+    let mut h_b = None;
+    for ix in 0..w {
+        let mut brk_sum = 0.0;
+        let mut depth_sum = 0.0;
+        for iz in 0..h {
+            let idx = iz * w + ix;
+            brk_sum += brk[idx];
+            depth_sum += -bed[idx];
+        }
+        if brk_sum > 0.0 {
+            h_b = Some(depth_sum / (h as f64));
+            break;
+        }
+    }
+    let h_b = h_b.expect("planar beach must have a breaking onset column");
+    let h_lo = 0.2 * h_b;
+    let h_hi = 0.8 * h_b;
+
+    let mut xs = Vec::new();
+    let mut etas = Vec::new();
+    let mut sat_sum = 0.0;
+    let mut sat_cnt = 0usize;
+
+    for ix in 0..w {
+        let mut depth_sum = 0.0;
+        let mut eta_sum = 0.0;
+        let mut wh_sum = 0.0;
+        for iz in 0..h {
+            let idx = iz * w + ix;
+            depth_sum += -bed[idx];
+            eta_sum += setup[idx];
+            wh_sum += wh[idx];
+        }
+        let mean_h = depth_sum / (h as f64);
+        let mean_eta = eta_sum / (h as f64);
+        let mean_wh = wh_sum / (h as f64);
+        if mean_h >= h_lo && mean_h <= h_hi {
+            xs.push((ix as f64 + 0.5) * dx);
+            etas.push(mean_eta);
+            sat_sum += mean_wh / (mean_h + mean_eta);
+            sat_cnt += 1;
+        }
+    }
+    assert!(
+        xs.len() >= 4,
+        "expected >= 4 columns in 0.2..0.8 h_b fit window (h_b={h_b:.3}), got {}",
+        xs.len()
+    );
+
+    let n = xs.len() as f64;
+    let x_mean = xs.iter().sum::<f64>() / n;
+    let y_mean = etas.iter().sum::<f64>() / n;
+    let mut num = 0.0;
+    let mut den = 0.0;
+    for (&x, &y) in xs.iter().zip(etas.iter()) {
+        let dx_i = x - x_mean;
+        num += dx_i * (y - y_mean);
+        den += dx_i * dx_i;
+    }
+    let k_measured = (num / den) / p.beach_slope;
+    let mean_sat = sat_sum / (sat_cnt as f64);
+
+    let mut max_abs_vx = 0.0_f64;
+    for i in 0..bed.len() {
+        if -bed[i] > 0.14 {
+            let av = vx[i].abs();
+            if av > max_abs_vx {
+                max_abs_vx = av;
+            }
+        }
+    }
+    (k_measured, mean_sat, max_abs_vx)
+}
+
+/// On the default planar beach at steady state, wave breaking is depth-saturated
+/// across the inner surf zone (`0.2 h_b <= h <= 0.8 h_b`), matching Bowen's
+/// premise `H / (h + η̄) = γ = 0.78 ± 0.02`.
+#[test]
+fn planar_surf_zone_is_depth_saturated() {
+    assert!((MCCOWAN_GAMMA - 0.78).abs() < 1.0e-12);
+    let sim = converged_planar_surf_zone();
+    let (_, mean_sat, _) = measure_planar_surf_zone(&sim);
+    assert!(
+        (mean_sat - 0.78).abs() <= 0.02,
+        "mean total-depth saturation H/(h+η̄) = {mean_sat:.4} outside 0.78 ± 0.02"
+    );
+}
+
+/// On the default planar beach at steady state, the shoreward wave set-up slope
+/// matches Bowen, Inman & Simmons (1968): `(dη̄/dx) / tan β = K = 1 / (1 + 8/(3γ²))`
+/// (`0.1858` at `γ = 0.78`) within `±0.015`.
+#[test]
+fn planar_surf_zone_setup_slope_matches_bowen() {
+    let k_bowen = 1.0 / (1.0 + 8.0 / (3.0 * MCCOWAN_GAMMA * MCCOWAN_GAMMA));
+    assert!(
+        (k_bowen - 0.1858).abs() < 1.0e-4,
+        "Bowen closed-form K = {k_bowen:.6} drifted from 0.1858"
+    );
+    let sim = converged_planar_surf_zone();
+    let (k_measured, _, _) = measure_planar_surf_zone(&sim);
+    assert!(
+        (k_measured - k_bowen).abs() <= 0.015,
+        "measured set-up slope K = {k_measured:.4} outside Bowen {k_bowen:.4} ± 0.015"
+    );
+}
+
+/// Shore-normal swell on an alongshore-uniform planar beach has no steady mean
+/// cross-shore current once set-up has converged (`max |vel_x| = 0 ± 0.02 m/s`).
+#[test]
+fn planar_beach_steady_setup_has_no_cross_shore_current() {
+    let sim = converged_planar_surf_zone();
+    let (_, _, max_abs_vx) = measure_planar_surf_zone(&sim);
+    assert!(
+        (max_abs_vx - 0.0).abs() <= 0.02,
+        "steady planar beach residual max |vel_x| = {max_abs_vx:.4} m/s outside 0.0 ± 0.02 m/s"
     );
 }
 

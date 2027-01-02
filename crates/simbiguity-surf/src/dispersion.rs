@@ -88,6 +88,7 @@ pub fn angular_frequency(k: f64, depth_m: f64) -> f64 {
 ///
 /// Uses a smooth shallow-to-deep initial guess followed by Newton–Raphson
 /// refinement (converges to `< 1e-13` relative error in 4–6 iterations).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn wavenumber(omega: f64, depth_m: f64) -> f64 {
     if !omega.is_finite() || !depth_m.is_finite() || omega <= 0.0 || depth_m <= 0.0 {
         return 0.0;
@@ -163,7 +164,8 @@ pub fn deep_phase_speed(omega: f64) -> f64 {
 
 /// Ratio `n = c_g / c = ½ (1 + 2 k h / sinh(2 k h))` (`0.5` in deep water,
 /// `1.0` in shallow water).
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn group_ratio_n(k: f64, depth_m: f64) -> f64 {
     let kh = (k * depth_m).max(0.0);
     if kh >= 20.0 {
@@ -190,7 +192,8 @@ pub fn group_velocity(omega: f64, depth_m: f64) -> f64 {
 
 /// Linear shoaling coefficient `K_s = √(c_{g0} / c_g)` governing wave-height
 /// amplification (`H / H₀ = K_s`) as waves enter shallow water prior to breaking.
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn shoaling_coefficient(omega: f64, depth_m: f64) -> f64 {
     if !omega.is_finite() || !depth_m.is_finite() || omega <= 0.0 || depth_m <= 0.0 {
         return 1.0;
@@ -206,7 +209,8 @@ pub fn shoaling_coefficient(omega: f64, depth_m: f64) -> f64 {
 
 /// Snell's law wave-ray refraction angle `θ` (`rad`) over parallel depth
 /// contours: `sin(θ) / c = sin(θ₀) / c₀`.
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn refract_angle(theta0_rad: f64, c0: f64, c_local: f64) -> f64 {
     if !theta0_rad.is_finite() || !c0.is_finite() || !c_local.is_finite() || c0 <= 0.0 {
         return 0.0;

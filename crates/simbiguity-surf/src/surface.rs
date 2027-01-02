@@ -39,6 +39,7 @@ struct SurfSimdConsts {
 
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn eval_surface_cell(
     bed_z: f64,
     phase: f64,
@@ -76,6 +77,14 @@ fn eval_surface_cell(
     }
 }
 
+/// Outlined on `wasm32` so the three harmonic cosines in
+/// `update_surface_row_simd` share one copy of `cos_x2`.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn surf_cos_x2(x: F64x2) -> F64x2 {
+    cos_x2(x)
+}
+
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 fn update_surface_row_simd(
@@ -106,9 +115,9 @@ fn update_surface_row_simd(
             let skew = (c.k025 + c.k055 * b).clamp(c.zero, c.k090);
             let curl = b * c.plunge_v;
 
-            let c1 = cos_x2(psi);
-            let c2 = cos_x2(c.two * psi - c.k065 * (c.k040 + curl));
-            let c3 = cos_x2(c.three * psi - c.k115 * curl);
+            let c1 = surf_cos_x2(psi);
+            let c2 = surf_cos_x2(c.two * psi - c.k065 * (c.k040 + curl));
+            let c3 = surf_cos_x2(c.three * psi - c.k115 * curl);
 
             let wave_shape = (c1 + c.k036 * skew * c2 + c.k014 * skew * skew * c3)
                 / (c.one + c.k036 * skew + c.k014 * skew * skew);

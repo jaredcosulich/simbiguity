@@ -181,6 +181,7 @@ pub(crate) fn step_circulation<const USE_SIMD: bool>(
         inv_2dx: 0.5 / cell_size,
         visc_dt: (EDDY_VISCOSITY * sub_dt * inv_dx * inv_dx).min(0.18),
         bottom_friction,
+        offshore_setdown,
     };
 
     #[cfg(not(target_arch = "wasm32"))]

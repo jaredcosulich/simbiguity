@@ -36,6 +36,7 @@ pub(crate) struct MomParams {
     pub(crate) inv_2dx: f64,
     pub(crate) visc_dt: f64,
     pub(crate) bottom_friction: f64,
+    pub(crate) offshore_setdown: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -78,6 +79,17 @@ impl MomSimdConsts {
     }
 }
 
+/// Computes the Flather outgoing long-wave radiation velocity `(u, v)` at the
+/// offshore boundary (`ix == 0`) relative to `offshore_setdown`.
+#[inline(always)]
+fn flather_offshore_velocity(d: f64, s1: f64, v1: f64, offshore_setdown: f64) -> (f64, f64) {
+    let u_out = -sqrt(GRAVITY / d.max(0.25)) * (s1 - offshore_setdown);
+    (
+        u_out.clamp(-MAX_CURRENT_SPEED, MAX_CURRENT_SPEED),
+        v1 * 0.96,
+    )
+}
+
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn step_momentum_cell(ix: usize, p: &MomParams, r: &MomRow<'_>) -> (f64, f64) {
@@ -87,7 +99,7 @@ pub(crate) fn step_momentum_cell(ix: usize, p: &MomParams, r: &MomRow<'_>) -> (f
         return (0.0, 0.0);
     }
     if ix == 0 {
-        return (r.su_r[1] * 0.96, r.sv_r[1] * 0.96);
+        return flather_offshore_velocity(d, r.set_r[1], r.sv_r[1], p.offshore_setdown);
     }
 
     let wet_r = ix + 1 < p.width && -r.bed_r[ix + 1] > MIN_CIRC_DEPTH;
@@ -445,6 +457,7 @@ mod tests {
             inv_2dx: 0.5 / 1.1,
             visc_dt: 0.01,
             bottom_friction: 0.008,
+            offshore_setdown: 0.0,
         };
         let c = MomSimdConsts::from_params(&p);
         let bed_r = [-2.0, -1.8, -1.6, -1.4, -0.05, -1.0, -0.8, 0.2];
@@ -497,11 +510,32 @@ mod tests {
                 "vz mismatch ix={ix}"
             );
         }
-        // Offshore boundary cell 0 damps interior neighbor, dry cell 7 zeros out.
-        assert_eq!(
-            step_momentum_cell(0, &p, &r),
-            (su_r[1] * 0.96, sv_r[1] * 0.96)
-        );
+        // Offshore boundary cell 0 uses Flather radiation BC; dry cell 7 zeros out.
+        let expected_u0 =
+            -sqrt(GRAVITY / (-bed_r[0] + set_r[0]).max(0.25)) * (set_r[1] - p.offshore_setdown);
+        assert_eq!(step_momentum_cell(0, &p, &r), (expected_u0, sv_r[1] * 0.96));
         assert_eq!(step_momentum_cell(7, &p, &r), (0.0, 0.0));
+    }
+
+    /// Verifies `flather_offshore_velocity` returns zero cross-shore flow at
+    /// equilibrium, radiates excess setup seaward, floors shallow depths at
+    /// `0.25 m`, and clamps speed to `±MAX_CURRENT_SPEED`.
+    #[test]
+    fn flather_offshore_velocity_radiates_and_clamps() {
+        let (u_eq, v_eq) = flather_offshore_velocity(4.0, -0.02, 0.5, -0.02);
+        assert_eq!(u_eq, 0.0);
+        assert!((v_eq - 0.48).abs() < 1e-12);
+
+        let (u_pos, _) = flather_offshore_velocity(4.0, 0.10, 0.0, -0.02);
+        assert!(u_pos < 0.0);
+
+        let (u_shallow, _) = flather_offshore_velocity(0.10, 0.05, 0.0, 0.0);
+        let (u_floor, _) = flather_offshore_velocity(0.25, 0.05, 0.0, 0.0);
+        assert_eq!(u_shallow.to_bits(), u_floor.to_bits());
+
+        let (u_hi, _) = flather_offshore_velocity(0.25, 5.0, 0.0, 0.0);
+        assert_eq!(u_hi, -MAX_CURRENT_SPEED);
+        let (u_lo, _) = flather_offshore_velocity(0.25, -5.0, 0.0, 0.0);
+        assert_eq!(u_lo, MAX_CURRENT_SPEED);
     }
 }

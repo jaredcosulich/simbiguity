@@ -49,32 +49,30 @@ pub(crate) fn format_readouts(
     );
 }
 
+#[inline(never)]
+fn hash_f64_slice(mut h: u64, slice: &[f64]) -> u64 {
+    for &v in slice {
+        let bits = if v == 0.0 { 0u64 } else { v.to_bits() };
+        h ^= bits;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
 /// Bit-exact FNV-1a 64-bit fingerprint over elevation, currents, foam, dye,
 /// and swash wetness fields for native-vs-WASM determinism checks.
+#[inline(never)]
 pub(crate) fn compute_fingerprint(sim: &SurfZone) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mix = |acc: &mut u64, v: f64| {
-        let bits = if v == 0.0 { 0u64 } else { v.to_bits() };
-        *acc ^= bits;
-        *acc = acc.wrapping_mul(0x0000_0100_0000_01b3);
-    };
-    for &v in sim.surface_elevation() {
-        mix(&mut h, v);
-    }
-    for &v in sim.vel_x() {
-        mix(&mut h, v);
-    }
-    for &v in sim.vel_z() {
-        mix(&mut h, v);
-    }
-    for &v in sim.foam() {
-        mix(&mut h, v);
-    }
-    for &v in sim.dye() {
-        mix(&mut h, v);
-    }
-    for &v in sim.wetness() {
-        mix(&mut h, v);
+    for slice in [
+        sim.surface_elevation(),
+        sim.vel_x(),
+        sim.vel_z(),
+        sim.foam(),
+        sim.dye(),
+        sim.wetness(),
+    ] {
+        h = hash_f64_slice(h, slice);
     }
     h
 }

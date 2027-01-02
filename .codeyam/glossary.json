@@ -43984,6 +43984,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
+    "description": "Evaluates Battjes-Janssen breaking dissipation with a continuous onset ramp, McCowan depth-limited height cap, and normalized breaker intensity for a single breaking cell.",
+    "filePath": "crates/simbiguity-surf/src/wave_forcing.rs",
+    "name": "eval_breaking_cell",
+    "tags": [
+      "surf",
+      "breaking"
+    ],
+    "testFile": "crates/simbiguity-surf/src/wave_forcing.rs"
+  },
+  {
     "description": "Evaluates the procedural branched broadleaf leaf sprig alpha, color, and bump profile at normalized UV coordinates.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_foliage_tex.rs",
     "name": "eval_broadleaf_sprig",
@@ -44482,6 +44492,16 @@
     "testFile": "crates/simbiguity-hurricanes-wasm/src/readouts.rs"
   },
   {
+    "description": "Evaluates Longuet-Higgins & Stewart radiation-stress forcing acceleration (fx, fz) divided by total water depth (h + setup) for a single boundary or scalar cell.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "eval_radiation_forcing_cell",
+    "tags": [
+      "surf",
+      "radiation-stress"
+    ],
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Evaluates Descartes' rainbow raindrop bench into `out` and `rgba`.",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/raindrop.rs",
     "name": "eval_raindrop",
@@ -44522,6 +44542,16 @@
     "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
     "name": "eval_slab",
     "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
+  },
+  {
+    "description": "Evaluates the 5-point wet-neighbor radiation-stress smoothing average for a single boundary or scalar cell.",
+    "filePath": "crates/simbiguity-surf/src/currents.rs",
+    "name": "eval_smooth_wet_cell",
+    "tags": [
+      "surf",
+      "radiation-stress"
+    ],
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
     "description": "Evaluates reading or distance spectacles prescription, retinal blur, ray diagram, and eye RGBA view",
@@ -47772,6 +47802,16 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Outlined helper that feeds one f64 field slice into a Fingerprint hasher so determinism probing avoids six unrolled loops on wasm32.",
+    "filePath": "crates/simbiguity-surf-wasm/src/determinism.rs",
+    "name": "feed_fp_slice",
+    "tags": [
+      "surf",
+      "determinism"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/determinism.rs"
   },
   {
     "description": "Fetches and caches the per-preset .sbbake binary asset for the flagship room demo.",
@@ -51407,6 +51447,26 @@
       "dbm"
     ],
     "testFile": "crates/simbiguity-lightning/src/dbm/mod.rs"
+  },
+  {
+    "description": "Advances the offshore boundary cell (ix = 0) setup using a Flather outgoing long-wave radiation condition toward offshore_setdown.",
+    "filePath": "crates/simbiguity-surf/src/continuity.rs",
+    "name": "flather_offshore_setup",
+    "tags": [
+      "surf",
+      "continuity"
+    ],
+    "testFile": "crates/simbiguity-surf/src/continuity.rs"
+  },
+  {
+    "description": "Computes the Flather outgoing long-wave radiation velocity (u, v) at the offshore boundary (ix = 0) relative to offshore_setdown.",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
+    "name": "flather_offshore_velocity",
+    "tags": [
+      "surf",
+      "momentum"
+    ],
+    "testFile": "crates/simbiguity-surf/src/momentum_kernels.rs"
   },
   {
     "description": "Unwelds an indexed mesh so every triangle has its own three vertices carrying the right-hand-rule face normal, reversed under a mirror.",
@@ -59982,6 +60042,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Outlined FNV-1a 64-bit slice mixing helper canonicalizing signed zero for bit-exact native-vs-WASM surf state fingerprinting.",
+    "filePath": "crates/simbiguity-surf-wasm/src/readouts.rs",
+    "name": "hash_f64_slice",
+    "tags": [
+      "surf",
+      "determinism"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/boot_tests.rs"
   },
   {
     "description": "Mixes a LightSource variant's geometry and photometric fields into a running scene cache hash.",
@@ -118887,10 +118957,24 @@
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
   },
   {
-    "description": "Marches cross-shore wave energy flux conservation with Battjes-Janssen dissipation along a single alongshore transect.",
+    "description": "Precomputes bathymetry-based linear shoaling kinematics (wavenumber, ray angle, phase, cg*cos(theta), and unit-H^2 radiation-stress coefficients) along one cross-shore transect.",
     "filePath": "crates/simbiguity-surf/src/wave_field.rs",
-    "name": "solve_row_shoaling",
+    "name": "solve_row_kinematics",
+    "tags": [
+      "surf",
+      "wave-field"
+    ],
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Marches depth-limited wave height, breaking intensity, and radiation stress along one cross-shore transect using total water depth (h + setup) and cached kinematics.",
+    "filePath": "crates/simbiguity-surf/src/wave_forcing.rs",
+    "name": "solve_row_wave_forcing",
+    "tags": [
+      "surf",
+      "wave-field"
+    ],
+    "testFile": "crates/simbiguity-surf/src/wave_forcing.rs"
   },
   {
     "description": "Solves steady autorotating blade-element momentum equilibrium with Glauert wake coupling, returning descent speed and spin rate.",
@@ -122025,6 +122109,16 @@
     "testFile": "crates/simbiguity-evolution/src/cline_theory.rs"
   },
   {
+    "description": "Shared single-cell wet/boundary shallow-water continuity update with zero-flux dry walls and 4% wet-neighbor smoothing in exact Gauss-Seidel order.",
+    "filePath": "crates/simbiguity-surf/src/continuity.rs",
+    "name": "step_continuity_cell",
+    "tags": [
+      "surf",
+      "continuity"
+    ],
+    "testFile": "crates/simbiguity-surf/src/continuity.rs"
+  },
+  {
     "description": "Advances one interior row of the shallow-water continuity equation with scalar and SIMD pair kernels.",
     "filePath": "crates/simbiguity-surf/src/continuity.rs",
     "name": "step_continuity_interior_row",
@@ -124393,6 +124487,16 @@
     "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
     "name": "surf_commands_ptr",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Two-lane SIMD cosine wrapper outlined on wasm32 so the three harmonic cosines in update_surface_row_simd share one copy of cos_x2.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "surf_cos_x2",
+    "tags": [
+      "surf",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/surface.rs"
   },
   {
     "description": "Builds a fixed seeded coastal surf scenario, steps it `steps` times at fixed `dt = 0.2 s`, and returns its canonical FNV-1a 64 fingerprint.",
@@ -130837,6 +130941,16 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
     "name": "update_water_volume_mesh",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Allocation-free per-step update of depth-limited wave heights, breaking intensity, and total-depth (h + setup) radiation-stress forcing from cached bathymetry kinematics.",
+    "filePath": "crates/simbiguity-surf/src/wave_forcing.rs",
+    "name": "update_wave_forcing",
+    "tags": [
+      "surf",
+      "wave-field"
+    ],
+    "testFile": "crates/simbiguity-surf/src/wave_forcing.rs"
   },
   {
     "description": "Updates only swash-zone beach `wetness` for the current `sim.time` without evaluating wet-cell wave elevation cosines. Used during warm-up steps prior to the final frame because neither circulation nor passive tracers read `surface_elevation`, while dry-beach `wetness` accumulates across steps. Produces bit-identical `wetness` to [`update_instantaneous_surface`].",

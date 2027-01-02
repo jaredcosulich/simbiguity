@@ -252,7 +252,7 @@ impl SurfView {
             step_buoys(&self.sim, &mut self.buoys, chunk);
             remaining -= chunk;
         }
-        self.rebuild_visuals(false, false);
+        self.rebuild_visuals(false, true);
     }
 
     /// Updates offshore wave height (`m`), period (`s`), incidence angle
@@ -379,7 +379,7 @@ impl SurfView {
         }
     }
 
-    fn rebuild_visuals(&mut self, rebuild_beach_mesh: bool, swell_changed: bool) {
+    fn rebuild_visuals(&mut self, rebuild_beach_mesh: bool, wave_field_changed: bool) {
         if rebuild_beach_mesh {
             let bmesh = build_beach_mesh(&self.sim);
             if let Some(slot) = self.scene.meshes.get_mut(self.beach_mesh.0 as usize) {
@@ -387,7 +387,7 @@ impl SurfView {
             }
             fill_beach_vis_y(&self.sim, &mut self.beach_vis_y);
         }
-        if rebuild_beach_mesh || swell_changed {
+        if rebuild_beach_mesh || wave_field_changed {
             self.tex_cache
                 .refresh_static_fields(&self.sim, rebuild_beach_mesh);
         }

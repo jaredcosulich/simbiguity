@@ -151,6 +151,7 @@ pub fn wave_energy_density(h_rms: f64) -> f64 {
 /// ```text
 /// (1 - Q_b) / ln(Q_b) = -(H_rms / H_max)²
 /// ```
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn battjes_janssen_fraction(h_rms: f64, h_max: f64) -> f64 {
     if !h_rms.is_finite() || !h_max.is_finite() || h_rms <= 0.0 || h_max <= 0.0 {
         return 0.0;
@@ -184,7 +185,8 @@ pub fn battjes_janssen_fraction(h_rms: f64, h_max: f64) -> f64 {
 /// ```text
 /// D = ¼ · α · ρ · g · f · Q_b · H_max²
 /// ```
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn battjes_janssen_dissipation(freq_hz: f64, h_rms: f64, h_max: f64, alpha: f64) -> f64 {
     if !freq_hz.is_finite()
         || !h_rms.is_finite()

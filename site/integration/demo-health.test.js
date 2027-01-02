@@ -1316,7 +1316,7 @@ describe("demo-health acceptance checks", () => {
     const fp = sim.fingerprint();
     sim.free();
 
-    assert.equal(fp, 4951221564694972488n);
+    assert.equal(fp, 3010660085266176760n);
     assert.ok(meshVer >= 1 && uploadedMeshes.length >= 3);
     assert.equal(uploadedTextures.length, 5);
     assert.ok(words.length > 100 && readouts.breakerLabel === "Plunging");

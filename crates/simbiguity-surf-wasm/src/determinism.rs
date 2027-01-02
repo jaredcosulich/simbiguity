@@ -28,14 +28,23 @@ fn build_probe_surf(scenario: u32, seed: u32) -> Option<SurfZone> {
 }
 
 #[inline(never)]
+fn feed_fp_slice(fp: &mut Fingerprint, slice: &[f64]) {
+    fp.f64s(slice);
+}
+
+#[inline(never)]
 fn fingerprint_surf(sim: &SurfZone) -> u64 {
     let mut fp = Fingerprint::new();
-    fp.f64s(sim.surface_elevation());
-    fp.f64s(sim.vel_x());
-    fp.f64s(sim.vel_z());
-    fp.f64s(sim.foam());
-    fp.f64s(sim.dye());
-    fp.f64s(sim.wetness());
+    for slice in [
+        sim.surface_elevation(),
+        sim.vel_x(),
+        sim.vel_z(),
+        sim.foam(),
+        sim.dye(),
+        sim.wetness(),
+    ] {
+        feed_fp_slice(&mut fp, slice);
+    }
     fp.finish()
 }
 

@@ -1,6 +1,6 @@
 [[capability]]
 name = "Radiation stress, wave setup, longshore drift, rip currents, and swash wetness"
-description = "Longuet-Higgins & Stewart radiation stress gradients driving wave set-down, wave set-up, oblique longshore currents, and concentrated offshore rip jets through sandbar channels, coupled to passive whitewater foam/dye advection and swash-zone beach wetness."
+description = "Longuet-Higgins & Stewart radiation stress gradients driving wave set-down, wave set-up (climbing at Bowen's slope K = 1 / (1 + 8/(3γ²)) = 0.1858 at γ = 0.78 on a planar beach), oblique longshore currents, and concentrated offshore rip jets through sandbar channels, coupled to passive whitewater foam/dye advection and swash-zone beach wetness."
 demo = "demos/surf/#preset=rip"
 model = "Longuet-Higgins & Stewart (1964) radiation stress tensor driving 2D depth-averaged shallow-water momentum and continuity with wave-enhanced quadratic bottom drag, lateral eddy viscosity, and positive-preserving upwind scalar transport."
 assumptions = [
@@ -10,9 +10,13 @@ assumptions = [
 valid_range = "Any finite 2D bathymetry grid of at least 4 × 4 cells with positive cell spacing and positive bottom friction."
 references = [
     { title = "Longuet-Higgins & Stewart, Radiation stresses in water waves: a physical discussion, with applications, Deep-Sea Res. 11 (1964)", url = "https://doi.org/10.1016/0011-7471(64)90001-4" },
+    { title = "Bowen, Inman & Simmons, Wave 'set-down' and set-up, J. Geophys. Res. 73(8):2569–2577 (1968)", url = "https://doi.org/10.1029/JB073i008p02569" },
     { title = "MacMahan, Thornton & Reniers, Rip current review, Coastal Engineering 53 (2006)", url = "https://doi.org/10.1016/j.coastaleng.2005.10.009" },
 ]
 proves = [
+    "tests/acceptance::planar_surf_zone_is_depth_saturated",
+    "tests/acceptance::planar_surf_zone_setup_slope_matches_bowen",
+    "tests/acceptance::planar_beach_steady_setup_has_no_cross_shore_current",
     "tests/acceptance::rip_channel_generates_offshore_jet",
     "tests/acceptance::surf_zone_128x128_step",
 ]

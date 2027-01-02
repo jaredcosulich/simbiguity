@@ -43,6 +43,7 @@ struct TracerSimdConsts {
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn advect_tracer_cell(ix: usize, p: &TracerParams, r: &TracerRow<'_>) -> f64 {
     let still_h = -r.bed_r[ix];
     if still_h <= -0.45 {

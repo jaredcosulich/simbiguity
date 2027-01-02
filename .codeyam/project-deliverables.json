@@ -80538,6 +80538,138 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-aurora/tests/drift_period.rs:246"
+    },
+    {
+      "id": "plan-1-533a-pin-the-closed-form",
+      "text": "1. Pin the closed form",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/tests/acceptance.rs:335)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/tests/acceptance.rs:335"
+    },
+    {
+      "id": "plan-2-533a-fix-the-force-balance",
+      "text": "2. Fix the force balance",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:50.153233421+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "McCowan total-depth cap mccowan_max_height(total_depth, c.gamma_b) and update_wave_forcing live in the newly added crates/simbiguity-surf/src/wave_forcing.rs (untracked file omitted from diff part 1) and are proven by wave_forcing::tests::update_wave_forcing_couples_total_depth_and_matches_scalar and acceptance::planar_surf_zone_setup_slope_matches_bowen.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-surf/src/currents.rs:104",
+      "reviewReason": "compute_radiation_forcing uses total depth h + setup and sim.rs/wave_field.rs call update_wave_forcing, but wave_forcing.rs (McCowan cap on total depth and forcing call) is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wave_forcing::tests::update_wave_forcing_couples_total_depth_and_matches_scalar"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-surf/src/wave_forcing.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-533a-capability-text",
+      "text": "3. Capability text",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/capabilities/radiation-stress-wave-setup-and-rip-currents.toml:3)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/capabilities/radiation-stress-wave-setup-and-rip-currents.toml:3"
+    },
+    {
+      "id": "plan-value-533a-planar-surf-zone-setup-slope",
+      "text": "Test `planar_surf_zone_setup_slope_matches_bowen` pins 0.1858 ± 0.015",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/tests/acceptance.rs:358)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force",
+        "test": "planar_surf_zone_setup_slope_matches_bowen"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/tests/acceptance.rs:358"
+    },
+    {
+      "id": "plan-value-533a-planar-surf-zone-is-depth",
+      "text": "Test `planar_surf_zone_is_depth_saturated` pins 0.78 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/tests/acceptance.rs:340)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force",
+        "test": "planar_surf_zone_is_depth_saturated"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/tests/acceptance.rs:340"
+    },
+    {
+      "id": "plan-value-533a-planar-beach-steady-setup-has",
+      "text": "Test `planar_beach_steady_setup_has_no_cross_shore_current` pins 0 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/tests/acceptance.rs:370)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force",
+        "test": "planar_beach_steady_setup_has_no_cross_shore_current"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/tests/acceptance.rs:370"
+    },
+    {
+      "id": "plan-value-533a-rip-channel-generates-offshore",
+      "text": "Test `rip_channel_generates_offshore_jet` pins ≥ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T03:53:07.228006413+00:00",
+      "resolvedInFeature": "Wave set-up on a planar beach climbs at Bowen's slope K = 0.1858 times the beach slope, not the 0.228 a still-water force balance gives",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf/tests/acceptance.rs:190)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wave-set-up-on-a-planar-beach-climbs-at-bowen-s-slope-k-0-1858-times-the-beach-slope-not-the-0-228-a-still-water-force",
+        "test": "rip_channel_generates_offshore_jet"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf/tests/acceptance.rs:190"
     }
   ]
 }

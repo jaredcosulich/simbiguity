@@ -10028,6 +10028,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `step_continuity_cell` zeroes dry cells, applies conservative flux divergence on wet cells, and preserves bit-exact parity between `step_continuity_substep` and `step_continuity_substep_scalar`.",
+      "file": "crates/simbiguity-surf/src/continuity.rs",
+      "format": "cargo",
+      "key": "continuity::tests::continuity_cell_and_substep_match_scalar_bit_for_bit",
+      "line": 368,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `flather_offshore_setup` holds equilibrium at `offshore_setdown`, drains excess setup seaward, restores deficit setup, and zeroes dry cells.",
+      "file": "crates/simbiguity-surf/src/continuity.rs",
+      "format": "cargo",
+      "key": "continuity::tests::flather_offshore_setup_radiates_excess_and_preserves_equilibrium",
+      "line": 343,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Meeus's example 17.a: Arcturus and Spica are 32.7930° apart. The separation is symmetric and zero from a star to itself.",
       "file": "crates/simbiguity-sky/src/coords.rs",
       "format": "cargo",
@@ -12098,7 +12116,7 @@
       "file": "crates/simbiguity-surf/src/dispersion.rs",
       "format": "cargo",
       "key": "dispersion::tests::angular_frequency_round_trip_and_invalid_guards",
-      "line": 244,
+      "line": 248,
       "registeredAt": "2026-12-24T08:04:10.756417540+00:00",
       "runner": "cargo"
     },
@@ -12107,7 +12125,7 @@
       "file": "crates/simbiguity-surf/src/dispersion.rs",
       "format": "cargo",
       "key": "dispersion::tests::wavelength_finite_depth_and_zero_period_guard",
-      "line": 233,
+      "line": 237,
       "registeredAt": "2026-12-16T06:13:32.555260893+00:00",
       "runner": "cargo"
     },
@@ -29273,11 +29291,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `flather_offshore_velocity` returns zero cross-shore flow at equilibrium, radiates excess setup seaward, floors shallow depths at `0.25 m`, and clamps speed to `±MAX_CURRENT_SPEED`.",
+      "file": "crates/simbiguity-surf/src/momentum_kernels.rs",
+      "format": "cargo",
+      "key": "momentum_kernels::tests::flather_offshore_velocity_radiates_and_clamps",
+      "line": 524,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `step_momentum_interior_row` matches `step_momentum_cell` bit-for-bit on interior wet cells, including speed clamping and shallow fallback.",
       "file": "crates/simbiguity-surf/src/momentum_kernels.rs",
       "format": "cargo",
       "key": "momentum_kernels::tests::momentum_interior_row_matches_scalar_cell_bit_for_bit",
-      "line": 439,
+      "line": 451,
       "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
@@ -34269,6 +34296,33 @@
       "key": "plan::tests::plan_set_room_spec_updates_and_rolls_back_on_error",
       "line": 352,
       "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shore-normal swell on an alongshore-uniform planar beach has no steady mean cross-shore current once set-up has converged (`max |vel_x| = 0 ± 0.02 m/s`).",
+      "file": "crates/simbiguity-surf/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "planar_beach_steady_setup_has_no_cross_shore_current",
+      "line": 349,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "On the default planar beach at steady state, wave breaking is depth-saturated across the inner surf zone (`0.2 h_b <= h <= 0.8 h_b`), matching Bowen's premise `H / (h + η̄) = γ = 0.78 ± 0.02`.",
+      "file": "crates/simbiguity-surf/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "planar_surf_zone_is_depth_saturated",
+      "line": 318,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "On the default planar beach at steady state, the shoreward wave set-up slope matches Bowen, Inman & Simmons (1968): `(dη̄/dx) / tan β = K = 1 / (1 + 8/(3γ²))` (`0.1858` at `γ = 0.78`) within `±0.015`.",
+      "file": "crates/simbiguity-surf/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "planar_surf_zone_setup_slope_matches_bowen",
+      "line": 332,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
       "runner": "cargo"
     },
     {
@@ -44095,7 +44149,7 @@
       "file": "crates/simbiguity-surf/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::surf_step_scalar_matches_step_bit_for_bit",
-      "line": 381,
+      "line": 386,
       "registeredAt": "2026-12-17T20:03:36.803347113+00:00",
       "runner": "cargo"
     },
@@ -44104,7 +44158,7 @@
       "file": "crates/simbiguity-surf/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::surf_step_warmup_matches_full_step_bit_for_bit",
-      "line": 429,
+      "line": 434,
       "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
@@ -48554,7 +48608,7 @@
       "file": "crates/simbiguity-surf/tests/acceptance.rs",
       "format": "cargo",
       "key": "surf_zone_128x128_step",
-      "line": 191,
+      "line": 362,
       "registeredAt": "2026-12-16T04:24:59.773064762+00:00",
       "runner": "realtime-budget"
     },
@@ -48698,7 +48752,7 @@
       "file": "crates/simbiguity-surf/src/surface.rs",
       "format": "cargo",
       "key": "surface::tests::update_wetness_only_matches_full_surface_wetness_bit_for_bit",
-      "line": 371,
+      "line": 380,
       "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
@@ -97731,6 +97785,24 @@
       "key": "water_textures::tests::water_foam_dye_and_capillary_normal_respond_to_inputs",
       "line": 720,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `eval_breaking_cell` ramps smoothly from zero excess at breaking onset, caps height at `h_max` when breaking strongly, and grows breaker intensity monotonically with excess wave height.",
+      "file": "crates/simbiguity-surf/src/wave_forcing.rs",
+      "format": "cargo",
+      "key": "wave_forcing::tests::eval_breaking_cell_ramps_smoothly_and_caps_at_h_max",
+      "line": 255,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `update_wave_forcing` couples positive `setup` into the McCowan breaking cap (`h + η̄`), raising depth-limited surf-zone wave heights relative to zero setup and keeping scalar/SIMD outputs bit-identical.",
+      "file": "crates/simbiguity-surf/src/wave_forcing.rs",
+      "format": "cargo",
+      "key": "wave_forcing::tests::update_wave_forcing_couples_total_depth_and_matches_scalar",
+      "line": 318,
+      "registeredAt": "2027-01-02T03:42:28.073994625+00:00",
       "runner": "cargo"
     },
     {

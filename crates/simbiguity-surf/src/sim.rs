@@ -20,6 +20,7 @@ pub use crate::types::{
     SurfInput, SurfParams, SurfSnapshot, SurfState, DEFAULT_BOTTOM_FRICTION, DEFAULT_SEED,
 };
 use crate::wave_field::compute_wave_field;
+use crate::wave_forcing::{update_wave_forcing, WaveCache};
 
 /// Deterministic 2D coastal surf-zone hydrodynamics engine.
 #[derive(Debug, Clone)]
@@ -41,6 +42,7 @@ pub struct SurfZone {
     pub(crate) curl_amount: Vec<f64>,
     pub(crate) force_x: Vec<f64>,
     pub(crate) force_z: Vec<f64>,
+    pub(crate) wave_cache: WaveCache,
     // Time-evolving hydrodynamic & tracer fields.
     pub(crate) setup: Vec<f64>,
     pub(crate) vel_x: Vec<f64>,
@@ -62,7 +64,7 @@ pub struct SurfZone {
 }
 
 #[inline(never)]
-fn zero_f64_vec(n: usize) -> Vec<f64> {
+pub(crate) fn zero_f64_vec(n: usize) -> Vec<f64> {
     vec![0.0; n]
 }
 
@@ -111,6 +113,7 @@ impl SurfZone {
             curl_amount: zero_f64_vec(len),
             force_x: zero_f64_vec(len),
             force_z: zero_f64_vec(len),
+            wave_cache: WaveCache::new(len, params.height),
             setup: zero_f64_vec(len),
             vel_x: zero_f64_vec(len),
             vel_z: zero_f64_vec(len),
@@ -295,6 +298,8 @@ impl SurfZone {
             &mut self.scratch_a,
             &mut self.scratch_b,
         );
+
+        update_wave_forcing::<USE_SIMD>(self);
 
         if warmup_only {
             update_wetness_only(self, dt_clamped);

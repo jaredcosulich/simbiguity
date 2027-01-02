@@ -68,6 +68,7 @@ mod surface;
 mod tracers;
 mod types;
 mod wave_field;
+mod wave_forcing;
 
 pub use breaking::{
     battjes_janssen_dissipation, battjes_janssen_fraction, breaking_onset_planar, classify_breaker,

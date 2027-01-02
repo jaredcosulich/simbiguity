@@ -21,6 +21,33 @@
         "new"
       ]
     },
+    "crates/simbiguity-evolution/src/balance.rs::overdominant_contraction": {
+      "filePath": "crates/simbiguity-evolution/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/lib.rs::__file_root__",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_and_overdominant_constructors_reject_invalid_s",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_contracts_by_nineteen_twenty_seconds"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit",
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError"
+      ],
+      "name": "overdominant_contraction"
+    },
+    "crates/simbiguity-evolution/src/balance.rs::overdominant_equilibrium": {
+      "filePath": "crates/simbiguity-evolution/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/lib.rs::__file_root__",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_and_overdominant_constructors_reject_invalid_s",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_contracts_by_nineteen_twenty_seconds",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_settles_at_t_over_s_plus_t"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit",
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError"
+      ],
+      "name": "overdominant_equilibrium"
+    },
     "crates/simbiguity-evolution/src/balance.rs::partially_dominant_equilibrium": {
       "filePath": "crates/simbiguity-evolution/src/balance.rs",
       "importedBy": [
@@ -28,6 +55,7 @@
         "crates/simbiguity-evolution/tests/acceptance.rs::mutation_selection_balance_recessive"
       ],
       "imports": [
+        "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit",
         "crates/simbiguity-evolution/src/error.rs::EvolutionError"
       ],
       "name": "partially_dominant_equilibrium",
@@ -45,6 +73,7 @@
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit",
         "crates/simbiguity-evolution/src/error.rs::EvolutionError",
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
@@ -52,6 +81,22 @@
       "namedMethods": [
         "clamp",
         "contains",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit": {
+      "filePath": "crates/simbiguity-evolution/src/balance.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_contraction",
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_equilibrium",
+        "crates/simbiguity-evolution/src/balance.rs::partially_dominant_equilibrium",
+        "crates/simbiguity-evolution/src/balance.rs::recessive_equilibrium"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError"
+      ],
+      "name": "validate_positive_unit",
+      "namedMethods": [
         "is_finite"
       ]
     },
@@ -1977,8 +2022,11 @@
         "crates/simbiguity-evolution/examples/evolution_quickstart.rs::main",
         "crates/simbiguity-evolution/examples/evolution_quickstart.rs::run",
         "crates/simbiguity-evolution/src/balance.rs::iterate_balance",
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_contraction",
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_equilibrium",
         "crates/simbiguity-evolution/src/balance.rs::partially_dominant_equilibrium",
         "crates/simbiguity-evolution/src/balance.rs::recessive_equilibrium",
+        "crates/simbiguity-evolution/src/balance.rs::validate_positive_unit",
         "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel",
         "crates/simbiguity-evolution/src/camouflage.rs::PredatorModel::new",
         "crates/simbiguity-evolution/src/camouflage.rs::haldane_sweep_generations",
@@ -2008,9 +2056,12 @@
         "crates/simbiguity-evolution/src/selection.rs::Fitness::deleterious_recessive",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::dominant",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::genic",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::multiplicative",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant",
         "crates/simbiguity-evolution/src/selection.rs::Mutation",
         "crates/simbiguity-evolution/src/selection.rs::Mutation::new",
+        "crates/simbiguity-evolution/src/selection.rs::validate_unit_interval",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::from_frequency",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::generation",
@@ -2018,6 +2069,7 @@
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::set_fitness",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::set_mutation",
         "crates/simbiguity-evolution/tests/acceptance.rs::selection_and_error_validation_contracts",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_and_overdominant_constructors_reject_invalid_s",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -2417,6 +2469,8 @@
       ],
       "imports": [
         "crates/simbiguity-evolution/src/balance.rs::iterate_balance",
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_contraction",
+        "crates/simbiguity-evolution/src/balance.rs::overdominant_equilibrium",
         "crates/simbiguity-evolution/src/balance.rs::partially_dominant_equilibrium",
         "crates/simbiguity-evolution/src/balance.rs::recessive_equilibrium",
         "crates/simbiguity-evolution/src/binomial.rs::sample_binomial",
@@ -3787,6 +3841,12 @@
         "crates/simbiguity-evolution/tests/acceptance.rs::simulated_fixation_matches_kimura",
         "crates/simbiguity-evolution/tests/acceptance.rs::wright_fisher_10000_lines_generation",
         "crates/simbiguity-evolution/tests/mutation_drift.rs::make_mutation_drift_population",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::deterministic_step_without_mutation_matches_selection_step",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_and_overdominant_constructors_reject_invalid_s",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_selection_odds_grow_geometrically",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_contracts_by_nineteen_twenty_seconds",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_settles_at_t_over_s_plus_t",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::recessive_lethal_frequency_falls_as_q0_over_one_plus_t_q0",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -3796,13 +3856,16 @@
         "crates/simbiguity-evolution/src/selection.rs::Fitness::dominant",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::genic",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::is_neutral",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::multiplicative",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::neutral",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::w_dom",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::w_het",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::w_rec",
         "crates/simbiguity-evolution/src/selection.rs::Mutation::default",
-        "crates/simbiguity-evolution/src/selection.rs::Mutation::new"
+        "crates/simbiguity-evolution/src/selection.rs::Mutation::new",
+        "crates/simbiguity-evolution/src/selection.rs::validate_unit_interval"
       ],
       "name": "Fitness"
     },
@@ -3830,13 +3893,12 @@
       "imports": [
         "crates/simbiguity-evolution/src/error.rs::EvolutionError",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
-        "crates/simbiguity-evolution/src/selection.rs::Mutation::new"
+        "crates/simbiguity-evolution/src/selection.rs::Mutation::new",
+        "crates/simbiguity-evolution/src/selection.rs::validate_unit_interval"
       ],
       "inherentMethod": true,
       "name": "Fitness::deleterious_recessive",
       "namedMethods": [
-        "contains",
-        "is_finite",
         "new"
       ]
     },
@@ -3888,6 +3950,23 @@
       "inherentMethod": true,
       "name": "Fitness::is_neutral"
     },
+    "crates/simbiguity-evolution/src/selection.rs::Fitness::multiplicative": {
+      "filePath": "crates/simbiguity-evolution/src/selection.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/selection.rs::Fitness"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
+        "crates/simbiguity-evolution/src/selection.rs::Mutation::new"
+      ],
+      "inherentMethod": true,
+      "name": "Fitness::multiplicative",
+      "namedMethods": [
+        "is_finite",
+        "new"
+      ]
+    },
     "crates/simbiguity-evolution/src/selection.rs::Fitness::neutral": {
       "filePath": "crates/simbiguity-evolution/src/selection.rs",
       "importedBy": [
@@ -3910,6 +3989,8 @@
         "crates/simbiguity-evolution/src/selection.rs::Fitness::deleterious_recessive",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::dominant",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::genic",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::multiplicative",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant",
         "crates/simbiguity-evolution/src/selection.rs::Mutation",
         "crates/simbiguity-evolution/src/selection.rs::Mutation::new"
       ],
@@ -3924,6 +4005,23 @@
       "name": "Fitness::new",
       "namedMethods": [
         "is_finite"
+      ]
+    },
+    "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant": {
+      "filePath": "crates/simbiguity-evolution/src/selection.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/selection.rs::Fitness"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
+        "crates/simbiguity-evolution/src/selection.rs::Mutation::new",
+        "crates/simbiguity-evolution/src/selection.rs::validate_unit_interval"
+      ],
+      "inherentMethod": true,
+      "name": "Fitness::overdominant",
+      "namedMethods": [
+        "new"
       ]
     },
     "crates/simbiguity-evolution/src/selection.rs::Fitness::w_dom": {
@@ -4012,6 +4110,7 @@
         "crates/simbiguity-evolution/tests/acceptance.rs::simulated_fixation_matches_kimura",
         "crates/simbiguity-evolution/tests/acceptance.rs::wright_fisher_10000_lines_generation",
         "crates/simbiguity-evolution/tests/mutation_drift.rs::make_mutation_drift_population",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::deterministic_step_without_mutation_matches_selection_step",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -4086,7 +4185,9 @@
         "crates/simbiguity-evolution/src/selection.rs::Fitness::deleterious_recessive",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::dominant",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::genic",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::multiplicative",
         "crates/simbiguity-evolution/src/selection.rs::Fitness::new",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant",
         "crates/simbiguity-evolution/src/selection.rs::Mutation"
       ],
       "imports": [
@@ -4155,7 +4256,8 @@
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::generation",
         "crates/simbiguity-evolution/src/wright_fisher.rs::Population::step_generation",
-        "crates/simbiguity-evolution/tests/acceptance.rs::selection_and_error_validation_contracts"
+        "crates/simbiguity-evolution/tests/acceptance.rs::selection_and_error_validation_contracts",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::deterministic_step_without_mutation_matches_selection_step"
       ],
       "imports": [
         "crates/simbiguity-evolution/src/selection.rs::Fitness",
@@ -4214,7 +4316,12 @@
         "crates/simbiguity-evolution/src/lib.rs::__file_root__",
         "crates/simbiguity-evolution/src/selection.rs::delta_p",
         "crates/simbiguity-evolution/src/selection.rs::deterministic_step",
-        "crates/simbiguity-evolution/tests/acceptance.rs::selection_and_error_validation_contracts"
+        "crates/simbiguity-evolution/tests/acceptance.rs::selection_and_error_validation_contracts",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::deterministic_step_without_mutation_matches_selection_step",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::multiplicative_selection_odds_grow_geometrically",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_contracts_by_nineteen_twenty_seconds",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::overdominance_settles_at_t_over_s_plus_t",
+        "crates/simbiguity-evolution/tests/selection_exact.rs::recessive_lethal_frequency_falls_as_q0_over_one_plus_t_q0"
       ],
       "imports": [
         "crates/simbiguity-evolution/src/selection.rs::Fitness",
@@ -4225,6 +4332,22 @@
       "name": "selection_step",
       "namedMethods": [
         "clamp",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-evolution/src/selection.rs::validate_unit_interval": {
+      "filePath": "crates/simbiguity-evolution/src/selection.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution/src/selection.rs::Fitness",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::deleterious_recessive",
+        "crates/simbiguity-evolution/src/selection.rs::Fitness::overdominant"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution/src/error.rs::EvolutionError"
+      ],
+      "name": "validate_unit_interval",
+      "namedMethods": [
+        "contains",
         "is_finite"
       ]
     },
@@ -5775,9 +5898,13 @@
         "crates/simbiguity-evolution/src/lib.rs",
         "crates/simbiguity-evolution/src/lib.rs",
         "crates/simbiguity-evolution/src/lib.rs",
+        "crates/simbiguity-evolution/src/lib.rs",
+        "crates/simbiguity-evolution/src/lib.rs",
         "crates/simbiguity-evolution/tests/acceptance.rs",
         "crates/simbiguity-evolution/tests/acceptance.rs",
         "crates/simbiguity-evolution/tests/acceptance.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
@@ -5970,6 +6097,7 @@
         "crates/simbiguity-evolution/src/selection.rs",
         "crates/simbiguity-evolution/src/wright_fisher.rs",
         "crates/simbiguity-evolution/tests/acceptance.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": []
@@ -6025,6 +6153,8 @@
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-evolution/src/balance.rs",
+        "crates/simbiguity-evolution/src/balance.rs",
         "crates/simbiguity-evolution/src/balance.rs",
         "crates/simbiguity-evolution/src/balance.rs",
         "crates/simbiguity-evolution/src/balance.rs",
@@ -6181,6 +6311,10 @@
         "crates/simbiguity-evolution/tests/acceptance.rs",
         "crates/simbiguity-evolution/tests/mutation_drift.rs",
         "crates/simbiguity-evolution/tests/mutation_drift.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
+        "crates/simbiguity-evolution/tests/selection_exact.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs",

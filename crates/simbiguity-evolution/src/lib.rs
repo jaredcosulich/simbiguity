@@ -52,7 +52,10 @@ mod moth_sim;
 pub mod selection;
 pub mod wright_fisher;
 
-pub use balance::{iterate_balance, partially_dominant_equilibrium, recessive_equilibrium};
+pub use balance::{
+    iterate_balance, overdominant_contraction, overdominant_equilibrium,
+    partially_dominant_equilibrium, recessive_equilibrium,
+};
 pub use binomial::sample_binomial;
 pub use camouflage::{
     bark_lightness_from_soot, camouflage_fitness, haldane_sweep_generations,

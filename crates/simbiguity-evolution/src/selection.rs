@@ -66,6 +66,29 @@ impl Fitness {
         Self::new(1.0 + 2.0 * s, 1.0 + s, 1.0)
     }
 
+    /// Multiplicative selection favoring allele `A`: `((1 + s)², 1 + s, 1)`.
+    ///
+    /// Turns the diploid selection recursion into the exact geometric odds
+    /// law `p' / q' = (1 + s) · (p / q)`. Requires `s` finite and `1 + s >= 0`.
+    pub fn multiplicative(s: f64) -> Result<Self, EvolutionError> {
+        if !s.is_finite() || 1.0 + s < 0.0 {
+            return Err(EvolutionError::InvalidParameter {
+                name: "s",
+                value: s,
+            });
+        }
+        let r = 1.0 + s;
+        Self::new(r * r, r, 1.0)
+    }
+
+    /// Heterozygote advantage (overdominance): `(1 − s, 1, 1 − t)` with
+    /// selection coefficients `s, t ∈ [0, 1]` against `AA` and `aa`.
+    pub fn overdominant(s: f64, t: f64) -> Result<Self, EvolutionError> {
+        validate_unit_interval("s", s)?;
+        validate_unit_interval("t", t)?;
+        Self::new(1.0 - s, 1.0, 1.0 - t)
+    }
+
     /// Dominant allele `A` with selection coefficient `s` against recessive `aa`:
     /// `(1, 1, 1 − s)`.
     pub fn dominant(s: f64) -> Result<Self, EvolutionError> {
@@ -82,18 +105,8 @@ impl Fitness {
     /// dominance coefficient `h ∈ [0, 1]` and selection `s ∈ [0, 1]`:
     /// `w_AA = 1`, `w_Aa = 1 − hs`, `w_aa = 1 − s`.
     pub fn deleterious_recessive(s: f64, h: f64) -> Result<Self, EvolutionError> {
-        if !s.is_finite() || !(0.0..=1.0).contains(&s) {
-            return Err(EvolutionError::InvalidParameter {
-                name: "s",
-                value: s,
-            });
-        }
-        if !h.is_finite() || !(0.0..=1.0).contains(&h) {
-            return Err(EvolutionError::InvalidParameter {
-                name: "h",
-                value: h,
-            });
-        }
+        validate_unit_interval("s", s)?;
+        validate_unit_interval("h", h)?;
         Self::new(1.0, 1.0 - h * s, 1.0 - s)
     }
 
@@ -221,4 +234,39 @@ pub fn mean_fixation_time_neutral(n: u32, p: f64) -> f64 {
         return 4.0 * f64::from(n) * (1.0 - 0.5 * p);
     }
     -4.0 * f64::from(n) * ((1.0 - p) / p) * ln(1.0 - p)
+}
+
+/// Validates that a selection or dominance coefficient is finite and lies in `[0, 1]`.
+fn validate_unit_interval(name: &'static str, value: f64) -> Result<(), EvolutionError> {
+    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+        return Err(EvolutionError::InvalidParameter { name, value });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `validate_unit_interval` accepts finite `[0, 1]` boundaries and
+    /// interior values while rejecting negative, above-one, and non-finite inputs.
+    #[test]
+    fn validate_unit_interval_accepts_closed_unit_and_rejects_out_of_range() {
+        assert!(validate_unit_interval("s", 0.0).is_ok());
+        assert!(validate_unit_interval("s", 0.5).is_ok());
+        assert!(validate_unit_interval("s", 1.0).is_ok());
+
+        for bad in [
+            -1e-12,
+            1.0 + 1e-12,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ] {
+            assert!(matches!(
+                validate_unit_interval("s", bad),
+                Err(EvolutionError::InvalidParameter { name: "s", .. })
+            ));
+        }
+    }
 }

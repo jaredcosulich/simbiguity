@@ -1931,6 +1931,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `validate_positive_unit` accepts finite `(0, 1]` values and rejects zero, negative, above-one, and non-finite inputs.",
+      "file": "crates/simbiguity-evolution/src/balance.rs",
+      "format": "cargo",
+      "key": "balance::tests::validate_positive_unit_accepts_half_open_unit_and_rejects_invalid",
+      "line": 95,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A balanced Wheatstone bridge carries no current through its bridge resistor — a topology no series/parallel reduction handles.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -12118,6 +12127,15 @@
       "key": "determinism_tests::tests::validate_determinism_toml_catches_invalid_goldens",
       "line": 266,
       "registeredAt": "2026-12-15T20:28:25.403703564+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With `Mutation::none()`, `deterministic_step` must match `selection_step` bit-for-bit (`to_bits()`) at every generation across multiplicative, recessive-lethal, and overdominant selection regimes.",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "deterministic_step_without_mutation_matches_selection_step",
+      "line": 177,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
       "runner": "cargo"
     },
     {
@@ -30411,7 +30429,7 @@
       "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
       "format": "cargo",
       "key": "monte_carlo_invariance_tests::pencil_beam_default_is_unchanged",
-      "line": 161,
+      "line": 171,
       "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
       "runner": "cargo"
     },
@@ -30792,6 +30810,24 @@
       "key": "multigrid::tests::v_cycle_is_symmetric_positive_definite_across_domains",
       "line": 440,
       "registeredAt": "2026-12-08T19:06:15.662531067+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Fitness::multiplicative`, `Fitness::overdominant`, `overdominant_equilibrium`, and `overdominant_contraction` accept valid boundary values and reject out-of-range or non-finite parameters with `EvolutionError::InvalidParameter`.",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "multiplicative_and_overdominant_constructors_reject_invalid_s",
+      "line": 218,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Multiplicative fitness `w = ((1+s)², 1+s, 1)` turns diploid selection into the exact geometric odds law `p_t / q_t = (1 + s)^t · (p_0 / q_0)`: for `s = 0.05` and `p_0 = 0.01`, `p_100 = 0.5705013` within `±1e-12` of the exact closed form.",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "multiplicative_selection_odds_grow_geometrically",
+      "line": 15,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
       "runner": "cargo"
     },
     {
@@ -33335,6 +33371,24 @@
       "key": "over_damped_spring_matches_the_two_exponentials",
       "line": 232,
       "registeredAt": "2027-01-02T06:49:13.112419411+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Near the interior overdominant equilibrium `p̂ = 0.6` (`s = 0.2, t = 0.3`), deviations contract each generation by `λ = 1 − (st/(s+t)) / w̄(p̂) = 19/22` (`0.8636364`): mean `e_{n+1}/e_n` over generations 10..30 from `p_0 = 0.6 + 1e-4` matches `19/22` within `±1e-4`.",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "overdominance_contracts_by_nineteen_twenty_seconds",
+      "line": 130,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Heterozygote advantage `w = (1 − s, 1, 1 − t)` with `s = 0.2, t = 0.3` settles to the interior equilibrium `p̂ = t / (s + t) = 0.6` within `±1e-9` after 300 generations from both below (`p_0 = 0.1`) and above (`p_0 = 0.9`).",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "overdominance_settles_at_t_over_s_plus_t",
+      "line": 92,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
       "runner": "cargo"
     },
     {
@@ -39951,6 +40005,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A completely recessive lethal (`w = (1, 1, 0)`) obeys the exact harmonic decay `q_t = q_0 / (1 + t · q_0)`: starting from `q_0 = 0.5`, `q_100 = 1 / 102 = 0.00980392...` within `±1e-12`.",
+      "file": "crates/simbiguity-evolution/tests/selection_exact.rs",
+      "format": "cargo",
+      "key": "recessive_lethal_frequency_falls_as_q0_over_one_plus_t_q0",
+      "line": 61,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bed-slope correction cancels hydrostatic pressure imbalance exactly for a lake at rest.",
       "format": "cargo",
       "key": "reconstruct::tests::bed_slope_correction_cancels_lake_at_rest_pressure",
@@ -44143,6 +44206,15 @@
       "key": "seir_rises_at_about_half_the_sir_rate",
       "line": 172,
       "registeredAt": "2027-01-02T04:12:16.987438990+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `validate_unit_interval` accepts finite `[0, 1]` boundaries and interior values while rejecting negative, above-one, and non-finite inputs.",
+      "file": "crates/simbiguity-evolution/src/selection.rs",
+      "format": "cargo",
+      "key": "selection::tests::validate_unit_interval_accepts_closed_unit_and_rejects_out_of_range",
+      "line": 254,
+      "registeredAt": "2027-01-02T10:49:15.728928433+00:00",
       "runner": "cargo"
     },
     {
@@ -51468,7 +51540,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_computes_weighted_mean_path_length_across_exits",
-      "line": 423,
+      "line": 418,
       "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
       "runner": "cargo"
     },
@@ -51477,7 +51549,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_normalizes_radial_bins_and_layer_sensitivity",
-      "line": 325,
+      "line": 320,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -51486,7 +51558,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_prioritizes_detector_ring_sample_paths",
-      "line": 367,
+      "line": 362,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -51495,7 +51567,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_tracks_outcomes_and_truncated_count",
-      "line": 257,
+      "line": 252,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97401,7 +97473,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::absorption_and_roulette_is_unbiased_and_does_not_double_count",
-      "line": 327,
+      "line": 322,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97410,7 +97482,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::absorption_and_roulette_terminates_pure_absorber",
-      "line": 312,
+      "line": 307,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97419,7 +97491,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::distance_to_boundary_covers_all_directions",
-      "line": 301,
+      "line": 296,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97428,7 +97500,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::sample_lambertian_direction_matches_cosine_hemisphere_moments",
-      "line": 363,
+      "line": 358,
       "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
       "runner": "cargo"
     },

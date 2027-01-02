@@ -4,8 +4,8 @@
 // Entry points:
 //   - step_wave           : advances double-buffered `rgba32float` heightfield (h_cur, h_prev)
 //   - clear_caustics      : zeros RGB fixed-point atomic floor accumulation buffer
-//   - splat_caustics      : Snell refraction + Fresnel transmittance + periodic bilinear scatter
-//                           (weights sum to exact 1.0 -> energy conserving per RGB channel)
+//   - splat_caustics      : Snell refraction + Fresnel transmittance + periodic exact integrated
+//                           unit-box scatter (weights sum to exact 1.0 -> energy conserving per RGB channel)
 //   - resolve_caustics_tex: writes spectral caustic floor RGBA8 & water surface normal RGBA8
 //                           directly to storage textures for zero-readback WebGPUExecutor hand-off.
 
@@ -186,29 +186,87 @@ fn refract_vertex(
   return vec3<f32>(tx_l2 * s, tz_l2 * s, e_cell);
 }
 
-fn atomic_splat_bilinear(w: i32, h_rows: i32, fx: f32, fz: f32, energy: f32, ch: u32) {
-  let ix0_raw = i32(floor(fx));
-  let iz0_raw = i32(floor(fz));
-  let u = fx - f32(ix0_raw);
-  let v = fz - f32(iz0_raw);
+fn box_segment_weight(lo: f32, hi: f32, k: i32, inv_span: f32) -> f32 {
+  let kf = f32(k);
+  let ov = min(hi, kf + 1.0) - max(lo, kf);
+  return select(0.0, ov * inv_span, ov > 0.0);
+}
 
-  let ix0 = wrap_coord(ix0_raw, w);
-  let iz0 = wrap_coord(iz0_raw, h_rows);
-  let ix1 = wrap_coord(ix0 + 1, w);
-  let iz1 = wrap_coord(iz0 + 1, h_rows);
-
+fn atomic_splat_rect_box(
+  w: i32,
+  h_rows: i32,
+  x0: f32,
+  x1: f32,
+  z0: f32,
+  z1: f32,
+  energy: f32,
+  ch: u32,
+) {
   let total_q = u32(round(energy * ACCUM_SCALE));
-  let w00 = u32(round(f32(total_q) * (1.0 - u) * (1.0 - v)));
-  let w10 = u32(round(f32(total_q) * u * (1.0 - v)));
-  let w01 = u32(round(f32(total_q) * (1.0 - u) * v));
-  let sum3 = w00 + w10 + w01;
-  let w11 = select(0u, total_q - sum3, total_q >= sum3);
+  if (total_q == 0u) {
+    return;
+  }
+
+  let x_lo = min(x0, x1) + 0.5;
+  let x_hi = max(x0, x1) + 0.5;
+  let z_lo = min(z0, z1) + 0.5;
+  let z_hi = max(z0, z1) + 0.5;
+
+  let bz0 = i32(floor(z_lo));
+  let span_z = z_hi - z_lo;
+  var bz1 = bz0;
+  var inv_span_z = 0.0;
+  if (span_z > 1e-6) {
+    bz1 = i32(floor(z_hi));
+    if (z_hi == f32(bz1) && bz1 > bz0) {
+      bz1 = bz1 - 1;
+    }
+    inv_span_z = 1.0 / span_z;
+  }
+
+  let bx0 = i32(floor(x_lo));
+  let span_x = x_hi - x_lo;
+  var bx1 = bx0;
+  var inv_span_x = 0.0;
+  if (span_x > 1e-6) {
+    bx1 = i32(floor(x_hi));
+    if (x_hi == f32(bx1) && bx1 > bx0) {
+      bx1 = bx1 - 1;
+    }
+    inv_span_x = 1.0 / span_x;
+  }
 
   let uw = u32(w);
-  atomicAdd(&accum_rgb[(u32(iz0) * uw + u32(ix0)) * 3u + ch], w00);
-  atomicAdd(&accum_rgb[(u32(iz0) * uw + u32(ix1)) * 3u + ch], w10);
-  atomicAdd(&accum_rgb[(u32(iz1) * uw + u32(ix0)) * 3u + ch], w01);
-  atomicAdd(&accum_rgb[(u32(iz1) * uw + u32(ix1)) * 3u + ch], w11);
+  var rem_z = total_q;
+  for (var kz = bz0; kz <= bz1; kz = kz + 1) {
+    var row_q = rem_z;
+    if (kz < bz1) {
+      let wz = box_segment_weight(z_lo, z_hi, kz, inv_span_z);
+      row_q = min(rem_z, u32(round(f32(total_q) * wz)));
+      rem_z = rem_z - row_q;
+    } else {
+      rem_z = 0u;
+    }
+    if (row_q == 0u) {
+      continue;
+    }
+    let iz = u32(wrap_coord(kz, h_rows));
+    var rem_x = row_q;
+    for (var kx = bx0; kx <= bx1; kx = kx + 1) {
+      var cell_q = rem_x;
+      if (kx < bx1) {
+        let wx = box_segment_weight(x_lo, x_hi, kx, inv_span_x);
+        cell_q = min(rem_x, u32(round(f32(row_q) * wx)));
+        rem_x = rem_x - cell_q;
+      } else {
+        rem_x = 0u;
+      }
+      if (cell_q > 0u) {
+        let ix = u32(wrap_coord(kx, w));
+        atomicAdd(&accum_rgb[(iz * uw + ix) * 3u + ch], cell_q);
+      }
+    }
+  }
 }
 
 fn splat_channel_quad(
@@ -233,28 +291,46 @@ fn splat_channel_quad(
   let r01 = refract_vertex(w, h_rows, x, y1, sun, depth, inv_cell, n_water);
   let r11 = refract_vertex(w, h_rows, x1, y1, sun, depth, inv_cell, n_water);
 
-  let bx = abs(r10.x - r00.x) + abs(r01.x - r00.x) + abs(r11.x - r10.x);
-  let bz = abs(r10.y - r00.y) + abs(r01.y - r00.y) + abs(r11.y - r10.y);
   let fi = f32(x);
   let fj = f32(y);
+  let x00 = fi + r00.x;
+  let z00 = fj + r00.y;
+  let x10 = fi + 1.0 + r10.x;
+  let z10 = fj + r10.y;
+  let x01 = fi + r01.x;
+  let z01 = fj + 1.0 + r01.y;
+  let x11 = fi + 1.0 + r11.x;
+  let z11 = fj + 1.0 + r11.y;
 
-  if (bx <= 0.5 && bz <= 0.5) {
-    let cx = fi + 0.25 * (r00.x + r10.x + r01.x + r11.x);
-    let cz = fj + 0.25 * (r00.y + r10.y + r01.y + r11.y);
-    atomic_splat_bilinear(w, h_rows, cx, cz, e_cell, ch);
-    return;
+  let shear = max(
+    max(abs(r01.x - r00.x), abs(r11.x - r10.x)),
+    max(abs(r10.y - r00.y), abs(r11.y - r01.y)),
+  );
+  var k: i32 = 1;
+  if (shear > 0.25) {
+    k = clamp(i32(floor(2.0 * shear)) + 1, 2, 4);
   }
-  let sub_f = clamp(ceil(max(bx, bz) * 2.0), 2.0, 6.0);
-  let sub = i32(sub_f);
-  let inv_sub = 1.0 / sub_f;
-  let sub_e = e_cell * inv_sub * inv_sub;
-  for (var sj = 0; sj < sub; sj = sj + 1) {
-    let tv = (f32(sj) + 0.5) * inv_sub;
-    for (var si = 0; si < sub; si = si + 1) {
-      let tu = (f32(si) + 0.5) * inv_sub;
-      let dx = mix(mix(r00.x, r10.x, tu), mix(r01.x, r11.x, tu), tv);
-      let dz = mix(mix(r00.y, r10.y, tu), mix(r01.y, r11.y, tu), tv);
-      atomic_splat_bilinear(w, h_rows, fi + tu - 0.5 + dx, fj + tv - 0.5 + dz, sub_e, ch);
+  let inv_k = 1.0 / f32(k);
+  let sub_e = e_cell * inv_k * inv_k;
+  for (var b: i32 = 0; b < k; b = b + 1) {
+    let v0 = f32(b) * inv_k;
+    let v1 = f32(b + 1) * inv_k;
+    let vm = 0.5 * (v0 + v1);
+    let lx = x00 + (x01 - x00) * vm;
+    let rx = x10 + (x11 - x10) * vm;
+    let tz0 = z00 + (z01 - z00) * v0;
+    let tz1 = z10 + (z11 - z10) * v0;
+    let bz0 = z00 + (z01 - z00) * v1;
+    let bz1 = z10 + (z11 - z10) * v1;
+    for (var a: i32 = 0; a < k; a = a + 1) {
+      let u0 = f32(a) * inv_k;
+      let u1 = f32(a + 1) * inv_k;
+      let um = 0.5 * (u0 + u1);
+      let sx0 = lx + (rx - lx) * u0;
+      let sx1 = lx + (rx - lx) * u1;
+      let sz0 = tz0 + (tz1 - tz0) * um;
+      let sz1 = bz0 + (bz1 - bz0) * um;
+      atomic_splat_rect_box(w, h_rows, sx0, sx1, sz0, sz1, sub_e, ch);
     }
   }
 }

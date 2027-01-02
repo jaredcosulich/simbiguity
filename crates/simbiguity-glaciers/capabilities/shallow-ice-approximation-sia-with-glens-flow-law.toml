@@ -1,6 +1,6 @@
 [[capability]]
 name = "Shallow-ice approximation (SIA) with Glen's flow law"
-description = "Non-linear viscous ice deformation (Glen exponent n = 3) with Cuffey & Paterson (2010) Arrhenius temperature-dependent rate factor A(T), reproducing the analytical inclined-slab surface velocity 2A/(n+1)·(ρg sin α)^n·H^(n+1), the Vialov (1958) steady-state ice-cap profile, and the time-dependent 2D axisymmetric Halfar (1983) / Bueler et al. (2005) Test B spreading dome (at dx = 1000 m to t = 16·t0: 0.015% central thickness error, 0.227% max interior error over r ≤ 0.75·R(t), 1.2e-15 relative volume drift, 0.80-cell margin radius error, and 3.44× interior error reduction from dx = 2000 m to 1000 m) over arbitrary bed heightfields."
+description = "Non-linear viscous ice deformation (Glen exponent n = 3) with Cuffey & Paterson (2010) Arrhenius temperature-dependent rate factor A(T), reproducing the analytical inclined-slab surface velocity 2A/(n+1)·(ρg sin α)^n·H^(n+1), Nye's (1960) kinematic-wave speed c = (n+1)·u_s = 7.30043 m/yr (4× the surface ice speed) with volume conservation and time-step invariance on a 100 m, 5° slab, the Vialov (1958) steady-state ice-cap profile, and the time-dependent 2D axisymmetric Halfar (1983) / Bueler et al. (2005) Test B spreading dome (at dx = 1000 m to t = 16·t0: 0.015% central thickness error, 0.227% max interior error over r ≤ 0.75·R(t), 1.2e-15 relative volume drift, 0.80-cell margin radius error, and 3.44× interior error reduction from dx = 2000 m to 1000 m) over arbitrary bed heightfields."
 demo = "demos/glaciers/#scene=grow"
 model = "Mahaffy (1976) staggered-grid finite-volume Shallow-Ice Approximation (SIA) with Glen's flow law (n = 3) and adaptive CFL substepping."
 assumptions = [
@@ -15,6 +15,7 @@ references = [
     { title = "Bueler, Lingle, Kallen-Brown, Covey & Bowman, Exact solutions and verification of numerical models for isothermal ice sheets, J. Glaciol. 51(173):291-306 (2005)", url = "https://doi.org/10.3189/172756505781829449" },
     { title = "Mahaffy, A three-dimensional numerical model of ice sheets: tests on the Barnes Ice Cap, J. Geophys. Res. 81 (1976)", url = "https://doi.org/10.1029/JC081i006p01059" },
     { title = "Raymond, Flow in a transverse section of Athabasca Glacier, Alberta, Canada, J. Glaciol. 10(58):55-84 (1971)", url = "https://doi.org/10.3189/S0022143000012995" },
+    { title = "Nye, The response of glaciers and ice-sheets to seasonal and climatic changes, Proc. R. Soc. Lond. A 256(1287):559-584 (1960)", url = "https://doi.org/10.1098/rspa.1960.0127" },
     { title = "Nye, The flow of a glacier in a channel of rectangular, elliptic, or parabolic cross-section, J. Glaciol. 5(41):661-690 (1965)", url = "https://doi.org/10.3189/S0022143000018670" },
 ]
 proves = [
@@ -23,4 +24,8 @@ proves = [
     "tests/acceptance::ice_volume_matches_mass_balance",
     "tests/acceptance::halfar_dome_spreads_at_the_analytic_rate",
     "tests/acceptance::halfar_error_shrinks_with_grid_refinement",
+    "tests/kinematic_wave::surge_bump_travels_at_nye_kinematic_wave_speed",
+    "tests/kinematic_wave::surge_bump_outruns_the_ice_four_to_one",
+    "tests/kinematic_wave::surge_bump_keeps_its_volume",
+    "tests/kinematic_wave::surge_bump_speed_does_not_depend_on_the_time_step",
 ]

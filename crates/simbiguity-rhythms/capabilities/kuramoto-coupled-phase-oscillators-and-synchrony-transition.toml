@@ -1,6 +1,6 @@
 [[capability]]
 name = "Kuramoto coupled phase oscillators and synchrony transition"
-description = "Population of N coupled phase oscillators with Lorentzian or Gaussian natural frequencies, all-to-all O(N) or dense-matrix coupling, Euler–Maruyama noise, and the complex order parameter r·e^(iψ)."
+description = "Population of N coupled phase oscillators with Lorentzian or Gaussian natural frequencies, all-to-all O(N) or dense-matrix coupling, Euler–Maruyama noise, and the complex order parameter r·e^(iψ), whose synchrony rise from wrapped-Cauchy initial phases follows the exact Ott–Antonsen curve r(t)² = r∞² / (1 + (r∞²/r₀² − 1)·e^{−(K − 2γ)t})."
 demo = "demos/rhythms/#panel=fireflies&k=2.4"
 model = "Kuramoto mean-field phase dynamics dθ_i/dt = ω_i + (1/N) Σ_j K_ij sin(θ_j − θ_i) + σ ξ_i(t) integrated by fixed-step RK4 with Euler–Maruyama noise."
 assumptions = [
@@ -12,6 +12,7 @@ valid_range = "N >= 1, finite natural frequencies and coupling weights, non-nega
 references = [
     { title = "Kuramoto, Self-entrainment of a population of coupled non-linear oscillators, Lecture Notes in Physics 39:420-422 (1975)", url = "https://doi.org/10.1007/BFb0013365" },
     { title = "Strogatz, From Kuramoto to Crawford, Physica D 143(1-4):1-20 (2000)", url = "https://doi.org/10.1016/S0167-2789(00)00094-4" },
+    { title = "Ott & Antonsen, Low dimensional behavior of large systems of globally coupled oscillators, Chaos 18, 037113 (2008)", url = "https://doi.org/10.1063/1.2930766" },
     { title = "Kuramoto model (Wikipedia)", url = "https://en.wikipedia.org/wiki/Kuramoto_model" },
 ]
 proves = [
@@ -23,4 +24,10 @@ proves = [
     "tests/acceptance::gaussian_theoretical_order_solves_self_consistency",
     "tests/acceptance::gaussian_theoretical_order_vanishes_below_critical",
     "tests/acceptance::same_seed_same_rhythm",
+    "tests/ott_antonsen::ott_antonsen_start_has_the_requested_order",
+    "tests/ott_antonsen::synchrony_rises_as_ott_antonsen_predicts_at_one_second",
+    "tests/ott_antonsen::synchrony_is_half_built_at_ln_eleven_point_five",
+    "tests/ott_antonsen::synchrony_rises_as_ott_antonsen_predicts_at_five_seconds",
+    "tests/ott_antonsen::synchrony_settles_on_root_one_minus_kc_over_k",
+    "tests/ott_antonsen::weaker_coupling_rises_more_slowly",
 ]

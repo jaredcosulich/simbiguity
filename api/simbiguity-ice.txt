@@ -115,6 +115,7 @@ pack.rs: impl IcePack :: pub fn new(width: usize, height: usize, initial_concent
 pack.rs: impl IcePack :: pub fn params(&self) -> PackParams
 pack.rs: impl IcePack :: pub fn forcing(&self) -> PackForcing
 pack.rs: impl IcePack :: pub fn set_land(&mut self, x: usize, y: usize, is_land: bool)
+pack.rs: impl IcePack :: pub fn set_cell(&mut self, x: usize, y: usize, concentration: f64, thickness_m: f64) -> Result<(), IceError>
 pack.rs: impl IcePack :: pub fn perturb_floes(&mut self, thickness_jitter: f64)
 pack.rs: impl IcePack :: pub fn wind_factor(&self) -> f64
 pack.rs: impl IcePack :: pub fn step_with_forcing(&mut self, dt_s: f64, forcing: PackForcing)
@@ -146,6 +147,7 @@ pack_state.rs: PackInput :: Forcing(PackForcing)
 pack_state.rs: pub struct PackState
 pack_state.rs: struct PackState :: pub width: usize
 pack_state.rs: struct PackState :: pub height: usize
+pack_state.rs: struct PackState :: pub cell_size_m: f64
 pack_state.rs: struct PackState :: pub elapsed_s: f64
 pack_state.rs: struct PackState :: pub concentration: Vec<f64>
 pack_state.rs: struct PackState :: pub thickness: Vec<f64>
@@ -158,6 +160,7 @@ pack_state.rs: impl PackState :: pub fn max_ridge_thickness_m(&self) -> f64
 pack_state.rs: impl PackState :: pub fn mean_thickness_m(&self) -> f64
 pack_state.rs: impl PackState :: pub fn thickness_at(&self, x: usize, y: usize) -> f64
 pack_state.rs: impl PackState :: pub fn concentration_at(&self, x: usize, y: usize) -> f64
+pack_state.rs: impl PackState :: pub fn volume_moments(&self) -> (f64, f64, f64, f64, f64)
 safety.rs: pub const GOLD_RECOMMENDED_A: f64 = 3.5
 safety.rs: pub const GOLD_FAILURE_A: f64 = 17.5
 safety.rs: pub const SNOW_ICE_EQUIVALENCE: f64 = 0.5

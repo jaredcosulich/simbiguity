@@ -974,6 +974,7 @@ world.rs: struct World :: pub attractors: alloc::vec::Vec<Attractor>
 world.rs: struct World :: pub mutual_gravity: Option<f64>
 world.rs: struct World :: pub time: f64
 world.rs: struct World :: pub drags: alloc::vec::Vec<(ParticleId, f64)>
+world.rs: struct World :: pub quadratic_drags: alloc::vec::Vec<(ParticleId, f64)>
 world.rs: struct World :: pub drives: alloc::vec::Vec<(ParticleId, crate::forces::Drive)>
 world.rs: struct World :: pub cloths: alloc::vec::Vec<crate::cloth::Cloth>
 world.rs: struct World :: pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>
@@ -1023,6 +1024,8 @@ world_energy.rs: impl World :: pub fn compute_energy(&self) -> Energy
 world_forces.rs: impl World :: pub fn add_drive(&mut self, particle: ParticleId, drive: crate::forces::Drive) -> Result<(), PhysicsError>
 world_forces.rs: impl World :: pub fn add_drag(&mut self, particle: ParticleId, c: f64) -> Result<(), PhysicsError>
 world_forces.rs: impl World :: pub fn apply_drags(&mut self)
+world_forces.rs: impl World :: pub fn add_quadratic_drag(&mut self, particle: ParticleId, c: f64) -> Result<(), PhysicsError>
+world_forces.rs: impl World :: pub fn apply_quadratic_drags(&mut self)
 world_forces.rs: impl World :: pub fn apply_drives(&mut self, time: f64)
 world_forces.rs: impl World :: pub fn apply_gravity(&mut self)
 world_forces.rs: impl World :: pub fn apply_external_pushes(&mut self, active_pushes: &[(ParticleId, Vec3)])

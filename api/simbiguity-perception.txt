@@ -61,6 +61,7 @@ lib.rs: pub use psychometric::{PsychometricFunction, PsychometricKind, Staircase
 lib.rs: pub use reaction::{donders_subtraction, hick_hyman_rt, hick_rt, DondersEstimate, ExGaussian, ReactionInput, ReactionSim, ReactionState}
 lib.rs: pub use retinotopy::{cortical_distance_mm, cortical_to_visual, find_equivalent_lesions, lesions_from_scotoma, magnification_mm_per_deg, scotoma_iou, scotoma_mask, visual_to_cortical, BlindSpot, CorticalLesion, CorticalPoint, Eye, Hemisphere, LesionCandidate, RetinotopyParams, VisualPoint, HORTON_HOYT_A_MM, HORTON_HOYT_OFFSET_DEG, MAX_ECCENTRICITY_DEG}
 lib.rs: pub use weber::{fechner_sensation, jnd, stevens_magnitude, stevens_ratio, weber_fraction, Modality}
+psychometric.rs: pub use crate::staircase::{Staircase, StaircaseInput, StaircaseState, StaircaseStepMode, StaircaseTrial}
 psychometric.rs: pub enum PsychometricKind
 psychometric.rs: PsychometricKind :: CumulativeNormal
 psychometric.rs: PsychometricKind :: Weibull
@@ -80,36 +81,6 @@ psychometric.rs: impl StaircaseRule :: pub const fn one_down_one_up() -> Self
 psychometric.rs: impl StaircaseRule :: pub const fn two_down_one_up() -> Self
 psychometric.rs: impl StaircaseRule :: pub const fn three_down_one_up() -> Self
 psychometric.rs: impl StaircaseRule :: pub fn target_proportion(self) -> f64
-psychometric.rs: pub enum StaircaseStepMode
-psychometric.rs: StaircaseStepMode :: Linear(f64)
-psychometric.rs: StaircaseStepMode :: Geometric(f64)
-psychometric.rs: impl StaircaseStepMode :: pub fn validate(self) -> Result<Self, PerceptionError>
-psychometric.rs: pub struct StaircaseTrial
-psychometric.rs: struct StaircaseTrial :: pub trial_index: usize
-psychometric.rs: struct StaircaseTrial :: pub stimulus: f64
-psychometric.rs: struct StaircaseTrial :: pub correct: bool
-psychometric.rs: struct StaircaseTrial :: pub reversal: bool
-psychometric.rs: pub struct StaircaseState
-psychometric.rs: struct StaircaseState :: pub rule: StaircaseRule
-psychometric.rs: struct StaircaseState :: pub step_mode: StaircaseStepMode
-psychometric.rs: struct StaircaseState :: pub current_stimulus: f64
-psychometric.rs: struct StaircaseState :: pub min_stimulus: f64
-psychometric.rs: struct StaircaseState :: pub max_stimulus: f64
-psychometric.rs: struct StaircaseState :: pub trials_completed: usize
-psychometric.rs: struct StaircaseState :: pub correct_streak: u32
-psychometric.rs: struct StaircaseState :: pub incorrect_streak: u32
-psychometric.rs: struct StaircaseState :: pub last_response: Option<bool>
-psychometric.rs: struct StaircaseState :: pub reversals: Vec<f64>
-psychometric.rs: struct StaircaseState :: pub history: Vec<StaircaseTrial>
-psychometric.rs: impl StaircaseState :: pub fn estimated_threshold(&self) -> Option<f64>
-psychometric.rs: pub enum StaircaseInput
-psychometric.rs: StaircaseInput :: Respond(bool)
-psychometric.rs: StaircaseInput :: SetModelObserver(Option<PsychometricFunction>)
-psychometric.rs: StaircaseInput :: SetStepMode(StaircaseStepMode)
-psychometric.rs: pub struct Staircase
-psychometric.rs: impl Staircase :: pub fn try_new(rule: StaircaseRule, initial_stimulus: f64, step_mode: StaircaseStepMode, min_stimulus: f64, max_stimulus: f64, seed: u64) -> Result<Self, PerceptionError>
-psychometric.rs: impl Staircase :: pub fn with_model_observer(mut self, observer: PsychometricFunction) -> Self
-psychometric.rs: impl Staircase :: pub fn record_response(&mut self, correct: bool) -> StaircaseTrial
 reaction.rs: pub struct ExGaussian
 reaction.rs: struct ExGaussian :: pub mu: f64
 reaction.rs: struct ExGaussian :: pub sigma: f64
@@ -201,6 +172,37 @@ retinotopy_lesions.rs: struct LesionCandidate :: pub match_iou: f64
 retinotopy_lesions.rs: struct LesionCandidate :: pub extends_beyond_v1_or_blind_spot: bool
 retinotopy_lesions.rs: pub fn lesions_from_scotoma(blind_points: &[VisualPoint], params: RetinotopyParams) -> Result<Vec<CorticalLesion>, PerceptionError>
 retinotopy_lesions.rs: pub fn find_equivalent_lesions(target_lesion: CorticalLesion, probe_grid: &[VisualPoint], monocular_eye: Option<Eye>, params: RetinotopyParams) -> Vec<LesionCandidate>
+staircase.rs: pub enum StaircaseStepMode
+staircase.rs: StaircaseStepMode :: Linear(f64)
+staircase.rs: StaircaseStepMode :: Geometric(f64)
+staircase.rs: impl StaircaseStepMode :: pub fn validate(self) -> Result<Self, PerceptionError>
+staircase.rs: pub struct StaircaseTrial
+staircase.rs: struct StaircaseTrial :: pub trial_index: usize
+staircase.rs: struct StaircaseTrial :: pub stimulus: f64
+staircase.rs: struct StaircaseTrial :: pub correct: bool
+staircase.rs: struct StaircaseTrial :: pub reversal: bool
+staircase.rs: pub struct StaircaseState
+staircase.rs: struct StaircaseState :: pub rule: StaircaseRule
+staircase.rs: struct StaircaseState :: pub step_mode: StaircaseStepMode
+staircase.rs: struct StaircaseState :: pub current_stimulus: f64
+staircase.rs: struct StaircaseState :: pub min_stimulus: f64
+staircase.rs: struct StaircaseState :: pub max_stimulus: f64
+staircase.rs: struct StaircaseState :: pub trials_completed: usize
+staircase.rs: struct StaircaseState :: pub correct_streak: u32
+staircase.rs: struct StaircaseState :: pub incorrect_streak: u32
+staircase.rs: struct StaircaseState :: pub last_response: Option<bool>
+staircase.rs: struct StaircaseState :: pub reversals: Vec<f64>
+staircase.rs: struct StaircaseState :: pub history: Vec<StaircaseTrial>
+staircase.rs: impl StaircaseState :: pub fn estimated_threshold(&self) -> Option<f64>
+staircase.rs: pub enum StaircaseInput
+staircase.rs: StaircaseInput :: Respond(bool)
+staircase.rs: StaircaseInput :: SetModelObserver(Option<PsychometricFunction>)
+staircase.rs: StaircaseInput :: SetStepMode(StaircaseStepMode)
+staircase.rs: pub struct Staircase
+staircase.rs: impl Staircase :: pub fn try_new(rule: StaircaseRule, initial_stimulus: f64, step_mode: StaircaseStepMode, min_stimulus: f64, max_stimulus: f64, seed: u64) -> Result<Self, PerceptionError>
+staircase.rs: impl Staircase :: pub fn with_model_observer(mut self, observer: PsychometricFunction) -> Self
+staircase.rs: impl Staircase :: pub fn record_response(&mut self, correct: bool) -> StaircaseTrial
+staircase_chain.rs: impl StaircaseRule :: pub fn stationary_levels(self, observer: PsychometricFunction, lattice_min: f64, lattice_max: f64, step: f64) -> Result<Vec<(f64, f64)>, PerceptionError>
 weber.rs: pub enum Modality
 weber.rs: Modality :: Brightness
 weber.rs: Modality :: Loudness

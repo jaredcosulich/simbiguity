@@ -45,7 +45,7 @@ lib.rs: pub use chromophores::{haemoglobin_isosbestic_nm, hbo2_extinction, hbr_e
 lib.rs: pub use diffusion::{banana_sensitivity, boundary_factor_a, differential_pathlength_factor, diffuse_reflectance, effective_internal_reflectance, fresnel_reflectance, mean_photon_pathlength, slab_transmittance, specular_reflectance}
 lib.rs: pub use error::TurbidError
 lib.rs: pub use medium::{finger_tissue_at, marble_jensen, milk_jensen, skin_jensen, wax_candle, Layer, LayeredSlab, OpticalMedium, RgbMedium}
-lib.rs: pub use monte_carlo::{run_monte_carlo, sample_henyey_greenstein_cos, MonteCarloConfig, MonteCarloResult, PhotonOutcome, PhotonPath}
+lib.rs: pub use monte_carlo::{run_monte_carlo, sample_henyey_greenstein_cos, MonteCarloConfig, MonteCarloResult, PhotonOutcome, PhotonPath, SourceMode}
 lib.rs: pub use spectroscopy::{forward_optical_density, optical_density_change, solve_mbll, subtract_short_channel, subtract_superficial_od, HaemoglobinChange, ShortChannelResult}
 medium.rs: pub struct OpticalMedium
 medium.rs: struct OpticalMedium :: pub mu_a: f64
@@ -82,6 +82,9 @@ medium.rs: impl LayeredSlab :: pub fn layer_bounds(&self) -> Vec<(f64, f64)>
 medium.rs: impl LayeredSlab :: pub fn adult_head_fnirs(wavelength_nm: f64, brain_delta_hbo2_um: f64, brain_delta_hbr_um: f64, scalp_delta_hbo2_um: f64, scalp_delta_hbr_um: f64) -> Result<Self, TurbidError>
 medium.rs: pub use crate::presets::{finger_tissue_at, marble_jensen, milk_jensen, skin_jensen, wax_candle, RgbMedium}
 monte_carlo.rs: pub use crate::tracer::sample_henyey_greenstein_cos
+monte_carlo.rs: pub enum SourceMode
+monte_carlo.rs: SourceMode :: PencilBeam
+monte_carlo.rs: SourceMode :: Lambertian
 monte_carlo.rs: pub struct MonteCarloConfig
 monte_carlo.rs: struct MonteCarloConfig :: pub photons: usize
 monte_carlo.rs: struct MonteCarloConfig :: pub seed: u64
@@ -90,11 +93,13 @@ monte_carlo.rs: struct MonteCarloConfig :: pub max_radius_m: f64
 monte_carlo.rs: struct MonteCarloConfig :: pub max_steps: usize
 monte_carlo.rs: struct MonteCarloConfig :: pub record_paths: usize
 monte_carlo.rs: struct MonteCarloConfig :: pub detector_ring: Option<(f64, f64)>
+monte_carlo.rs: struct MonteCarloConfig :: pub source_mode: SourceMode
 monte_carlo.rs: impl MonteCarloConfig :: pub fn new(photons: usize, seed: u64) -> Self
 monte_carlo.rs: impl MonteCarloConfig :: pub fn with_radial_grid(mut self, radial_bins: usize, max_radius_m: f64) -> Self
 monte_carlo.rs: impl MonteCarloConfig :: pub fn with_record_paths(mut self, count: usize) -> Self
 monte_carlo.rs: impl MonteCarloConfig :: pub fn with_max_steps(mut self, max_steps: usize) -> Self
 monte_carlo.rs: impl MonteCarloConfig :: pub fn with_detector_ring(mut self, centre_m: f64, half_width_m: f64) -> Self
+monte_carlo.rs: impl MonteCarloConfig :: pub fn with_lambertian_source(mut self) -> Self
 monte_carlo.rs: pub enum PhotonOutcome
 monte_carlo.rs: PhotonOutcome :: Reflected
 monte_carlo.rs: PhotonOutcome :: Transmitted
@@ -112,6 +117,7 @@ monte_carlo.rs: struct MonteCarloResult :: pub specular_reflectance: f64
 monte_carlo.rs: struct MonteCarloResult :: pub total_diffuse_reflectance: f64
 monte_carlo.rs: struct MonteCarloResult :: pub total_transmittance: f64
 monte_carlo.rs: struct MonteCarloResult :: pub total_absorption: f64
+monte_carlo.rs: struct MonteCarloResult :: pub mean_path_length_m: f64
 monte_carlo.rs: struct MonteCarloResult :: pub bin_width_m: f64
 monte_carlo.rs: struct MonteCarloResult :: pub reflectance_bins: Vec<f64>
 monte_carlo.rs: struct MonteCarloResult :: pub mean_path_bins: Vec<f64>

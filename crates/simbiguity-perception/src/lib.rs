@@ -66,6 +66,8 @@ pub mod psychometric;
 pub mod reaction;
 pub mod retinotopy;
 mod retinotopy_lesions;
+mod staircase;
+mod staircase_chain;
 pub mod weber;
 
 pub use detection::{

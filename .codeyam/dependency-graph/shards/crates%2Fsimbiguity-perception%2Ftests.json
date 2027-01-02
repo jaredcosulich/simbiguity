@@ -148,11 +148,11 @@
         "crates/simbiguity-perception/src/detection.rs::DetectionSim",
         "crates/simbiguity-perception/src/detection.rs::Observer",
         "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
-        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
         "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode",
         "crates/simbiguity-perception/src/reaction.rs::ExGaussian",
-        "crates/simbiguity-perception/src/reaction.rs::ReactionSim"
+        "crates/simbiguity-perception/src/reaction.rs::ReactionSim",
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode"
       ],
       "name": "same_seed_same_trials",
       "namedMethods": [
@@ -193,9 +193,9 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
-        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
         "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode"
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode"
       ],
       "name": "two_down_one_up_converges",
       "namedMethods": [
@@ -279,9 +279,7 @@
         "crates/simbiguity-perception/src/detection.rs::roc_curve",
         "crates/simbiguity-perception/src/error.rs::PerceptionError",
         "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
-        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
         "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode",
         "crates/simbiguity-perception/src/reaction.rs::ExGaussian",
         "crates/simbiguity-perception/src/reaction.rs::donders_subtraction",
         "crates/simbiguity-perception/src/reaction.rs::hick_hyman_rt",
@@ -296,6 +294,8 @@
         "crates/simbiguity-perception/src/retinotopy_lesions.rs::CorticalLesion",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs::lesions_from_scotoma",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs::scotoma_iou",
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode",
         "crates/simbiguity-perception/src/weber.rs::fechner_sensation",
         "crates/simbiguity-perception/src/weber.rs::jnd",
         "crates/simbiguity-perception/src/weber.rs::stevens_magnitude"
@@ -324,16 +324,16 @@
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-perception/src/detection.rs::Observer",
-        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
         "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode",
         "crates/simbiguity-perception/src/reaction.rs::ExGaussian",
         "crates/simbiguity-perception/src/retinotopy.rs::CorticalPoint",
         "crates/simbiguity-perception/src/retinotopy.rs::Hemisphere",
         "crates/simbiguity-perception/src/retinotopy.rs::RetinotopyParams",
         "crates/simbiguity-perception/src/retinotopy.rs::RetinotopyParams::cortical_to_visual",
         "crates/simbiguity-perception/src/retinotopy.rs::VisualPoint",
-        "crates/simbiguity-perception/src/retinotopy_lesions.rs::CorticalLesion"
+        "crates/simbiguity-perception/src/retinotopy_lesions.rs::CorticalLesion",
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode"
       ],
       "name": "public_helper_methods_are_exercised",
       "namedMethods": [
@@ -372,13 +372,13 @@
         "crates/simbiguity-perception/src/detection.rs::DetectionSim",
         "crates/simbiguity-perception/src/detection.rs::Observer",
         "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
-        "crates/simbiguity-perception/src/psychometric.rs::Staircase",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseInput",
         "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
-        "crates/simbiguity-perception/src/psychometric.rs::StaircaseStepMode",
         "crates/simbiguity-perception/src/reaction.rs::ExGaussian",
         "crates/simbiguity-perception/src/reaction.rs::ReactionInput",
-        "crates/simbiguity-perception/src/reaction.rs::ReactionSim"
+        "crates/simbiguity-perception/src/reaction.rs::ReactionSim",
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseInput",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode"
       ],
       "name": "snapshot_restore_reproduces_identical_future_across_all_sims",
       "namedMethods": [
@@ -404,6 +404,353 @@
         "unwrap",
         "with_model_observer"
       ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::BURN_IN": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase"
+      ],
+      "imports": [],
+      "name": "BURN_IN"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [],
+      "name": "LATTICE_MAX"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [],
+      "name": "LATTICE_MIN"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::MEASURE_TRIALS": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_fraction_correct_is_exactly_one_half",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase"
+      ],
+      "imports": [],
+      "name": "MEASURE_TRIALS"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_fraction_correct_is_exactly_one_half",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [],
+      "name": "SEEDS"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::START": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase"
+      ],
+      "imports": [],
+      "name": "START"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::STEP": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [],
+      "name": "STEP"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::__file_root__": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::detailed_balance_one_down": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down"
+      ],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction"
+      ],
+      "name": "detailed_balance_one_down",
+      "namedMethods": [
+        "collect",
+        "copied",
+        "eval",
+        "exp",
+        "floor",
+        "fold",
+        "into_iter",
+        "iter",
+        "len",
+        "ln",
+        "map",
+        "max",
+        "min",
+        "sum",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::distribution_mean_and_sd": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain"
+      ],
+      "imports": [],
+      "name": "distribution_mean_and_sd",
+      "namedMethods": [
+        "iter",
+        "map",
+        "powi",
+        "sqrt",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_fraction_correct_is_exactly_one_half": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::MEASURE_TRIALS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "one_up_one_down_fraction_correct_is_exactly_one_half",
+      "namedMethods": [
+        "abs",
+        "count",
+        "filter",
+        "iter",
+        "len",
+        "one_down_one_up"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::distribution_mean_and_sd",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "one_up_one_down_level_spread_matches_detailed_balance",
+      "namedMethods": [
+        "abs",
+        "collect",
+        "expect",
+        "iter",
+        "len",
+        "map",
+        "one_down_one_up",
+        "push",
+        "round",
+        "stationary_levels",
+        "sum",
+        "with_capacity",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::distribution_mean_and_sd",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "one_up_one_down_long_run_mean_is_the_threshold",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "iter",
+        "len",
+        "map",
+        "one_down_one_up",
+        "push",
+        "stationary_levels",
+        "sum",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_fraction_correct_is_exactly_one_half",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/src/staircase.rs::Staircase",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseStepMode",
+        "crates/simbiguity-perception/src/staircase.rs::StaircaseTrial",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::BURN_IN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::MEASURE_TRIALS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::START",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP"
+      ],
+      "name": "run_staircase",
+      "namedMethods": [
+        "expect",
+        "len",
+        "state",
+        "step",
+        "stimulus",
+        "to_vec",
+        "trial_index",
+        "try_new",
+        "with_model_observer"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/error.rs::PerceptionError",
+        "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction",
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::detailed_balance_one_down",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "stationary_levels_helper_matches_detailed_balance_for_one_down",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "iter",
+        "len",
+        "map",
+        "one_down_one_up",
+        "stationary_levels",
+        "sum",
+        "try_cumulative_normal",
+        "try_new",
+        "try_weibull",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::distribution_mean_and_sd",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "three_down_one_up_long_run_mean_matches_exact_chain",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "inverse",
+        "iter",
+        "len",
+        "map",
+        "push",
+        "stationary_levels",
+        "sum",
+        "target_proportion",
+        "three_down_one_up",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::StaircaseRule",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MAX",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::LATTICE_MIN",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::SEEDS",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::STEP",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::run_staircase",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer"
+      ],
+      "name": "three_down_one_up_proportion_correct_matches_exact_chain",
+      "namedMethods": [
+        "abs",
+        "count",
+        "eval",
+        "expect",
+        "filter",
+        "iter",
+        "len",
+        "map",
+        "push",
+        "stationary_levels",
+        "sum",
+        "three_down_one_up",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs::yes_no_observer": {
+      "filePath": "crates/simbiguity-perception/tests/staircase_chain.rs",
+      "importedBy": [
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_fraction_correct_is_exactly_one_half",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_level_spread_matches_detailed_balance",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::one_up_one_down_long_run_mean_is_the_threshold",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::stationary_levels_helper_matches_detailed_balance_for_one_down",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_long_run_mean_matches_exact_chain",
+        "crates/simbiguity-perception/tests/staircase_chain.rs::three_down_one_up_proportion_correct_matches_exact_chain"
+      ],
+      "imports": [
+        "crates/simbiguity-perception/src/psychometric.rs::PsychometricFunction"
+      ],
+      "name": "yes_no_observer",
+      "namedMethods": [
+        "expect",
+        "try_cumulative_normal"
+      ]
     }
   },
   "files": {
@@ -428,8 +775,6 @@
         "crates/simbiguity-perception/src/detection.rs",
         "crates/simbiguity-perception/src/psychometric.rs",
         "crates/simbiguity-perception/src/psychometric.rs",
-        "crates/simbiguity-perception/src/psychometric.rs",
-        "crates/simbiguity-perception/src/psychometric.rs",
         "crates/simbiguity-perception/src/reaction.rs",
         "crates/simbiguity-perception/src/reaction.rs",
         "crates/simbiguity-perception/src/reaction.rs",
@@ -450,6 +795,8 @@
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
         "crates/simbiguity-perception/src/weber.rs",
         "crates/simbiguity-perception/src/weber.rs",
         "crates/simbiguity-perception/src/weber.rs",
@@ -479,9 +826,6 @@
         "crates/simbiguity-perception/src/error.rs",
         "crates/simbiguity-perception/src/psychometric.rs",
         "crates/simbiguity-perception/src/psychometric.rs",
-        "crates/simbiguity-perception/src/psychometric.rs",
-        "crates/simbiguity-perception/src/psychometric.rs",
-        "crates/simbiguity-perception/src/psychometric.rs",
         "crates/simbiguity-perception/src/reaction.rs",
         "crates/simbiguity-perception/src/reaction.rs",
         "crates/simbiguity-perception/src/reaction.rs",
@@ -498,9 +842,25 @@
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
         "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
         "crates/simbiguity-perception/src/weber.rs",
         "crates/simbiguity-perception/src/weber.rs",
         "crates/simbiguity-perception/src/weber.rs"
+      ]
+    },
+    "crates/simbiguity-perception/tests/staircase_chain.rs": {
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-perception/src/error.rs",
+        "crates/simbiguity-perception/src/psychometric.rs",
+        "crates/simbiguity-perception/src/psychometric.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
+        "crates/simbiguity-perception/src/staircase.rs",
+        "crates/simbiguity-perception/src/staircase.rs"
       ]
     }
   }

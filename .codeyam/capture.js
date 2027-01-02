@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: b6a7af250484d6c1b49e09481aa2768558866c6c1e7dca12b24a5509893eac1c
+// codeyam-editor: 0.1.31  protocol: 1  build: 41055145ef069e0670c586e0565973480fa92708  source-sha256: 5c7f58695cc6d1fa4a9980f2e79a5a40957ff90116fd2bfc11a66762e7d2d05c
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -47,13 +47,24 @@ const {
   installCaptureClock,
   freezeCaptureClock,
   resumeCaptureClock,
+  reportClockFreezeTimeout,
+} = require("./scenario-capture-clock");
+const {
+  resolveCaptureReadiness,
+  captureReadinessNoting,
+  captureScreenshotTimeoutMs,
+  readySignalTimeoutIssue,
+} = require("./scenario-ready-signal");
+const {
   chooseCapturedFrame,
   nondeterministicRecordPath,
   readCommittedFrame,
   commitChosenFrame,
-  captureClockTimeoutNote,
   CAPTURE_SCREENSHOT_OPTIONS,
-} = require("./scenario-capture-clock");
+  captureScreenshotOptions,
+  captureFrameOffset,
+  screenshotCssWidth,
+} = require("./scenario-frame-choice");
 const {
   buildSettleAdvisory,
   stripStateSelector,
@@ -99,7 +110,13 @@ const {
   loadScenarioTopLevel,
   resolveHarnessOrigin,
 } = require("./scenario-navigation");
-const { logCaptureTiming } = require("./scenario-capture-timing");
+const {
+  logCaptureTiming,
+  runWithCaptureIdentity,
+  timedPhase,
+  timedScreenshot,
+  timedShooter,
+} = require("./scenario-capture-timing");
 const {
   waitForStablePage,
   waitForReadySignal,
@@ -379,41 +396,6 @@ function readStackLoadingMarkers() {
   }
 }
 
-// A cold wasm compile under software WebGL (SwiftShader on a GPU-less VM) is
-// slow, so the default wait for an app's ready signal is generous.
-const DEFAULT_READY_TIMEOUT_MS = 30000;
-
-// Normalize a declared ready signal: `readySignal` is a JS expression polled in
-// the page until truthy; `readyTimeoutMs` bounds the wait. A missing, empty, or
-// non-string signal means "no signal declared" (null), and a missing or
-// non-positive timeout falls back to the default.
-function resolveReadySignal(source) {
-  const signal =
-    source && typeof source.readySignal === "string" && source.readySignal.trim()
-      ? source.readySignal.trim()
-      : null;
-  const timeoutMs =
-    source && typeof source.readyTimeoutMs === "number" && source.readyTimeoutMs > 0
-      ? source.readyTimeoutMs
-      : DEFAULT_READY_TIMEOUT_MS;
-  return { signal, timeoutMs };
-}
-
-// Read the app's declared readiness from `.codeyam/stack.json`
-// (`capture.readySignal` / `capture.readyTimeoutMs`), beside the loading
-// markers and for the same reason: only the app knows when a canvas it paints
-// into is done — its pixels never move `innerHTML`, so DOM stability cannot
-// tell. Never throws; an unreadable stack.json declares no signal.
-function readStackReadySignal() {
-  try {
-    const raw = fs.readFileSync(path.join(".codeyam", "stack.json"), "utf8");
-    const stack = JSON.parse(raw);
-    return resolveReadySignal(stack && stack.capture);
-  } catch (_) {
-    return resolveReadySignal(null);
-  }
-}
-
 // Read the app's declared rendered-sources signal from `.codeyam/stack.json`
 // (`capture.renderedSourcesSignal`): a JS expression returning the source paths
 // of the widgets the app actually drew. A canvas app routes every scenario
@@ -444,28 +426,6 @@ function resolveRenderedSourcesSignal(config, readStack = readStackRenderedSourc
   return config && typeof config.renderedSourcesSignal === "string"
     ? normalizeRenderedSourcesSignal(config)
     : readStack();
-}
-
-// The readiness this capture waits on: a `readySignal` injected through config
-// (unit tests, and any caller that knows better) wins; otherwise stack.json's.
-function resolveCaptureReadiness(config, readStack = readStackReadySignal) {
-  return config && typeof config.readySignal === "string"
-    ? resolveReadySignal(config)
-    : readStack();
-}
-
-// The failure for a ready signal that never turned truthy. Names the expression
-// and the wait, and points at the one thing the author controls: their app
-// never set the signal (or the expression/timeout in stack.json is wrong).
-// When the capture clock ran (`readiness.clock`, from `waitForReadySignal`),
-// it also reports virtual vs real time, and — when virtual time fell under
-// half of real — names the clock as the bottleneck and the ways out.
-function readySignalTimeoutIssue(readiness, url) {
-  return createIssue(
-    "ready-signal",
-    `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json${captureClockTimeoutNote(readiness.clock)}`,
-    { url },
-  );
 }
 
 // The canvas form of a flow `waitFor` (`{"canvas": true}`): hold until two
@@ -1006,12 +966,7 @@ function classifySeedFrameState(state, probes) {
   // the route simply not showing the field. Mirrors the same-ordered arm in
   // `classify_served_body`.
   const stillRemoved = removed.find((probe) => carries(probe.value));
-  if (stillRemoved) {
-    return {
-      kind: "committed-showing",
-      showing: { value: stillRemoved.value, committed: stillRemoved.value },
-    };
-  }
+  if (stillRemoved) return { kind: "committed-showing", showing: stillRemoved };
 
   // `dumpPageState` samples a bounded number of text nodes. When it came back
   // at the cap, "not found" cannot be distinguished from "past the sample", so
@@ -1055,12 +1010,15 @@ function classifySeedFrameState(state, probes) {
 // `waitedMs` is named in the message because a reader who sees "the seed did
 // not land" needs to know the gate was patient before concluding it — and,
 // when a project has raised `seedLandingBudgetMs`, that the raised budget is
-// the one that actually elapsed.
+// the one that actually elapsed. A removed probe's value is one the seed
+// DELETED, so it never reads "the seed wrote" (mirrors `seed_not_landed_message`).
 function seedNotLandedIssue(frame, config, showing, waitedMs) {
+  const observed = showing.removed
+    ? `still showed "${showing.value}", which this scenario's own seed deleted,`
+    : `still showed "${showing.committed}" where this scenario's own seed wrote "${showing.value}"`;
   return createIssue(
     "seed-not-landed",
-    `The captured frame still showed "${showing.committed}" where this scenario's own seed ` +
-      `wrote "${showing.value}" after ${Math.round(waitedMs / 1000)}s of re-reading — the ` +
+    `The captured frame ${observed} after ${Math.round(waitedMs / 1000)}s of re-reading — the ` +
       `served app is rendering COMMITTED content, not the seed. This route demonstrably ` +
       `renders that field, so its committed value appearing is direct evidence the seed did ` +
       `not reach the frame — fix the seed; do not delete the scenario. Check, in order: ` +
@@ -1307,6 +1265,7 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
     stepEffects,
     downloads,
     downloadDir,
+    screenshotOptions = CAPTURE_SCREENSHOT_OPTIONS,
   } = ctx;
   // Save every browser download a step triggers as evidence beside the frames.
   const downloadRecorder =
@@ -1336,9 +1295,7 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
     if (downloadRecorder) downloadRecorder.setStep(n);
     // Started/done pairs per step: when the editor's budget kills a stalled
     // run, the last `started` without a `done` names the step that stalled.
-    const stepStarted = Date.now();
-    logCaptureTiming("flow-step", { step: n, action: step.action, outcome: "started" });
-    try {
+    const runStep = async () => {
       switch (step.action) {
         case "navigate":
           ({ frame, hydrated } = await navigateFlowStep(page, step.path, {
@@ -1409,7 +1366,8 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
         case "capture":
           if (step.outputPath) {
             fs.mkdirSync(path.dirname(step.outputPath), { recursive: true });
-            await page.screenshot({ ...CAPTURE_SCREENSHOT_OPTIONS, path: step.outputPath });
+            const options = { ...screenshotOptions, path: step.outputPath };
+            await timedScreenshot(n, () => page.screenshot(options));
           }
           break;
         default:
@@ -1417,23 +1375,14 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
             `unknown step action "${step.action}" (expected navigate | click | fill | press | hover | drag | wheel | key | type | waitFor | capture)`,
           );
       }
+    };
+    try {
+      await timedPhase("flow-step", { step: n, action: step.action }, runStep, "done");
     } catch (error) {
-      logCaptureTiming("flow-step", {
-        step: n,
-        action: step.action,
-        outcome: "failed",
-        elapsedMs: Date.now() - stepStarted,
-      });
       throw new Error(
         `flow step ${n} (${step.action}) failed: ${error.message || String(error)}`,
       );
     }
-    logCaptureTiming("flow-step", {
-      step: n,
-      action: step.action,
-      outcome: "done",
-      elapsedMs: Date.now() - stepStarted,
-    });
   }
 
   if (downloadRecorder) {
@@ -1492,10 +1441,12 @@ async function runScenarioCheck(config, options = {}) {
     retryOnLiveReload(() => runScenarioCheckOnce(cfg, { ...options, ...extra }), {
       onRetry: (firstError) => logCaptureTiming("live-reload-retry", { firstError }),
     });
-  return runArmedWithDeadline(attempt, config, {
-    graceMs: options.armedGraceMs,
-    readyTimeoutMs: resolveCaptureReadiness(config).timeoutMs,
-  });
+  return runWithCaptureIdentity(config && config.outputPath, () =>
+    runArmedWithDeadline(attempt, config, {
+      graceMs: options.armedGraceMs,
+      readyTimeoutMs: resolveCaptureReadiness(config).timeoutMs,
+    }),
+  );
 }
 
 // Ready a fresh capture context before its first navigation: authenticate it
@@ -1565,25 +1516,16 @@ async function prepareCaptureContext(context, config, resolvedHarnessOrigin) {
   await installCaptureClock(context, resolveCaptureClock(config));
 }
 
-// Where the capture frame sits in the page screenshot, in CSS px: the origin
-// for the main frame, the iframe element's box for an app loaded in the
-// harness iframe. Best-effort — an unmeasurable frame reads as the origin.
-async function captureFrameOffset(page, frame) {
-  try {
-    if (!frame || frame === page || frame === page.mainFrame()) return { x: 0, y: 0 };
-    const element = await frame.frameElement();
-    const box = element && (await element.boundingBox());
-    return box ? { x: box.x, y: box.y } : { x: 0, y: 0 };
-  } catch (_) {
-    return { x: 0, y: 0 };
-  }
-}
-
-// The page screenshot's width in CSS px — the page viewport's — or null when
-// the page cannot say, so the caller falls back to the frame's own viewport.
-function screenshotCssWidth(page) {
-  if (!page || typeof page.viewportSize !== "function") return null;
-  return (page.viewportSize() || {}).width || null;
+// Center an isolated-component wrapper (`centerCaptureWrapper`), best-effort.
+// A centering that would resize the wrapper is left undone, and `warnings`
+// says so with the widths it measured. Returns that warning, or null.
+async function centerCaptureFrame(frame, warnings) {
+  const centering = await centerCaptureWrapper(frame).catch(() => null);
+  if (!centering || centering.reason !== "centering-resized-wrapper") return null;
+  const w = (b) => (b ? Math.round(b.width) : "?");
+  const warning = `capture centering skipped: centering grew #codeyam-capture from ${w(centering.before)}px to ${w(centering.after)}px wide, so the frame is left uncentered`;
+  warnings.push(warning);
+  return warning;
 }
 
 // Write the capture's screenshot to `outputPath` with the records that
@@ -1607,6 +1549,7 @@ async function writeCaptureScreenshot(
     warnings,
     attribution = null,
     clockHeldFrames = 0,
+    screenshotOptions,
   },
 ) {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
@@ -1621,10 +1564,18 @@ async function writeCaptureScreenshot(
   // beside it tells the editor not to count it as a visual change. A clock
   // already held after the last interaction is shot where it stands: running
   // it on to the grid would let a short-lived post-interaction state expire.
-  const frozenFrames = clockHeldFrames > 0 ? clockHeldFrames : await freezeCaptureClock(page);
+  // A frame whose clock cannot reach the grid within the freeze deadline (a
+  // page polling a GPU fence from setTimeout) is shot where it stands, with a
+  // warning, instead of hanging the capture until the server's timeout.
+  const freezeTimedOut = [];
+  const frozenFrames =
+    clockHeldFrames > 0
+      ? clockHeldFrames
+      : await freezeCaptureClock(page, undefined, { timedOut: freezeTimedOut });
   timings.clockFreezeMs = Date.now() - screenshotStartedAt;
+  reportClockFreezeTimeout(freezeTimedOut, timings.clockFreezeMs, warnings);
   const chosen = await chooseCapturedFrame({
-    shoot: () => page.screenshot(CAPTURE_SCREENSHOT_OPTIONS),
+    shoot: timedShooter(() => page.screenshot(screenshotOptions)),
     committed: readCommittedFrame(outputPath),
     decode: decodeScreenshotPng,
   });
@@ -1875,7 +1826,8 @@ async function runScenarioCheckOnce(
     // reveal settle below are skipped. Those waits cost about 2.5 s on every
     // capture, and on a canvas app they measure nothing the signal did not
     // already answer. An app without a signal keeps every wait.
-    const readiness = resolveCaptureReadiness(config);
+    const readiness = captureReadinessNoting(config, interactionWarnings);
+    const screenshotOptions = captureScreenshotOptions(captureScreenshotTimeoutMs(config, readiness));
     const readyOutcome = await waitForReadySignal(
       frame,
       readiness.signal,
@@ -2037,6 +1989,7 @@ async function runScenarioCheckOnce(
       probeCounterpart,
       hydrated: hydration.hydrated,
       stepEffects: flowStepEffects,
+      screenshotOptions,
       downloads: flowDownloads,
       downloadDir: flowDownloadDir,
     }));
@@ -2059,15 +2012,7 @@ async function runScenarioCheckOnce(
     // an isolation page with a declared interaction still needs to be centered,
     // and moving the wrapper does not clobber its contents the way
     // animation-forcing does — so a replayed interaction sequence stays valid.
-    if (outputPath && loaded) {
-      const centering = await centerCaptureWrapper(frame).catch(() => null);
-      if (centering && centering.reason === "centering-resized-wrapper") {
-        const w = (b) => (b ? Math.round(b.width) : "?");
-        interactionWarnings.push(
-          `capture centering skipped: centering grew #codeyam-capture from ${w(centering.before)}px to ${w(centering.after)}px wide, so the frame is left uncentered`,
-        );
-      }
-    }
+    if (outputPath && loaded) await centerCaptureFrame(frame, interactionWarnings);
 
     // A placeholder capture writes NOTHING. The false `success: true` was the
     // visible half of this bug; the expensive half was the PNG of codeyam's
@@ -2090,6 +2035,7 @@ async function runScenarioCheckOnce(
         warnings: interactionWarnings,
         attribution,
         clockHeldFrames,
+        screenshotOptions,
       });
     }
 
@@ -2383,18 +2329,12 @@ module.exports = {
   isDevServerPlaceholderResponse,
   DEV_SERVER_DOWN_HEADER,
   main,
-  DEFAULT_READY_TIMEOUT_MS,
-  resolveReadySignal,
-  readStackReadySignal,
-  resolveCaptureReadiness,
   readStackRenderedSourcesSignal,
   resolveRenderedSourcesSignal,
   renderedSourcesRecordPath,
   recordRenderedSources,
   renderedSourcesFromOutcome,
-  readySignalTimeoutIssue,
-  captureFrameOffset,
-  screenshotCssWidth,
+  centerCaptureFrame,
 };
 
 if (require.main === module) {

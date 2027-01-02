@@ -13,7 +13,7 @@ This module keeps `.codeyam/state/harness-background-tasks.json`:
 
   {"activeConversationId": "<conversation now firing hooks>",
    "tasks": [{"id", "conversationId", "startedAt", "description",
-              "closedAt"?}]}
+              "deadlineAt"?, "closedAt"?}]}
 
 An entry opens on a backgrounded `run_command` result and closes on a
 `manage_task` result whose `Status:` is not RUNNING, or on a transcript row
@@ -22,7 +22,18 @@ log is quiet. agy can report a task finished while its command is still running
 (task-383 on simbiguity-4, 2026-12-19: "finished" at 7m22s, again at 11m11s
 when it really ended), so a finished row whose `Log: file://…` was written in
 the last LOG_QUIET_SECS leaves the entry open; a later turn closes it once the
-log goes quiet. A row with no log, or a log that is gone, closes as before. The file
+log goes quiet. A row with no log, or a log that is gone, closes as before.
+
+A wakeup timer the agent sets ("Task Description: Timer: 20m, Prompt: …") is a
+background task too, but agy cancels one linked to a condition when that
+condition is met, and a cancelled timer writes no finished row (task-34 on
+webyam-3, 2026-12-22: open, and the session read busy, for 38+ minutes at a
+closing question). So a timer entry carries `deadlineAt` (its stated duration
+plus TIMER_GRACE_SECS) and closes there at the latest, and when the turn ends
+(Stop) or the agent puts a question to the user with only timers left open, those
+timers close too: the work they guarded is done. Each entry is labelled from its
+start row's own `Task Description:`, never from a later command that happened to
+find the start row in the transcript. The file
 and its fields name no harness, so another harness's adapter can feed the same
 record; `crates/codeyam-editor/src/commands/editor/harness_background_tasks.rs`
 reads it.
@@ -49,6 +60,14 @@ _FINISHED = re.compile(r'Task id "([^"]+)" finished')
 _STATUS = re.compile(r"Status:\s*([A-Za-z_]+)")
 _TASK_ID = re.compile(r"[0-9A-Za-z-]+/task-\d+")
 _LOG = re.compile(r"Log:\s*file://(\S+?\.log)")
+_DESCRIPTION = re.compile(r"Task Description:\s*([^\n]+)")
+_TIMER = re.compile(r"Timer:\s*(\d+)\s*([smh])\b", re.IGNORECASE)
+_TIMER_UNIT_SECS = {"s": 1, "m": 60, "h": 3600}
+# A start row's description is cut to this many characters for the label.
+DESCRIPTION_CHARS = 120
+# A timer can fire a little after its stated duration; past this much more, it
+# cannot still be live, so the entry is closed. `deadlineAt` already includes it.
+TIMER_GRACE_SECS = 60
 # A task log written this recently means the command is still running, whatever
 # a finished row says. codeyam commands heartbeat about every 10 s.
 LOG_QUIET_SECS = 30
@@ -80,6 +99,29 @@ def _line_strings(line):
 def started_ids(texts):
     """The background task ids the `run_command` results in `texts` name."""
     return [m.rstrip(".") for t in texts for m in _STARTED.findall(t)]
+
+
+def timer_secs(description):
+    """The duration a `Timer: <N>s|m|h` description states, or None."""
+    m = _TIMER.match(description or "")
+    return int(m.group(1)) * _TIMER_UNIT_SECS[m.group(2).lower()] if m else None
+
+
+def started_tasks(texts):
+    """`[{"id", "description"}]` for each start line in `texts`, the
+    description read from the `Task Description:` after it in the same string
+    (before the next start line), or "" when it names none."""
+    out = []
+    for t in texts:
+        found = list(_STARTED.finditer(t))
+        for i, m in enumerate(found):
+            end = found[i + 1].start() if i + 1 < len(found) else len(t)
+            desc = _DESCRIPTION.search(t, m.end(), end)
+            out.append({
+                "id": m.group(1).rstrip("."),
+                "description": desc.group(1).strip()[:DESCRIPTION_CHARS] if desc else "",
+            })
+    return out
 
 
 def finished_with_logs(texts):
@@ -168,27 +210,64 @@ def has_open(doc, conversation_id):
     )
 
 
+def timers_left_alone(doc, conversation_id, closing=()):
+    """The ids of `conversation_id`'s open entries when every one of them,
+    besides those in `closing`, is a timer; [] when any other task is open.
+    At turn end or a question to the user, such timers guard nothing."""
+    closing = set(closing)
+    rest = [
+        t for t in _tasks(doc)
+        if t.get("conversationId") == conversation_id
+        and t.get("closedAt") is None
+        and t["id"] not in closing
+    ]
+    if any(t.get("deadlineAt") is None for t in rest):
+        return []
+    return [t["id"] for t in rest]
+
+
+def new_entry(item, conversation_id, now, description=""):
+    """The record entry an opened `item` (a task id, or a `started_tasks`
+    dict) starts as at `now`: labelled by its own description, else by
+    `description`, and given a `deadlineAt` when it is a timer."""
+    task = item if isinstance(item, dict) else {"id": item}
+    entry = {
+        "id": task["id"],
+        "conversationId": conversation_id,
+        "startedAt": now,
+        "description": task.get("description") or description,
+    }
+    secs = timer_secs(task.get("description"))
+    if secs is not None:
+        entry["deadlineAt"] = now + secs + TIMER_GRACE_SECS
+    return entry
+
+
 def apply(doc, conversation_id, now, opened=(), closed=(), description=""):
-    """`doc` with `conversation_id` stamped active, each id in `opened` added
-    (once), each in `closed` closed, and entries past the ceiling pruned."""
+    """`doc` with `conversation_id` stamped active, each task in `opened`
+    added (once), each id in `closed` closed, each entry past its own
+    `deadlineAt` closed, and entries past the ceiling pruned. An `opened` item
+    is an id or a `started_tasks` dict; its own description wins over
+    `description`, and a timer's sets `deadlineAt`."""
     # Copies: `doc` is compared with the result to decide whether to write.
     tasks = [
         dict(t) for t in _tasks(doc) if now - int(t.get("startedAt") or 0) < OPEN_CEILING_SECS
     ]
     known = {t["id"] for t in tasks}
-    for task_id in opened:
-        if task_id not in known:
-            known.add(task_id)
-            tasks.append({
-                "id": task_id,
-                "conversationId": conversation_id,
-                "startedAt": now,
-                "description": description,
-            })
+    for item in opened:
+        entry = new_entry(item, conversation_id, now, description)
+        if entry["id"] not in known:
+            known.add(entry["id"])
+            tasks.append(entry)
     closed = set(closed)
     for t in tasks:
-        if t["id"] in closed and t.get("closedAt") is None:
+        if t.get("closedAt") is not None:
+            continue
+        deadline = t.get("deadlineAt")
+        if t["id"] in closed:
             t["closedAt"] = now
+        elif isinstance(deadline, int) and deadline <= now:
+            t["closedAt"] = deadline
     return {"activeConversationId": conversation_id, "tasks": tasks}
 
 
@@ -202,17 +281,29 @@ def _command_of(payload):
     return ""
 
 
+def _tool_name(payload):
+    call = payload.get("toolCall") or {}
+    return call.get("name") if isinstance(call, dict) else None
+
+
 def post_tool_changes(payload, doc, conversation_id, now):
     """`(opened, closed, description)` a PostToolUse of `run_command` or
     `manage_task` implies."""
     call = payload.get("toolCall") or {}
-    name = call.get("name") if isinstance(call, dict) else None
+    name = _tool_name(payload)
     texts = _result_texts(payload)
     if name == "run_command":
-        opened = started_ids(texts) or started_ids(
+        own = started_tasks(texts)
+        if own:
+            return own, quiet_finished_ids(texts, now), _command_of(payload)
+        # The start line came from the transcript, so it may be another
+        # tool's (a timer set just before): it is labelled only by its own
+        # description, never by this command (task-34 read
+        # "codeyam-editor editor push" on webyam-3, 2026-12-22).
+        found = started_tasks(
             _transcript_after_newest(payload.get("transcriptPath"), "run_command")
         )
-        return opened, quiet_finished_ids(texts, now), _command_of(payload)
+        return found, quiet_finished_ids(texts, now), ""
     if name == "manage_task":
         if not texts:
             texts = _transcript_after_newest(payload.get("transcriptPath"), "manage_task")
@@ -248,6 +339,10 @@ def note_event(project_dir, event, payload, write_json):
              for s in _line_strings(line)],
             now,
         )
+        if event == "Stop":
+            closed += timers_left_alone(doc, conversation_id, closed)
+    elif event == "PreToolUse" and _tool_name(payload) == "ask_question":
+        closed = timers_left_alone(doc, conversation_id)
     if not exists and not opened:
         return None
     new = apply(doc, conversation_id, now, opened, closed, description)

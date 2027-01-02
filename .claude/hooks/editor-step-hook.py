@@ -40,6 +40,14 @@ from _step_metadata import (  # noqa: E402
 # stamps `harness` on its payloads, and an absent marker means Claude.
 from _harness_vocab import session_vocab  # noqa: E402
 
+# How a closed question ended: the step hook writes the record on an answer
+# or a prompt, mirroring the server's writer.
+from _question_resolution import (  # noqa: E402
+    answer_resolution,
+    prompt_resolution,
+    record_question_resolution,
+)
+
 
 def resolve_mode(state, metadata):
     """Return the workflow mode name and the matching mode table.
@@ -418,9 +426,14 @@ def _observe_question_answer(project_dir, event_data, in_cycle=True):
     Returns the injected `(source, age_ms)`, or None for a user's answer —
     the caller tells the agent when it is not None."""
     injected = _injected_answer_source(project_dir)
-    remote = _consume_remote_answer(project_dir)
+    remote_marker = _consume_remote_marker(project_dir)
+    # A dismiss marker never makes an answer remote.
+    remote = remote_marker[0] if remote_marker and remote_marker[1] == "answer" else None
     _log_question_copy(
         project_dir, event_data, in_cycle=in_cycle, injected=injected, remote=remote
+    )
+    record_question_resolution(
+        project_dir, *answer_resolution(event_data, injected, remote_marker)
     )
     if not injected:
         _record_audience_answer(project_dir, event_data)
@@ -701,10 +714,11 @@ _REMOTE_ANSWER_MARKER = os.path.join(".codeyam", "run", "remote-answer.json")
 REMOTE_ANSWER_FRESH_S = 120
 
 
-def _consume_remote_answer(project_dir, clock=time.time):
-    """`answeredBy` (possibly "") when a fresh remote-answer marker explains
-    the answer just returned, else None. The marker is removed either way, so
-    one remote answer never attributes a later one. Never raises."""
+def _consume_remote_marker(project_dir, clock=time.time):
+    """`(answeredBy, kind)` for a fresh remote-answer marker — `answeredBy`
+    possibly "", `kind` `answer` (also when absent) or `dismiss` — else None.
+    The marker is removed either way, so one remote action never attributes a
+    later one. Never raises."""
     path = os.path.join(project_dir, _REMOTE_ANSWER_MARKER)
     try:
         with open(path) as f:
@@ -721,7 +735,8 @@ def _consume_remote_answer(project_dir, clock=time.time):
     if not isinstance(at_ms, (int, float)) or clock() * 1000 - at_ms > REMOTE_ANSWER_FRESH_S * 1000:
         return None
     answered_by = marker.get("answeredBy")
-    return answered_by if isinstance(answered_by, str) else ""
+    kind = "dismiss" if marker.get("kind") == "dismiss" else "answer"
+    return (answered_by if isinstance(answered_by, str) else "", kind)
 
 
 def _answer_source(injected, remote):
@@ -2365,6 +2380,23 @@ def _should_inject_tool_loading_protocol(project_dir, session_id, harness=None):
     )
 
 
+def _transcript_names_a_schedule(transcript_path):
+    """Whether the session transcript ever called a harness scheduling tool.
+
+    A byte search, not a parse: it only decides whether a stateless turn end
+    is worth a `wedge-check` subprocess, which does the real read. Any failure
+    reads as no schedule.
+    """
+    if not transcript_path:
+        return False
+    try:
+        with open(transcript_path, "rb") as f:
+            body = f.read()
+    except OSError:
+        return False
+    return b'"name":"ScheduleWakeup"' in body or b'"name":"CronCreate"' in body
+
+
 # How long `wedge-check` is allowed to take. It is a directory listing and a
 # handful of small reads, plus — only when a command was launched seconds ago —
 # a wait of at most 6s for it to get past its pre-flight (the editor's
@@ -2607,6 +2639,11 @@ def main():
     if event_type == "user_prompt" or (
         event_type == "post_tool_use" and event_data.get("tool_name") == "AskUserQuestion"
     ):
+        if event_type == "user_prompt":
+            record_question_resolution(
+                project_dir,
+                prompt_resolution(_read_editor_input_stamp(project_dir), time.time() * 1000),
+            )
         _record_speed_wait(project_dir)
         try:
             os.remove(os.path.join(project_dir, ".codeyam", "run", "awaiting-user.json"))
@@ -2650,10 +2687,16 @@ def main():
                 )
                 print("</user-prompt-submit-hook>")
         # A cycle that just closed has already wiped its step state, but its
-        # closing question may still be owed. Gated on the editor's owed
-        # marker so an ordinary stateless turn end pays no subprocess.
-        if event_type == "stop" and os.path.exists(
-            os.path.join(project_dir, ".codeyam", "run", "closing-question-owed.json")
+        # closing question may still be owed. And a stateless `/loop` or cron
+        # session still needs `wedge-check` to record its next scheduled
+        # wakeup, or session-info reads it as a user wait. Gated on those
+        # markers and the transcript so an ordinary stateless turn end pays
+        # no subprocess.
+        run_dir = os.path.join(project_dir, ".codeyam", "run")
+        if event_type == "stop" and (
+            os.path.exists(os.path.join(run_dir, "closing-question-owed.json"))
+            or os.path.exists(os.path.join(run_dir, "harness-wakeup.json"))
+            or _transcript_names_a_schedule(event_data.get("transcript_path"))
         ):
             emit_wedge_block(project_dir, event_data)
         return

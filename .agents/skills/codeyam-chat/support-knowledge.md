@@ -200,3 +200,12 @@ Say plainly that this needs the team, and help the user write the message:
 - A reproducible bug that blocks the user — first collect: what they did, what
   they expected, what happened, a screenshot, and the version
   (`codeyam-editor --version`).
+
+When the bug is in the CodeYam editor itself, offer to file it from the
+session rather than having the user copy text somewhere:
+`codeyam-editor editor report-bug --title "…" --body "…" --attach-last
+<command>` prints a draft with the editor version, stack and the named
+command's redacted run output. Show the user that draft, and run it again with
+`--yes` only once they agree. It files a GitHub issue and prints its URL, or,
+when GitHub is not available, saves the report under `.codeyam/bug-reports/`
+and names support@codeyam.com.

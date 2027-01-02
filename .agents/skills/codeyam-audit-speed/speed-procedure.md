@@ -276,8 +276,13 @@ For each chosen recommendation:
    Step 5 defines. Read that step; do not restate it from memory. Carry the
    evidence and the before → after numbers into the plan's Summary.
 2. `codeyam-editor editor plan-create --title "<title>" --prefix perf --source codeyam-audit-speed --body-file <path>`
-3. Commit and push the plans the way `/codeyam-plan` Step 7 does (a
-   plan-only commit, then `codeyam-editor editor push`). Report the push's
+3. **Invoked from an audit** (the argument `from-audit`, or
+   `codeyam-editor editor audit-hold status` shows this branch held): do not
+   commit. Ship each plan with
+   `codeyam-editor editor plan-ship-to-primary <slug>` and report "plans went
+   to `main`" — the audited branch and its PR's CI run are left untouched.
+   Otherwise, commit and push the plans the way `/codeyam-plan` Step 7 does
+   (a plan-only commit, then `codeyam-editor editor push`). Report the push's
    one-line outcome. After an audit finalized this branch, the push ships the
    plans to the primary branch instead; that is expected, so do not re-commit
    them anywhere by hand.
@@ -304,3 +309,8 @@ codeyam-editor editor push
 Append ` [skip ci]` to the message only when committing directly on the
 primary branch. As in Phase 7, after an audit finalized this branch the
 record ships to the primary branch, merged with the records already there.
+
+**Invoked from an audit** (as in Phase 7): run the `record` line, then
+`codeyam-editor editor plan-ship-to-primary --review-record` instead of the
+commit and push. It lands the record on `main`, merged with the records
+already there, and leaves the audited branch unchanged.

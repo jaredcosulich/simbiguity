@@ -337,6 +337,12 @@ Informational items and the Not-checked list.
    outcome. After an audit finalized this branch, the push ships the plans to
    the primary branch instead; that is expected, so do not re-commit them
    anywhere by hand.
+   **Invoked from an audit** (the argument `from-audit`, or
+   `codeyam-editor editor audit-hold status` shows this branch held): do not
+   commit. Ship each plan with
+   `codeyam-editor editor plan-ship-to-primary <slug>` instead, and report
+   "plans went to `main`" — the audited branch and its PR's CI run are left
+   untouched.
 5. Finish with one line per created plan (slug and severity) and the report
    path.
 
@@ -358,3 +364,8 @@ codeyam-editor editor push
 Append ` [skip ci]` to the message only when committing directly on the
 primary branch. As in Phase 7, after an audit finalized this branch the
 record ships to the primary branch, merged with the records already there.
+
+**Invoked from an audit** (as in Phase 7): run the `record` line, then
+`codeyam-editor editor plan-ship-to-primary --review-record` instead of the
+commit and push. It lands the record on `main`, merged with the records
+already there, and leaves the audited branch unchanged.

@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: 1e3fb8cc5d4a11f87f7bae9b17f11bb5adedc4bc45508a9fc4981bb72117424a
+// codeyam-editor: 0.1.31  protocol: 1  build: 41055145ef069e0670c586e0565973480fa92708  source-sha256: 5ca4ff348339594e557372cac67e930580fc57313800aaf9b94059de2f571564
 // npm/scenario-capture-clock.js — deterministic time for a browser capture.
 //
 // A page that animates (a running simulation, a clock, a live chart) used to
@@ -21,10 +21,11 @@
 //      different real moments inside the same quantum land on the same virtual
 //      instant, with the same number of animation frames run.
 //   3. What the clock cannot reach (a CSS animation, a loop driven by
-//      something other than timers) still moves. `chooseCapturedFrame` takes a
-//      second shot when the new frame differs from the committed one, and a
-//      frame that changes between two shots of a paused clock is reported as
-//      non-deterministic, with the committed frame kept, not recommitted.
+//      something other than timers) still moves. `chooseCapturedFrame`, in
+//      scenario-frame-choice.js, takes a second shot when the new frame
+//      differs from the committed one, and a frame that changes between two
+//      shots of a paused clock is reported as non-deterministic, with the
+//      committed frame kept, not recommitted.
 //
 // Stack assumption: browser-captured stacks only (Playwright's `clock` API).
 // Native-simulator and TUI captures have their own deterministic paths and
@@ -32,6 +33,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { logCaptureTiming } = require("./scenario-capture-timing");
 
 // The instant every frozen capture starts from. Fixed, so a page that prints
 // the date or "N minutes ago" renders the same text on every capture.
@@ -53,9 +55,18 @@ const CAPTURE_CLOCK_STEP_MS = 16;
 // confirmation ("Copied ✓", a toast), so that state is what gets captured.
 const POST_INTERACTION_BUDGET_MS = 1000;
 
-// How long the non-determinism check waits between its two shots. Long enough
-// for a CSS animation or a free-running loop to move a visible amount.
-const NONDETERMINISM_RESHOOT_DELAY_MS = 300;
+// Real milliseconds one frame's in-page clock work (the freeze's run to the
+// grid, a post-interaction advance) may take before the capture gives up on it
+// and shoots on the clock where it stands. A page that keeps rescheduling a
+// zero-delay timer (a GPU fence poll) advances virtual time 1 ms per real
+// event-loop turn, so running 5000 virtual ms to the grid can outlast the 60 s
+// capture timeout; this bound keeps it well inside.
+const CAPTURE_CLOCK_FREEZE_DEADLINE_MS = 5000;
+
+// Real milliseconds a frame gets, after its deadline, to notice the abort flag
+// and return. The stepped run checks it every `CAPTURE_CLOCK_STEP_MS`, so this
+// is ample; a frame still busy past it is abandoned, never awaited.
+const CAPTURE_CLOCK_ABORT_GRACE_MS = 1000;
 
 // Whether `.codeyam/stack.json` opts the whole project out of the frozen clock
 // (`capture.realClock: true`), for an app that genuinely depends on real time.
@@ -175,19 +186,41 @@ function captureClockDriverInit(stepMs) {
 // next. Re-anchored, the date at the boundary is exactly `epochMs + boundary`.
 // Setting the wall clock moves no timer: timers are keyed on ticks.
 //
+// The run goes in `stepMs` chunks toward the absolute boundary, with a real
+// event-loop turn between chunks, and stops early when the capture sets
+// `globalThis.__codeyamClockAbort` (its deadline passed, see `inEveryFrame`).
+// One `runFor` to the boundary fires the same timers in the same order — each
+// timer moves the clock to its own instant either way — but cannot be
+// interrupted: a page that keeps rescheduling a zero-delay timer (a GPU fence
+// poll) moves it 1 virtual ms per real turn, so 5000 virtual ms outlasted the
+// capture's 60 s timeout. A frame stopped early is still paused, just short
+// of the grid.
+//
 // Stack assumption: reaches `globalThis.__pwClock.controller`, the in-page half
-// of Playwright's clock (pinned at 1.58.2). Its absence is a no-op, never an
-// error, so a Playwright that renames it degrades to today's behavior.
-async function freezeFrameClockInPage({ quantumMs, epochMs }) {
+// of Playwright's clock (pinned at 1.58.2), and `__pwClock.builtins.setTimeout`,
+// the browser's real timer it saved. Their absence is a no-op (no clock) or an
+// unyielded chunk (no builtins), never an error, so a Playwright that renames
+// them degrades to today's behavior.
+async function freezeFrameClockInPage({ quantumMs, epochMs, stepMs }) {
   const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
   if (!clock) return false;
+  globalThis.__codeyamClockAbort = false;
   const driver = globalThis.__codeyamClockDriver;
   if (driver) driver.running = false;
   if (driver && driver.started) await driver.idle;
   else await clock.pauseAt(Date.now());
   const ticks = performance.now();
   clock.setSystemTime(epochMs + ticks);
-  await clock.runFor(Math.ceil((ticks + 1) / quantumMs) * quantumMs - ticks);
+  const target = Math.ceil((ticks + 1) / quantumMs) * quantumMs;
+  const builtins = globalThis.__pwClock.builtins;
+  const realSetTimeout = builtins && builtins.setTimeout;
+  while (!globalThis.__codeyamClockAbort) {
+    const remaining = target - performance.now();
+    // `!(> 0)`, not `<= 0`: a NaN (a malformed argument) ends the run too.
+    if (!(remaining > 0)) break;
+    await clock.runFor(Math.min(stepMs, remaining));
+    if (realSetTimeout) await new Promise((resolve) => realSetTimeout(resolve, 0));
+  }
   return true;
 }
 
@@ -197,17 +230,33 @@ async function freezeFrameClockInPage({ quantumMs, epochMs }) {
 // stopped. A frame already held just runs on; a document that loaded after the
 // hold (the interaction navigated) has its fresh driver stopped first, so no
 // frame keeps moving into the shot. Returns false when no Playwright clock is
-// installed in this frame.
+// installed in this frame. Runs in `stepMs` chunks and honours the abort flag,
+// as `freezeFrameClockInPage` does and for the same reason.
 //
-// Stack assumption: same Playwright internal as `freezeFrameClockInPage`.
-async function advanceFrameClockInPage(ms) {
+// Stack assumption: same Playwright internals as `freezeFrameClockInPage`.
+async function advanceFrameClockInPage({ ms, stepMs }) {
   const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
   if (!clock) return false;
+  globalThis.__codeyamClockAbort = false;
   const driver = globalThis.__codeyamClockDriver;
   if (driver) driver.running = false;
   if (driver && driver.started) await driver.idle;
   else await clock.pauseAt(Date.now());
-  await clock.runFor(ms);
+  const target = performance.now() + ms;
+  const builtins = globalThis.__pwClock.builtins;
+  const realSetTimeout = builtins && builtins.setTimeout;
+  while (!globalThis.__codeyamClockAbort) {
+    const remaining = target - performance.now();
+    if (!(remaining > 0)) break; // NaN ends the run, as in the freeze
+    await clock.runFor(Math.min(stepMs, remaining));
+    if (realSetTimeout) await new Promise((resolve) => realSetTimeout(resolve, 0));
+  }
+  return true;
+}
+
+// Page function: tell this frame's stepped clock run to stop at its next step.
+function abortFrameClockInPage() {
+  globalThis.__codeyamClockAbort = true;
   return true;
 }
 
@@ -219,26 +268,113 @@ function resumeFrameClockInPage() {
   return true;
 }
 
+// Resolve with `TIMED_OUT` after `ms` real milliseconds, or with `promise`'s
+// value if it settles first. The timer is cleared either way, so a fast frame
+// leaves nothing keeping the process alive.
+const TIMED_OUT = Symbol("timed-out");
+async function withinRealMs(promise, ms) {
+  let timer;
+  const expiry = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), ms);
+  });
+  try {
+    return await Promise.race([promise, expiry]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// A frame's URL for a timeout record; a detached frame answers "".
+function frameUrlOf(frame) {
+  try {
+    return typeof frame.url === "function" ? frame.url() : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 // Run `fn` in every frame of `page`, counting the frames where it returned
 // true. A frame that cannot be evaluated (detached, mid-navigation) is skipped:
-// a missed freeze costs determinism, never the capture.
-async function inEveryFrame(page, fn, arg) {
+// a missed freeze costs determinism, never the capture. That holds for a frame
+// that never returns too: past `deadlineMs` of real time the frame is told to
+// abort its stepped clock run (`abortFrameClockInPage`), given `graceMs`
+// (`CAPTURE_CLOCK_ABORT_GRACE_MS`) to come back — and counted if it does,
+// since its clock is then paused where it stopped — and otherwise abandoned.
+// Each frame that hit the deadline is pushed onto `timedOut` (when given) as
+// `{ frameUrl, timedOut: true }`, for the caller's warning.
+async function inEveryFrame(
+  page,
+  fn,
+  arg,
+  {
+    deadlineMs = CAPTURE_CLOCK_FREEZE_DEADLINE_MS,
+    graceMs = CAPTURE_CLOCK_ABORT_GRACE_MS,
+    timedOut = null,
+  } = {},
+) {
   let count = 0;
   for (const frame of page.frames()) {
+    let run;
     try {
-      if (await frame.evaluate(fn, arg)) count += 1;
+      run = Promise.resolve(frame.evaluate(fn, arg)).catch(() => false);
     } catch (_) {
-      /* skipped — see above */
+      continue; // skipped — see above
     }
+    let result = await withinRealMs(run, deadlineMs);
+    if (result === TIMED_OUT) {
+      if (timedOut) timedOut.push({ frameUrl: frameUrlOf(frame), timedOut: true });
+      try {
+        await withinRealMs(
+          Promise.resolve(frame.evaluate(abortFrameClockInPage)).catch(() => false),
+          graceMs,
+        );
+      } catch (_) {
+        /* best effort: the frame is abandoned below either way */
+      }
+      result = await withinRealMs(run, graceMs);
+    }
+    if (result !== TIMED_OUT && result) count += 1;
   }
   return count;
 }
 
-// Freeze every frame's clock on the quantum grid. Returns how many froze.
-function freezeCaptureClock(page, quantumMs = CAPTURE_CLOCK_QUANTUM_MS) {
-  return inEveryFrame(page, freezeFrameClockInPage, {
-    quantumMs,
-    epochMs: CAPTURE_CLOCK_EPOCH_MS,
+// Freeze every frame's clock on the quantum grid. Returns how many froze;
+// frames that hit the real-time deadline are pushed onto `timedOut`.
+function freezeCaptureClock(page, quantumMs = CAPTURE_CLOCK_QUANTUM_MS, { timedOut } = {}) {
+  return inEveryFrame(
+    page,
+    freezeFrameClockInPage,
+    { quantumMs, epochMs: CAPTURE_CLOCK_EPOCH_MS, stepMs: CAPTURE_CLOCK_STEP_MS },
+    { timedOut },
+  );
+}
+
+// The capture warning for frames whose clock could not reach its target within
+// the deadline. Names the likely cause and the knob that actually applies
+// (`capture.realClock`); `readyTimeoutMs` bounds only a declared ready signal,
+// so it is deliberately never suggested.
+function clockFreezeTimeoutWarning(timedOut, deadlineMs = CAPTURE_CLOCK_FREEZE_DEADLINE_MS) {
+  const urls = timedOut.map((entry) => entry.frameUrl).filter(Boolean);
+  const where = urls.length > 0 ? ` (${urls.join(", ")})` : "";
+  return (
+    `clock-freeze-timeout: the capture clock could not run to its target instant ` +
+    `within ${deadlineMs}ms in ${timedOut.length} frame(s)${where} — the page kept ` +
+    `scheduling timers (a GPU fence poll from setTimeout does this); shot on the ` +
+    `clock where it stood. If this page depends on real time, set ` +
+    `\`capture.realClock: true\` in .codeyam/stack.json.`
+  );
+}
+
+// Report a freeze whose frames hit the deadline: one `clockFreezeTimeoutWarning`
+// on the capture's `warnings`, and a `clock-freeze` timing row naming the
+// frames and the real time the freeze took. Nothing when none timed out.
+function reportClockFreezeTimeout(timedOut, elapsedMs, warnings, log = logCaptureTiming) {
+  if (timedOut.length === 0) return;
+  warnings.push(clockFreezeTimeoutWarning(timedOut));
+  log("clock-freeze", {
+    outcome: "timed-out",
+    frames: timedOut.map((entry) => entry.frameUrl),
+    elapsedMs,
   });
 }
 
@@ -246,19 +382,26 @@ function freezeCaptureClock(page, quantumMs = CAPTURE_CLOCK_QUANTUM_MS) {
 // leave it stopped there for the settle check and the shot. Paired with a
 // `freezeCaptureClock` just before a scenario's last interaction, the captured
 // frame is the page exactly `ms` after that interaction on every capture.
-// Returns how many frames advanced.
-function advanceCaptureClock(page, ms = POST_INTERACTION_BUDGET_MS) {
-  return inEveryFrame(page, advanceFrameClockInPage, ms);
+// Returns how many frames advanced; frames that hit the real-time deadline are
+// pushed onto `timedOut`.
+function advanceCaptureClock(page, ms = POST_INTERACTION_BUDGET_MS, { timedOut } = {}) {
+  return inEveryFrame(
+    page,
+    advanceFrameClockInPage,
+    { ms, stepMs: CAPTURE_CLOCK_STEP_MS },
+    { timedOut },
+  );
 }
 
 // The `{ hold, advance }` pair that pins a capture's shot to a fixed virtual
 // budget after its last interaction, or null when the scenario runs on real
 // time — there is no virtual clock to hold, so the shot keeps its old timing.
-function finalStepClockFor(page, config, readStack = readStackRealClock) {
+// Frames either call timed out on are pushed onto `timedOut`.
+function finalStepClockFor(page, config, readStack = readStackRealClock, { timedOut } = {}) {
   if (!resolveCaptureClock(config, readStack).frozen) return null;
   return {
-    hold: () => freezeCaptureClock(page),
-    advance: () => advanceCaptureClock(page),
+    hold: () => freezeCaptureClock(page, CAPTURE_CLOCK_QUANTUM_MS, { timedOut }),
+    advance: () => advanceCaptureClock(page, POST_INTERACTION_BUDGET_MS, { timedOut }),
   };
 }
 
@@ -266,111 +409,6 @@ function finalStepClockFor(page, config, readStack = readStackRealClock) {
 // runs afterwards (a flow's next step, a post-shot probe) sees a live page.
 function resumeCaptureClock(page) {
   return inEveryFrame(page, resumeFrameClockInPage);
-}
-
-// Whether the RGBA pixel starting at byte offset `i` differs between two
-// decoded frames of the same size. Alpha counts: a fade is a visible change.
-function pixelDiffers(left, right, i) {
-  return (
-    left.data[i] !== right.data[i] ||
-    left.data[i + 1] !== right.data[i + 1] ||
-    left.data[i + 2] !== right.data[i + 2] ||
-    left.data[i + 3] !== right.data[i + 3]
-  );
-}
-
-// The bounding box of the pixels that differ between two decoded frames, or
-// null when they cannot be compared (undecodable, or different sizes — then
-// the whole frame is the region).
-function differingRegion(a, b, decode) {
-  const left = decode(a);
-  const right = decode(b);
-  if (!left || !right) return null;
-  if (left.width !== right.width || left.height !== right.height) {
-    return { x: 0, y: 0, width: right.width, height: right.height, differingPixels: null };
-  }
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -1;
-  let maxY = -1;
-  let differingPixels = 0;
-  for (let y = 0; y < left.height; y++) {
-    for (let x = 0; x < left.width; x++) {
-      if (pixelDiffers(left, right, (y * left.width + x) * 4)) {
-        differingPixels += 1;
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (differingPixels === 0) return null;
-  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1, differingPixels };
-}
-
-// The options every capture screenshot is taken with. A focused input,
-// textarea or contenteditable blinks its text caret on a timer the browser
-// owns: not a CSS animation, so `reducedMotion` does not stop it, and not a
-// page timer, so the capture clock does not drive it. Shot as-is, two
-// captures of one scenario differ by the caret alone and the frame never
-// settles. `caret: "hide"` is Playwright's default today; it is pinned here so
-// a scenario's determinism never rests on a library default. App-drawn
-// cursors (a canvas terminal's block cursor) are outside its reach; those
-// components must honour `prefers-reduced-motion` themselves.
-const CAPTURE_SCREENSHOT_OPTIONS = Object.freeze({ fullPage: false, caret: "hide" });
-
-// Decide which bytes this capture keeps. `shoot()` takes one screenshot and
-// returns its PNG buffer; `committed` is the frame on disk before the capture
-// (null for a first capture).
-//
-// A shot equal to the committed frame, or a first capture, is kept as is. A
-// shot that differs gets a second one `delayMs` later: equal means the change
-// is real and the new frame is kept; different means the page is still moving
-// with its clock paused, so the change is noise — the committed bytes are kept
-// and the verdict names the region that moved.
-async function chooseCapturedFrame({
-  shoot,
-  committed,
-  decode,
-  delayMs = NONDETERMINISM_RESHOOT_DELAY_MS,
-  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-}) {
-  const first = await shoot();
-  if (!committed || first.equals(committed)) return { bytes: first, nondeterministic: null };
-  await wait(delayMs);
-  const second = await shoot();
-  if (first.equals(second)) return { bytes: first, nondeterministic: null };
-  return {
-    bytes: committed,
-    nondeterministic: { region: differingRegion(first, second, decode) },
-  };
-}
-
-// The record beside a screenshot saying its last capture was non-deterministic
-// and the committed frame was kept. The editor reads it after the capture to
-// keep the frame's sidecar as it was and report the scenario.
-function nondeterministicRecordPath(outputPath) {
-  return `${outputPath}.nondeterministic.json`;
-}
-
-// The committed frame at `outputPath` before this capture overwrites it, or
-// null for a first capture.
-function readCommittedFrame(outputPath, fsApi = fs) {
-  return fsApi.existsSync(outputPath) ? fsApi.readFileSync(outputPath) : null;
-}
-
-// The capture warning for a frame that would not hold still, naming the
-// region that moved and the two ways out.
-function nondeterministicWarning(region) {
-  return (
-    `nondeterministic: the frame kept changing with the capture clock stopped ` +
-    `(region ${JSON.stringify(region)}); the committed screenshot was kept. ` +
-    `A CSS animation, a loop not driven by timers, or a blinking cursor the app ` +
-    `draws itself (text carets are already hidden) keeps moving — pause it ` +
-    `under capture or honour prefers-reduced-motion, or set \`realClock\` if ` +
-    `the scenario shows a time-dependent value.`
-  );
 }
 
 // How far the capture clock driver (`captureClockDriverInit`) moved virtual
@@ -412,29 +450,14 @@ function captureClockTimeoutNote(clock) {
   );
 }
 
-// Persist `chosen` (from `chooseCapturedFrame`) for the screenshot at
-// `outputPath`. A deterministic frame is written as the screenshot; a
-// non-deterministic one leaves the committed PNG untouched and writes the
-// record beside it instead. Returns the warning to report, or null.
-function commitChosenFrame(outputPath, chosen, fsApi = fs) {
-  if (!chosen.nondeterministic) {
-    fsApi.writeFileSync(outputPath, chosen.bytes);
-    return null;
-  }
-  fsApi.writeFileSync(
-    nondeterministicRecordPath(outputPath),
-    JSON.stringify(chosen.nondeterministic),
-  );
-  return nondeterministicWarning(chosen.nondeterministic.region);
-}
-
 module.exports = {
   CAPTURE_CLOCK_EPOCH_MS,
   CAPTURE_CLOCK_QUANTUM_MS,
   CAPTURE_CLOCK_STEP_MS,
   POST_INTERACTION_BUDGET_MS,
-  NONDETERMINISM_RESHOOT_DELAY_MS,
-  CAPTURE_SCREENSHOT_OPTIONS,
+  CAPTURE_CLOCK_FREEZE_DEADLINE_MS,
+  CAPTURE_CLOCK_ABORT_GRACE_MS,
+  TIMED_OUT,
   readStackRealClock,
   resolveCaptureClock,
   installCaptureClock,
@@ -443,16 +466,15 @@ module.exports = {
   resumeFrameClockInPage,
   freezeCaptureClock,
   advanceFrameClockInPage,
+  abortFrameClockInPage,
+  withinRealMs,
+  frameUrlOf,
+  inEveryFrame,
   advanceCaptureClock,
+  clockFreezeTimeoutWarning,
+  reportClockFreezeTimeout,
   finalStepClockFor,
   resumeCaptureClock,
-  pixelDiffers,
-  differingRegion,
-  chooseCapturedFrame,
-  nondeterministicRecordPath,
-  readCommittedFrame,
-  nondeterministicWarning,
-  commitChosenFrame,
   readClockDriverProgress,
   captureClockTimeoutNote,
 };

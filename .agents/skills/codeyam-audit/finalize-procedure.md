@@ -48,10 +48,12 @@ top to bottom on first use; on later runs, recalled memories supply the deltas.
   done*, not *reckless*: nothing uncertain is ever deleted (step 6).
 - **One ship question.** Pushing the branch, opening/updating the PR, driving
   CI green, and merging are irreversible, so they are gated — by **one**
-  plain-language question at the end of the run (step 7), not three. A yes
-  covers all of them, including step 8a's CI-fix loop. The one standing form
-  of that yes is the scheduled invocation below. The only other question a run
-  may ask is the scope-change re-ask in step 8a.
+  answer to the ship menu at the end of the run (step 7), not three. Its
+  first option covers all of them, including step 8a's CI-fix loop; its other
+  two (run a review first, stop here) authorize no outward action on the
+  branch. The one standing form of that first option is the scheduled
+  invocation below. The only other questions a run may ask are the in-CI
+  review offer in step 8 (once) and the scope-change re-ask in step 8a.
 - **On a client project it never touches the editor binary.** Preflight
   records whether this is the codeyam-editor workspace itself (**self-host
   mode**) or any other project (**client mode**). In client mode the run never
@@ -200,6 +202,29 @@ them, and the branch is not merge-ready until it does. Name each entry (short
 sha, skipped partitions, the quoted reason) under **Decisions** in the final
 report. A `verify-full-finalize` exit 0 means none are left owed.
 
+**Prove the dependency-advisory checks can run here, whether or not a
+manifest changed.** CI's advisory job (on this workspace, the blocking
+`cargo-audit` job) reads the live advisory database. The matching static check
+only selects itself when a manifest changes, and when its binary is missing it
+reports `[SKIP] … could not run here` under an overall `PASS`. That is a false
+green, and it becomes a refusal only once a fix touches the lockfile, which can
+be an hour into a re-finalize. So run each such check by name now. `--check`
+forces it regardless of the diff:
+
+```bash
+codeyam-editor editor config-query --static-checks   # find the advisory checks (here: cargo-audit)
+codeyam-editor editor verify-build --check cargo-audit
+```
+
+A `[SKIP]` naming a missing binary **blocks the preflight**. Its line prints
+the install command (`cargo install cargo-audit --locked`, or `cargo binstall
+cargo-audit`). In **self-host mode**, run it now, without asking, and re-run the
+check until it reads `[PASS]` or `[FAIL]`. In **client mode** it installs
+software on the user's machine, so ask once before installing. If they decline,
+name the unaudited check under **Decisions**. A `[SKIP]` because the advisory
+database could not be fetched is a network gap, not a missing tool: re-run it
+once the network is back. A `[FAIL]` is a step-4 source fix.
+
 ---
 
 ## The one unrecoverable rule (read before any commit)
@@ -288,7 +313,7 @@ branch: stop and report its holder rather than running a second audit. The
 hold expires an hour after its last heartbeat (every long editor command
 re-stamps it), so a crashed run cannot close the branch forever.
 `audit-hold status` reports it. **Every ending releases it:** `merge-pr` does
-so on a successful merge; on any other ending (ship question answered no, a
+so on a successful merge; on any other ending (the ship menu's "Stop here", a
 `scheduled-finalize` stop, a human-only blocker awaiting its answer, an abort) run
 `codeyam-editor editor audit-hold release` before the run report. Report-only
 mode touches nothing and takes no hold.
@@ -536,7 +561,10 @@ to it:**
    "Cross-platform pitfalls"), `codeyam-editor editor cross-check`. A red here
    is a source fix, so it belongs with step 4's edits, not after the warm.
    Re-run both on this pass's own edits before the warm: the edits can redden
-   a check the branch passed.
+   a check the branch passed. A `[SKIP]` for a missing binary on a
+   dependency-advisory check is not a pass: the preflight's forced run of
+   those checks should already have repaired it, so treat one here as that
+   preflight item skipped and go back to it.
    **Once `cross-check` is green and the `windows-check` MANDATE applies,
    dispatch the Windows suite here, before the warm:**
    `codeyam-editor editor windows-check --scratch`. It pushes the unpushed tip
@@ -550,7 +578,10 @@ to it:**
    the ship question unless the user has already said yes to it. A scratch
    verdict does NOT stand in for the final tip (CI's `prior-verdict` keys on
    the commit), so the bare `windows-check` on the pushed tip stays. Its only
-   job is to find the reds before the one finalize, not after it. Measured on
+   job is to find the reds before the one finalize, not after it. It is also
+   not the last scratch run: a source edit made after it, in step 7 included,
+   owes a fresh dispatch on the new tip (step 7, "A step-7 source edit owes a
+   fresh scratch verdict"). Measured on
    `editor-improvements-116` (2026-11-27): the Windows suite ran only after the
    finalize. Its 2 reds cost a 1,485.8 s re-stamp and a second 61-minute
    Windows run, about 2½ hours in all.
@@ -585,7 +616,9 @@ of these that applies:
 
   To dispatch, push `HEAD` to the sweep base,
   `git push origin HEAD:refs/codeyam/sweep-base/<branch>` (a side ref, so no PR
-  CI starts), then ask the fleet once per chosen kind:
+  CI starts and no branch moves; on a codeyam-fleet machine this push is part
+  of the dispatch and needs no ship answer, in self-host and client mode
+  alike), then ask the fleet once per chosen kind:
 
   ```bash
   codeyam-fleet audit shards --project <project> --branch <branch> --base-sha <HEAD> --kind tests
@@ -670,8 +703,10 @@ When no VM is eligible (each skip prints its reason: stale heartbeat, busy, on
 another branch, or an editor version older than this one), or the fleet's
 `audit shards` refuses (it names its reason too), report that reason with the
 local cost: the projected seconds the dry-run printed. The same
-push rule as the sweep applies: in **self-host mode**, dispatch without
-asking; in **client mode**, the side-ref push waits for the ship question.
+push rule as the sweep applies: on a **codeyam-fleet machine**
+(`fleet-info` non-null) and in **self-host mode**, dispatch without asking;
+in **client mode** off the fleet, the side-ref push waits for the ship
+question.
 
 Why the compile gates come before the warm: each fix they force is a source
 edit, and every source edit re-stales the partitions the warm just paid for.
@@ -1313,12 +1348,18 @@ tests, registry updates, a re-recorded ledger) is uncommitted until you commit
 it. Commit it first, through the verified out-of-workflow path:
 
 ```bash
-git add <the files the edits and the warm changed>
-codeyam-editor editor commit --out-of-workflow -m "audit: <what this checkpoint holds>"
+codeyam-editor editor commit --out-of-workflow \
+  --stage <path> --stage <path> \
+  -m "audit: <what this checkpoint holds>"     # one --stage per file the edits and the warm changed
 ```
 
 It runs the same static-check and scoped test-cache gates the pre-commit hook
-does, so a checkpoint is not an unverified commit. The sweep then runs on a
+does, so a checkpoint is not an unverified commit. **Name the paths with
+`--stage`, never a raw `git add` first.** With nothing staged the command
+refuses with "no staged changes", and the commit hook refuses a raw `git add`
+outside the commit slug, so `--stage` is the only staging route here. The
+commit carries only the named paths. Anything else already staged stays staged
+and uncommitted. The sweep then runs on a
 tree where the only uncommitted work is the sweep's own output. Measured on
 `editor-improvements-105` (2026-10-30): a session made no commit in 3h15m (14
 glossary entries, about 30 new tests, a re-recorded ledger), and the laptop
@@ -1359,10 +1400,22 @@ crashed as it was about to start a sweep of about an hour.
 > that commit (`recapture-stale --prepare --base-sha <HEAD>`). That side ref is
 > the sanctioned transport: **never `editor push` the branch mid-audit to feed a
 > shard.** In **self-host mode**, dispatch without asking, as with
-> `windows-check --scratch`; in **client mode** it is still a push to the
-> user's remote, so it waits for the ship question unless the user has already
-> said yes to it. Commit the checkpoint first: the VMs sync to `HEAD`, not to
-> the working tree.
+> `windows-check --scratch`. On a **codeyam-fleet machine** (`fleet-info`
+> non-null), dispatch without asking too: the fleet made the remote, and the
+> side ref starts no CI and moves no branch. Only in **client mode** off the
+> fleet is it still a push to the user's remote, so it waits for the ship
+> question unless the user has already said yes to it. Commit the checkpoint
+> first: the VMs sync to `HEAD`, not to the working tree.
+>
+> **On a codeyam-fleet machine, a long unsharded sweep refuses until it is
+> split.** When the projected local time is at least
+> `scenarios.fleetShardThresholdMinutes` (default 30) and the fleet has idle
+> machines on this project's branch, `recapture-stale` exits 2 and its
+> `Next valid action:` line is the dispatch: the side-ref push, then
+> `codeyam-fleet audit shards … --kind screens`. Follow it. If the fleet cannot
+> be asked, or no machine is idle, the sweep runs here and prints one line
+> saying so. `--local "<reason>"` runs it here anyway and prints the reason;
+> quote that reason in the report.
 >
 > **While shards are out, wait and collect — never start a full sweep.** The
 > dispatcher records a shard lease on this machine, and an unsharded
@@ -1773,11 +1826,14 @@ its commit step, so there is no `advance` to commit through. The sanctioned
 path is:
 
 ```bash
-git add <the files the fixes changed>
-codeyam-editor editor commit --out-of-workflow -m "audit: <what the fixes do>"
+codeyam-editor editor commit --out-of-workflow \
+  --stage <path> --stage <path> \
+  -m "audit: <what the fixes do>"              # one --stage per file the fixes changed
 ```
 
-It runs the static-check gate and the strict test-cache gate (scoped to the
+Stage through `--stage`, as in step 5's checkpoint. An unstaged tree refuses
+with "no staged changes", and a raw `git add` is refused outside the commit
+slug. It runs the static-check gate and the strict test-cache gate (scoped to the
 partitions the staged paths can affect) itself, then commits. Only the slug
 gate is skipped; the git hook's static checks, shipped-blob lock and
 plan-frontmatter check still run. A raw `git commit` skips the editor's
@@ -1810,6 +1866,13 @@ codeyam-editor editor cross-check
 # Its scratch dispatch already ran at step 2's compile gates, so read that
 # run back here and fix its reds BEFORE the finalize below:
 codeyam-editor editor windows-check --run <id>   # the run `windows-check --scratch` printed
+# RE-DISPATCH when any edit made since that dispatch changes source — its red
+# fixes, a post-merge portability fix, anything committed in this step. That
+# verdict was for an older tip. Commit the edit, dispatch the new tip, and read
+# it back before the finalize (see "A step-7 source edit owes a fresh scratch
+# verdict" below):
+codeyam-editor editor windows-check --scratch    # on the new tip; prints the new run id
+codeyam-editor editor windows-check --run <new-id>
 # The bare `windows-check` (on the PUSHED tip) is not here: the tip is unpushed
 # until the ship yes. It runs after that push, before `gh pr ready`.
 
@@ -1824,6 +1887,42 @@ codeyam-editor editor session-finalize [--linux] 2>&1 | tee /tmp/codeyam-audit-f
 Each `MANDATORY when` above is a condition to check, not an option to weigh:
 when it holds, the step is not skippable, and when it does not hold, skip
 the step rather than run it for reassurance.
+
+**A step-7 source edit owes a fresh scratch verdict.** The step-2 scratch run
+judged the tip as it was then. A source edit landed after it (a fix for one of
+its reds, a portability fix after the `sync-upstream --base` merge, a fix the
+finalize itself found) is untested on Windows. So when the `windows-check`
+MANDATE applies and any edit since the last scratch dispatch changes source,
+commit it, run `windows-check --scratch` on the new tip, and read that run back
+with `windows-check --run <id>` before `session-finalize`. A change only to
+`.codeyam/` state or docs does not owe a re-dispatch. A change to a test file
+does. Batch the step's source edits into one commit first, so one dispatch
+covers them all. **The scratch push passes the deferred-finalize guard after
+`fast-commit-stop`.** The pre-push hook exempts `codeyam-wincheck/<sha>` refs in
+every mode, while the same commits pushed to the branch stay gated. So do NOT
+set `CODEYAM_ALLOW_DEFERRED_PUSH=1` for it. If the scratch push is refused
+anyway, the hook on this checkout predates that exemption. Re-install it
+(`rebuild-self` in self-host mode, then retry) rather than bypassing the guard.
+Measured on `editor-improvements-124` (2026-12-27/28): the step-2 scratch run
+found 5 Windows reds. Their fixes, a post-merge portability fix, and a
+finalize-found memory-guard fix all landed after `fast-commit-stop`. Each
+needed a fresh scratch verdict, and the run fell back on
+`CODEYAM_ALLOW_DEFERRED_PUSH=1` with no guidance.
+
+> GOTCHA — **a setup-only test edit trips the unlabelled test-expectation
+> gate.** An edit that changes a test's setup, not what it asserts (a fixture
+> path, a timeout, a portability shim), still shows as an unlabelled row and
+> refuses the commit. Label it before you commit, then commit:
+>
+> ```bash
+> codeyam-editor editor test-expectation-changes --staged    # lists the unlabelled rows and their ids
+> codeyam-editor editor test-expectation-changes --staged --record <id> \
+>   --label intended --decided-by agent --because "<setup-only: what changed and why the assertion is untouched>"
+> ```
+>
+> `--decided-by agent` is honest here: you made the call. Pass `user` only when
+> the user actually answered. A row that genuinely loosens an assertion is not
+> setup-only. Show it to the user rather than labelling it yourself.
 
 **A red finalize lists every failure. Fix them all, then re-run once.** A
 failing stage no longer ends the run. Every later stage whose inputs are intact
@@ -2016,24 +2115,39 @@ it. Do not use it in this procedure.
 
 Only after `verify-full-finalize` exits 0 is the branch **merge-ready**.
 
-**Now — and only now — ask the one ship question.** Write the run report first
+**Now — and only now — ask the one ship question (the ship menu).** Write the run report first
 (decisions made and the rule behind each, spend made, plans written with their
 slugs, anything uncertain left in place, and in client mode the CodeYam
-improvements list), then ask a single plain-language question, e.g.:
+improvements list), record it with `codeyam-editor editor audit-report record --file <json>` (`{summary, decisions: [{text, rule}], codeyamImprovements}`) so the fleet's ship card carries it, then ask it as ONE menu with your harness's
+structured-question tool (on Claude, `AskUserQuestion`). Question:
+**"Everything passes. What next?"** Offer these three options with this fixed
+copy, verbatim:
 
-> *"Everything passes. Upload it, open the review page, and merge once the
-> automated checks pass?"*
+1. **"Open the pull request and get its checks green"** (Recommended):
+   "Uploads your work and opens its review page, fixes every failing check,
+   and adds it to the shared version everyone starts from once all checks
+   pass."
+2. **"Run a speed or security review first"**: "Nothing is uploaded yet. The
+   review's plans go to `main` (the shared version everyone starts from); the
+   work you just checked is not changed."
+3. **"Stop here"**: "Nothing is uploaded. Your work stays ready to add on
+   this machine."
 
-Run your draft through `codeyam-editor editor check-question-copy --structured`
-first and fix what it reports. Do not split it into separate push / PR / merge
-questions.
+Run the menu through `codeyam-editor editor check-question-copy --structured`
+first and fix what it reports. Do not split option 1 into separate push / PR /
+merge questions.
 
-- **Yes** authorizes all of step 8: push, PR create/update, step 8a's CI-fix
-  loop, and the merge (8b's stripped-body rule unchanged) — without asking
-  again. The one exception is 8a's scope-change re-ask.
-- **No** stops here: the branch stays merge-ready locally, and the report says
-  so. Run `codeyam-editor editor audit-hold release` first, so pushes to the
-  branch resume.
+- **Option 1** authorizes all of step 8: push, PR create/update, step 8a's
+  CI-fix loop, and the merge (8b's stripped-body rule unchanged) — without
+  asking again. Two questions may still follow it: the in-CI review offer
+  (step 8, asked once) and 8a's scope-change re-ask.
+- **Option 2** authorizes no outward action on the branch. Run step 8c's
+  review procedure, then ask this menu again **without** the review just run
+  (when both have run, option 2 drops out). Picking a review first never
+  loses the pull-request path.
+- **Option 3** stops here: the branch stays merge-ready locally, and the
+  report says so. Run `codeyam-editor editor audit-hold release` first, so
+  pushes to the branch resume.
 
 **A failing non-advisory finding at this point means step 4b is not
 finished.** Go back and fix it; a plan is never the answer to a merge-blocker.
@@ -2042,9 +2156,23 @@ question (step 4b) the user has not answered yet. Then nothing is pushed or
 merged, and the report names that finding and the question it waits on. A
 standing yes (`scheduled-merge`) never merges past it — stop and report.
 
-`scheduled-merge` is a standing yes (see "Scheduled invocation" at the top);
-`scheduled-finalize` does not ask — it stops and reports, with the ship
-question waiting in the report. On a yes:
+`scheduled-merge` is a standing option 1 (see "Scheduled invocation" at the
+top); `scheduled-finalize` does not ask — it stops and reports, with the ship
+menu waiting in the report. Neither scheduled run shows the menu or offers a
+review. On option 1:
+
+**Re-run the dependency-advisory checks first, forced, just before the push.**
+CI's advisory job reads the live advisory database, so an advisory published
+after the finalize reddens the first PR run even though nothing local changed.
+Run each check the preflight named (on this workspace,
+`codeyam-editor editor verify-build --check cargo-audit`; `--check` runs it
+whether or not a manifest changed). A `[FAIL]` is a source fix (bump the
+affected crate, or add a reviewed ignore with its reason), landed and
+re-finalized before the push. It is cheaper than the extra CI round plus
+re-finalize that finding it at PR time costs. Measured on PR #169
+(`editor-improvements-124`, 2026-12-28): RUSTSEC-2026-0724 was published after
+the finalize and cost one red CI run plus a second whole-repo finalize, about
+49 + 46 minutes.
 
 ```bash
 codeyam-editor editor push                     # the wrapper runs the deferred-finalize gate
@@ -2121,6 +2249,27 @@ With the branch pushed and merge-ready:
   source, `ci-failures` refuses with exit `2` and names which. A source change
   always needs its own run.
 - Track CI. Any red check is handled by 8a below — there is no shortcut.
+  Once mergeability reads clean, start the watch as a **background task**
+  (`gh pr checks <pr> --watch`), so its completion notification — not a
+  polling loop — tells you when the checks settle.
+- **Offer a review while CI runs — asked exactly once.** Interactive runs only
+  (no argument). After the PR exists and its first check has been observed,
+  run `codeyam-editor editor periodic-review status`, then ask one
+  structured question: **"Your checks are running. Run a review while you
+  wait?"** Offer step 8c's two review options (due ones marked) plus
+  **"Just watch the checks"**: "Nothing else runs. I fix any failing check
+  and add your work to the shared version once all checks pass." Skip a
+  review the user already ran from the step 7 menu this run. This is the second sanctioned re-ask beside 8a's
+  scope-change re-ask; it authorizes no outward action on the branch.
+  While a review runs from here, **CI beats the review**:
+  - A red check notification pauses the review. Run 8a's fix loop to a pushed
+    fix (and its re-started watch), then resume the review where it stopped.
+  - The review's plans and record go to `main` through 8c's
+    `plan-ship-to-primary`, never `editor push` — the audit holds this branch,
+    so a push from this checkout would land on the PR and restart its run.
+  - The merge waits until any in-flight `plan-ship-to-primary` has finished.
+    It does **not** wait for the review itself: once checks are green and no
+    ship is in flight, merge, then finish the review.
 - **`main` moving by plan commits alone is not a reason to merge `main` in
   again, or to start a new CI run.** While this run holds the branch, other
   sessions' plans land on `main` (`[skip ci]`, only `.codeyam/plans/` paths).
@@ -2221,7 +2370,8 @@ vs B with real ripple) is **decided, not asked**: take the approach that changes
 less behavior, and fix the red check. A follow-up plan may record a larger
 cleanup, but the red check itself is fixed before merge.
 
-**The one re-ask.** If a fix made after the ship question's yes changes behavior
+**The scope-change re-ask** (the only re-ask besides step 8's in-CI review
+offer). If a fix made after the ship question's yes changes behavior
 beyond the red check itself — not just the failing test or its direct cause —
 ask the ship question again, plainly saying what changed: the user approved a
 different diff. Fixing an app bug that makes a red check fail is the job
@@ -2526,35 +2676,47 @@ review-record commits have no sanctioned way to publish). It creates the
 branch from the remote primary without tracking it and publishes it, so
 `editor push` ships its plan commits at any step.
 
-### 8c. Offer a due review — after the ship flow, never inside it
+### 8c. The review procedure — shared by the ship menu and the in-CI offer
 
 Interactive runs only (no argument): `scheduled-finalize` / `scheduled-merge`
-skip this section. Once step 8 is done — or once the user said no to the
-ship question — ask once:
+never offer a review, because nobody is there to answer. Two entry points
+call this procedure, and nothing else does: the step 7 menu's option 2, and
+step 8's in-CI review offer. Neither is a separate end-of-run question.
 
-```bash
-codeyam-editor editor periodic-review status
-```
+**Which reviews are offered.** Both reviews, at either entry point, whether
+due or not. Run `codeyam-editor editor periodic-review status` first; a `due`
+review's description starts with "Due now." Skip a review this run already
+ran. Use this fixed copy, verbatim:
 
-If nothing is `due`, end the run as usual. Otherwise ask ONE more,
-separate question: never folded into the ship question, which keeps its
-one-question contract. Offer each `due` review with this fixed copy, verbatim,
-plus "Skip it, ask again next time":
+- **"Find what slows down your sessions"**: "Measures where time went in your
+  recent sessions and recommends changes. You pick which become plans. Its
+  plans go to `main` (the shared version everyone starts from); this work is
+  not changed."
+- **"Check this project for security risks"**: "A read-only security review
+  that changes nothing you wrote. You pick which problems become plans. Its
+  plans go to `main` (the shared version everyone starts from); this work is
+  not changed."
 
-- speed due — **"Find what slows down your sessions"**: "Measures where time
-  went in your recent sessions, explains how CodeYam builds and tests this
-  project, and recommends changes. You pick which become plans."
-- security due — **"Check this project for security risks"**: "A read-only
-  security review that changes nothing you wrote. Each problem found is rated
-  by how serious it is, and you pick which become plans."
-- **"Skip it, ask again next time"**: "Nothing runs now. The review stays due
-  and is offered again at the next session end or audit."
+From option 2, when both reviews are still unrun, ask which one with exactly
+those two options; when one is left, run it without asking.
 
-On a pick, run that review's skill (`/codeyam-audit-speed` or
-`/codeyam-audit-security`). It records its own run when it finishes, which
-resets that review's clock. The review commits nothing to the audited branch:
-because this audit finalized the branch, `editor push` ships the review's
-plans and its record to the primary branch.
+**Running it.** Invoke the review's skill with the argument `from-audit`
+(`/codeyam-audit-speed from-audit` or `/codeyam-audit-security from-audit`).
+That argument switches its Phase 7 and Phase 8 to ship to `main` explicitly:
+each plan with `codeyam-editor editor plan-ship-to-primary <slug>`, and its
+run record with `codeyam-editor editor plan-ship-to-primary --review-record`.
+Neither commits on the audited branch, so its PR's CI run is never touched.
+The review records its own run, which resets that review's clock.
+
+**Afterwards.** Report "the review's plans went to `main`" with their slugs.
+From option 2, go back to the step 7 menu without that review. From the
+in-CI offer, return to watching the checks (step 8).
+
+Do not rely on `editor push` from this checkout. Its reroutes to `main` fire
+only for *another* session's hold or after this audit released its own, so
+while this run holds the branch, a review commit pushed here lands on the PR.
+If one was committed on the branch by mistake, undo just that commit
+(`git reset --soft HEAD~1`) and ship it with `plan-ship-to-primary`.
 
 ---
 
@@ -2681,6 +2843,21 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   repo. Never give the harness what CI lacks. On `editor-improvements-110`,
   giving the container a git identity failed the next finalize and hid a real
   fixture bug that only Windows CI exposed, at about 200 minutes in all.
+- **CI test jobs nothing local runs** (`verify-build` prints a `NOTICE: CI job
+  `<id>` … runs tests no testRunners or ciJobChecks entry runs locally` line,
+  and `--format json` lists them under `uncoveredCiTestJobs`). Before the first
+  push, when the branch touches code those tests cover, adopt the suggested
+  entry with the `configure-ci-job-check` command the notice prints — read its
+  command first; the editor never runs a workflow step it parsed. A declared
+  check runs beside the local phases of every `session-finalize`, pinned to
+  the CI runner's core count (Linux affinity; elsewhere it says `cores not
+  enforced`), and its red blocks like any static check. A Linux job on a macOS
+  or Windows host runs inside the `--linux` harness (`crossPlatformTestCommand`)
+  with `--cpus` set to that count, when the harness honours
+  `CODEYAM_LINUX_HARNESS_COMMAND` / `CODEYAM_LINUX_HARNESS_CPUS`; a job for
+  another OS is `not-run-here`, never a pass. Run one alone with
+  `codeyam-editor editor ci-job-check <name>`. On a client project's PR, two
+  2 h CI rounds went red on such a job alone before anything local ran it.
 - `codeyam-editor editor windows-check` — the Windows verdict. `cross-check`
   only COMPILES for Windows; it never runs a Windows test or touches a Windows
   filesystem, so a green `windows-clippy` says nothing about a `MAX_PATH`
@@ -2739,11 +2916,17 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   ```
   python3 scripts/windows-shard-plan.py plan --out /tmp/plan.json \
     --pins "<the edited WINDOWS_PINNED_SLOW_TESTS list>" \
-    --timings <windows-test-timings.json> --suite <suite listing> --shards 6
+    --timings <windows-test-timings.json> \
+    --suite <workspace listing> --suite <editor listing> --shards 8
   codeyam-editor editor ci-job-log <shard N job id> > /tmp/shardN.log   # each measured shard
   python3 scripts/windows-shard-plan.py check --plan /tmp/plan.json \
-    --log 1=/tmp/shard1.log … --log 6=/tmp/shard6.log
+    --log 1=/tmp/shard1.log … --log 8=/tmp/shard8.log
   ```
+
+  The suite ships as two archives, so pass both listings (the
+  `windows-suite-workspace` and `windows-suite-editor` artifacts of the run);
+  a plan from one listing alone puts the other archive's tests in no shard's
+  pool filter.
 
   With `--timings` and `--suite` the plan's pool is `balanced`: module groups
   split by measured duration, one filter per shard. `check` then re-reads each
@@ -2753,8 +2936,9 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   each shard is projected as its measured pool (less any test the new plan
   moves out, plus any test it stops placing). Either way the placed run is
   measured if unchanged, else the sum of its tests' seconds, and `check` exits
-  `2` naming any shard with less than ~130s of headroom under the cap — the
-  run-to-run pool variance observed for identical code (546–717s). Exit `3`
+  `2` naming any shard projected past 80% of the cap (264s of headroom under
+  the 1320s step cap, about twice the run-to-run pool variance observed for
+  identical code, 546–717s). Exit `3`
   means a shard was not measured, which is no verdict. Then confirm the pushed
   pin with `windows-check`, not a full PR run, and keep the PR in draft until
   it is green.
@@ -2826,6 +3010,13 @@ self-edit:
    skill never edits its own `SKILL.md` unseen. In client mode, a gap in the
    editor itself is a CodeYam improvement for the report, not a plan in the
    client's repo.
+   **The reflection plan commit carries no CI-skip token.** It lands on the
+   branch, and the branch tip decides whether the PR gets checks: a `[skip ci]`
+   there gives a code-carrying PR zero checks. `editor push` adds the token
+   itself to a plans-only push, and refuses a code-carrying push whose tip
+   carries one (it writes the stripped message and names the `git commit
+   --amend` that fixes it). Only a plan commit made directly on the primary
+   branch carries the token by hand.
 
 If the run was clean, say **"nothing new learned"** and write nothing. Do not
 manufacture busywork edits.

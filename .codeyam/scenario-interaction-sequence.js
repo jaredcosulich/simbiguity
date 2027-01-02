@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 7ef8b33194a8cabeb9b89dccb5f8461d429d6a119924ae2138196415162dc650
+// codeyam-editor: 0.1.31  protocol: 1  build: 41055145ef069e0670c586e0565973480fa92708  source-sha256: f5cf6ceffd919db041570d659af33cbb05beeffc90dfdd8c133ba050800ac65f
 // Replaying a scenario's persisted `interactions` list on every capture: drive
 // the steps in order, refuse a sequence whose steps changed nothing, and pin
 // the captured instant to a fixed virtual budget after the last step. Split
@@ -14,7 +14,7 @@ const {
   samePixels,
   waitForPixelStable,
 } = require("./scenario-playwright");
-const { finalStepClockFor } = require("./scenario-capture-clock");
+const { finalStepClockFor, clockFreezeTimeoutWarning } = require("./scenario-capture-clock");
 
 // Whether step `i` of `interactions` runs on a held capture clock: only the
 // LAST step, only when the caller supplied a `finalStepClock`, and never a
@@ -126,21 +126,35 @@ async function performInteractionSequence(
 // With the capture clock frozen, the last step runs on a held clock (see
 // `finalStepClockFor`). Returns how many frames' clocks are held, which the
 // shot must not run on to its grid instant; 0 when nothing ran or was held.
-// `perform` and `readStack` are injectable so a unit test can observe the
-// wiring without a page or the host's `.codeyam/stack.json`.
+// A hold or advance that hit the clock's real-time deadline (a page that keeps
+// scheduling timers) adds one `clockFreezeTimeoutWarning` to `warnings`.
+// `perform`, `readStack` and `clockFor` are injectable so a unit test can
+// observe the wiring without a page, the host's `.codeyam/stack.json`, or a
+// real-time deadline.
 async function replayPersistedInteractions(
   page,
   frame,
   config,
-  { loadingMarkers, warnings, perform = performInteractionSequence, readStack } = {},
+  {
+    loadingMarkers,
+    warnings,
+    perform = performInteractionSequence,
+    readStack,
+    clockFor = finalStepClockFor,
+  } = {},
 ) {
   if (!Array.isArray(config.interactions) || config.interactions.length === 0) return 0;
-  return perform(page, frame, config.interactions, {
+  const timedOut = [];
+  const heldFrames = await perform(page, frame, config.interactions, {
     settleMs: 5000,
     loadingMarkers,
     warnings,
-    finalStepClock: finalStepClockFor(page, config, readStack),
+    finalStepClock: clockFor(page, config, readStack, { timedOut }),
   });
+  if (timedOut.length > 0 && Array.isArray(warnings)) {
+    warnings.push(clockFreezeTimeoutWarning(timedOut));
+  }
+  return heldFrames;
 }
 
 // The stable head of the dead-sequence failure. `recapture-stale` matches it

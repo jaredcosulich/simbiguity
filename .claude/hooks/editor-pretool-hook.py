@@ -211,9 +211,15 @@ def merge_in_progress(project_dir):
     writes none of git's markers above. The editor records that paused re-apply
     in `.codeyam/state/pre-commit-sync-reapply-in-progress` instead; without
     reading it here, the Edits and `git add` that resolve the conflict were
-    refused (VM18, 2026-12-03)."""
-    git_dir = os.path.join(project_dir, ".git")
-    if any(
+    refused (VM18, 2026-12-03).
+
+    Git writes those markers into the PER-WORKTREE git dir. In a linked
+    worktree `.git` is a file pointing there, so `<project>/.git/rebase-merge`
+    never exists and a conflicted `pre-commit-sync` could not be finished by
+    following its own `git add` recovery (codeyam-fleet fnd-7cfc3f620a39). An
+    unreadable `.git` skips the marker check: the gate stays on."""
+    git_dir = _git_dir(project_dir)
+    if git_dir is not None and any(
         os.path.exists(os.path.join(git_dir, marker))
         for marker in ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD")
     ):
@@ -4906,6 +4912,26 @@ def _git_option_directory(command, rest, directory):
 _UNREADABLE_GIT_DIR = object()
 
 
+def _git_dir(directory):
+    """The real path of the per-worktree git dir of `directory`'s OWN `.git`
+    (no walk up), or None when that `.git` is missing or unreadable.
+
+    A `.git` directory is its own git dir. A `.git` FILE (a linked worktree or
+    submodule) names it on a `gitdir:` line, relative to `directory` unless
+    absolute. Read without spawning git: the hook runs on every tool call."""
+    dot_git = os.path.join(directory, ".git")
+    if os.path.isdir(dot_git):
+        return os.path.realpath(dot_git)
+    try:
+        with open(dot_git, encoding="utf-8") as handle:
+            first = handle.readline().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not first.startswith("gitdir:"):
+        return None
+    return os.path.realpath(os.path.join(directory, first[len("gitdir:"):].strip()))
+
+
 def _git_common_dir(directory):
     """The real path of the git common dir — the object store and refs —
     that `directory` belongs to, found by walking up to the first `.git`, or
@@ -4917,16 +4943,11 @@ def _git_common_dir(directory):
     exists but cannot be read answers `_UNREADABLE_GIT_DIR`."""
     current = os.path.realpath(directory)
     while True:
-        dot_git = os.path.join(current, ".git")
-        if os.path.isdir(dot_git):
-            return os.path.realpath(dot_git)
-        if os.path.lexists(dot_git):
+        if os.path.lexists(os.path.join(current, ".git")):
+            gitdir = _git_dir(current)
+            if gitdir is None:
+                return _UNREADABLE_GIT_DIR
             try:
-                with open(dot_git, encoding="utf-8") as handle:
-                    first = handle.readline().strip()
-                if not first.startswith("gitdir:"):
-                    return _UNREADABLE_GIT_DIR
-                gitdir = os.path.join(current, first[len("gitdir:"):].strip())
                 commondir_file = os.path.join(gitdir, "commondir")
                 if not os.path.exists(commondir_file):
                     return os.path.realpath(gitdir)
@@ -4958,6 +4979,31 @@ def _shares_project_repository(directory, project_dir):
         return True
     project = _git_common_dir(project_dir)
     return isinstance(project, str) and candidate == project
+
+
+def _is_independent_nested_repository(directory, project_dir):
+    """True when `directory`, though under `project_dir`, belongs to a separate
+    repository with its own object store — a clone of another project, not a
+    folder of this one — so git there writes nothing of this project's.
+
+    Fail closed everywhere else: no `.git` of its own (`ui/`, `.codeyam/`), an
+    unreadable `.git`, an unresolvable project, or a common dir inside the
+    project's own (a submodule's `.git/modules/…`, whose commits ship in this
+    project's tree) all answer False and keep the gate on.
+
+    webyam-5 2026-12-20: `git -C /workspace/.codeyam/tmp/boa-work push` at
+    backend-prototype was refused because the Boa fork's clone sat under the
+    project root; the plan held for two days and the stranded commit was lost."""
+    candidate = _git_common_dir(directory)
+    project = _git_common_dir(project_dir)
+    if not isinstance(candidate, str) or not isinstance(project, str):
+        return False
+    if candidate == project:
+        return False
+    try:
+        return os.path.commonpath([candidate, project]) != project
+    except ValueError:
+        return True
 
 
 # The verbs that write or publish this repository's history. A linked worktree
@@ -5020,7 +5066,12 @@ def runs_git_outside_project(command, subcommand, project_dir, start=""):
 
     For a history verb (`commit`, `push`) a directory in a linked worktree of
     this project's repository is not outside: the commit it makes is this
-    project's commit as soon as anything merges it."""
+    project's commit as soon as anything merges it.
+
+    The converse also holds: an independent repository cloned UNDER the project
+    root (`.codeyam/tmp/<clone>`, `.codeyam/state/external-checkouts/<clone>`)
+    is outside by repository even though it is inside by path — see
+    `_is_independent_nested_repository`."""
     resolved_directories = _resolved_git_directories(command, subcommand, project_dir, start)
     if not resolved_directories:
         return False
@@ -5028,6 +5079,8 @@ def runs_git_outside_project(command, subcommand, project_dir, start=""):
     for resolved in resolved_directories:
         try:
             if os.path.commonpath([resolved, root]) == root:
+                if _is_independent_nested_repository(resolved, project_dir):
+                    continue
                 return False
         except ValueError:
             continue

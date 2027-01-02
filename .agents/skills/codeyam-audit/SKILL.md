@@ -53,10 +53,12 @@ it.** Everything below is the contract; the procedure is the body.
   diff-scoped; `session-finalize` is whole-repo-scoped. Trust
   `verify-full-finalize`, not the session's green steps.
 - **One ship question.** Push, open/update the PR, and merge once CI is
-  green are gated by a single plain-language question at the end of the
-  run; a yes covers all of them, including the CI-fix loop. Red CI is
-  never waved off — root-cause it from its failing-job log before any
-  "flake/infra" label (procedure step 8a).
+  green are gated by one answer to a three-option ship menu at the end of
+  the run (open the PR and get it green / run a speed or security review
+  first / stop); the first covers all of them, including the CI-fix loop.
+  While CI runs, a review is offered once more. Review plans always go to
+  `main`, never the audited branch. Red CI is never waved off — root-cause
+  it from its failing-job log before any "flake/infra" label (step 8a).
 - **Client projects never touch the editor binary.** Preflight reads
   `rebuild-self --check` once: `not-applicable` means a client project, where
   the run never rebuilds, reinstalls, upgrades, or restarts `codeyam-editor`.

@@ -424,14 +424,20 @@ What it checks, and what it deliberately does not:
 
 | Section | Citation | Checked? |
 |---|---|---|
-| `## Implementation` / `## Proposed changes` | `**File**:` | Yes — you asserted it exists now |
-| `## Implementation` / `## Proposed changes` | `**New file**:` | No — you are about to create it |
+| `## Implementation` / `## Proposed changes` | `**File**:` / `**Files**:` | Yes — you asserted it exists now |
+| `## Implementation` / `## Proposed changes` | `**New file**:` / `**New files**:` | No — you are about to create it |
 | `## Implementation` / `## Proposed changes` | qualified symbols (`Type::method`, `self.view.x`) in prose | Yes, unless the line says it creates them ("Add", "new", "create") |
 | `## Reused existing code` | paths, symbols, qualified symbols | Yes — reuse presupposes existence |
 | `## Investigation`, `## Root cause`, `## Current behavior`, `## Background` | paths and qualified symbols | Yes — these describe the tree as it is (bare one-word symbols are not checked in prose) |
 | `## Reproduction Test` | anything | No — a proposed test names what is not there yet |
 | Any fenced code block | anything | No — fixtures are not citations |
 | `## Summary`, `## Key Decisions` | anything | No — prose names files illustratively |
+
+The plural headers take several paths, either inline
+(``**Files**: `a.rs`, `b.rs` ``) or as a bullet list directly under a header
+line that names none itself. The colon may sit outside or inside the bold
+(`**Files**:` or `**Files:**`). Every plan reader (this check, the hollow-work
+reach gate, plan adherence) reads these headers the same way.
 
 A `path:840` is checked against the file's actual length, and against the
 symbols cited beside it — a line number that still lands inside the file but

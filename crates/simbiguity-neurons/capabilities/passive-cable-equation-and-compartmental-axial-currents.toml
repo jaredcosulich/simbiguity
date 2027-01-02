@@ -1,6 +1,6 @@
 [[capability]]
 name = "Passive cable equation and compartmental axial currents"
-description = "1D cylindrical compartment chains solved by backward Euler with the O(N) Thomas tridiagonal solver, matching Rall's passive length constant lambda = sqrt(d * R_m / (4 * R_i)), semi-infinite and finite sealed input resistances (R_inf and R_inf * coth(L / lambda)), erf(sqrt(t / tau_m)) step charging, and reporting membrane currents, axial currents, and A*m current dipoles."
+description = "1D cylindrical compartment chains solved by backward Euler with the O(N) Thomas tridiagonal solver, matching Rall's passive length constant lambda = sqrt(d * R_m / (4 * R_i)), semi-infinite and finite sealed input resistances (R_inf and R_inf * coth(L / lambda)), erf(sqrt(t / tau_m)) step charging, free voltage decay after current shut-off (equalising time constants tau_n = tau_m / (1 + (n * pi / L)^2) and spatial mean decay exp(-t / tau_m)), and reporting membrane currents, axial currents, and A*m current dipoles."
 demo = "demos/neurons/#panel=axon&preset=helmholtz"
 model = "C_m dV_j/dt = sum_k g_{j,k} (V_k - V_j) - I_ion,j + I_ext,j with strictly diagonally dominant tridiagonal backward Euler solve."
 assumptions = [
@@ -27,4 +27,8 @@ proves = [
     "cable_theory_tests::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
     "cable_theory_tests::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
     "cable_theory_tests::cable_theory_error_shrinks_with_refinement",
+    "cable_decay_tests::released_one_lambda_cable_end_difference_decays_with_rall_tau_one",
+    "cable_decay_tests::released_cable_mean_decays_with_the_membrane_time_constant",
+    "cable_decay_tests::tau_one_error_halves_when_the_step_halves",
+    "cable_decay_tests::released_cable_ends_draw_together",
 ]

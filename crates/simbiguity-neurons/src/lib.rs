@@ -84,6 +84,8 @@ extern crate std;
 
 pub mod axon;
 pub mod cable;
+#[cfg(test)]
+mod cable_decay_tests;
 mod cable_theory;
 #[cfg(test)]
 mod cable_theory_tests;

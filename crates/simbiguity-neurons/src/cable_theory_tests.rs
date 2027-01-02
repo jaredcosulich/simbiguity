@@ -24,17 +24,17 @@ use simbiguity_math::float;
 /// Textbook passive dendrite geometry and membrane parameters shared across
 /// cable-theory tests: `d = 1 µm`, `R_m = 20 000 Ω·cm²`, `R_i = 100 Ω·cm`,
 /// `C_m = 1 µF/cm²` (`λ = 0.7071 mm`, `τ_m = 20 ms`, `R_∞ = 900.32 MΩ`).
-const D_UM: f64 = 1.0;
-const R_M: f64 = 20_000.0;
-const R_I: f64 = 100.0;
+pub(crate) const D_UM: f64 = 1.0;
+pub(crate) const R_M: f64 = 20_000.0;
+pub(crate) const R_I: f64 = 100.0;
 const C_M: f64 = 1.0;
-const E_REST_MV: f64 = -65.0;
-const TAU_MS: f64 = 20.0;
-const INJECT_NA: f64 = 0.05;
+pub(crate) const E_REST_MV: f64 = -65.0;
+pub(crate) const TAU_MS: f64 = 20.0;
+pub(crate) const INJECT_NA: f64 = 0.05;
 
 /// Builds a uniform passive cable, injects `current_na` into compartment 0,
 /// and steps forward by `steps` fixed steps of `dt_ms`.
-fn run_passive_cable(
+pub(crate) fn run_passive_cable(
     count: usize,
     dx_um: f64,
     current_na: f64,

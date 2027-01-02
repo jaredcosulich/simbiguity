@@ -1,11 +1,11 @@
 [[capability]]
 name = "Rising air parcels, lifting condensation level and cumulus cloud tops"
-description = "Dry (9.77 K/km) and saturated pseudo-adiabatic (4.3 K/km at 20 °C / 1000 hPa) lapse rates, exact iterative and Espy (125 m/°C) cloud-base height, and parcel ascent through any temperature sounding to find cloud top (equilibrium level), CAPE, CIN and updraft speed."
+description = "Dry (9.77 K/km) and saturated pseudo-adiabatic (4.3 K/km at 20 °C / 1000 hPa) lapse rates, exact iterative and Espy (125 m/°C) cloud-base height, hydrostatic barometric sounding pressure profiles, and parcel ascent through any temperature sounding to find cloud top (equilibrium level), CAPE, CIN and updraft speed."
 demo = "demos/clouds/#panel=parcel&preset=fair-cumulus"
-model = "Dry adiabat Γ_d = g/c_p, saturated pseudo-adiabat Γ_m(T, p) integrated by RK2 midpoint over virtual temperature buoyancy g·(T_v,p − T_v,e)/T_v,e with bisection LCL and O(log N) sounding point queries."
+model = "Hydrostatic barometric pressure profile (p₀·(1 − Γz/T₀)^(g/(R·Γ)) in constant-lapse layers, p_b·exp(−g·(z − z_b)/(R·T)) in isothermal layers with log-linear interpolation), dry adiabat Γ_d = g/c_p, and saturated pseudo-adiabat Γ_m(T, p) integrated by RK2 midpoint over virtual temperature buoyancy g·(T_v,p − T_v,e)/T_v,e with bisection LCL and O(log N) sounding point queries."
 assumptions = [
     "Undiluted pseudo-adiabatic ascent (condensate falls out immediately; no lateral entrainment or ice-phase freezing heat).",
-    "Hydrostatic pressure profile computed from the environmental virtual temperature.",
+    "Hydrostatic pressure profile follows the barometric formula integrated from the environmental virtual temperature.",
 ]
 valid_range = "Temperatures −90 °C to 60 °C, pressures 50–1200 hPa, altitudes up to 30 km."
 references = [
@@ -18,4 +18,11 @@ proves = [
     "tests/moist_acceptance::espy_cloud_base",
     "tests/moist_acceptance::stable_sounding_has_no_cape",
     "tests/moist_acceptance::cumulus_vs_thunderhead_growth",
+    "tests/hydrostatic::isa_sounding_pressure_at_1km_matches_barometric_formula",
+    "tests/hydrostatic::isa_sounding_pressure_at_5km_matches_barometric_formula",
+    "tests/hydrostatic::isa_sounding_pressure_at_tropopause_matches_barometric_formula",
+    "tests/hydrostatic::isa_stratosphere_decays_exponentially_above_the_tropopause",
+    "tests/hydrostatic::isothermal_sounding_pressure_at_5km_matches_scale_height",
+    "tests/hydrostatic::isothermal_sounding_pressure_at_10km_matches_scale_height",
+    "tests/hydrostatic::isothermal_sounding_interpolates_between_levels_exactly",
 ]

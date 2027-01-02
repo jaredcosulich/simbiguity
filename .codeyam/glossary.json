@@ -13386,6 +13386,16 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "Bisects the strictly concave Kermack-McKendrick first-integral residual s - s0 * exp(r0 * (s - s0 - i0)) on [0, min(s0, 1 / r0)] to f64 precision.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "bisect_final_susceptible",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+    "tests": [
+      "compartments::tests::final_susceptible_with_immunity_validation_and_edge_cases",
+      "final_susceptible_with_immunity_helper_matches_closed_form"
+    ]
+  },
+  {
     "description": "The colour of a black body from `from` to `to` kelvin in `n` steps, and the [`BLACKBODY_MARKS`] that fall in range.",
     "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
     "name": "blackbody",
@@ -49180,6 +49190,17 @@
     "filePath": "crates/simbiguity-epidemics/src/lib.rs",
     "name": "final_size",
     "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
+  },
+  {
+    "description": "Solves the Kermack-McKendrick first-integral relation s_inf = s0 * exp(R0 * (s_inf - s0 - i0)) by bisection for the final susceptible fraction given R0, initial susceptible fraction s0, and initial infected fraction i0.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "final_susceptible_fraction_with_immunity",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+    "tests": [
+      "compartments::tests::final_susceptible_with_immunity_validation_and_edge_cases",
+      "final_susceptible_with_immunity_helper_matches_closed_form",
+      "preimmune_population_final_susceptible_matches_invariant"
+    ]
   },
   {
     "description": "Completes synchronous or paced river scene rebuilds by drawing, syncing GPU bridge state, scheduling stepping, and marking the page ready.",
@@ -132450,6 +132471,15 @@
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "validate_grid_inputs",
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
+  },
+  {
+    "description": "Validates finiteness, bounds, and s0 + i0 <= 1 constraints for r0, s0, and i0 passed to final_susceptible_fraction_with_immunity.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "validate_immunity_fractions",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+    "tests": [
+      "compartments::tests::final_susceptible_with_immunity_validation_and_edge_cases"
+    ]
   },
   {
     "description": "Validates normalized droplet impact parameter b/R in [0, 1), returning RayMissed for grazing/missing rays >= 1 and InvalidParameter for negative or non-finite values.",

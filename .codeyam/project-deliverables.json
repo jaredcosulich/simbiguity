@@ -86404,6 +86404,135 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-locomotion/tests/cpg_phase_locking.rs:222"
+    },
+    {
+      "id": "plan-1-c4eb-invariant-accessor",
+      "text": "1. Invariant accessor",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/src/compartments/sir.rs:158)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/src/compartments/sir.rs:158",
+      "reviewReason": "Added Sir::kermack_mckendrick_invariant (NaN-safe, returning INFINITY when S<=0 or R0<=0) and final_susceptible_fraction_with_immunity in crates/simbiguity-epidemics/src/lib.rs:190, re-exported in compartments/mod.rs:11."
+    },
+    {
+      "id": "plan-2-c4eb-acceptance-tests",
+      "text": "2. Acceptance tests",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:113)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:113",
+      "reviewReason": "Added all five acceptance tests in crates/simbiguity-epidemics/tests/sir_invariants.rs covering first-integral conservation, tail decay rate, R0=2.5 final susceptible fraction, 40% pre-immunity, and the closed-form helper."
+    },
+    {
+      "id": "plan-value-c4eb-sir-first-integral-is-conserved",
+      "text": "Test `sir_first_integral_is_conserved_through_the_epidemic` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:115)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior",
+        "test": "sir_first_integral_is_conserved_through_the_epidemic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:115",
+      "reviewReason": "Asserts max |Delta H|/N <= 1e-9 across all 400 daily steps for R0=2.5, gamma=0.1, N=1e6, I0=10."
+    },
+    {
+      "id": "plan-value-c4eb-sir-tail-decays-at-gamma-one",
+      "text": "Test `sir_tail_decays_at_gamma_one_minus_r0_s_infinity` pins 0.0731612 ± 0.5%",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:138)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior",
+        "test": "sir_tail_decays_at_gamma_one_minus_r0_s_infinity"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:138",
+      "reviewReason": "Pins the log-linear tail decay rate over days 200..=300 within 0.5% (5e-3) of gamma*(1 - R0*s_inf) = 0.0731612."
+    },
+    {
+      "id": "plan-value-c4eb-sir-final-susceptible-matches",
+      "text": "Test `sir_final_susceptible_matches_the_final_size_relation` pins 0.1073552 ± 0.00001",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:158)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior",
+        "test": "sir_final_susceptible_matches_the_final_size_relation"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:158",
+      "reviewReason": "Pins S(400)/N at R0=2.5 within 1e-5 of 1 - final_size(2.5) = 0.1073552."
+    },
+    {
+      "id": "plan-value-c4eb-preimmune-population-final",
+      "text": "Test `preimmune_population_final_susceptible_matches_invariant` pins 0.250302 ± 0.00001",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:186)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior",
+        "test": "preimmune_population_final_susceptible_matches_invariant"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:186",
+      "reviewReason": "Pins S(600)/N with 40% initially recovered within 1e-5 of the exact invariant root 0.250302."
+    },
+    {
+      "id": "plan-value-c4eb-final-susceptible-with-immunity",
+      "text": "Test `final_susceptible_with_immunity_helper_matches_closed_form` pins 0.250302 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T11:16:45.528156647+00:00",
+      "resolvedInFeature": "SIR holds Kermack–McKendrick's first integral to 1e-9, its tail dies at exactly γ(1−R0·s∞)=0.0731612/day, and 40% prior immunity leaves exactly 25.0302% never infected",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-epidemics/tests/sir_invariants.rs:203)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "sir-holds-kermack-mckendrick-s-first-integral-to-1e-9-its-tail-dies-at-exactly-1-r0-s-0-0731612-day-and-40-prior",
+        "test": "final_susceptible_with_immunity_helper_matches_closed_form"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-epidemics/tests/sir_invariants.rs:203",
+      "reviewReason": "Pins final_susceptible_fraction_with_immunity(2.5, 0.6 - 1e-5, 1e-5) within 1e-9 of the exact root (~0.250302, equation residual <= 1e-12) and checks the unimmunized reduction to 1 - final_size(2.5)."
     }
   ]
 }

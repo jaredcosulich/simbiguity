@@ -17,7 +17,24 @@
         "crates/simbiguity-epidemics/src/compartments/seir.rs::Seir::with_initial_counts",
         "crates/simbiguity-epidemics/src/compartments/seir.rs::SeirInput",
         "crates/simbiguity-epidemics/src/compartments/seir.rs::SeirParams",
-        "crates/simbiguity-epidemics/src/compartments/seir.rs::SeirState"
+        "crates/simbiguity-epidemics/src/compartments/seir.rs::SeirState",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::peak_crossed",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::restore",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::snapshot",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
       ],
       "name": "__file_root__"
     },
@@ -751,6 +768,921 @@
       ],
       "name": "state"
     },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Input": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Input",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetBeta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetGamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetTransmissionScale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::VaccinateFraction",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "Sir::apply",
+      "namedMethods": [
+        "clamp_f64",
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::attack_rate"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::derivatives"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::effective_r"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::kermack_mckendrick_invariant",
+      "namedMethods": [
+        "ln"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::new",
+      "namedMethods": [
+        "with_initial_recovered"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::peak_crossed",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible_at_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::params"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::peak_crossed": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "Sir::peak_crossed"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::restore": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::snapshot",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Snapshot"
+      ],
+      "name": "Sir::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::snapshot": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::restore",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Snapshot"
+      ],
+      "name": "Sir::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "Sir::step",
+      "namedMethods": [
+        "floor",
+        "from",
+        "get",
+        "is_finite",
+        "max",
+        "substep"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::substep",
+      "namedMethods": [
+        "clamp_f64",
+        "derivatives",
+        "max",
+        "update_peak"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::peak_crossed",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible_at_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::update_peak",
+      "namedMethods": [
+        "clamp_f64"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::ode",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::peak_crossed",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible_at_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "inherentMethod": true,
+      "name": "Sir::with_initial_recovered",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/setup.rs::apply_scene_preset",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Input",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetBeta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetGamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetTransmissionScale",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::VaccinateFraction"
+      ],
+      "name": "SirInput"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetBeta": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput"
+      ],
+      "imports": [],
+      "name": "SirInput::SetBeta"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetGamma": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput"
+      ],
+      "imports": [],
+      "name": "SirInput::SetGamma"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::SetTransmissionScale": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput"
+      ],
+      "imports": [],
+      "name": "SirInput::SetTransmissionScale"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput::VaccinateFraction": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirInput"
+      ],
+      "imports": [],
+      "name": "SirInput::VaccinateFraction"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::gamma",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs::EpidemicScene::new",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::params",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemic_peaks_when_s_equals_n_over_r0",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::epidemics_deterministic",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::herd_immunity_threshold_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_final_size_r0_two",
+        "crates/simbiguity-epidemics/tests/acceptance.rs::sir_population_conserved",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_growth_rate",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs::measure_sir_peak_prevalence",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs::run_sir_daily",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "name": "SirParams"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0"
+      ],
+      "imports": [],
+      "name": "SirParams::beta"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "inherentMethod": true,
+      "name": "SirParams::from_r0",
+      "namedMethods": [
+        "is_finite",
+        "new"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0"
+      ],
+      "imports": [],
+      "name": "SirParams::gamma"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population",
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "inherentMethod": true,
+      "name": "SirParams::new",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::population": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::new"
+      ],
+      "imports": [],
+      "name": "SirParams::population"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::r0": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::from_r0"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::beta",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams::gamma"
+      ],
+      "inherentMethod": true,
+      "name": "SirParams::r0"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/mod.rs::__file_root__",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::State",
+        "crates/simbiguity-epidemics/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_infected",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible_at_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::time",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale"
+      ],
+      "name": "SirState"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::infected": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::infected"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_infected": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::peak_infected"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::peak_time": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::peak_time"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::recovered": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::recovered"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::susceptible"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::susceptible_at_peak": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::susceptible_at_peak"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::time": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::time"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState::transmission_scale": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "imports": [],
+      "name": "SirState::transmission_scale"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::Snapshot": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::restore",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::snapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::State": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::__file_root__": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::params": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::new",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::SirParams"
+      ],
+      "name": "params"
+    },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs::state": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/sir.rs",
+      "importedBy": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::apply",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::attack_rate",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::derivatives",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::effective_r",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::kermack_mckendrick_invariant",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::params",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::step",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::substep",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::update_peak",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::Sir::with_initial_recovered"
+      ],
+      "imports": [
+        "crates/simbiguity-epidemics/src/compartments/sir.rs::State"
+      ],
+      "name": "state"
+    },
     "crates/simbiguity-epidemics/src/compartments/tests.rs::__file_root__": {
       "filePath": "crates/simbiguity-epidemics/src/compartments/tests.rs",
       "importedBy": [],
@@ -767,6 +1699,19 @@
         "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
       ],
       "name": "analytical_formulas_and_validation",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-epidemics/src/compartments/tests.rs::final_susceptible_with_immunity_validation_and_edge_cases": {
+      "filePath": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-epidemics/src/error.rs::EpidemicsError"
+      ],
+      "name": "final_susceptible_with_immunity_validation_and_edge_cases",
       "namedMethods": [
         "abs",
         "exp",
@@ -834,6 +1779,7 @@
       ],
       "declaresModules": [
         "crates/simbiguity-epidemics/src/compartments/seir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
         "crates/simbiguity-epidemics/src/compartments/tests.rs"
       ],
       "importedBy": [
@@ -845,10 +1791,12 @@
         "crates/simbiguity-epidemics/src/compartments/seir.rs",
         "crates/simbiguity-epidemics/src/compartments/seir.rs",
         "crates/simbiguity-epidemics/src/compartments/seir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
+        "crates/simbiguity-epidemics/src/compartments/sir.rs",
         "crates/simbiguity-epidemics/src/compartments/tests.rs",
-        "crates/simbiguity-epidemics/src/lib.rs",
-        "crates/simbiguity-epidemics/src/lib.rs",
-        "crates/simbiguity-epidemics/src/lib.rs",
         "crates/simbiguity-epidemics/src/lib.rs",
         "crates/simbiguity-epidemics/src/lib.rs",
         "crates/simbiguity-epidemics/src/lib.rs",
@@ -892,6 +1840,44 @@
         "crates/simbiguity-math/src/float.rs"
       ]
     },
+    "crates/simbiguity-epidemics/src/compartments/sir.rs": {
+      "declaredBy": [
+        "crates/simbiguity-epidemics/src/compartments/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/scene.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics-wasm/src/setup.rs",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs",
+        "crates/simbiguity-epidemics/src/compartments/mod.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/src/lib.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/acceptance.rs",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs",
+        "crates/simbiguity-epidemics/tests/growth_and_peak.rs",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+        "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+        "crates/simbiguity/src/prelude.rs",
+        "crates/simbiguity/src/prelude.rs",
+        "crates/simbiguity/src/prelude.rs",
+        "crates/simbiguity/src/prelude.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-epidemics/src/error.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
     "crates/simbiguity-epidemics/src/compartments/tests.rs": {
       "declaredBy": [
         "crates/simbiguity-epidemics/src/compartments/mod.rs"
@@ -904,6 +1890,16 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-epidemics/src/error.rs"
+      ],
+      "namedMethods": [
+        "abs",
+        "apply",
+        "from_r0",
+        "kermack_mckendrick_invariant",
+        "ln",
+        "new",
+        "unwrap",
+        "with_initial_recovered"
       ]
     }
   }

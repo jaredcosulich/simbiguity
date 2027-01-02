@@ -1,8 +1,9 @@
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 
 use super::{
-    basic_reproduction_number, effective_reproduction_number, final_size, herd_immunity_threshold,
-    Seir, SeirInput, SeirParams, Sir, SirInput, SirParams,
+    basic_reproduction_number, effective_reproduction_number, final_size,
+    final_susceptible_fraction_with_immunity, herd_immunity_threshold, Seir, SeirInput, SeirParams,
+    Sir, SirInput, SirParams,
 };
 use crate::EpidemicsError;
 
@@ -176,4 +177,91 @@ fn seir_dynamics_inputs_and_snapshot() {
     seir.step(Seconds(1.0));
     seir.restore(&snap);
     assert_eq!(seir, snap);
+}
+
+/// `final_susceptible_fraction_with_immunity` validates all parameters and
+/// handles zero-susceptible, zero-R0, sub-threshold, and seeded regimes.
+#[test]
+fn final_susceptible_with_immunity_validation_and_edge_cases() {
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(-0.1, 0.6, 0.01),
+        Err(EpidemicsError::InvalidParameter("r0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(f64::NAN, 0.6, 0.01),
+        Err(EpidemicsError::InvalidParameter("r0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, -0.01, 0.01),
+        Err(EpidemicsError::InvalidParameter("s0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, 1.1, 0.0),
+        Err(EpidemicsError::InvalidParameter("s0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, 0.5, -0.01),
+        Err(EpidemicsError::InvalidParameter("i0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, 0.5, 1.2),
+        Err(EpidemicsError::InvalidParameter("i0"))
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, 0.7, 0.4),
+        Err(EpidemicsError::InvalidParameter("initial_fractions"))
+    );
+
+    // Zero susceptibles remain zero regardless of R0 or I0.
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.5, 0.0, 0.1).unwrap(),
+        0.0
+    );
+    // Zero transmission leaves initial susceptibles untouched.
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(0.0, 0.6, 0.05).unwrap(),
+        0.6
+    );
+    // Sub-threshold with zero seed produces no macroscopic outbreak.
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.0, 0.4, 0.0).unwrap(),
+        0.4
+    );
+    assert_eq!(
+        final_susceptible_fraction_with_immunity(2.0, 0.5, 0.0).unwrap(),
+        0.5
+    );
+    // Sub-threshold with a finite seed still infects a small fraction before dying out.
+    let sub_seeded = final_susceptible_fraction_with_immunity(2.0, 0.4, 0.05).unwrap();
+    assert!(sub_seeded < 0.4 && sub_seeded > 0.0);
+    let residual = sub_seeded - 0.4 * (2.0 * (sub_seeded - 0.45)).exp();
+    assert!(residual.abs() < 1e-12);
+}
+
+/// `Sir::kermack_mckendrick_invariant` returns `f64::INFINITY` when `S == 0`
+/// or effective `R0 == 0` (never `NaN`) and honors `transmission_scale`.
+#[test]
+fn sir_kermack_mckendrick_invariant_edge_cases() {
+    let params = SirParams::from_r0(2.5, 0.1, 1_000.0).unwrap();
+
+    // S = 0 returns INFINITY (not NaN).
+    let no_susceptibles = Sir::with_initial_recovered(params, 100.0, 900.0).unwrap();
+    assert_eq!(
+        no_susceptibles.kermack_mckendrick_invariant(),
+        f64::INFINITY
+    );
+
+    // beta = 0 -> R0 = 0 returns INFINITY.
+    let zero_beta = Sir::new(SirParams::new(0.0, 0.1, 1_000.0).unwrap(), 10.0).unwrap();
+    assert_eq!(zero_beta.kermack_mckendrick_invariant(), f64::INFINITY);
+
+    // transmission_scale = 0 -> effective R0 = 0 returns INFINITY.
+    let mut scaled = Sir::new(params, 10.0).unwrap();
+    scaled.apply(SirInput::SetTransmissionScale(0.0));
+    assert_eq!(scaled.kermack_mckendrick_invariant(), f64::INFINITY);
+
+    // Non-unit transmission_scale uses effective R0 = (beta * scale) / gamma.
+    scaled.apply(SirInput::SetTransmissionScale(0.5));
+    let expected = 990.0 + 10.0 - (1_000.0 / 1.25) * 990.0_f64.ln();
+    assert!((scaled.kermack_mckendrick_invariant() - expected).abs() < 1e-10);
 }

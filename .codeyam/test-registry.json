@@ -9600,8 +9600,17 @@
       "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
       "format": "cargo",
       "key": "compartments::tests::analytical_formulas_and_validation",
-      "line": 12,
+      "line": 13,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`final_susceptible_fraction_with_immunity` validates all parameters and handles zero-susceptible, zero-R0, sub-threshold, and seeded regimes.",
+      "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "format": "cargo",
+      "key": "compartments::tests::final_susceptible_with_immunity_validation_and_edge_cases",
+      "line": 185,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
       "runner": "cargo"
     },
     {
@@ -9609,7 +9618,7 @@
       "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
       "format": "cargo",
       "key": "compartments::tests::seir_dynamics_inputs_and_snapshot",
-      "line": 114,
+      "line": 115,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "cargo"
     },
@@ -9618,8 +9627,17 @@
       "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
       "format": "cargo",
       "key": "compartments::tests::sir_inputs_validation_and_snapshot",
-      "line": 56,
+      "line": 57,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Sir::kermack_mckendrick_invariant` returns `f64::INFINITY` when `S == 0` or effective `R0 == 0` (never `NaN`) and honors `transmission_scale`.",
+      "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "format": "cargo",
+      "key": "compartments::tests::sir_kermack_mckendrick_invariant_edge_cases",
+      "line": 244,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
       "runner": "cargo"
     },
     {
@@ -14864,6 +14882,15 @@
       "key": "fin::tests::write_fin_readouts_formats_comparison_and_profile_json",
       "line": 223,
       "registeredAt": "2027-01-01T03:31:23.681656884+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that `final_susceptible_fraction_with_immunity` solves the exact first-integral equation to within `1e-9` at `(2.5, 0.6 - 1e-5, 1e-5)` (`~0.250302`) and reduces to `1 - final_size(2.5)` when there is no prior immunity.",
+      "file": "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+      "format": "cargo",
+      "key": "final_susceptible_with_immunity_helper_matches_closed_form",
+      "line": 197,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
       "runner": "cargo"
     },
     {
@@ -36376,6 +36403,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies that with 40% pre-existing immunity (`R(0) = 400_000`, `I(0) = 10`), the 600-day `Sir` trajectory ends at `S(600) / N = 0.250302` within ±1e-5 while conserving the first integral to within `1e-9`.",
+      "file": "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+      "format": "cargo",
+      "key": "preimmune_population_final_susceptible_matches_invariant",
+      "line": 168,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Builder overrides (`with_offset`, `with_openings`, `with_shell_surfaces`, `with_dressing_density`) and `RoomKind` metadata behave consistently.",
       "file": "crates/simbiguity-props/src/preset/tests.rs",
       "format": "cargo",
@@ -46440,6 +46476,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies that `S(400) / N` at `R0 = 2.5` lands on `s_inf = 0.1073552` (equivalently `1 - final_size(2.5)`) within ±1e-5.",
+      "file": "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+      "format": "cargo",
+      "key": "sir_final_susceptible_matches_the_final_size_relation",
+      "line": 148,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that `Sir` conserves the Kermack–McKendrick first integral `H = S + I - (N / R0) * ln(S)` to within `1e-9` normalized by `N` across every daily step over 400 days (which also confirms no compartment clamp fires on a normal outbreak).",
+      "file": "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+      "format": "cargo",
+      "key": "sir_first_integral_is_conserved_through_the_epidemic",
+      "line": 113,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `Sir` peak prevalence `peak_infected / N` at `R₀ = 2.5` matches `1 − (1 + ln 2.5) / 2.5 = 0.233484` within ±2e-4.",
       "file": "crates/simbiguity-epidemics/tests/growth_and_peak.rs",
       "format": "cargo",
@@ -46464,6 +46518,15 @@
       "key": "sir_population_conserved",
       "line": 122,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that once `S` settles near `S_inf`, `I(t)` decays exponentially at rate `gamma * (1 - R0 * s_inf) = 0.0731612 / day` within ±0.5% over days 200..=300.",
+      "file": "crates/simbiguity-epidemics/tests/sir_invariants.rs",
+      "format": "cargo",
+      "key": "sir_tail_decays_at_gamma_one_minus_r0_s_infinity",
+      "line": 125,
+      "registeredAt": "2027-01-02T11:09:57.299046511+00:00",
       "runner": "cargo"
     },
     {

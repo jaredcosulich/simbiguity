@@ -86,4 +86,6 @@ impl Signal {
 }
 
 #[cfg(test)]
+mod butterworth_tests;
+#[cfg(test)]
 mod tests;

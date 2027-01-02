@@ -39,10 +39,37 @@ impl World {
     /// Adds each drag force −c·v to its (unpinned) particle's force.
     pub fn apply_drags(&mut self) {
         for &(p, c) in &self.drags {
-            let idx = p.index();
-            if !self.particles[idx].pinned {
-                let v = self.particles[idx].velocity;
-                self.particles[idx].force -= v * c;
+            if let Some(particle) = self.particles.get_mut(p.index()) {
+                if !particle.pinned {
+                    particle.force -= particle.velocity * c;
+                }
+            }
+        }
+    }
+
+    /// Adds quadratic (Newton) air drag F = −c·|v|·v to a particle, with
+    /// drag coefficient `c` in kg/m. Errors if the particle does not exist
+    /// or `c` is negative, infinite, or NaN.
+    pub fn add_quadratic_drag(&mut self, particle: ParticleId, c: f64) -> Result<(), PhysicsError> {
+        if particle.index() >= self.particles.len() {
+            return Err(PhysicsError::IndexOutOfBounds);
+        }
+        if !c.is_finite() || c < 0.0 {
+            return Err(PhysicsError::InvalidParameter);
+        }
+        self.quadratic_drags.push((particle, c));
+        Ok(())
+    }
+
+    /// Adds each quadratic drag force −c·|v|·v to its (unpinned) particle's
+    /// force.
+    pub fn apply_quadratic_drags(&mut self) {
+        for &(p, c) in &self.quadratic_drags {
+            if let Some(particle) = self.particles.get_mut(p.index()) {
+                if !particle.pinned {
+                    let v = particle.velocity;
+                    particle.force -= v * (c * v.length());
+                }
             }
         }
     }
@@ -51,22 +78,23 @@ impl World {
     /// (unpinned) particle's force.
     pub fn apply_drives(&mut self, time: f64) {
         for (p, drive) in &self.drives {
-            let idx = p.index();
-            if !self.particles[idx].pinned {
-                let mag = match drive.kind {
-                    crate::forces::DriveKind::Sine => {
-                        drive.amplitude
-                            * simbiguity_math::float::sin(drive.omega * time + drive.phase)
-                    }
-                    crate::forces::DriveKind::Step => {
-                        if time >= 0.0 {
+            if let Some(particle) = self.particles.get_mut(p.index()) {
+                if !particle.pinned {
+                    let mag = match drive.kind {
+                        crate::forces::DriveKind::Sine => {
                             drive.amplitude
-                        } else {
-                            0.0
+                                * simbiguity_math::float::sin(drive.omega * time + drive.phase)
                         }
-                    }
-                };
-                self.particles[idx].force += drive.axis * mag;
+                        crate::forces::DriveKind::Step => {
+                            if time >= 0.0 {
+                                drive.amplitude
+                            } else {
+                                0.0
+                            }
+                        }
+                    };
+                    particle.force += drive.axis * mag;
+                }
             }
         }
     }
@@ -107,10 +135,11 @@ impl World {
     pub fn apply_spring_forces(&mut self) {
         for s in &self.springs {
             let (i1, i2) = (s.p1.index(), s.p2.index());
-            let p1 = self.particles[i1].position;
-            let p2 = self.particles[i2].position;
-            let v1 = self.particles[i1].velocity;
-            let v2 = self.particles[i2].velocity;
+            let (Some(a), Some(b)) = (self.particles.get(i1), self.particles.get(i2)) else {
+                continue;
+            };
+            let (p1, v1) = (a.position, a.velocity);
+            let (p2, v2) = (b.position, b.velocity);
 
             let diff = p2 - p1;
             let dist = diff.length();
@@ -123,8 +152,12 @@ impl World {
                 let damp_force_mag = s.damping * rel_v.dot(dir);
 
                 let total_force = dir * (force_mag + damp_force_mag);
-                self.particles[i1].force += total_force;
-                self.particles[i2].force -= total_force;
+                if let Some(a) = self.particles.get_mut(i1) {
+                    a.force += total_force;
+                }
+                if let Some(b) = self.particles.get_mut(i2) {
+                    b.force -= total_force;
+                }
             }
         }
     }
@@ -132,12 +165,12 @@ impl World {
     /// Adds the softened inverse-square pull G·M·m / (r² + ε²) of every
     /// attractor to each unpinned particle.
     pub fn apply_attractors(&mut self) {
-        for i in 0..self.particles.len() {
-            if self.particles[i].pinned {
+        for p in &mut self.particles {
+            if p.pinned {
                 continue;
             }
-            let pos = self.particles[i].position;
-            let m = self.particles[i].mass;
+            let pos = p.position;
+            let m = p.mass;
             let mut force = Vec3::ZERO;
 
             for a in &self.attractors {
@@ -151,7 +184,7 @@ impl World {
                 }
             }
 
-            self.particles[i].force += force;
+            p.force += force;
         }
     }
 
@@ -159,30 +192,31 @@ impl World {
     /// between every pair of particles (skipping pinned ones).
     pub fn apply_mutual_gravity(&mut self) {
         if let Some(g) = self.mutual_gravity {
-            for i in 0..self.particles.len() {
-                for j in (i + 1)..self.particles.len() {
-                    let p1 = &self.particles[i];
-                    let p2 = &self.particles[j];
+            let mut slice = self.particles.as_mut_slice();
+            while let Some((p1, rest)) = slice.split_first_mut() {
+                for p2 in rest.iter_mut() {
                     let diff = p2.position - p1.position;
                     let r2 = diff.length_squared();
                     let denom = r2 * simbiguity_math::float::sqrt(r2);
                     if denom > 1e-12 {
                         let force = diff * (g * p1.mass * p2.mass / denom);
-                        if !self.particles[i].pinned {
-                            self.particles[i].force += force;
+                        if !p1.pinned {
+                            p1.force += force;
                         }
-                        if !self.particles[j].pinned {
-                            self.particles[j].force -= force;
+                        if !p2.pinned {
+                            p2.force -= force;
                         }
                     }
                 }
+                slice = rest;
             }
         }
     }
 
     /// Recomputes every particle's net force from scratch at time `time`
-    /// (seconds): gravity, attractors, mutual gravity, pushes, springs, drag
-    /// and drives.
+    /// (seconds): gravity, attractors, mutual gravity, pushes, springs,
+    /// linear and quadratic drag, and drives.
+    #[inline(never)]
     pub fn apply_forces(&mut self, active_pushes: &[(ParticleId, Vec3)], time: f64) {
         self.apply_gravity();
         self.apply_attractors();
@@ -190,6 +224,7 @@ impl World {
         self.apply_external_pushes(active_pushes);
         self.apply_spring_forces();
         self.apply_drags();
+        self.apply_quadratic_drags();
         self.apply_drives(time);
     }
 }

@@ -152,6 +152,9 @@ pub struct World {
     /// Linear drag on particles as `(particle id, c)`: force −c·v, with c
     /// in kg/s.
     pub drags: alloc::vec::Vec<(ParticleId, f64)>,
+    /// Quadratic (Newton) air drag on particles as `(particle id, c)`:
+    /// force −c·|v|·v, with c in kg/m.
+    pub quadratic_drags: alloc::vec::Vec<(ParticleId, f64)>,
     /// Time-varying driving forces as `(particle id, drive)`.
     pub drives: alloc::vec::Vec<(ParticleId, crate::forces::Drive)>,
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
@@ -210,6 +213,7 @@ impl World {
 
     /// Creates an empty world with Earth gravity (0, −9.81, 0) m/s², no
     /// ground, time 0 and the velocity Verlet integrator.
+    #[inline(never)]
     pub fn new() -> Self {
         World {
             particles: alloc::vec::Vec::new(),
@@ -228,6 +232,7 @@ impl World {
             mutual_gravity: None,
             time: 0.0,
             drags: alloc::vec::Vec::new(),
+            quadratic_drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
             #[cfg(feature = "cloth")]
             cloths: alloc::vec::Vec::new(),

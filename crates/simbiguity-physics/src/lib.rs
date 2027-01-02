@@ -201,6 +201,8 @@ mod pendulum_tests;
 #[cfg(test)]
 mod phase_fit;
 #[cfg(test)]
+mod quadratic_drag_tests;
+#[cfg(test)]
 mod rigid_body_tests;
 #[cfg(test)]
 mod rigid_tests;

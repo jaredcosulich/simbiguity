@@ -11870,6 +11870,7 @@
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs::degenerate_triangle_is_refused",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs::mesh_with_bad_indices_is_refused",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::breakable",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::made_of",
@@ -11922,6 +11923,7 @@
         "crates/simbiguity-physics/src/world_forces.rs::World",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drag",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drive",
+        "crates/simbiguity-physics/src/world_forces.rs::World::add_quadratic_drag",
         "crates/simbiguity-physics/src/world_hands.rs::World",
         "crates/simbiguity-physics/src/world_hands.rs::World::add_hand",
         "crates/simbiguity-physics/src/world_hands.rs::World::grab",
@@ -20681,12 +20683,15 @@
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_add_drag",
         "crates/simbiguity-physics/src/oscillator_tests.rs::test_add_drive",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::Push",
         "crates/simbiguity-physics/src/world.rs::PhysicsInput::SetPinned",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::drags",
         "crates/simbiguity-physics/src/world.rs::World::drives",
+        "crates/simbiguity-physics/src/world.rs::World::quadratic_drags",
         "crates/simbiguity-physics/src/world.rs::World::time",
         "crates/simbiguity-physics/src/world_builders.rs::World",
         "crates/simbiguity-physics/src/world_builders.rs::World::add_ball",
@@ -20698,6 +20703,7 @@
         "crates/simbiguity-physics/src/world_forces.rs::World",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drag",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drive",
+        "crates/simbiguity-physics/src/world_forces.rs::World::add_quadratic_drag",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_external_pushes",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_forces",
         "crates/simbiguity-physics/src/world_integrate.rs::World",
@@ -24079,6 +24085,15 @@
         "crates/simbiguity-physics/src/drag_tests.rs::measure_drag_position_errors",
         "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_euler_explodes",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_trajectory_order",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world.rs::World::integrator",
         "crates/simbiguity-physics/src/world.rs::World::new",
@@ -33422,6 +33437,327 @@
       "imports": [],
       "name": "PhaseRateFit::unwrapped"
     },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip"
+      ],
+      "imports": [],
+      "name": "REF_G"
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip"
+      ],
+      "imports": [],
+      "name": "REF_MASS"
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_trajectory_order"
+      ],
+      "imports": [],
+      "name": "REF_QUAD_DRAG_C"
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::apply_quadratic_drags_applies_opposing_force_and_skips_pinned": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "apply_quadratic_drags_applies_opposing_force_and_skips_pinned",
+      "namedMethods": [
+        "abs",
+        "add_particle",
+        "add_quadratic_drag",
+        "apply_quadratic_drags",
+        "force",
+        "index",
+        "new",
+        "particles",
+        "unwrap",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/id.rs::ParticleId",
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "make_quadratic_drag_world",
+      "namedMethods": [
+        "add_particle",
+        "add_quadratic_drag",
+        "index",
+        "new",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_trajectory_order"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_closed_form"
+      ],
+      "name": "measure_quadratic_drag_drop_errors",
+      "namedMethods": [
+        "abs",
+        "enumerate",
+        "index",
+        "iter",
+        "round",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_closed_form": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh"
+      ],
+      "imports": [],
+      "name": "quadratic_drag_fall_closed_form",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "ln",
+        "ln_1p",
+        "sqrt",
+        "tanh"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_distance_follows_ln_cosh": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_closed_form"
+      ],
+      "name": "quadratic_drag_fall_distance_follows_ln_cosh",
+      "namedMethods": [
+        "abs",
+        "index",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_speed_follows_tanh": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_fall_closed_form"
+      ],
+      "name": "quadratic_drag_fall_speed_follows_tanh",
+      "namedMethods": [
+        "abs",
+        "index",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/id.rs::ParticleId",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "quadratic_drag_rejects_negative_or_nan_coefficient",
+      "namedMethods": [
+        "add_particle",
+        "add_quadratic_drag",
+        "is_empty",
+        "new",
+        "quadratic_drags",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_terminal_speed_is_root_mg_over_c": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world"
+      ],
+      "name": "quadratic_drag_terminal_speed_is_root_mg_over_c",
+      "namedMethods": [
+        "abs",
+        "index",
+        "round",
+        "sqrt",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_apex_time_is_atan": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world"
+      ],
+      "name": "quadratic_drag_throw_apex_time_is_atan",
+      "namedMethods": [
+        "abs",
+        "atan",
+        "expect",
+        "index",
+        "sqrt",
+        "step",
+        "time",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_throw_peaks_at_log_height": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world"
+      ],
+      "name": "quadratic_drag_throw_peaks_at_log_height",
+      "namedMethods": [
+        "abs",
+        "index",
+        "ln",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_trajectory_order": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_QUAD_DRAG_C",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::measure_quadratic_drag_drop_errors",
+        "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings"
+      ],
+      "name": "quadratic_drag_trajectory_order",
+      "namedMethods": [
+        "abs",
+        "println"
+      ]
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip": {
+      "filePath": "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_G",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::REF_MASS",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "name": "quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip",
+      "namedMethods": [
+        "abs",
+        "add_particle",
+        "add_quadratic_drag",
+        "index",
+        "len",
+        "new",
+        "particles",
+        "position",
+        "quadratic_drags",
+        "restore",
+        "snapshot",
+        "step",
+        "unwrap",
+        "y"
+      ]
+    },
     "crates/simbiguity-physics/src/rigid.rs::RigidBody": {
       "filePath": "crates/simbiguity-physics/src/rigid.rs",
       "importedBy": [
@@ -41363,6 +41699,10 @@
         "crates/simbiguity-physics/src/pendulum_tests.rs::assert_rod_period_ratio",
         "crates/simbiguity-physics/src/pendulum_tests.rs::build_hinged_rod",
         "crates/simbiguity-physics/src/pendulum_tests.rs::rod_small_angle_period",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::apply_quadratic_drags_applies_opposing_force_and_skips_pinned",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::make_quadratic_drag_world",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_rejects_negative_or_nan_coefficient",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_zero_coefficient_matches_vacuum_and_snapshots_roundtrip",
         "crates/simbiguity-physics/src/rigid_body_tests.rs::demo_tennis_racket_flip_interval_matches_landau",
         "crates/simbiguity-physics/src/rope_tests.rs::world_rope_geometry_queries_and_cutting_wake_bodies",
         "crates/simbiguity-physics/src/simulation.rs::Snapshot",
@@ -41435,6 +41775,7 @@
         "crates/simbiguity-physics/src/world.rs::World::mutual_gravity",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::particles",
+        "crates/simbiguity-physics/src/world.rs::World::quadratic_drags",
         "crates/simbiguity-physics/src/world.rs::World::restore",
         "crates/simbiguity-physics/src/world.rs::World::rigid",
         "crates/simbiguity-physics/src/world.rs::World::rods",
@@ -41797,6 +42138,7 @@
         "crates/simbiguity-physics/src/world.rs::World::joints",
         "crates/simbiguity-physics/src/world.rs::World::mutual_gravity",
         "crates/simbiguity-physics/src/world.rs::World::particles",
+        "crates/simbiguity-physics/src/world.rs::World::quadratic_drags",
         "crates/simbiguity-physics/src/world.rs::World::rigid",
         "crates/simbiguity-physics/src/world.rs::World::rods",
         "crates/simbiguity-physics/src/world.rs::World::ropes",
@@ -41827,6 +42169,21 @@
         "crates/simbiguity-physics/src/world.rs::Particle"
       ],
       "name": "World::particles",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics/src/world.rs::World::quadratic_drags": {
+      "filePath": "crates/simbiguity-physics/src/world.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::new",
+        "crates/simbiguity-physics/src/world.rs::World::time"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/id.rs::ParticleId"
+      ],
+      "name": "World::quadratic_drags",
       "namedMethods": [
         "vec"
       ]
@@ -41983,6 +42340,7 @@
         "crates/simbiguity-physics/src/world.rs::World::hands",
         "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::joints",
+        "crates/simbiguity-physics/src/world.rs::World::quadratic_drags",
         "crates/simbiguity-physics/src/world.rs::World::rigid",
         "crates/simbiguity-physics/src/world.rs::World::ropes",
         "crates/simbiguity-physics/src/world.rs::World::soft_bodies",
@@ -42654,6 +43012,7 @@
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drag",
         "crates/simbiguity-physics/src/world_forces.rs::World::add_drive",
+        "crates/simbiguity-physics/src/world_forces.rs::World::add_quadratic_drag",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_attractors",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_drags",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_drives",
@@ -42661,6 +43020,7 @@
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_forces",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_gravity",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_mutual_gravity",
+        "crates/simbiguity-physics/src/world_forces.rs::World::apply_quadratic_drags",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_spring_forces"
       ],
       "name": "World"
@@ -42698,6 +43058,24 @@
       "namedMethods": [
         "forces",
         "index",
+        "len",
+        "push"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_forces.rs::World::add_quadratic_drag": {
+      "filePath": "crates/simbiguity-physics/src/world_forces.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world_forces.rs::World"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/error.rs::PhysicsError",
+        "crates/simbiguity-physics/src/id.rs::ParticleId"
+      ],
+      "inherentMethod": true,
+      "name": "World::add_quadratic_drag",
+      "namedMethods": [
+        "index",
+        "is_finite",
         "len",
         "push"
       ]
@@ -42795,6 +43173,7 @@
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_external_pushes",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_gravity",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_mutual_gravity",
+        "crates/simbiguity-physics/src/world_forces.rs::World::apply_quadratic_drags",
         "crates/simbiguity-physics/src/world_forces.rs::World::apply_spring_forces"
       ],
       "inherentMethod": true,
@@ -42806,6 +43185,7 @@
         "apply_external_pushes",
         "apply_gravity",
         "apply_mutual_gravity",
+        "apply_quadratic_drags",
         "apply_spring_forces"
       ]
     },
@@ -42840,6 +43220,20 @@
         "len",
         "length_squared",
         "sqrt"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_forces.rs::World::apply_quadratic_drags": {
+      "filePath": "crates/simbiguity-physics/src/world_forces.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world_forces.rs::World",
+        "crates/simbiguity-physics/src/world_forces.rs::World::apply_forces"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "World::apply_quadratic_drags",
+      "namedMethods": [
+        "index",
+        "length"
       ]
     },
     "crates/simbiguity-physics/src/world_forces.rs::World::apply_spring_forces": {
@@ -44362,6 +44756,7 @@
       "filePath": "crates/simbiguity-physics/src/world_tests.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/drag_tests.rs::linear_drag_trajectory_order",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs::quadratic_drag_trajectory_order",
         "crates/simbiguity-physics/src/world_tests.rs::each_particle_integrator_converges_at_its_order",
         "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings_computes_median_slope"
       ],
@@ -49169,6 +49564,7 @@
         "crates/simbiguity-physics/src/mechanisms.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-physics/src/mesh_collider_tests.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rope.rs",
         "crates/simbiguity-physics/src/rope_tests.rs",
@@ -49717,6 +50113,7 @@
         "crates/simbiguity-physics/src/mechanism_tests.rs",
         "crates/simbiguity-physics/src/mechanisms.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rope.rs",
         "crates/simbiguity-physics/src/rope_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
@@ -50029,6 +50426,7 @@
         "crates/simbiguity-physics/src/gravity_tests.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_integrate.rs",
@@ -50228,6 +50626,7 @@
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-physics/src/pendulum_tests.rs",
         "crates/simbiguity-physics/src/phase_fit.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid_body_tests.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
@@ -50426,6 +50825,7 @@
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-physics/src/pendulum_tests.rs",
         "crates/simbiguity-physics/src/phase_fit.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid/shape.rs",
@@ -50502,6 +50902,7 @@
         "crates/simbiguity-physics/src/oscillator_tests.rs",
         "crates/simbiguity-physics/src/pendulum_tests.rs",
         "crates/simbiguity-physics/src/phase_fit.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid_body_tests.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
         "crates/simbiguity-physics/src/rope_tests.rs",
@@ -50903,6 +51304,22 @@
         "crates/simbiguity-physics/src/rigid_tests.rs"
       ],
       "imports": []
+    },
+    "crates/simbiguity-physics/src/quadratic_drag_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/id.rs",
+        "crates/simbiguity-physics/src/integrate.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world_tests.rs"
+      ]
     },
     "crates/simbiguity-physics/src/rigid.rs": {
       "declaredBy": [
@@ -51728,6 +52145,7 @@
         "crates/simbiguity-physics/src/mechanism_tests.rs",
         "crates/simbiguity-physics/src/oscillator_tests.rs",
         "crates/simbiguity-physics/src/pendulum_tests.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs",
         "crates/simbiguity-physics/src/rigid_body_tests.rs",
         "crates/simbiguity-physics/src/rope_tests.rs",
         "crates/simbiguity-physics/src/simulation.rs",
@@ -52033,7 +52451,8 @@
       "importedBy": [
         "crates/simbiguity-physics/src/double_pendulum_tests.rs",
         "crates/simbiguity-physics/src/drag_tests.rs",
-        "crates/simbiguity-physics/src/lib.rs"
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/quadratic_drag_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",

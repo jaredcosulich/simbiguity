@@ -13190,6 +13190,24 @@
       "runner": "cargo"
     },
     {
+      "description": "For two parallel routes of equal length (`L_1 = L_2 = 1`), `Q_i ∝ D_i` multiplies both conductivities by the exact same factor each step, so an initial `0.3 : 0.1` split preserves `D_1 / D_2 = 3.0 ± 1e-9` across all 2,500 steps (`dt = 0.01`).",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "equal_routes_preserve_their_conductivity_ratio",
+      "line": 217,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Starting from `D_1 = 0.3, D_2 = 0.1` on equal-length routes, total conductivity relaxes to `I_0 / γ = 1.0` while preserving the `3 : 1` tie split, settling to `D_1 = 0.75 ± 1e-6` and `D_2 = 0.25 ± 1e-6`.",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "equal_routes_settle_to_the_initial_split",
+      "line": 235,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Deneubourg's two-branch choice rule `P_A = (k + A)^n / ((k + A)^n + (k + B)^n)` returns `0.5 ± 1e-12` whenever `A == B`, and monotonically favours the stronger branch while obeying `P(A, B) + P(B, A) = 1`.",
       "file": "crates/simbiguity-stigmergy/tests/acceptance.rs",
       "format": "cargo",
@@ -26596,6 +26614,15 @@
       "key": "lone_vicsek_msd_at_full_noise_is_n_l_squared",
       "line": 174,
       "registeredAt": "2027-01-02T04:43:04.803066542+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With `L_1 = 1` and `L_2 = 2`, near the short-route fixed point `D_1 → 1`, the longer route decays as `D_2 ∝ exp(−γ (1 − L_1 / L_2) t) = exp(−0.5 t)`. The least-squares slope of `ln D_2` over `t ∈ [20, 30]` at `dt = 0.005` matches `0.5 s⁻¹ ± 1%`.",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "longer_route_decays_at_gamma_one_minus_length_ratio",
+      "line": 257,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
       "runner": "cargo"
     },
     {
@@ -45585,6 +45612,15 @@
       "runner": "cargo"
     },
     {
+      "description": "At convergence of the `L_1 = 1, L_2 = 2` network (`t = 30`), the short route carries the entire source flux `|Q_1| = I_0 = 1.0 ± 1e-6` while the long route carries negligible flux.",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "short_route_carries_the_whole_flux_at_convergence",
+      "line": 280,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The adaptive-Simpson Siegert quadrature helper reproduces the full Brunel (2000) / Siegert (1951) reference table at `sigma_V = 5 mV` (for both `t_ref = 0` and `t_ref = 2 ms`, including `47.480 Hz` at rheobase `1.5 nA`) to within ±1e-4 relative error.",
       "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
       "format": "cargo",
@@ -46068,6 +46104,24 @@
       "key": "single_mode_growth_matches_dispersion_relation",
       "line": 79,
       "registeredAt": "2027-01-01T17:09:08.600271124+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halving `dt` across `0.02, 0.01, 0.005, 0.0025` halves the single-tube error against the continuum closed form at `t = 2`, confirming first-order (`1.0 ± 0.05`) time-discretisation of the semi-implicit adaptation step.",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "single_tube_relaxation_is_first_order_in_dt",
+      "line": 188,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A single source-to-sink tube carries constant flux `Q = I_0`, so `D(t) = I_0/γ + (D_0 − I_0/γ) e^{−γ t}`. Starting from `D_0 = 0.2` with `I_0 = γ = μ = 1`, 200 steps at `dt = 0.01` (`t = 2`) match the continuum value `0.891732 ± 1.2e-3` and the exact semi-implicit recurrence `1 − 0.8 · 1.01^{−200} = 0.890651 ± 1e-12`.",
+      "file": "crates/simbiguity-stigmergy/tests/tero_dynamics.rs",
+      "format": "cargo",
+      "key": "single_tube_relaxes_to_i0_over_gamma_exponentially",
+      "line": 152,
+      "registeredAt": "2027-01-02T10:26:29.247033553+00:00",
       "runner": "cargo"
     },
     {

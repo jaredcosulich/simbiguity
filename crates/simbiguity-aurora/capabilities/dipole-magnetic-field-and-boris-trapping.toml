@@ -1,6 +1,6 @@
 [[capability]]
 name = "Dipole magnetic field & symplectic Boris particle trapping"
-description = "Exact Earth magnetic dipole B(r), McIlwain L-shell geometry, analytical pitch-angle loss cone sin²(α_lc) = B_eq / B_atm, and volume-preserving symplectic Boris charged-particle integration conserving kinetic energy to floating-point precision and tracking magnetic-mirror bounce."
+description = "Exact Earth magnetic dipole B(r), McIlwain L-shell geometry, analytical pitch-angle loss cone sin²(α_lc) = B_eq / B_atm, and volume-preserving symplectic Boris charged-particle integration conserving kinetic energy to floating-point precision, tracking magnetic-mirror bounce, and reproducing the equatorial grad-B azimuthal drift period T_d = 2π q B₀ R_E² / (3 L W) (663.08 s westward for a 1 MeV proton at L = 4)."
 demo = "demos/aurora/#preset=dipole"
 model = "Point magnetic dipole with exact Cayley-rotation Boris Lorentz pusher in SI units."
 assumptions = [
@@ -15,4 +15,9 @@ references = [
 proves = [
     "tests/acceptance::boris_integrator_conserves_kinetic_energy",
     "tests/acceptance::loss_cone_angle_matches_dipole_formula",
+    "tests/drift_period::proton_drift_period_at_l4_matches_grad_b_theory",
+    "tests/drift_period::proton_drift_period_scales_inversely_with_l",
+    "tests/drift_period::proton_drift_period_scales_inversely_with_energy",
+    "tests/drift_period::proton_drifts_west_and_negative_charge_drifts_east",
+    "tests/drift_period::drift_period_error_shrinks_with_finer_steps",
 ]

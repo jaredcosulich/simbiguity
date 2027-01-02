@@ -1,6 +1,6 @@
 [[capability]]
 name = "2D finite-volume Darcy aquifer with wells and seepage springs"
-description = "Cell-centred 5-point finite-volume Darcy solver for confined (constant transmissivity T = K·b) and unconfined Dupuit–Forchheimer aquifers with harmonic-mean interface conductivities, Peaceman/Thiem steady and Theis/Cooper–Jacob transient pumping wells (measured on a 251×251 2 m grid: <= 1.85% max relative Theis drawdown error across r = 10/50/100 m at 2–6 h, 1.10% Cooper–Jacob late-time log-slope error at r = 10 m, 1.84× error reduction on step halving, and W(0.01) exact to 2.2e-16), active-set seepage-face springs, backward-Euler transient storage, and exact discrete steady-state water balance."
+description = "Cell-centred 5-point finite-volume Darcy solver for confined (constant transmissivity T = K·b) and unconfined Dupuit–Forchheimer aquifers with harmonic-mean interface conductivities, Peaceman/Thiem steady and Theis/Cooper–Jacob transient pumping wells (measured on a 251×251 2 m grid: <= 1.85% max relative Theis drawdown error across r = 10/50/100 m at 2–6 h, 1.10% Cooper–Jacob late-time log-slope error at r = 10 m, 1.84× error reduction on step halving, and W(0.01) exact to 2.2e-16), Ferris (1951) cyclic tidal boundary propagation (attenuation exp(-x/L_d) and linear phase lag (x/L_d)·t_0/(2π) verified at 1·L_d and 2·L_d on a 4 km confined strip within ±2%), active-set seepage-face springs, backward-Euler transient storage, and exact discrete steady-state water balance."
 demo = "demos/caves/#preset=hillside"
 model = "Cell-centred finite-volume Darcy equation solved by cached SparseLU (nx·ny <= 1024) or symmetric geometric multigrid-preconditioned CG (nx·ny > 1024), with Picard iteration for Dupuit saturated thickness and active-set clamping for seepage springs."
 assumptions = [
@@ -14,6 +14,7 @@ references = [
     { title = "Thiem, Hydrologische Methoden (Gebhardt, 1906)", url = "https://en.wikipedia.org/wiki/Thiem_equation" },
     { title = "Theis, The relation between the lowering of the piezometric surface and the rate and duration of discharge of a well using ground-water storage, Trans. AGU 16 (1935)", url = "https://doi.org/10.1029/TR016i002p00519" },
     { title = "Cooper & Jacob, A generalized graphical method for evaluating formation constants and summarizing well-field history, Trans. AGU 27 (1946)", url = "https://doi.org/10.1029/TR027i004p00526" },
+    { title = "Ferris, Cyclic fluctuations of water level as a basis for determining aquifer transmissibility, IAHS Publ. 33 (1951)", url = "https://doi.org/10.3133/70133368" },
 ]
 proves = [
     "tests/acceptance::darcy_flux_between_two_heads",
@@ -23,6 +24,10 @@ proves = [
     "tests/theis::grid_well_matches_theis",
     "tests/theis::late_drawdown_follows_cooper_jacob_slope",
     "tests/theis::theis_error_shrinks_when_steps_halve",
+    "tests/tidal::tidal_amplitude_two_damping_lengths_inland_matches_ferris",
+    "tests/tidal::tidal_amplitude_one_damping_length_inland_matches_ferris",
+    "tests/tidal::tidal_lag_two_damping_lengths_inland_matches_ferris",
+    "tests/tidal::tidal_lag_grows_linearly_inland",
     "tests/acceptance::dupuit_water_table_mound",
     "tests/acceptance::steady_state_water_balance",
 ]

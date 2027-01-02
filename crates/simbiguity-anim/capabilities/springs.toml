@@ -1,5 +1,14 @@
 [[capability]]
 name = "Springs"
-description = "Damped springs in every regime that settle within their predicted time; the 3D bulb's glow rides on one."
+description = "Exact closed-form damped springs in every regime that settle within their predicted time (at ω = 9 rad/s from unit error: under-damped ζ = 0.2 overshoots to −e^(−πζ/√(1−ζ²)) = −0.526621 at π/ω_d = 0.356264 s and rebounds to +0.277329 at 2π/ω_d = 0.712528 s; critical ζ = 1 reads 2/e = 0.735759 with v = −ω/e = −3.31091 s⁻¹ at 1/ω and crosses 0.01 at 0.737595 s; over-damped ζ = 2 decays to 0.322624 at 0.5 s and 0.0966134 at 1.0 s), step-size independent in one step or many; the 3D bulb's glow rides on one."
 demo = "demos/circuit-3d/#closed&t=0.15"
-proves = ["spring::tests"]
+proves = [
+    "spring::tests",
+    "tests/spring_closed_form::under_damped_spring_first_overshoot_is_exact",
+    "tests/spring_closed_form::under_damped_overshoot_is_the_same_in_small_steps",
+    "tests/spring_closed_form::under_damped_peaks_shrink_by_the_logarithmic_decrement",
+    "tests/spring_closed_form::critical_spring_reads_two_over_e_at_one_over_omega",
+    "tests/spring_closed_form::critical_settling_time_is_the_exact_crossing",
+    "tests/spring_closed_form::over_damped_spring_matches_the_two_exponentials",
+    "tests/spring_closed_form::over_damped_small_steps_match_one_step",
+]

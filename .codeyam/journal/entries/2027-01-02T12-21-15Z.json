@@ -1,0 +1,84 @@
+{
+  "timestamp": "2027-01-02T12:21:15Z",
+  "title": "Pin <= 2.0 s lamp-on adaptation in realism_tests",
+  "feature": "Finish \"Test `lamp_on_in_the_dark_adapts_in_about_a_second` pins ≤ 2\" from Finish the realism work:…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `finish-the-realism-work-an-eye-that-adapts-in-every-3d-view-every-demo-on-the-realistic-look-and-the-flagship-room-at` (\"Finish the realism work: an eye that adapts in every 3D view, every demo on the realistic look, and the flagship room at its accuracy target\"): \"Test `lamp_on_in_the_dark_adapts_in_about_a_second` pins ≤ 2\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nThe plan's `### Test `lamp_on_in_the_dark_adapts_in_about_a_second` pins ≤ 2` section could not be found in its Implementation section, so it is not quoted here. Read the plan at `.codeyam/plans/completed/finish-the-realism-work-an-eye-that-adapts-in-every-3d-view-every-demo-on-the-realistic-look-and-the-flagship-room-at.md`.\n\n## Why it was left open\n\nThe reviewer found this only partly done: xtask/src/realism_tests.rs:597\n\n## Implementation\n\n### 1. Finish \"Test `lamp_on_in_the_dark_adapts_in_about_a_second` pins ≤ 2\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Expanded lamp_on_in_the_dark_adapts_in_about_a_second in xtask/src/realism_tests.rs to pin 5.0 * LIGHT_TAU_S == 2.0 s across direct AutoExposure (0.1 lx moonlight to 20 lx house lamp and 50 lx warm lamp), FlagshipView (Moonlight to Lamplight), and dark-adapted HouseView (0.1 lx moonlight to ceiling lamps), asserting both active brdf::exposure(ev100) and adaptation_luminance converge within 5% in <= 2.0 s and ev100 within 0.1 EV. Extracted scene_exposure_target, assert_direct_light_adaptation, and assert_view_light_adaptation test helpers. Scope verdict: delivered plan-1-cb89-finish-test-lamp-on-in-the-dark (xtask/src/realism_tests.rs:773, marked decided by agent via independent plan review under a waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 43s, 27013 tokens\n  - `plan-1-cb89-finish-test-lamp-on-in-the-dark`: delivered (xtask/src/realism_tests.rs:773)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-test-lamp-on-in-the-dark-adapts-in-about-a-second-pins-2-from-finish-the-realism-work.md\t.codeyam/plans/completed/finish-test-lamp-on-in-the-dark-adapts-in-about-a-second-pins-2-from-finish-the-realism-work.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 4,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 305,
+    "passed": 184,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 131,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 168,
+        "passed": 168
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

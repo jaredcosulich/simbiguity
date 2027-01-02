@@ -6,9 +6,10 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use simbiguity_house_wasm::house::HouseView;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::brdf::PI;
-use simbiguity_render::eye::{AutoExposure, LuminanceHistogram};
+use simbiguity_render::brdf::{exposure, PI};
+use simbiguity_render::eye::{AutoExposure, LuminanceHistogram, LIGHT_TAU_S};
 use simbiguity_render::pipeline::Tone;
 use simbiguity_render::scene::{LightSource, Material, Scene};
 use simbiguity_render::{Look, Mesh, OrbitCamera, TextureId};
@@ -692,27 +693,95 @@ fn cli_handlers_reject_invalid_arguments() {
     assert!(build_demo("nonexistent-demo").is_none());
 }
 
-/// Switching a lamp on in a 0.1 lx moonlit room adapts the eye's exposure to
-/// within 5% of the lamplit target in at most 2.0 seconds, verified both on
-/// `AutoExposure` directly and on the live `FlagshipView` Moonlight → Lamplight
-/// transition.
-#[test]
-fn lamp_on_in_the_dark_adapts_in_about_a_second() {
-    // 1. Direct physical eye test: 0.1 lx moonlight → 50 lx warm lamp on mid-grey (18% albedo).
-    let moon_luma = 0.1 * 0.18 / PI;
-    let lamp_luma = 50.0 * 0.18 / PI;
-    let target_exp = AutoExposure::adapted_to(lamp_luma).exposure();
+/// Computes the scene's histogram-trimmed target luminance, corresponding
+/// EV₁₀₀, and camera exposure multiplier from `eye`.
+fn scene_exposure_target(scene: &Scene, eye: Vec3) -> (f64, f64, f64) {
+    let target_luma = LuminanceHistogram::from_scene(scene, eye).mean_luminance(0.10, 0.95);
+    let target_ev = AutoExposure::adapted_to(target_luma).ev100();
+    let target_exp = exposure(target_ev);
+    (target_luma, target_ev, target_exp)
+}
+
+/// Asserts that `AutoExposure` adapts from `moon_lux` to `lamp_lux` on an 18%
+/// mid-grey reflector within 5% of the target exposure in `(0.1, max_adapt_s]`
+/// seconds and converges within 0.1 EV.
+fn assert_direct_light_adaptation(moon_lux: f64, lamp_lux: f64, dt: f64, max_adapt_s: f64) {
+    let moon_luma = moon_lux * 0.18 / PI;
+    let lamp_luma = lamp_lux * 0.18 / PI;
+    let target_ae = AutoExposure::adapted_to(lamp_luma);
+    let target_exp = target_ae.exposure();
     let mut ae = AutoExposure::adapted_to(moon_luma);
-    let dt = 1.0 / 60.0;
+    let initial_exp = ae.exposure();
     let mut t_direct = 0.0;
     while ((ae.exposure() - target_exp) / target_exp).abs() > 0.05 && t_direct < 10.0 {
         ae.step_luminance(lamp_luma, dt);
         t_direct += dt;
     }
     assert!(
-        t_direct > 0.1 && t_direct <= 2.0,
-        "0.1 lx moonlight → lamplight adaptation took {t_direct:.3} s (expected <= 2.0 s)"
+        ae.exposure() < initial_exp,
+        "{moon_lux:.1} lx → {lamp_lux:.0} lx must lower exposure multiplier as the room brightens"
     );
+    assert!(
+        t_direct > 0.1 && t_direct <= max_adapt_s,
+        "{moon_lux:.1} lx moonlight → {lamp_lux:.0} lx lamp adaptation took {t_direct:.3} s (expected <= {max_adapt_s:.1} s)"
+    );
+    assert!(
+        (ae.ev100() - target_ae.ev100()).abs() <= 0.1,
+        "{moon_lux:.1} lx → {lamp_lux:.0} lx EV100 {:.3} did not converge to target {:.3}",
+        ae.ev100(),
+        target_ae.ev100()
+    );
+}
+
+/// Steps a live 3D view's auto-exposure at `dt` until both its active camera
+/// exposure (`brdf::exposure(ev100)`) and adaptation luminance converge within
+/// 5% of `target`, asserting completion in `(0.05, max_adapt_s]` seconds and
+/// final EV₁₀₀ within 0.1 EV.
+fn assert_view_light_adaptation(
+    label: &str,
+    target: (f64, f64, f64),
+    dt: f64,
+    max_adapt_s: f64,
+    mut step_and_read: impl FnMut(f64) -> (f64, f64),
+) {
+    let (target_luma, target_ev, target_exp) = target;
+    let mut t = 0.0;
+    let (mut ev100, mut adapt_luma) = step_and_read(0.0);
+    while (((exposure(ev100) - target_exp) / target_exp).abs() > 0.05
+        || ((adapt_luma - target_luma) / target_luma).abs() > 0.05)
+        && t < 10.0
+    {
+        (ev100, adapt_luma) = step_and_read(dt);
+        t += dt;
+    }
+    assert!(
+        t > 0.05 && t <= max_adapt_s,
+        "{label} took {t:.3} s (expected <= {max_adapt_s:.1} s)"
+    );
+    assert!(
+        (ev100 - target_ev).abs() <= 0.1,
+        "{label} EV100 {ev100:.3} did not converge to lamplit target {target_ev:.3}"
+    );
+}
+
+/// Switching a lamp on in a 0.1 lx moonlit room adapts the eye's exposure to
+/// within 5% of the lamplit target in at most 2.0 seconds (`5 × LIGHT_TAU_S`),
+/// verified on `AutoExposure` directly (both 20 lx house lamp and 50 lx warm
+/// lamp), on the live `FlagshipView` Moonlight → Lamplight transition, and on
+/// the live `HouseView` 0.1 lx moonlight → lamplit room transition.
+#[test]
+fn lamp_on_in_the_dark_adapts_in_about_a_second() {
+    let max_adapt_s = 5.0 * LIGHT_TAU_S;
+    assert!(
+        (max_adapt_s - 2.0).abs() < 1e-12,
+        "5 × LIGHT_TAU_S must equal 2.0 s, got {max_adapt_s:.6} s"
+    );
+    let dt = 1.0 / 60.0;
+
+    // 1. Direct physical eye test: 0.1 lx moonlight → 20 lx house lamp and 50 lx warm lamp.
+    for lamp_lux in [20.0_f64, 50.0_f64] {
+        assert_direct_light_adaptation(0.1, lamp_lux, dt, max_adapt_s);
+    }
 
     // 2. End-to-end FlagshipView Moonlight → Lamplight transition via Look::step_exposure.
     let lamp_ref = FlagshipView::new(
@@ -720,9 +789,7 @@ fn lamp_on_in_the_dark_adapts_in_about_a_second() {
         FlagshipViewMode::Room,
         DEFAULT_SEED,
     );
-    let lamp_target_luma =
-        LuminanceHistogram::from_scene(&lamp_ref.room.scene, lamp_ref.camera.position)
-            .mean_luminance(0.10, 0.95);
+    let lamp_target = scene_exposure_target(&lamp_ref.room.scene, lamp_ref.camera.position);
 
     let mut view = FlagshipView::new(
         FlagshipPreset::Moonlight,
@@ -730,16 +797,53 @@ fn lamp_on_in_the_dark_adapts_in_about_a_second() {
         DEFAULT_SEED,
     );
     view.set_preset(FlagshipPreset::Lamplight);
-    let mut t_room = 0.0;
-    while ((view.adaptation_luminance() - lamp_target_luma) / lamp_target_luma).abs() > 0.05
-        && t_room < 10.0
-    {
-        view.step_exposure(dt);
-        t_room += dt;
-    }
+    assert_view_light_adaptation(
+        "FlagshipView Moonlight → Lamplight",
+        lamp_target,
+        dt,
+        max_adapt_s,
+        |step_dt| {
+            if step_dt > 0.0 {
+                view.step_exposure(step_dt);
+            }
+            (view.ev100(), view.adaptation_luminance())
+        },
+    );
+
+    // 3. End-to-end HouseView 0.1 lx moonlight → ceiling lamps on via Look::step_exposure.
+    let mut house = HouseView::new();
+    let house_target = scene_exposure_target(&house.scene, house.player.eye());
+
+    let saved_lights = house.scene.lights.clone();
+    let saved_ambient = house.scene.ambient_lux;
+    let saved_probes = house.scene.probes.take();
+    house.scene.lights.clear();
+    house.scene.ambient_lux = 0.1;
+    // Two long dark-adaptation steps (crossing the rod-cone break cleanly) settle
+    // the eye onto the 0.1 lx moonlit scene before switching the lamps back on.
+    house.step_exposure(300.0);
+    house.step_exposure(300.0);
     assert!(
-        t_room > 0.05 && t_room <= 2.0,
-        "FlagshipView Moonlight → Lamplight took {t_room:.3} s (expected <= 2.0 s)"
+        house.adaptation_luminance() < house_target.0 * 0.1,
+        "HouseView must dark-adapt under 0.1 lx moonlight before switching lamps on (got {:.4} vs target {:.4})",
+        house.adaptation_luminance(),
+        house_target.0
+    );
+
+    house.scene.lights = saved_lights;
+    house.scene.ambient_lux = saved_ambient;
+    house.scene.probes = saved_probes;
+    assert_view_light_adaptation(
+        "HouseView 0.1 lx moonlight → lamplight",
+        house_target,
+        dt,
+        max_adapt_s,
+        |step_dt| {
+            if step_dt > 0.0 {
+                house.step_exposure(step_dt);
+            }
+            (house.ev100(), house.adaptation_luminance())
+        },
     );
 }
 

@@ -27986,6 +27986,53 @@
       "imports": [],
       "name": "D65"
     },
+    "xtask/src/realism_tests.rs::assert_direct_light_adaptation": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [
+        "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adaptation_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adapted_to",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::default",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::exposure",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::eye",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::from_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::high_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::low_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::max_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::min_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_exposed_rgb",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_histogram",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_scene",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::target_grey"
+      ],
+      "name": "assert_direct_light_adaptation",
+      "namedMethods": [
+        "abs",
+        "adapted_to",
+        "ev100",
+        "exposure",
+        "step_luminance"
+      ]
+    },
+    "xtask/src/realism_tests.rs::assert_view_light_adaptation": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [
+        "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf.rs::exposure"
+      ],
+      "name": "assert_view_light_adaptation",
+      "namedMethods": [
+        "abs"
+      ]
+    },
     "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor": {
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
@@ -28855,6 +28902,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::adaptation_luminance",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::adapted_to",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::default",
@@ -28892,41 +28940,28 @@
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::adaptation_luminance",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::adapted_to",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::default",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::ev100",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::exposure",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::eye",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::from_ev100",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::high_percentile",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::low_percentile",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::max_ev100",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::min_ev100",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_exposed_rgb",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_histogram",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_luminance",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_scene",
-        "crates/simbiguity-render/src/eye.rs::AutoExposure::target_grey",
-        "crates/simbiguity-render/src/eye_histogram.rs::LuminanceHistogram"
+        "crates/simbiguity-render/src/eye.rs::LIGHT_TAU_S",
+        "xtask/src/realism_tests.rs::assert_direct_light_adaptation",
+        "xtask/src/realism_tests.rs::assert_view_light_adaptation",
+        "xtask/src/realism_tests.rs::scene_exposure_target"
       ],
       "name": "lamp_on_in_the_dark_adapts_in_about_a_second",
       "namedMethods": [
         "abs",
         "adaptation_luminance",
-        "adapted_to",
-        "exposure",
-        "from_scene",
-        "mean_luminance",
+        "clear",
+        "clone",
+        "ev100",
+        "eye",
         "new",
         "set_preset",
         "step_exposure",
-        "step_luminance"
+        "take"
       ]
     },
     "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights": {
@@ -29073,6 +29108,7 @@
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-render/src/brdf.rs::exposure",
         "xtask/src/realism_twinkle.rs::build_moonlit_still_scene",
         "xtask/src/realism_twinkle.rs::encode_moonlit_still_frames",
         "xtask/src/realism_twinkle.rs::moonlit_twinkle_payload_json",
@@ -29420,6 +29456,7 @@
         "crates/simbiguity-reference/src/render.rs::render_live",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
         "crates/simbiguity-reference/src/render/cache.rs::scene_cache_hash",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
         "xtask/src/realism_tests.rs::build_floor_and_box_scene"
       ],
@@ -29450,6 +29487,45 @@
       "namedMethods": [
         "chunks_exact_mut",
         "default"
+      ]
+    },
+    "xtask/src/realism_tests.rs::scene_exposure_target": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [
+        "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adaptation_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::adapted_to",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::default",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::exposure",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::eye",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::from_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::high_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::low_percentile",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::max_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::min_ev100",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_exposed_rgb",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_histogram",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_luminance",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::step_scene",
+        "crates/simbiguity-render/src/eye.rs::AutoExposure::target_grey",
+        "crates/simbiguity-render/src/eye_histogram.rs::LuminanceHistogram",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "scene_exposure_target",
+      "namedMethods": [
+        "adapted_to",
+        "ev100",
+        "from_scene",
+        "mean_luminance"
       ]
     },
     "xtask/src/realism_tests.rs::srgb_lin": {
@@ -50015,6 +50091,7 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
@@ -50057,6 +50134,7 @@
         "crates/simbiguity-render-wasm/src/world.rs",
         "crates/simbiguity-render-wasm/src/world_pad.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
@@ -50067,6 +50145,7 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/eye_histogram.rs",
         "crates/simbiguity-render/src/frame.rs",

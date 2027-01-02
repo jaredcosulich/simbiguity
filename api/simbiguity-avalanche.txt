@@ -29,6 +29,7 @@ powder.rs: struct PowderParams :: pub settling_rate: f64
 powder.rs: struct PowderParams :: pub diffusivity_m2_s: f64
 powder.rs: struct PowderParams :: pub optical_kappa: f64
 powder.rs: struct PowderParams :: pub max_height_m: f64
+powder.rs: impl PowderParams :: pub fn validate(&self) -> Result<(), AvalancheError>
 powder.rs: pub fn optical_density(column_density: f64, kappa: f64) -> f64
 savage_hutter.rs: pub use crate::earth_pressure::{compute_bed_geometry, rankine_earth_pressure}
 savage_hutter.rs: pub use crate::flux::hll_flux_1d
@@ -45,6 +46,8 @@ sim.rs: pub struct AvalancheField
 sim.rs: impl AvalancheField :: pub fn new(width: usize, height: usize, bed: &[f64], cell_size: f64, params: VoellmyParams, seed: u64) -> Result<Self, AvalancheError>
 sim.rs: impl AvalancheField :: pub fn set_boundary(&mut self, boundary: Boundary)
 sim.rs: impl AvalancheField :: pub fn set_params(&mut self, params: VoellmyParams) -> Result<(), AvalancheError>
+sim.rs: impl AvalancheField :: pub fn set_powder_params(&mut self, params: PowderParams) -> Result<(), AvalancheError>
+sim.rs: impl AvalancheField :: pub fn set_powder_cloud(&mut self, density: &[f64], velocity: (f64, f64)) -> Result<(), AvalancheError>
 sim.rs: impl AvalancheField :: pub fn set_depth(&mut self, depth: &[f64]) -> Result<(), AvalancheError>
 sim.rs: impl AvalancheField :: pub fn set_uniform_velocity(&mut self, vx: f64, vz: f64) -> Result<(), AvalancheError>
 sim.rs: impl AvalancheField :: pub fn set_snowpack(&mut self, snowpack: &[f64]) -> Result<(), AvalancheError>
@@ -52,6 +55,8 @@ sim.rs: impl AvalancheField :: pub fn try_step(&mut self, dt: f64) -> Result<(),
 sim.rs: impl AvalancheField :: pub fn sample_at(&self, x_m: f64, z_m: f64) -> AvalancheSample
 sim.rs: impl AvalancheField :: pub fn fingerprint(&self) -> u64
 sim.rs: impl AvalancheField :: pub fn mean_active_speed(&self) -> f64
+sim.rs: impl AvalancheField :: pub fn powder_moments(&self) -> (f64, f64, f64, f64, f64)
+sim.rs: impl AvalancheField :: pub fn powder_velocity_at(&self, ix: usize, iz: usize) -> Option<(f64, f64)>
 sim.rs: impl AvalancheField :: pub fn step_scalar(&mut self, dt: Seconds)
 state.rs: pub enum AvalancheInput
 state.rs: AvalancheInput :: SetParams(VoellmyParams)

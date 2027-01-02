@@ -52,19 +52,7 @@ animal.rs: impl Animal :: pub fn duty_factor(&self) -> f64
 animal.rs: impl Animal :: pub fn cpg(&self) -> &CentralPatternGenerator
 animal.rs: impl Animal :: pub fn body_plan(&self) -> &BodyPlan
 animal.rs: impl Animal :: pub fn step(&mut self, dt: Seconds, mut ground_at: impl FnMut(f64, f64) -> f64)
-cpg.rs: pub enum Gait
-cpg.rs: Gait :: Walk
-cpg.rs: Gait :: Run
-cpg.rs: Gait :: Trot
-cpg.rs: Gait :: Pace
-cpg.rs: Gait :: Canter
-cpg.rs: Gait :: Gallop
-cpg.rs: impl Gait :: pub const fn is_valid_for(self, arrangement: LimbArrangement) -> bool
-cpg.rs: impl Gait :: pub const fn is_running(self) -> bool
-cpg.rs: impl Gait :: pub fn select_by_froude(arrangement: LimbArrangement, froude: f64, current: Gait, prefers_pace: bool) -> Gait
-cpg.rs: impl Gait :: pub const fn target_phase_offsets(self, arrangement: LimbArrangement) -> [f64; 4]
-cpg.rs: impl Gait :: pub fn duty_factor(self, froude: f64) -> f64
-cpg.rs: impl Gait :: pub fn stride_frequency_hz(self, speed_m_s: f64, leg_length_m: f64, gravity: f64) -> f64
+cpg.rs: pub use crate::gait::Gait
 cpg.rs: pub fn wrap_unit(x: f64) -> f64
 cpg.rs: pub struct CentralPatternGenerator
 cpg.rs: impl CentralPatternGenerator :: pub fn new(arrangement: LimbArrangement, initial_gait: Gait, coupling_rad_s: f64) -> Result<Self, LocomotionError>
@@ -74,6 +62,7 @@ cpg.rs: impl CentralPatternGenerator :: pub fn step(&mut self, dt: f64, freq_hz:
 cpg.rs: impl CentralPatternGenerator :: pub fn phase_cycle(&self, index: usize) -> f64
 cpg.rs: impl CentralPatternGenerator :: pub fn phase_rad(&self, index: usize) -> f64
 cpg.rs: impl CentralPatternGenerator :: pub fn phase_offset(&self, leg_a: usize, leg_b: usize) -> f64
+cpg.rs: impl CentralPatternGenerator :: pub fn phase_error(&self, leg: usize) -> f64
 cpg.rs: impl CentralPatternGenerator :: pub const fn leg_count(&self) -> usize
 error.rs: pub enum LocomotionError
 error.rs: LocomotionError :: NonPositiveStep(f64)
@@ -174,6 +163,19 @@ fly/plan.rs: impl FlyerPlan :: pub fn wing_loading(&self) -> f64
 fly/plan.rs: impl FlyerPlan :: pub fn aspect_ratio(&self) -> f64
 fly/plan.rs: impl FlyerPlan :: pub fn minimum_speed(&self) -> f64
 fly/plan.rs: impl FlyerPlan :: pub fn wingbeat_frequency(&self) -> f64
+gait.rs: pub enum Gait
+gait.rs: Gait :: Walk
+gait.rs: Gait :: Run
+gait.rs: Gait :: Trot
+gait.rs: Gait :: Pace
+gait.rs: Gait :: Canter
+gait.rs: Gait :: Gallop
+gait.rs: impl Gait :: pub const fn is_valid_for(self, arrangement: LimbArrangement) -> bool
+gait.rs: impl Gait :: pub const fn is_running(self) -> bool
+gait.rs: impl Gait :: pub fn select_by_froude(arrangement: LimbArrangement, froude: f64, current: Gait, prefers_pace: bool) -> Gait
+gait.rs: impl Gait :: pub const fn target_phase_offsets(self, arrangement: LimbArrangement) -> [f64; 4]
+gait.rs: impl Gait :: pub fn duty_factor(self, froude: f64) -> f64
+gait.rs: impl Gait :: pub fn stride_frequency_hz(self, speed_m_s: f64, leg_length_m: f64, gravity: f64) -> f64
 ik.rs: pub enum KneeBend
 ik.rs: KneeBend :: Forward
 ik.rs: KneeBend :: Backward

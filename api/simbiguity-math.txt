@@ -286,6 +286,27 @@ stencil/laplacian.rs: pub fn laplacian_9pt_scalar(src: &[f64], out: &mut [f64], 
 stencil/ops.rs: pub fn max_d8_row_pair(top: &[f64], bot: &[f64], x_mode: EdgeMode) -> (f64, f64)
 stencil/ops.rs: pub fn max_d8_row_pair_scalar(top: &[f64], bot: &[f64], x_mode: EdgeMode) -> (f64, f64)
 stencil/ops.rs: pub fn cos_x2(x: F64x2) -> F64x2
+stencil/powerlaw_avx2.rs: pub struct StaggeredPowerLawParams
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub width: usize
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub height: usize
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub cell_size: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub cfl: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub total_dt: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub max_substeps: usize
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub h_dry: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub def_coeff: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub slide_coeff: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub boundary_mode: u8
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub effective_ela: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub balance_gradient: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub precip_scale: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub max_accumulation: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub min_ablation: f64
+stencil/powerlaw_avx2.rs: struct StaggeredPowerLawParams :: pub seconds_per_year: f64
+stencil/powerlaw_avx2.rs: pub struct StaggeredStepResult
+stencil/powerlaw_avx2.rs: struct StaggeredStepResult :: pub elapsed_dt: f64
+stencil/powerlaw_avx2.rs: struct StaggeredStepResult :: pub substeps: usize
+stencil/powerlaw_avx2.rs: pub fn staggered_powerlaw_diffusion_step_avx2(params: &StaggeredPowerLawParams, bed: &[f64], thickness: &mut [f64], surface: &mut [f64], flux_x: &mut [f64], flux_z: &mut [f64], outflow: &mut [f64], scale: &mut [f64], cumulative_mass_balance_m3: &mut f64, calving_outflow_volume_m3: &mut f64) -> Option<StaggeredStepResult>
 stencil/rows.rs: pub fn map_slice<FS, F1>(src: &[f64], dst: &mut [f64], mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2) -> F64x2, F1: FnMut(f64) -> f64
 stencil/rows.rs: pub fn map_slice_scalar<F1>(src: &[f64], dst: &mut [f64], mut scalar_fn: F1) where F1: FnMut(f64) -> f64
 stencil/rows.rs: pub fn zip2_slice<FS, F1>(a: &[f64], b: &[f64], dst: &mut [f64], mut simd_fn: FS, mut scalar_fn: F1) where FS: FnMut(F64x2, F64x2) -> F64x2, F1: FnMut(f64, f64) -> f64
@@ -299,6 +320,7 @@ stencil/zip_stencil.rs: pub fn for_each_zip2_stencil5_rows_scalar<F1>(a: &[f64],
 stencil.rs: pub use advect::{gradient_2d, gradient_2d_scalar, upwind_advect_2d, upwind_advect_2d_scalar, upwind_advect_diffuse_2d, upwind_advect_diffuse_2d_scalar, upwind_grad_2d_x2}
 stencil.rs: pub use laplacian::{laplacian_5pt, laplacian_5pt_aniso, laplacian_5pt_aniso_scalar, laplacian_5pt_scalar, laplacian_9pt, laplacian_9pt_scalar, stencil_9pt, stencil_9pt_scalar, step_diffusion_5pt, step_diffusion_5pt_scalar, weighted_5pt, weighted_5pt_scalar}
 stencil.rs: pub use ops::{cos_x2, max_d8_row_pair, max_d8_row_pair_scalar}
+stencil.rs: pub use powerlaw_avx2::{staggered_powerlaw_diffusion_step_avx2, StaggeredPowerLawParams, StaggeredStepResult}
 stencil.rs: pub use rows::{for_each_stencil5_rows, for_each_stencil5_rows_scalar, map_slice, map_slice_scalar, zip2_slice, zip2_slice_scalar, zip3_slice, zip3_slice_scalar}
 stencil.rs: pub use zip_stencil::{for_each_zip2_stencil5_rows, for_each_zip2_stencil5_rows_scalar}
 stencil.rs: pub const HAS_HW_SIMD: bool = !cfg!(all(target_arch = "wasm32", not(target_feature = "simd128")))

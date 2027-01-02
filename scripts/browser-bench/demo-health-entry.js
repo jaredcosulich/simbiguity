@@ -17,6 +17,7 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
     clouds: 1500,
     breakage: 900,
     dunes: 700,
+    glaciers: 700,
     house: 2000,
     moisture: 800,
     lava: 800,

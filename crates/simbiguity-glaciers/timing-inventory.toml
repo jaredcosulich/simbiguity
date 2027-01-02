@@ -3,3 +3,9 @@ file = "tests/acceptance.rs"
 test = "glacier_256x256_year"
 kind = "RealtimeBudget"
 guards = "256x256 shallow-ice glacier single simulated year <= 8 ms advisory real-time budget"
+
+[[entry]]
+file = "src/glacier.rs"
+test = "glaciers_256_simd_speedup"
+kind = "SameRunRatio"
+guards = "median interleaved native ratio of 256x256 SIMD Glacier::step to scalar Glacier::step_scalar (<= 1/1.2, i.e. >= 1.2x speedup)"

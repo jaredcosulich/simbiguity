@@ -3,3 +3,15 @@ file = "src/tests.rs"
 test = "glaciers_wire_frame_overhead_ratio"
 kind = "SameRunRatio"
 guards = "median interleaved ratio of (write_wire + SceneMirror::apply + encode_frame) to direct encode_frame <= 1.10"
+
+[[entry]]
+file = "src/tests.rs"
+test = "glaciers_boot_cost_ratio"
+kind = "SameRunRatio"
+guards = "median interleaved native ratio of uncached GlacierView::new_uncached to GlacierView::legacy_new on Grow (<= 0.5x)"
+
+[[entry]]
+file = "src/tests.rs"
+test = "glaciers_boot_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase native breakdown (spin-up, substeps, diagnostics, carving, ground/clipmap, texture, lighting, readouts, wire) across Grow, Retreat, and Carve presets"

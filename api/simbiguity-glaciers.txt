@@ -26,21 +26,6 @@ error.rs: GlacierError :: InvalidCellValue
 glacier.rs: pub struct Glacier
 glacier.rs: impl Glacier :: pub fn new(width: usize, height: usize, bed: &[f64], cell_size: f64) -> Result<Self, GlacierError>
 glacier.rs: impl Glacier :: pub fn with_params(width: usize, height: usize, bed: &[f64], cell_size: f64, params: GlacierParams) -> Result<Self, GlacierError>
-glacier.rs: impl Glacier :: pub fn set_seed(&mut self, seed: u64)
-glacier.rs: impl Glacier :: pub fn set_boundary(&mut self, boundary: Boundary)
-glacier.rs: impl Glacier :: pub fn boundary(&self) -> Boundary
-glacier.rs: impl Glacier :: pub fn set_ela(&mut self, ela_m: f64) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_balance_gradient(&mut self, gradient_per_year: f64) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_climate(&mut self, temp_offset_c: f64, precip_scale: f64) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_uniform_balance(&mut self, balance_m_per_yr: Option<f64>) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_ice_temperature(&mut self, temp_k: f64) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_rate_factor_a(&mut self, rate_factor_a: f64) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_sliding(&mut self, sliding: SlidingParams) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_mass_balance_params(&mut self, balance: MassBalanceParams) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_bed(&mut self, bed: &[f64]) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn set_thickness(&mut self, thickness: &[f64]) -> Result<(), GlacierError>
-glacier.rs: impl Glacier :: pub fn step_years(&mut self, years: f64)
-glacier.rs: impl Glacier :: pub fn step_scalar(&mut self, dt: Seconds)
 lib.rs: pub mod balance
 lib.rs: pub mod error
 lib.rs: pub mod sia
@@ -94,6 +79,19 @@ queries.rs: impl Glacier :: pub fn cumulative_mass_balance_volume(&self) -> f64
 queries.rs: impl Glacier :: pub fn calving_outflow_volume(&self) -> f64
 queries.rs: impl Glacier :: pub fn initial_volume(&self) -> f64
 queries.rs: impl Glacier :: pub fn terminus(&self) -> Option<Terminus>
+setters.rs: impl Glacier :: pub fn set_seed(&mut self, seed: u64)
+setters.rs: impl Glacier :: pub fn set_boundary(&mut self, boundary: Boundary)
+setters.rs: impl Glacier :: pub fn boundary(&self) -> Boundary
+setters.rs: impl Glacier :: pub fn set_ela(&mut self, ela_m: f64) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_balance_gradient(&mut self, gradient_per_year: f64) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_climate(&mut self, temp_offset_c: f64, precip_scale: f64) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_uniform_balance(&mut self, balance_m_per_yr: Option<f64>) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_ice_temperature(&mut self, temp_k: f64) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_rate_factor_a(&mut self, rate_factor_a: f64) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_sliding(&mut self, sliding: SlidingParams) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_mass_balance_params(&mut self, balance: MassBalanceParams) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_bed(&mut self, bed: &[f64]) -> Result<(), GlacierError>
+setters.rs: impl Glacier :: pub fn set_thickness(&mut self, thickness: &[f64]) -> Result<(), GlacierError>
 sia.rs: pub const ICE_DENSITY: f64 = 917.0
 sia.rs: pub const GRAVITY: f64 = 9.81
 sia.rs: pub const GLEN_N: f64 = 3.0
@@ -123,6 +121,11 @@ sliding.rs: impl SlidingParams :: pub fn validate(&self) -> Result<(), GlacierEr
 sliding.rs: pub fn basal_sliding_speed(thickness_m: f64, sin_alpha: f64, params: &SlidingParams) -> f64
 sliding.rs: pub fn sliding_diffusivity(thickness_m: f64, grad_sq: f64, params: &SlidingParams) -> f64
 sliding.rs: pub fn abrasion_rate(sliding_speed_m_s: f64, params: &SlidingParams) -> f64
+solver.rs: impl Glacier :: pub fn step_years(&mut self, years: f64)
+solver.rs: impl Glacier :: pub fn step_years_without_diagnostics(&mut self, years: f64)
+solver.rs: impl Glacier :: pub fn refresh_diagnostics_now(&mut self)
+solver.rs: impl Glacier :: pub fn step_years_legacy(&mut self, years: f64)
+solver.rs: impl Glacier :: pub fn step_scalar(&mut self, dt: Seconds)
 state.rs: pub struct Terminus
 state.rs: struct Terminus :: pub ix: usize
 state.rs: struct Terminus :: pub iz: usize

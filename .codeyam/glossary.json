@@ -6847,6 +6847,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/water_kernels.rs"
   },
   {
+    "description": "Applies flux divergence, open-end calving or surface mass balance, and next-substep surface elevation update for a left or right edge cell.",
+    "filePath": "crates/simbiguity-glaciers/src/update_fast.rs",
+    "name": "apply_edge_cell_update_fast",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
+  },
+  {
     "description": "Applies net energy flux to warm or cool a snowpack, melt solid snow at 334 kJ/kg, refreeze held water, and drain excess runoff.",
     "filePath": "crates/simbiguity-snow/src/melt.rs",
     "name": "apply_energy_balance",
@@ -7002,6 +7013,17 @@
       "demo-health"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Applies F64x2 fused on-the-fly flux scaling, exact-order divergence, mass balance, and surface update across interior cells of a glacier row.",
+    "filePath": "crates/simbiguity-glaciers/src/update_fast.rs",
+    "name": "apply_interior_row_fast",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Configures warm IES drum-shade pendant and desk-lamp area lights with twilight window fill.",
@@ -29955,6 +29977,27 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Computes 4-lane AVX2 positivity-preserving outgoing flux limiter scale factors across all grid cells.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "compute_outflow_limiter_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Computes positivity-preserving F64x2 outgoing flux limiter scale factors, skipping division on unlimited or dry cell pairs.",
+    "filePath": "crates/simbiguity-glaciers/src/update_fast.rs",
+    "name": "compute_outflow_limiter_fast",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
+  },
+  {
     "description": "Builds the interactive atmospheric sounding and lifts a surface parcel through it, returning both the [`Sounding`] and [`ParcelResult`].",
     "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
     "name": "compute_parcel_lift",
@@ -44046,6 +44089,16 @@
     "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
+    "description": "Evaluates 4-lane AVX2 IEEE-754 power-law deformational and quadratic sliding diffusivity with zero FMA.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "eval_diffusivity_x4",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
     "name": "eval_epochs",
@@ -44064,6 +44117,17 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
+  },
+  {
+    "description": "Evaluates a single scalar staggered-grid SIA face diffusivity and flux while updating the running maximum diffusivity vector.",
+    "filePath": "crates/simbiguity-glaciers/src/solver_fast.rs",
+    "name": "eval_face_flux_scalar",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Helper eval face pair simd supporting 1D HLL numerical fluxes and steep deflection berm wall reflection in scalar and two-lane F64x2 SIMD forms.",
@@ -46934,6 +46998,17 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Computes fused two-lane F64x2 deformational and basal-sliding diffusivity bit-identical to the scalar SIA formulas.",
+    "filePath": "crates/simbiguity-glaciers/src/solver_fast.rs",
+    "name": "face_diffusivity_x2",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Applies static Coulomb angle-of-repose locking, steep deflection-berm wall reflection, and uphill diffusion blocking before HLL flux evaluation.",
@@ -52554,6 +52629,66 @@
     "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
+    "description": "Computes X-face power-law fluxes and initializes cell outflow sums across the grid using 4-lane AVX2 vectors.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs",
+    "name": "flux_x_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Handles trailing scalar X-faces after the 4-lane AVX2 loop while propagating outgoing flux carry.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs",
+    "name": "flux_x_scalar_tail",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Computes Z-face power-law fluxes and accumulates cell outflow sums across the grid using 4-lane AVX2 vectors.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+    "name": "flux_z_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Computes a single scalar Z-face diffusivity, flux, and outflow contribution for remainder columns and narrow grids.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+    "name": "flux_z_scalar_cell",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Evaluates a 4-lane wet AVX2 Z-face block, writing flux_z and updating upper and lower row outflow sums.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+    "name": "flux_z_wet_block4_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Processes a full row of Z-faces for grids with width >= 8 using boundary and interior 4-lane AVX2 blocks.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+    "name": "flux_z_wide_row_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "Evaluates a FlyerState snapshot at a given throttle and wind speed and packs it into the WASM output buffer.",
     "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
     "name": "fly_sample_row",
@@ -57024,6 +57159,17 @@
     "testFile": "site/js/engines/glaciers.test.js"
   },
   {
+    "description": "Builds scoped pickExecutor options for the glaciers demo with WGSL shader scoping, eager WebGL2 program IDs, and WebGPU prewarm keys.",
+    "filePath": "site/demos/glaciers/startup.js",
+    "name": "glaciersExecutorOptions",
+    "tags": [
+      "glaciers",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/glaciers/startup.test.js"
+  },
+  {
     "description": "Validates ABI version and exports over pre-instantiated glaciers WASM exports.",
     "filePath": "site/js/engines/glaciers.js",
     "name": "glaciersFromExports",
@@ -57032,6 +57178,17 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/glaciers.test.js"
+  },
+  {
+    "description": "Returns the 13 WebGPU render pipeline prewarm keys needed for frame 0 of the glaciers showcase.",
+    "filePath": "site/demos/glaciers/startup.js",
+    "name": "glaciersPrewarmKeys",
+    "tags": [
+      "glaciers",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/glaciers/startup.test.js"
   },
   {
     "description": "C-ABI export returning the glaciers WASM bridge ABI version.",
@@ -59020,6 +59177,16 @@
       "pr-gallery"
     ],
     "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
+    "description": "Returns true when any bedrock cell has been carved below its initial uncarved elevation.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "has_bed_carving",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
     "description": "Returns true when a WASM budget exceeds the measured artifact size by more than the downward-ratchet threshold max(4000, measured * 4%).",
@@ -69549,6 +69716,16 @@
       "boids"
     ],
     "testFile": "crates/simbiguity-flocks/src/steering.rs"
+  },
+  {
+    "description": "Orchestrates the AVX2 outflow limiter pass and fused row divergence, mass-balance, calving, and surface update pass.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "limiter_and_row_update_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
   },
   {
     "description": "Maps camera exposure EV100 to the faintest visible star magnitude from dark-adapted moonless night to bright daylight.",
@@ -81133,6 +81310,17 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Computes procedural distant mountain-peak height offsets outside the simulated alpine valley domain.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/ground.rs",
+    "name": "outside_domain_peaks",
+    "tags": [
+      "glaciers",
+      "wasm",
+      "terrain"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
     "description": "Constructs an OrbitCamera pitched downward over the desk surface.",
     "filePath": "crates/simbiguity-moisture-wasm/src/presets.rs",
     "name": "overhead_camera",
@@ -90695,6 +90883,17 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+  },
+  {
+    "description": "Precomputes column-axis bilinear indices, interpolation weights, normalized u, and world x coordinates for glacier texture baking.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
+    "name": "precompute_tex_x_table",
+    "tags": [
+      "glaciers",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
     "description": "Maps a preconditioner name (\"multigrid\" or \"mic0\") to its bridge code, defaulting to multigrid.",
@@ -111027,6 +111226,17 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
+    "description": "Bilinearly samples a GRID_N by GRID_N glacier field using precomputed corner indices and fractional weights.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
+    "name": "sample_at",
+    "tags": [
+      "glaciers",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
     "description": "Deterministically samples sunlit crown attraction points inside the species crown envelope biased toward horizontal light.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "sample_attractors",
@@ -111296,17 +111506,6 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
-  },
-  {
-    "description": "Bilinearly samples a GRID_N by GRID_N field at normalized texture coordinates.",
-    "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
-    "name": "sample_grid",
-    "tags": [
-      "glaciers",
-      "wasm",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
     "description": "Evaluates ground_fn along the terrain X columns for fast separable mesh and grass elevation lookup.",
@@ -111880,6 +112079,16 @@
     "testFile": "crates/simbiguity-rivers/src/muscl.rs"
   },
   {
+    "description": "Evaluates clamped linear elevation mass-balance rate in m/s for scalar tail and boundary cells in the AVX2 diffusion kernel.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "scalar_balance_rate",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "Maps a Rust primitive FFI scalar type name (u8..f64) to its CType variant.",
     "filePath": "repo-rules/src/bridge_headers.rs",
     "name": "scalar_c_type",
@@ -111888,6 +112097,16 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Evaluates scalar IEEE-754 power-law deformational and quadratic sliding diffusivity for tail and narrow-grid faces.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "scalar_diffusivity",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
   },
   {
     "description": "Evaluates a single periodic-boundary cell normal and Jacobian foam score in single precision.",
@@ -111999,6 +112218,27 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Scales a row of Z-face fluxes by upwind limiter scale factors and dt/dx using 4-lane AVX2 vectors.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "scale_fz_row_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Scales a row of Z-face fluxes by upwind limiter scale factors and dt/dx into a reusable row scratch buffer.",
+    "filePath": "crates/simbiguity-glaciers/src/update_fast.rs",
+    "name": "scale_fz_row_fast",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Returns a copy of a LightSource with its photometric intensity scaled by a live multiplier.",
@@ -119376,6 +119616,16 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
+    "description": "Test-only legacy pre-optimization spin-up using Glacier::step_years_legacy for bit-exactness and same-run boot-cost ratio verification.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "spin_up_preset_glacier_legacy",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "splat",
@@ -119842,6 +120092,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Computes a single IEEE-754 double-precision square root via SSE2/AVX2 sqrtsd.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "sqrt_sd",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "IEEE-754 correctly rounded 2-lane f64 square root matching cloth_sqrt across native SIMD and scalar wasm32 targets.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
     "name": "sqrt_x2",
@@ -120132,6 +120392,16 @@
       "demo"
     ],
     "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Runtime-dispatched x86_64 AVX2 adaptive CFL solver for 2D staggered-grid power-law nonlinear diffusion with bit-exact IEEE-754 arithmetic.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "staggered_powerlaw_diffusion_step_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
   },
   {
     "description": "Builds a straight flight of building-regulation stairs with oak treads, risers and per-step colliders.",
@@ -121639,6 +121909,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2_pack.rs"
+  },
+  {
+    "description": "Runs the full adaptive CFL substep loop inside a single AVX2 target-feature entry point to avoid per-substep vzeroupper transitions.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+    "name": "step_avx2_inner",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
   },
   {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
@@ -130254,6 +130534,16 @@
     "testFile": "crates/simbiguity-math/src/cg.rs"
   },
   {
+    "description": "Applies flux divergence, calving or mass balance, and surface update to a left or right edge column in the AVX2 row pass.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "update_edge_cell_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "Reads an existing repository file, applies a pure text transformation, and returns a PlannedEdit storing both before and after contents.",
     "filePath": "xtask/src/new_engine_plan.rs",
     "name": "update_edit",
@@ -130290,6 +130580,17 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs"
   },
   {
+    "description": "Updates the layered clipmap terrain in a GlacierView scene from the glacier heightfield with optional invalidation.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/scene.rs",
+    "name": "update_ground_clipmap",
+    "tags": [
+      "glaciers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
     "description": "Evaluates the time-varying skewed wave elevation, swash runup, breaking curl fraction, and wet-sand inundation map.",
     "filePath": "crates/simbiguity-surf/src/surface.rs",
     "name": "update_instantaneous_surface",
@@ -130305,6 +130606,16 @@
     "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
+    "description": "Applies 4-lane AVX2 fused flux scaling, divergence, elevation mass balance, and surface elevation updates across interior row cells.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "update_interior_row_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
     "description": "Configures volumetric DensityVolume sea-smoke fog above open polar leads in sub-zero air.",
     "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
     "name": "update_lead_steam_medium",
@@ -130318,6 +130629,27 @@
       "locomotion"
     ],
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Applies flux divergence, full-row calving, and surface update for top and bottom rows under open-boundary mode.",
+    "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+    "name": "update_open_boundary_row_avx2",
+    "tags": [
+      "math",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+  },
+  {
+    "description": "Applies flux divergence, full-row open-boundary calving, and surface update on top and bottom rows under Boundary::Open.",
+    "filePath": "crates/simbiguity-glaciers/src/update_fast.rs",
+    "name": "update_open_row_fast",
+    "tags": [
+      "glaciers",
+      "sia",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
     "description": "Updates scene volumetric fog and a Henyey-Greenstein forward-scattering DensityVolume hugging the active powder-snow plume.",

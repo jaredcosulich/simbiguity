@@ -17,10 +17,40 @@ pub(crate) struct GlacierGroundHeightfield<'a> {
     pub(crate) history: &'a [TerminusRecord],
     pub(crate) kind: SceneKind,
     pub(crate) hide_ice: bool,
+    pub(crate) has_carving: bool,
+}
+
+/// Shared base sample at render position `(rx, rz)` before optional carved-bed lookup.
+struct SurfaceSample {
+    i00: usize,
+    i10: usize,
+    i01: usize,
+    i11: usize,
+    tx: f64,
+    tz: f64,
+    wx: f64,
+    bed: f64,
+    thick: f64,
+    surf_m: f64,
+    base_y: f64,
+    inside: bool,
+}
+
+/// Procedural distant mountain-peak height offset outside the simulated valley domain.
+#[inline]
+fn outside_domain_peaks(rx: f64, rz: f64, wx: f64, wz: f64) -> f64 {
+    let cx = clamp_f64(wx, 0.0, WORLD_SPAN_M);
+    let cz = clamp_f64(wz, 0.0, WORLD_SPAN_M);
+    let ox = (wx - cx) * HORIZ_SCALE;
+    let oz = (wz - cz) * HORIZ_SCALE;
+    let dist = sqrt(ox * ox + oz * oz);
+    let fade = clamp_f64(dist / 6.0, 0.0, 1.0);
+    (2.1 * sin(rx * 0.065 + rz * 0.052) + 1.4 * cos(rx * 0.11 - rz * 0.088)) * fade
 }
 
 impl GlacierGroundHeightfield<'_> {
-    fn sample_grid(field: &[f64], u: f64, v: f64) -> f64 {
+    #[inline]
+    fn bilinear_indices(u: f64, v: f64) -> (usize, usize, usize, usize, f64, f64) {
         let gx = clamp_f64(u * (GRID_N - 1) as f64, 0.0, (GRID_N - 1) as f64);
         let gz = clamp_f64(v * (GRID_N - 1) as f64, 0.0, (GRID_N - 1) as f64);
         let x0 = (gx as usize).min(GRID_N - 1);
@@ -29,49 +59,97 @@ impl GlacierGroundHeightfield<'_> {
         let z1 = (z0 + 1).min(GRID_N - 1);
         let tx = gx - x0 as f64;
         let tz = gz - z0 as f64;
-        let a = field[z0 * GRID_N + x0];
-        let b = field[z0 * GRID_N + x1];
-        let c = field[z1 * GRID_N + x0];
-        let d = field[z1 * GRID_N + x1];
+        (
+            z0 * GRID_N + x0,
+            z0 * GRID_N + x1,
+            z1 * GRID_N + x0,
+            z1 * GRID_N + x1,
+            tx,
+            tz,
+        )
+    }
+
+    #[inline]
+    fn sample_with_indices(
+        field: &[f64],
+        i00: usize,
+        i10: usize,
+        i01: usize,
+        i11: usize,
+        tx: f64,
+        tz: f64,
+    ) -> f64 {
+        let a = field[i00];
+        let b = field[i10];
+        let c = field[i01];
+        let d = field[i11];
         (a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz
     }
 
-    fn sample_state(&self, rx: f64, rz: f64) -> (f64, f64, f64, f64, f64, bool) {
+    #[inline]
+    fn sample_base_surface(&self, rx: f64, rz: f64) -> (SurfaceSample, f64) {
         let half = 0.5 * WORLD_SPAN_M;
         let wx = rx / HORIZ_SCALE + half;
         let wz = rz / HORIZ_SCALE + half;
         let inside = (0.0..=WORLD_SPAN_M).contains(&wx) && (0.0..=WORLD_SPAN_M).contains(&wz);
         let u = clamp_f64(wx / WORLD_SPAN_M, 0.0, 1.0);
         let v = clamp_f64(wz / WORLD_SPAN_M, 0.0, 1.0);
-        let bed = Self::sample_grid(self.glacier.bed(), u, v);
+        let (i00, i10, i01, i11, tx, tz) = Self::bilinear_indices(u, v);
+        let bed = Self::sample_with_indices(self.glacier.bed(), i00, i10, i01, i11, tx, tz);
         let thick = if self.hide_ice || !inside {
             0.0
         } else {
-            Self::sample_grid(self.glacier.thickness(), u, v)
+            Self::sample_with_indices(self.glacier.thickness(), i00, i10, i01, i11, tx, tz)
         };
-        let init_bed = Self::sample_grid(self.initial_bed, u, v);
-        let carved = (init_bed - bed).max(0.0);
         let surf_m = bed + thick * 1.15;
         let base_y = (surf_m - BASE_ELEV_M) * VERT_SCALE;
-        if !inside {
-            let cx = clamp_f64(wx, 0.0, WORLD_SPAN_M);
-            let cz = clamp_f64(wz, 0.0, WORLD_SPAN_M);
-            let ox = (wx - cx) * HORIZ_SCALE;
-            let oz = (wz - cz) * HORIZ_SCALE;
-            let dist = sqrt(ox * ox + oz * oz);
-            let fade = clamp_f64(dist / 6.0, 0.0, 1.0);
-            let peaks =
-                (2.1 * sin(rx * 0.065 + rz * 0.052) + 1.4 * cos(rx * 0.11 - rz * 0.088)) * fade;
-            let y = (base_y + peaks).clamp(-1.5, 14.0);
-            return (y, bed + peaks / VERT_SCALE, 0.0, 0.0, wx, false);
+        let sample = SurfaceSample {
+            i00,
+            i10,
+            i01,
+            i11,
+            tx,
+            tz,
+            wx,
+            bed,
+            thick,
+            surf_m,
+            base_y,
+            inside,
+        };
+        (sample, wz)
+    }
+
+    fn sample_height_only(&self, rx: f64, rz: f64) -> f64 {
+        let (s, wz) = self.sample_base_surface(rx, rz);
+        if !s.inside {
+            let peaks = outside_domain_peaks(rx, rz, s.wx, wz);
+            return (s.base_y + peaks).clamp(-1.5, 14.0);
         }
-        (base_y, surf_m, thick, carved, wx, true)
+        s.base_y
+    }
+
+    fn sample_state(&self, rx: f64, rz: f64) -> (f64, f64, f64, f64, f64, bool) {
+        let (s, wz) = self.sample_base_surface(rx, rz);
+        if !s.inside {
+            let peaks = outside_domain_peaks(rx, rz, s.wx, wz);
+            let y = (s.base_y + peaks).clamp(-1.5, 14.0);
+            return (y, s.bed + peaks / VERT_SCALE, 0.0, 0.0, s.wx, false);
+        }
+        let carved = if self.has_carving {
+            let init_bed =
+                Self::sample_with_indices(self.initial_bed, s.i00, s.i10, s.i01, s.i11, s.tx, s.tz);
+            (init_bed - s.bed).max(0.0)
+        } else {
+            0.0
+        };
+        (s.base_y, s.surf_m, s.thick, carved, s.wx, true)
     }
 }
 
 impl RenderHeightfield for GlacierGroundHeightfield<'_> {
     fn height_at(&self, x: f64, z: f64) -> f64 {
-        self.sample_state(x, z).0
+        self.sample_height_only(x, z)
     }
 
     fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {

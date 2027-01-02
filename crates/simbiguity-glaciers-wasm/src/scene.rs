@@ -13,10 +13,41 @@ use simbiguity_terrain::Heightfield;
 
 use crate::ground::GlacierGroundHeightfield;
 use crate::lighting::{apply_alpine_lighting, preset_camera};
-use crate::presets::{build_preset_glacier, record_terminus, SceneKind, TerminusRecord};
+use crate::presets::{
+    build_preset_glacier, has_bed_carving, record_terminus, PresetGlacier, SceneKind,
+    TerminusRecord,
+};
+#[cfg(test)]
+use crate::presets::{spin_up_preset_glacier, spin_up_preset_glacier_legacy};
 use crate::readouts::format_readouts;
 use crate::textures::{bake_glacier_texture, create_surface_texture};
 use crate::valley::apply_carving_step;
+
+/// Updates the layered clipmap terrain in `scene` from the glacier heightfield.
+fn update_ground_clipmap(
+    scene: &mut Scene,
+    kind: SceneKind,
+    glacier: &Glacier,
+    initial_bed: &[f64],
+    history: &[TerminusRecord],
+    hide_ice: bool,
+    invalidate: bool,
+) {
+    let hf = GlacierGroundHeightfield {
+        glacier,
+        initial_bed,
+        history,
+        kind,
+        hide_ice,
+        has_carving: has_bed_carving(glacier.bed(), initial_bed),
+    };
+    if let Some(t) = scene.terrain.as_mut() {
+        if invalidate {
+            t.clipmap.invalidate();
+        }
+        t.clipmap.update_layered(0.0, 0.0, &hf);
+    }
+}
 
 /// Running 3D alpine glacier showcase scene.
 pub struct GlacierView {
@@ -45,10 +76,8 @@ pub struct GlacierView {
 }
 
 impl GlacierView {
-    /// Constructs one of the three glacier presets and warms it into a readable
-    /// showcase state.
-    pub fn new(kind: SceneKind) -> Result<Self, GlacierError> {
-        let (glacier, heightfield, initial_bed, history) = build_preset_glacier(kind)?;
+    fn from_preset(kind: SceneKind, preset: PresetGlacier) -> Self {
+        let (glacier, heightfield, initial_bed, history) = preset;
 
         let mut scene = Scene::new();
         Look::realistic().apply_to_scene(&mut scene);
@@ -64,18 +93,15 @@ impl GlacierView {
         attach_layered_ground(&mut scene, clip_cfg, 260.0, 0.50, 64, 128, 706);
 
         let surface_tex = create_surface_texture(&mut scene);
-        {
-            let hf = GlacierGroundHeightfield {
-                glacier: &glacier,
-                initial_bed: &initial_bed,
-                history: &history,
-                kind,
-                hide_ice: false,
-            };
-            if let Some(t) = scene.terrain.as_mut() {
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
+        update_ground_clipmap(
+            &mut scene,
+            kind,
+            &glacier,
+            &initial_bed,
+            &history,
+            false,
+            false,
+        );
 
         bake_glacier_texture(
             &mut scene,
@@ -105,7 +131,30 @@ impl GlacierView {
             text: String::new(),
         };
         view.refresh_readouts();
-        Ok(view)
+        view
+    }
+
+    /// Constructs one of the three glacier presets and warms it into a readable
+    /// showcase state.
+    pub fn new(kind: SceneKind) -> Result<Self, GlacierError> {
+        Ok(Self::from_preset(kind, build_preset_glacier(kind)?))
+    }
+
+    /// Uncached constructor bypassing the `cfg(test)` preset memoisation so
+    /// boot-cost benchmarks time a real production spin-up.
+    #[cfg(test)]
+    pub(crate) fn new_uncached(kind: SceneKind) -> Result<Self, GlacierError> {
+        Ok(Self::from_preset(kind, spin_up_preset_glacier(kind)?))
+    }
+
+    /// Pre-optimization reference constructor using `spin_up_preset_glacier_legacy`
+    /// for bit-exactness and same-run boot-cost ratio tests.
+    #[cfg(test)]
+    pub(crate) fn legacy_new(kind: SceneKind) -> Result<Self, GlacierError> {
+        Ok(Self::from_preset(
+            kind,
+            spin_up_preset_glacier_legacy(kind)?,
+        ))
     }
 
     /// Advances the glacier by `years` simulated Julian years (also carving the
@@ -160,19 +209,15 @@ impl GlacierView {
     }
 
     fn rebuild_visuals(&mut self) {
-        {
-            let hf = GlacierGroundHeightfield {
-                glacier: &self.glacier,
-                initial_bed: &self.initial_bed,
-                history: &self.history,
-                kind: self.kind,
-                hide_ice: self.hide_ice,
-            };
-            if let Some(t) = self.scene.terrain.as_mut() {
-                t.clipmap.invalidate();
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
+        update_ground_clipmap(
+            &mut self.scene,
+            self.kind,
+            &self.glacier,
+            &self.initial_bed,
+            &self.history,
+            self.hide_ice,
+            true,
+        );
         bake_glacier_texture(
             &mut self.scene,
             self.surface_tex,

@@ -69,11 +69,16 @@ pub mod error;
 mod glacier;
 mod params;
 mod queries;
+mod setters;
 pub mod sia;
 pub mod sliding;
 mod solver;
+mod solver_fast;
+mod solver_legacy;
 mod state;
 mod update;
+mod update_fast;
+mod update_scalar;
 
 pub use balance::{
     MassBalanceParams, DEFAULT_BALANCE_GRADIENT_PER_YR, DEFAULT_ELA_M, DEFAULT_LAPSE_RATE_C_PER_M,

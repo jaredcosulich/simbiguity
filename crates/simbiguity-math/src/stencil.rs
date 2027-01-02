@@ -24,6 +24,7 @@ mod advect;
 mod heat_kernel_tests;
 mod laplacian;
 mod ops;
+mod powerlaw_avx2;
 mod rows;
 mod zip_stencil;
 
@@ -37,6 +38,9 @@ pub use laplacian::{
     step_diffusion_5pt_scalar, weighted_5pt, weighted_5pt_scalar,
 };
 pub use ops::{cos_x2, max_d8_row_pair, max_d8_row_pair_scalar};
+pub use powerlaw_avx2::{
+    staggered_powerlaw_diffusion_step_avx2, StaggeredPowerLawParams, StaggeredStepResult,
+};
 pub use rows::{
     for_each_stencil5_rows, for_each_stencil5_rows_scalar, map_slice, map_slice_scalar, zip2_slice,
     zip2_slice_scalar, zip3_slice, zip3_slice_scalar,

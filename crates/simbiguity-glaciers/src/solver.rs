@@ -1,18 +1,127 @@
-//! Conservative staggered-grid Shallow-Ice Approximation (SIA) face-flux
-//! assembly and CFL substep orchestration for [`crate::Glacier`].
+//! Adaptive CFL stepping entry points and substep orchestration for [`crate::Glacier`].
 
-use simbiguity_math::stencil::zip2_slice;
-use simbiguity_math::F64x2;
+use simbiguity_core::{Seconds, Simulation};
+use simbiguity_math::stencil::{
+    staggered_powerlaw_diffusion_step_avx2, zip2_slice, StaggeredPowerLawParams,
+};
 
 use crate::glacier::Glacier;
 use crate::params::Boundary;
-use crate::sia::{deformational_diffusivity, deformational_diffusivity_x2, H_DRY};
-use crate::sliding::{sliding_diffusivity, sliding_diffusivity_x2};
+use crate::sia::{GLEN_N, GRAVITY, H_DRY, ICE_DENSITY, SECONDS_PER_YEAR};
 
 /// Safety factor on the explicit 2D diffusion stability limit (`Δt ≤ cfl·Δx²/D`).
 const DIFFUSION_CFL: f64 = 0.18;
 
+/// Maximum adaptive substeps allowed inside a single [`Glacier::step`] call.
+const MAX_SUBSTEPS_PER_STEP: usize = 2048;
+
 impl Glacier {
+    /// Advances the glacier by `years` simulated Julian years.
+    pub fn step_years(&mut self, years: f64) {
+        self.step(Seconds(years * SECONDS_PER_YEAR));
+    }
+
+    /// Advances the glacier by `years` simulated Julian years without
+    /// refreshing velocity, sliding, abrasion, or mass-balance diagnostics at
+    /// the end of the call.
+    ///
+    /// Stepping itself never reads those diagnostic fields, so multi-step
+    /// spin-ups can call this repeatedly and invoke [`Self::refresh_diagnostics_now`]
+    /// once before reading diagnostics for bit-identical results.
+    pub fn step_years_without_diagnostics(&mut self, years: f64) {
+        self.step_impl_with_diag::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(
+            Seconds(years * SECONDS_PER_YEAR),
+            false,
+        );
+    }
+
+    /// Recomputes diagnostic fields (`surface_vx`, `surface_vz`,
+    /// `basal_sliding`, `abrasion_rate`, `mass_balance`) from the current bed
+    /// and ice thickness.
+    pub fn refresh_diagnostics_now(&mut self) {
+        self.refresh_diagnostics();
+    }
+
+    /// Legacy pre-optimization SIMD step retained for same-run boot-cost ratio
+    /// and bit-exactness verification in tests.
+    #[doc(hidden)]
+    pub fn step_years_legacy(&mut self, years: f64) {
+        let total_dt = years * SECONDS_PER_YEAR;
+        if !(total_dt.is_finite() && total_dt > 0.0) {
+            return;
+        }
+        let mut remaining = total_dt;
+        let mut substeps = 0usize;
+        while remaining > 1e-9 && substeps < MAX_SUBSTEPS_PER_STEP {
+            let took = if simbiguity_math::stencil::HAS_HW_SIMD {
+                self.run_substep_legacy_simd(remaining)
+            } else {
+                self.run_substep_impl::<false>(remaining)
+            };
+            remaining -= took;
+            substeps += 1;
+            if took <= 0.0 {
+                break;
+            }
+        }
+        self.state.time_s += total_dt - remaining.max(0.0);
+        self.state.substeps_last_step = substeps;
+        if simbiguity_math::stencil::HAS_HW_SIMD {
+            self.refresh_diagnostics();
+        } else {
+            self.refresh_diagnostics_scalar();
+        }
+    }
+
+    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
+    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl_with_diag::<false>(dt, true);
+    }
+
+    pub(crate) fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
+        self.step_impl_with_diag::<USE_SIMD>(dt, true);
+    }
+
+    fn step_impl_with_diag<const USE_SIMD: bool>(&mut self, dt: Seconds, refresh_diag: bool) {
+        let total_dt = dt.get();
+        if !(total_dt.is_finite() && total_dt > 0.0) {
+            return;
+        }
+        if USE_SIMD && self.try_step_avx2(total_dt, MAX_SUBSTEPS_PER_STEP) {
+            if refresh_diag {
+                self.refresh_diagnostics();
+            }
+            return;
+        }
+        if USE_SIMD {
+            self.prepare_surface_for_simd();
+        }
+        let mut remaining = total_dt;
+        let mut substeps = 0usize;
+        while remaining > 1e-9 && substeps < MAX_SUBSTEPS_PER_STEP {
+            let took = if USE_SIMD {
+                self.run_substep_fast_simd(remaining)
+            } else {
+                self.run_substep_impl::<false>(remaining)
+            };
+            remaining -= took;
+            substeps += 1;
+            if took <= 0.0 {
+                break;
+            }
+        }
+        self.state.time_s += total_dt - remaining.max(0.0);
+        self.state.substeps_last_step = substeps;
+        if refresh_diag {
+            if USE_SIMD {
+                self.refresh_diagnostics();
+            } else {
+                self.refresh_diagnostics_scalar();
+            }
+        }
+    }
+
     #[inline]
     pub(crate) fn is_open_boundary_cell(&self, ix: usize, iz: usize) -> bool {
         let w = self.state.width;
@@ -22,6 +131,117 @@ impl Glacier {
             Boundary::Open => ix == 0 || ix + 1 == w || iz == 0 || iz + 1 == h,
             Boundary::OpenEnds => ix == 0 || ix + 1 == w,
         }
+    }
+
+    /// Initializes `surface = bed + thickness` once before a SIMD substep loop.
+    pub(crate) fn prepare_surface_for_simd(&mut self) {
+        let n = self.state.width * self.state.height;
+        zip2_slice(
+            &self.state.bed[..n],
+            &self.state.thickness[..n],
+            &mut self.surface[..n],
+            |b, h| b + h,
+            |b, h| b + h,
+        );
+    }
+
+    /// Attempts to execute the entire adaptive CFL step inside the 256-bit AVX2
+    /// fused kernel (one cross-boundary call per `step` instead of per substep).
+    pub(crate) fn try_step_avx2(&mut self, total_dt: f64, max_substeps: usize) -> bool {
+        let sliding = self.params.sliding;
+        let fast_slide_m2 =
+            sliding.sliding_coeff <= 0.0 || (sliding.weertman_m - 2.0).abs() < 1e-12;
+        if !fast_slide_m2 || self.params.balance.uniform_balance_m_per_yr.is_some() {
+            return false;
+        }
+        let a = self.params.effective_rate_factor_a();
+        let rg = ICE_DENSITY * GRAVITY;
+        let def_coeff = if a > 0.0 {
+            (2.0 * a / (GLEN_N + 2.0)) * (rg * rg * rg)
+        } else {
+            0.0
+        };
+        let slide_coeff = if sliding.sliding_coeff > 0.0 {
+            sliding.sliding_coeff * (rg * rg)
+        } else {
+            0.0
+        };
+        let boundary_mode = match self.boundary {
+            Boundary::Closed => 0,
+            Boundary::Open => 1,
+            Boundary::OpenEnds => 2,
+        };
+        let p = StaggeredPowerLawParams {
+            width: self.state.width,
+            height: self.state.height,
+            cell_size: self.state.cell_size,
+            cfl: DIFFUSION_CFL,
+            total_dt,
+            max_substeps,
+            h_dry: H_DRY,
+            def_coeff,
+            slide_coeff,
+            boundary_mode,
+            effective_ela: self.params.balance.effective_ela(),
+            balance_gradient: self.params.balance.gradient_per_year,
+            precip_scale: self.params.balance.precip_scale,
+            max_accumulation: self.params.balance.max_accumulation_m_per_yr,
+            min_ablation: self.params.balance.min_ablation_m_per_yr,
+            seconds_per_year: SECONDS_PER_YEAR,
+        };
+        if let Some(res) = staggered_powerlaw_diffusion_step_avx2(
+            &p,
+            &self.state.bed,
+            &mut self.state.thickness,
+            &mut self.surface,
+            &mut self.flux_x,
+            &mut self.flux_z,
+            &mut self.outflow,
+            &mut self.scale,
+            &mut self.state.cumulative_mass_balance_m3,
+            &mut self.state.calving_outflow_volume_m3,
+        ) {
+            self.state.time_s += res.elapsed_dt;
+            self.state.substeps_last_step = res.substeps;
+            return true;
+        }
+        false
+    }
+
+    /// Optimized bit-exact portable 128-bit `F64x2` fused substep (WebAssembly
+    /// `simd128`, aarch64 NEON, and non-AVX2 x86_64 fallback).
+    pub(crate) fn run_substep_fast_simd(&mut self, max_dt: f64) -> f64 {
+        let dx = self.state.cell_size;
+        let max_diffusivity = self.compute_face_fluxes_and_outflow_fast();
+        let sub_dt = if max_diffusivity > 0.0 {
+            (DIFFUSION_CFL * dx * dx / max_diffusivity).min(max_dt)
+        } else {
+            max_dt
+        };
+        self.apply_limiter_fluxes_balance_and_surface_fast(sub_dt);
+        sub_dt
+    }
+
+    /// Legacy pre-optimization SIMD substep retained for `step_years_legacy`.
+    pub(crate) fn run_substep_legacy_simd(&mut self, max_dt: f64) -> f64 {
+        let dx = self.state.cell_size;
+        let n = self.state.width * self.state.height;
+        zip2_slice(
+            &self.state.bed[..n],
+            &self.state.thickness[..n],
+            &mut self.surface[..n],
+            |b, h| b + h,
+            |b, h| b + h,
+        );
+        let max_diffusivity = self.compute_face_fluxes();
+        let sub_dt = if max_diffusivity > 0.0 {
+            (DIFFUSION_CFL * dx * dx / max_diffusivity).min(max_dt)
+        } else {
+            max_dt
+        };
+        self.apply_flux_limiter_and_update(sub_dt);
+        self.apply_mass_balance_and_calving(sub_dt);
+        sub_dt
     }
 
     pub(crate) fn run_substep_impl<const USE_SIMD: bool>(&mut self, max_dt: f64) -> f64 {
@@ -60,300 +280,5 @@ impl Glacier {
             self.apply_mass_balance_and_calving_scalar(sub_dt);
         }
         sub_dt
-    }
-
-    fn compute_x_face_fluxes(&mut self, inv_dx: f64, a: f64) -> F64x2 {
-        let w = self.state.width;
-        let h_rows = self.state.height;
-        let sliding = self.params.sliding;
-        let has_sliding = sliding.sliding_coeff > 0.0;
-        let zero = F64x2::splat(0.0);
-        let half = F64x2::splat(0.5);
-        let h_dry_v = F64x2::splat(H_DRY);
-        let inv_dx_v = F64x2::splat(inv_dx);
-        let mut max_diff_v = zero;
-
-        let thick = &self.state.thickness;
-        let surf = &self.surface;
-        let x_stride = w - 1;
-
-        for iz in 0..h_rows {
-            let row = iz * w;
-            let f_row = iz * x_stride;
-            let row_prev = iz.saturating_sub(1) * w;
-            let row_next = (iz + 1).min(h_rows - 1) * w;
-            let z_scale = if iz > 0 && iz + 1 < h_rows {
-                0.25 * inv_dx
-            } else {
-                0.5 * inv_dx
-            };
-            let z_scale_v = F64x2::splat(z_scale);
-
-            let th_r = &thick[row..row + w];
-            let sc = &surf[row..row + w];
-            let sp = &surf[row_prev..row_prev + w];
-            let sn = &surf[row_next..row_next + w];
-            let fx = &mut self.flux_x[f_row..f_row + x_stride];
-
-            let mut ix = 0;
-            while ix + 2 <= x_stride {
-                let h0 = F64x2::from_array([th_r[ix], th_r[ix + 1]]);
-                let h1 = F64x2::from_array([th_r[ix + 1], th_r[ix + 2]]);
-                let wet = h0.gt(h_dry_v) | h1.gt(h_dry_v);
-                if !wet.any() {
-                    fx[ix] = 0.0;
-                    fx[ix + 1] = 0.0;
-                    ix += 2;
-                    continue;
-                }
-                let hf = half * (h0 + h1);
-                let sx = (F64x2::from_array([sc[ix + 1], sc[ix + 2]])
-                    - F64x2::from_array([sc[ix], sc[ix + 1]]))
-                    * inv_dx_v;
-                let sz = ((F64x2::from_array([sn[ix], sn[ix + 1]])
-                    - F64x2::from_array([sp[ix], sp[ix + 1]]))
-                    + (F64x2::from_array([sn[ix + 1], sn[ix + 2]])
-                        - F64x2::from_array([sp[ix + 1], sp[ix + 2]])))
-                    * z_scale_v;
-                let g2 = sx * sx + sz * sz;
-                let mut d = deformational_diffusivity_x2(hf, g2, a);
-                if has_sliding {
-                    d += sliding_diffusivity_x2(hf, g2, &sliding);
-                }
-                d = F64x2::select(wet, d, zero);
-                max_diff_v = max_diff_v.max(d);
-                let [f0, f1] = F64x2::select(wet, -d * sx, zero).to_array();
-                fx[ix] = f0;
-                fx[ix + 1] = f1;
-                ix += 2;
-            }
-            if ix < x_stride {
-                let h0 = th_r[ix];
-                let h1 = th_r[ix + 1];
-                if h0 <= H_DRY && h1 <= H_DRY {
-                    fx[ix] = 0.0;
-                } else {
-                    let hf = 0.5 * (h0 + h1);
-                    let sx = (sc[ix + 1] - sc[ix]) * inv_dx;
-                    let sz = ((sn[ix] - sp[ix]) + (sn[ix + 1] - sp[ix + 1])) * z_scale;
-                    let g2 = sx * sx + sz * sz;
-                    let mut d = deformational_diffusivity(hf, g2, a);
-                    if has_sliding {
-                        d += sliding_diffusivity(hf, g2, &sliding);
-                    }
-                    max_diff_v = max_diff_v.max(F64x2::splat(d));
-                    fx[ix] = -d * sx;
-                }
-            }
-        }
-        max_diff_v
-    }
-
-    fn compute_z_face_fluxes(&mut self, inv_dx: f64, a: f64, mut max_diff_v: F64x2) -> F64x2 {
-        let w = self.state.width;
-        let h_rows = self.state.height;
-        let sliding = self.params.sliding;
-        let has_sliding = sliding.sliding_coeff > 0.0;
-        let zero = F64x2::splat(0.0);
-        let half = F64x2::splat(0.5);
-        let h_dry_v = F64x2::splat(H_DRY);
-        let inv_dx_v = F64x2::splat(inv_dx);
-        let q_inv_dx_v = F64x2::splat(0.25 * inv_dx);
-
-        let thick = &self.state.thickness;
-        let surf = &self.surface;
-        let inner = w - 2;
-        let simd_len = inner & !1;
-
-        for iz in 0..(h_rows - 1) {
-            let row0 = iz * w;
-            let row1 = row0 + w;
-
-            let th0 = &thick[row0..row0 + w];
-            let th1 = &thick[row1..row1 + w];
-            let s0 = &surf[row0..row0 + w];
-            let s1 = &surf[row1..row1 + w];
-            let fz = &mut self.flux_z[row0..row0 + w];
-
-            {
-                let h0 = th0[0];
-                let h1 = th1[0];
-                if h0 <= H_DRY && h1 <= H_DRY {
-                    fz[0] = 0.0;
-                } else {
-                    let hf = 0.5 * (h0 + h1);
-                    let sz = (s1[0] - s0[0]) * inv_dx;
-                    let sx = ((s0[1] - s0[0]) + (s1[1] - s1[0])) * (0.5 * inv_dx);
-                    let g2 = sx * sx + sz * sz;
-                    let mut d = deformational_diffusivity(hf, g2, a);
-                    if has_sliding {
-                        d += sliding_diffusivity(hf, g2, &sliding);
-                    }
-                    max_diff_v = max_diff_v.max(F64x2::splat(d));
-                    fz[0] = -d * sz;
-                }
-            }
-
-            let mut off = 0;
-            while off + 2 <= simd_len {
-                let ix = 1 + off;
-                let h0 = F64x2::from_array([th0[ix], th0[ix + 1]]);
-                let h1 = F64x2::from_array([th1[ix], th1[ix + 1]]);
-                let wet = h0.gt(h_dry_v) | h1.gt(h_dry_v);
-                if !wet.any() {
-                    fz[ix] = 0.0;
-                    fz[ix + 1] = 0.0;
-                    off += 2;
-                    continue;
-                }
-                let hf = half * (h0 + h1);
-                let sz = (F64x2::from_array([s1[ix], s1[ix + 1]])
-                    - F64x2::from_array([s0[ix], s0[ix + 1]]))
-                    * inv_dx_v;
-                let sx = ((F64x2::from_array([s0[ix + 1], s0[ix + 2]])
-                    - F64x2::from_array([s0[ix - 1], s0[ix]]))
-                    + (F64x2::from_array([s1[ix + 1], s1[ix + 2]])
-                        - F64x2::from_array([s1[ix - 1], s1[ix]])))
-                    * q_inv_dx_v;
-                let g2 = sx * sx + sz * sz;
-                let mut d = deformational_diffusivity_x2(hf, g2, a);
-                if has_sliding {
-                    d += sliding_diffusivity_x2(hf, g2, &sliding);
-                }
-                d = F64x2::select(wet, d, zero);
-                max_diff_v = max_diff_v.max(d);
-                let [f0, f1] = F64x2::select(wet, -d * sz, zero).to_array();
-                fz[ix] = f0;
-                fz[ix + 1] = f1;
-                off += 2;
-            }
-
-            for ix in (1 + simd_len)..w {
-                let h0 = th0[ix];
-                let h1 = th1[ix];
-                if h0 <= H_DRY && h1 <= H_DRY {
-                    fz[ix] = 0.0;
-                    continue;
-                }
-                let hf = 0.5 * (h0 + h1);
-                let sz = (s1[ix] - s0[ix]) * inv_dx;
-                let ix_prev = ix - 1;
-                let ix_next = (ix + 1).min(w - 1);
-                let x_scale = if ix + 1 < w {
-                    0.25 * inv_dx
-                } else {
-                    0.5 * inv_dx
-                };
-                let sx = ((s0[ix_next] - s0[ix_prev]) + (s1[ix_next] - s1[ix_prev])) * x_scale;
-                let g2 = sx * sx + sz * sz;
-                let mut d = deformational_diffusivity(hf, g2, a);
-                if has_sliding {
-                    d += sliding_diffusivity(hf, g2, &sliding);
-                }
-                max_diff_v = max_diff_v.max(F64x2::splat(d));
-                fz[ix] = -d * sz;
-            }
-        }
-        max_diff_v
-    }
-
-    /// Evaluates Mahaffy staggered-grid diffusivities and interior face fluxes
-    /// using row slices and [`F64x2`], returning the peak diffusivity (`m²/s`).
-    fn compute_face_fluxes(&mut self) -> f64 {
-        let inv_dx = 1.0 / self.state.cell_size;
-        let a = self.params.effective_rate_factor_a();
-        let max_x = self.compute_x_face_fluxes(inv_dx, a);
-        let [m0, m1] = self.compute_z_face_fluxes(inv_dx, a, max_x).to_array();
-        if m0 > m1 {
-            m0
-        } else {
-            m1
-        }
-    }
-
-    fn compute_face_fluxes_scalar(&mut self) -> f64 {
-        let w = self.state.width;
-        let h_rows = self.state.height;
-        let inv_dx = 1.0 / self.state.cell_size;
-        let a = self.params.effective_rate_factor_a();
-        let sliding = self.params.sliding;
-        let has_sliding = sliding.sliding_coeff > 0.0;
-        let mut max_diffusivity = 0.0_f64;
-
-        let x_stride = w - 1;
-        for iz in 0..h_rows {
-            let row = iz * w;
-            let f_row = iz * x_stride;
-            let row_prev = iz.saturating_sub(1) * w;
-            let row_next = (iz + 1).min(h_rows - 1) * w;
-            let z_scale = if iz > 0 && iz + 1 < h_rows {
-                0.25 * inv_dx
-            } else {
-                0.5 * inv_dx
-            };
-
-            for ix in 0..x_stride {
-                let i0 = row + ix;
-                let i1 = i0 + 1;
-                let h0 = self.state.thickness[i0];
-                let h1 = self.state.thickness[i1];
-                if h0 <= H_DRY && h1 <= H_DRY {
-                    self.flux_x[f_row + ix] = 0.0;
-                    continue;
-                }
-                let hf = 0.5 * (h0 + h1);
-                let sx = (self.surface[i1] - self.surface[i0]) * inv_dx;
-                let sz = ((self.surface[row_next + ix] - self.surface[row_prev + ix])
-                    + (self.surface[row_next + ix + 1] - self.surface[row_prev + ix + 1]))
-                    * z_scale;
-                let g2 = sx * sx + sz * sz;
-                let mut d = deformational_diffusivity(hf, g2, a);
-                if has_sliding {
-                    d += sliding_diffusivity(hf, g2, &sliding);
-                }
-                if d > max_diffusivity {
-                    max_diffusivity = d;
-                }
-                self.flux_x[f_row + ix] = -d * sx;
-            }
-        }
-
-        for iz in 0..(h_rows - 1) {
-            let row0 = iz * w;
-            let row1 = row0 + w;
-            for ix in 0..w {
-                let i0 = row0 + ix;
-                let i1 = row1 + ix;
-                let h0 = self.state.thickness[i0];
-                let h1 = self.state.thickness[i1];
-                if h0 <= H_DRY && h1 <= H_DRY {
-                    self.flux_z[row0 + ix] = 0.0;
-                    continue;
-                }
-                let hf = 0.5 * (h0 + h1);
-                let sz = (self.surface[i1] - self.surface[i0]) * inv_dx;
-                let ix_prev = ix.saturating_sub(1);
-                let ix_next = (ix + 1).min(w - 1);
-                let x_scale = if ix > 0 && ix + 1 < w {
-                    0.25 * inv_dx
-                } else {
-                    0.5 * inv_dx
-                };
-                let sx = ((self.surface[row0 + ix_next] - self.surface[row0 + ix_prev])
-                    + (self.surface[row1 + ix_next] - self.surface[row1 + ix_prev]))
-                    * x_scale;
-                let g2 = sx * sx + sz * sz;
-                let mut d = deformational_diffusivity(hf, g2, a);
-                if has_sliding {
-                    d += sliding_diffusivity(hf, g2, &sliding);
-                }
-                if d > max_diffusivity {
-                    max_diffusivity = d;
-                }
-                self.flux_z[row0 + ix] = -d * sz;
-            }
-        }
-
-        max_diffusivity
     }
 }

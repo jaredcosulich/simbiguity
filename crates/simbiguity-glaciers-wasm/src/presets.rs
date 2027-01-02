@@ -187,6 +187,7 @@ pub(crate) fn build_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, Gla
 
         let idx = scene_kind_index(kind);
         get_or_try_init_slot(&CACHE[idx], &INIT_LOCK[idx], || {
+            SPIN_UP_COUNT[idx].fetch_add(1, std::sync::atomic::Ordering::AcqRel);
             spin_up_preset_glacier(kind)
         })
     }
@@ -233,6 +234,12 @@ pub(crate) fn seed_thickness_above_ela(
         .collect()
 }
 
+/// Returns `true` when any bedrock cell has been carved below `initial_bed`.
+#[inline]
+pub(crate) fn has_bed_carving(bed: &[f64], initial_bed: &[f64]) -> bool {
+    bed.iter().zip(initial_bed.iter()).any(|(&b, &b0)| b0 > b)
+}
+
 /// Appends a [`TerminusRecord`] snapshot for `year` when `glacier` has an
 /// active terminus.
 pub(crate) fn record_terminus(history: &mut Vec<TerminusRecord>, glacier: &Glacier, year: f64) {
@@ -248,10 +255,7 @@ pub(crate) fn record_terminus(history: &mut Vec<TerminusRecord>, glacier: &Glaci
 }
 
 /// Runs the deterministic multi-century valley glacier spin-up for `kind`.
-fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError> {
-    #[cfg(test)]
-    SPIN_UP_COUNT[scene_kind_index(kind)].fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-
+pub(crate) fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError> {
     let mut hf = build_valley_heightfield(kind);
     let initial_bed = hf.heights.clone();
     let params = preset_glacier_params(kind);
@@ -269,8 +273,9 @@ fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError
             let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.14, 55.0);
             glacier.set_thickness(&seed_h)?;
             for _ in 0..26 {
-                glacier.step_years(5.0);
+                glacier.step_years_without_diagnostics(5.0);
             }
+            glacier.refresh_diagnostics_now();
             record_terminus(&mut history, &glacier, glacier.elapsed_years());
         }
         SceneKind::Retreat => {
@@ -278,7 +283,7 @@ fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError
             let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.16, 65.0);
             glacier.set_thickness(&seed_h)?;
             for _ in 0..28 {
-                glacier.step_years(5.0);
+                glacier.step_years_without_diagnostics(5.0);
             }
             record_terminus(&mut history, &glacier, 0.0);
             // Phase 2: warm by +2.6 °C across a 100-year warming century, recording terminus every 20 yr.
@@ -287,10 +292,11 @@ fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError
                 let yr = (step as f64) * 20.0;
                 let dt_c = warming_target * (yr / 100.0);
                 glacier.set_climate(dt_c, 1.0)?;
-                glacier.step_years(10.0);
-                glacier.step_years(10.0);
+                glacier.step_years_without_diagnostics(10.0);
+                glacier.step_years_without_diagnostics(10.0);
                 record_terminus(&mut history, &glacier, yr);
             }
+            glacier.refresh_diagnostics_now();
         }
         SceneKind::Carve => {
             // Grow a valley glacier inside the V-gorge and run accelerated glacial abrasion
@@ -298,10 +304,69 @@ fn spin_up_preset_glacier(kind: SceneKind) -> Result<PresetGlacier, GlacierError
             let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.16, 60.0);
             glacier.set_thickness(&seed_h)?;
             for _ in 0..16 {
-                glacier.step_years(5.0);
+                glacier.step_years_without_diagnostics(5.0);
             }
             for _ in 0..32 {
                 glacier.step_years(5.0);
+                apply_carving_step(&mut glacier, &mut hf, 5.0, 720.0);
+            }
+            record_terminus(&mut history, &glacier, glacier.elapsed_years());
+        }
+    }
+
+    Ok((glacier, hf, initial_bed, history))
+}
+
+/// Legacy pre-optimization spin-up using `Glacier::step_years_legacy` (with
+/// per-call diagnostics) for bit-exactness and same-run boot-cost ratio tests.
+#[cfg(test)]
+pub(crate) fn spin_up_preset_glacier_legacy(
+    kind: SceneKind,
+) -> Result<PresetGlacier, GlacierError> {
+    let mut hf = build_valley_heightfield(kind);
+    let initial_bed = hf.heights.clone();
+    let params = preset_glacier_params(kind);
+
+    let mut glacier = Glacier::with_params(GRID_N, GRID_N, &hf.heights, CELL_SIZE_M, params)?;
+    glacier.set_boundary(Boundary::OpenEnds);
+
+    let mut history: Vec<TerminusRecord> = vec![];
+    let ela = glacier.effective_ela();
+
+    match kind {
+        SceneKind::Grow => {
+            let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.14, 55.0);
+            glacier.set_thickness(&seed_h)?;
+            for _ in 0..26 {
+                glacier.step_years_legacy(5.0);
+            }
+            record_terminus(&mut history, &glacier, glacier.elapsed_years());
+        }
+        SceneKind::Retreat => {
+            let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.16, 65.0);
+            glacier.set_thickness(&seed_h)?;
+            for _ in 0..28 {
+                glacier.step_years_legacy(5.0);
+            }
+            record_terminus(&mut history, &glacier, 0.0);
+            let warming_target = kind.default_warming();
+            for step in 1..=5 {
+                let yr = (step as f64) * 20.0;
+                let dt_c = warming_target * (yr / 100.0);
+                glacier.set_climate(dt_c, 1.0)?;
+                glacier.step_years_legacy(10.0);
+                glacier.step_years_legacy(10.0);
+                record_terminus(&mut history, &glacier, yr);
+            }
+        }
+        SceneKind::Carve => {
+            let seed_h = seed_thickness_above_ela(&hf.heights, ela, 0.16, 60.0);
+            glacier.set_thickness(&seed_h)?;
+            for _ in 0..16 {
+                glacier.step_years_legacy(5.0);
+            }
+            for _ in 0..32 {
+                glacier.step_years_legacy(5.0);
                 apply_carving_step(&mut glacier, &mut hf, 5.0, 720.0);
             }
             record_terminus(&mut history, &glacier, glacier.elapsed_years());

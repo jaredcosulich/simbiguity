@@ -1,20 +1,14 @@
-//! [`Glacier`] construction, configuration setters, and
-//! [`simbiguity_core::Simulation`] / [`simbiguity_core::Snapshot`] traits.
+//! [`Glacier`] construction and [`simbiguity_core::Simulation`] /
+//! [`simbiguity_core::Snapshot`] trait implementations.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 
-use crate::balance::MassBalanceParams;
 use crate::error::GlacierError;
 use crate::params::{Boundary, GlacierParams, DEFAULT_SEED};
-use crate::sia::SECONDS_PER_YEAR;
-use crate::sliding::SlidingParams;
 use crate::state::{GlacierInput, GlacierSnapshot, GlacierState};
-
-/// Maximum adaptive substeps allowed inside a single [`Glacier::step`] call.
-const MAX_SUBSTEPS_PER_STEP: usize = 2048;
 
 /// 2D shallow-ice glacier simulator over an arbitrary bedrock heightfield.
 #[derive(Debug, Clone, PartialEq)]
@@ -121,218 +115,6 @@ impl Glacier {
         glacier.refresh_diagnostics();
         Ok(glacier)
     }
-
-    /// Replaces the deterministic RNG seed used for stochastic perturbations.
-    pub fn set_seed(&mut self, seed: u64) {
-        self.rng = Rng::new(seed);
-    }
-
-    /// Sets the domain boundary condition.
-    pub fn set_boundary(&mut self, boundary: Boundary) {
-        self.boundary = boundary;
-    }
-
-    /// Returns the active domain boundary condition.
-    #[inline]
-    pub fn boundary(&self) -> Boundary {
-        self.boundary
-    }
-
-    /// Sets the baseline equilibrium-line altitude (ELA) in metres.
-    pub fn set_ela(&mut self, ela_m: f64) -> Result<(), GlacierError> {
-        if !ela_m.is_finite() {
-            return Err(GlacierError::InvalidParameter {
-                name: "ela_m",
-                value: ela_m,
-            });
-        }
-        self.params.balance.ela_m = ela_m;
-        self.refresh_mass_balance_field();
-        Ok(())
-    }
-
-    /// Sets the linear vertical mass-balance gradient `db/dz` in `yr⁻¹`.
-    pub fn set_balance_gradient(&mut self, gradient_per_year: f64) -> Result<(), GlacierError> {
-        if !(gradient_per_year.is_finite() && gradient_per_year >= 0.0) {
-            return Err(GlacierError::InvalidParameter {
-                name: "gradient_per_year",
-                value: gradient_per_year,
-            });
-        }
-        self.params.balance.gradient_per_year = gradient_per_year;
-        self.refresh_mass_balance_field();
-        Ok(())
-    }
-
-    /// Sets climate temperature anomaly (`°C`) and precipitation scale (`>= 0`).
-    pub fn set_climate(
-        &mut self,
-        temp_offset_c: f64,
-        precip_scale: f64,
-    ) -> Result<(), GlacierError> {
-        if !temp_offset_c.is_finite() {
-            return Err(GlacierError::InvalidParameter {
-                name: "temp_offset_c",
-                value: temp_offset_c,
-            });
-        }
-        if !(precip_scale.is_finite() && precip_scale >= 0.0) {
-            return Err(GlacierError::InvalidParameter {
-                name: "precip_scale",
-                value: precip_scale,
-            });
-        }
-        self.params.balance.temp_offset_c = temp_offset_c;
-        self.params.balance.precip_scale = precip_scale;
-        self.refresh_mass_balance_field();
-        Ok(())
-    }
-
-    /// Sets or clears a spatially uniform mass-balance override (`m/yr`).
-    pub fn set_uniform_balance(
-        &mut self,
-        balance_m_per_yr: Option<f64>,
-    ) -> Result<(), GlacierError> {
-        if let Some(u) = balance_m_per_yr {
-            if !u.is_finite() {
-                return Err(GlacierError::InvalidParameter {
-                    name: "uniform_balance_m_per_yr",
-                    value: u,
-                });
-            }
-        }
-        self.params.balance.uniform_balance_m_per_yr = balance_m_per_yr;
-        self.refresh_mass_balance_field();
-        Ok(())
-    }
-
-    /// Sets the ice temperature (`K`) and clears any explicit rate-factor
-    /// override so `A(T)` follows Cuffey & Paterson (2010).
-    pub fn set_ice_temperature(&mut self, temp_k: f64) -> Result<(), GlacierError> {
-        if !(temp_k.is_finite() && temp_k > 0.0) {
-            return Err(GlacierError::InvalidParameter {
-                name: "ice_temp_k",
-                value: temp_k,
-            });
-        }
-        self.params.ice_temp_k = temp_k;
-        self.params.rate_factor_override = None;
-        self.refresh_diagnostics();
-        Ok(())
-    }
-
-    /// Overrides Glen's flow-law rate factor `A` directly (`Pa⁻³ s⁻¹`).
-    pub fn set_rate_factor_a(&mut self, rate_factor_a: f64) -> Result<(), GlacierError> {
-        if !(rate_factor_a.is_finite() && rate_factor_a > 0.0) {
-            return Err(GlacierError::InvalidParameter {
-                name: "rate_factor_override",
-                value: rate_factor_a,
-            });
-        }
-        self.params.rate_factor_override = Some(rate_factor_a);
-        self.refresh_diagnostics();
-        Ok(())
-    }
-
-    /// Updates Weertman sliding and glacial abrasion parameters.
-    pub fn set_sliding(&mut self, sliding: SlidingParams) -> Result<(), GlacierError> {
-        sliding.validate()?;
-        self.params.sliding = sliding;
-        self.refresh_diagnostics();
-        Ok(())
-    }
-
-    /// Updates full [`MassBalanceParams`].
-    pub fn set_mass_balance_params(
-        &mut self,
-        balance: MassBalanceParams,
-    ) -> Result<(), GlacierError> {
-        balance.validate()?;
-        self.params.balance = balance;
-        self.refresh_mass_balance_field();
-        Ok(())
-    }
-
-    /// Replaces the bedrock elevation grid `bed` (row-major `width * height`,
-    /// metres). Use this after carving bedrock externally (e.g. via
-    /// `simbiguity-terrain` using [`Glacier::abrasion_rate`]).
-    pub fn set_bed(&mut self, bed: &[f64]) -> Result<(), GlacierError> {
-        let n = self.state.bed.len();
-        if bed.len() != n {
-            return Err(GlacierError::SliceLengthMismatch {
-                expected: n,
-                actual: bed.len(),
-            });
-        }
-        for (index, &b) in bed.iter().enumerate() {
-            if !b.is_finite() {
-                return Err(GlacierError::InvalidCellValue { index, value: b });
-            }
-        }
-        self.state.bed.copy_from_slice(bed);
-        self.refresh_diagnostics();
-        Ok(())
-    }
-
-    /// Sets the initial ice thickness field `thickness` (row-major
-    /// `width * height`, metres, all `>= 0`) and resets cumulative volume
-    /// accounting to match the new initial ice volume.
-    pub fn set_thickness(&mut self, thickness: &[f64]) -> Result<(), GlacierError> {
-        let n = self.state.thickness.len();
-        if thickness.len() != n {
-            return Err(GlacierError::SliceLengthMismatch {
-                expected: n,
-                actual: thickness.len(),
-            });
-        }
-        for (index, &h) in thickness.iter().enumerate() {
-            if !(h.is_finite() && h >= 0.0) {
-                return Err(GlacierError::InvalidCellValue { index, value: h });
-            }
-        }
-        self.state.thickness.copy_from_slice(thickness);
-        let vol = self.total_volume();
-        self.state.initial_volume_m3 = vol;
-        self.state.cumulative_mass_balance_m3 = 0.0;
-        self.state.calving_outflow_volume_m3 = 0.0;
-        self.refresh_diagnostics();
-        Ok(())
-    }
-
-    /// Advances the glacier by `years` simulated Julian years.
-    pub fn step_years(&mut self, years: f64) {
-        self.step(Seconds(years * SECONDS_PER_YEAR));
-    }
-
-    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
-    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
-    pub fn step_scalar(&mut self, dt: Seconds) {
-        self.step_impl::<false>(dt);
-    }
-
-    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
-        let total_dt = dt.get();
-        if !(total_dt.is_finite() && total_dt > 0.0) {
-            return;
-        }
-        let mut remaining = total_dt;
-        let mut substeps = 0usize;
-        while remaining > 1e-9 && substeps < MAX_SUBSTEPS_PER_STEP {
-            let took = self.run_substep_impl::<USE_SIMD>(remaining);
-            remaining -= took;
-            substeps += 1;
-            if took <= 0.0 {
-                break;
-            }
-        }
-        self.state.time_s += total_dt - remaining.max(0.0);
-        self.state.substeps_last_step = substeps;
-        if USE_SIMD {
-            self.refresh_diagnostics();
-        } else {
-            self.refresh_diagnostics_scalar();
-        }
-    }
 }
 
 impl Simulation for Glacier {
@@ -422,11 +204,9 @@ mod tests {
     use alloc::vec::Vec;
 
     use super::*;
+    use crate::sia::SECONDS_PER_YEAR;
 
-    /// Verifies `Glacier::step_scalar` produces bit-identical thickness,
-    /// velocity, sliding, and abrasion fields to `Simulation::step`.
-    #[test]
-    fn step_scalar_matches_step_bit_for_bit() {
+    fn make_valley_glacier(boundary: Boundary) -> Glacier {
         let (w, h) = (16, 12);
         let mut bed = Vec::with_capacity(w * h);
         for iz in 0..h {
@@ -435,13 +215,21 @@ mod tests {
                 bed.push(3200.0 - 50.0 * ix as f64 + 180.0 * dz * dz);
             }
         }
-        let mut simd = Glacier::new(w, h, &bed, 300.0).expect("valid glacier");
-        simd.set_boundary(Boundary::OpenEnds);
+        let mut g = Glacier::new(w, h, &bed, 300.0).expect("valid glacier");
+        g.set_boundary(boundary);
         let seed: Vec<f64> = bed
             .iter()
             .map(|&b| ((b - 2700.0) * 0.14).clamp(0.0, 80.0))
             .collect();
-        simd.set_thickness(&seed).expect("valid thickness");
+        g.set_thickness(&seed).expect("valid thickness");
+        g
+    }
+
+    /// Verifies `Glacier::step_scalar` produces bit-identical thickness,
+    /// velocity, sliding, and abrasion fields to `Simulation::step`.
+    #[test]
+    fn step_scalar_matches_step_bit_for_bit() {
+        let mut simd = make_valley_glacier(Boundary::OpenEnds);
         let mut scalar = simd.clone();
 
         for _ in 0..3 {
@@ -468,6 +256,109 @@ mod tests {
             .zip(&scalar.state().surface_vz)
         {
             assert_eq!(a.to_bits(), b.to_bits());
+        }
+    }
+
+    /// Verifies `step_years_without_diagnostics` followed by
+    /// `refresh_diagnostics_now` matches `step_years` and `step_years_legacy`
+    /// bit for bit across all boundary policies and non-uniform mass balance.
+    #[test]
+    fn deferred_diagnostics_and_legacy_step_match_step_years_bit_for_bit() {
+        for boundary in [Boundary::Closed, Boundary::Open, Boundary::OpenEnds] {
+            let mut fast = make_valley_glacier(boundary);
+            let mut normal = fast.clone();
+            let mut legacy = fast.clone();
+
+            for _ in 0..4 {
+                fast.step_years_without_diagnostics(2.5);
+                normal.step_years(2.5);
+                legacy.step_years_legacy(2.5);
+            }
+            fast.refresh_diagnostics_now();
+
+            assert_eq!(fast.state(), normal.state());
+            assert_eq!(legacy.state(), normal.state());
+            for (a, b) in fast.thickness().iter().zip(normal.thickness()) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+            for (a, b) in fast.abrasion_rate().iter().zip(normal.abrasion_rate()) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+            for (a, b) in fast.basal_sliding().iter().zip(normal.basal_sliding()) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+        }
+    }
+
+    /// Advisory acceptance test: verifies the 256×256 glacier SIMD step stays
+    /// at least 1.2× faster than its bit-identical scalar twin on the same run
+    /// (matching the `min_ratio glaciers_256_simd_speedup 1.2` floor in
+    /// `site/bench-budget.txt`).
+    #[cfg(feature = "std")]
+    #[test]
+    #[ignore = "same_run_ratio"]
+    #[allow(unexpected_cfgs)]
+    fn glaciers_256_simd_speedup() {
+        use simbiguity_core::timing::{check_ratio_budget, measure_interleaved_ratio};
+
+        let nx = 256usize;
+        let nz = 256usize;
+        let dx = 400.0;
+        let mut bed = alloc::vec![0.0; nx * nz];
+        for iz in 0..nz {
+            let dz = (iz as f64 - 127.5) / 127.5;
+            for ix in 0..nx {
+                let ux = ix as f64 / (nx - 1) as f64;
+                bed[iz * nx + ix] = 3200.0 - 1100.0 * ux + 260.0 * dz * dz;
+            }
+        }
+        let params = GlacierParams {
+            sliding: crate::SlidingParams {
+                sliding_coeff: 2.0e-17,
+                weertman_m: 2.0,
+                abrasion_coeff: 1.0e-4,
+            },
+            ..GlacierParams::default()
+        };
+        let mut simd_g = Glacier::with_params(nx, nz, &bed, dx, params).expect("256x256 glacier");
+        simd_g.set_boundary(Boundary::OpenEnds);
+        let seed: alloc::vec::Vec<f64> = bed
+            .iter()
+            .map(|&b| ((b - 2700.0) * 0.14).clamp(0.0, 90.0))
+            .collect();
+        simd_g.set_thickness(&seed).expect("seed");
+        simd_g.step(Seconds(SECONDS_PER_YEAR));
+        let mut scalar_g = simd_g.clone();
+
+        // Warm caches and frequency scaling.
+        simd_g.step(Seconds(SECONDS_PER_YEAR));
+        scalar_g.step_scalar(Seconds(SECONDS_PER_YEAR));
+
+        // `glaciers_256_simd_speedup >= 1.2` <=> `simd / scalar <= 1.0 / 1.2`.
+        const MIN_SPEEDUP: f64 = 1.2;
+        const MAX_RATIO: f64 = 1.0 / MIN_SPEEDUP;
+        let measurement = measure_interleaved_ratio(
+            7,
+            || {
+                for _ in 0..3 {
+                    simd_g.step(Seconds(SECONDS_PER_YEAR));
+                }
+                core::hint::black_box(simd_g.thickness()[0]);
+            },
+            || {
+                for _ in 0..3 {
+                    scalar_g.step_scalar(Seconds(SECONDS_PER_YEAR));
+                }
+                core::hint::black_box(scalar_g.thickness()[0]);
+            },
+        );
+        if let Err(msg) = check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "glaciers_256_simd_speedup",
+        ) {
+            panic!("{msg}");
         }
     }
 }

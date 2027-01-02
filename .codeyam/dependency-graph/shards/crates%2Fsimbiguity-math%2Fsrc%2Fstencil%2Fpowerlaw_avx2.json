@@ -1,0 +1,673 @@
+{
+  "entities": {
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs::flux_x_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs::step_avx2_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs::flux_x_scalar_tail"
+      ],
+      "name": "flux_x_avx2",
+      "namedMethods": [
+        "add",
+        "as_mut_ptr",
+        "as_ptr",
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs::flux_x_scalar_tail": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs::flux_x_avx2"
+      ],
+      "imports": [],
+      "name": "flux_x_scalar_tail",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::def_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::h_dry_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::half",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_def",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_sliding",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::one",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::q_inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::slide_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_first_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_last_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::zero"
+      ],
+      "name": "FluxZConsts"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::def_coeff_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::def_coeff_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::h_dry_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::h_dry_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::half": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::half"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_def": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::has_def"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_sliding": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::has_sliding"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::inv_dx"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::inv_dx_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::neg_zero": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::neg_zero"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::one": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::one"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::q_inv_dx_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::q_inv_dx_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::slide_coeff_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::slide_coeff_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_first_xscale_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::z_first_xscale_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_last_xscale_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::z_last_xscale_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::zero": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [],
+      "name": "FluxZConsts::zero"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs::step_avx2_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::def_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::h_dry_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::half",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_def",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_sliding",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::one",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::q_inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::slide_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_first_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_last_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "name": "flux_z_avx2",
+      "namedMethods": [
+        "add",
+        "as_mut_ptr",
+        "as_ptr",
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_def",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_sliding",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx"
+      ],
+      "name": "flux_z_scalar_cell",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::def_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::h_dry_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::half",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_def",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::has_sliding",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::one",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::slide_coeff_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::zero"
+      ],
+      "name": "flux_z_wet_block4_avx2"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wide_row_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::h_dry_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::inv_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::q_inv_dx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_first_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::z_last_xscale_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::FluxZConsts::zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_scalar_cell",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs::flux_z_wet_block4_avx2"
+      ],
+      "name": "flux_z_wide_row_avx2",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::ela_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::grad_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::has_precip_scale",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::max_acc_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::min_abl_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::open_ends",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::precip_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sec_yr_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sub_dt",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero"
+      ],
+      "name": "RowUpdateConsts"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::compute_outflow_limiter_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::dt_over_dx"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::dt_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::compute_outflow_limiter_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::dtdx_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::ela_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::ela_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::grad_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::grad_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::h_rows"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::has_precip_scale": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::has_precip_scale"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::max_acc_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::max_acc_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::min_abl_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::min_abl_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::neg_zero": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::neg_zero"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::open_ends": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::open_ends"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::precip_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::precip_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sec_yr_v": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::sec_yr_v"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sub_dt": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::sub_dt"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::w"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::compute_outflow_limiter_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2"
+      ],
+      "imports": [],
+      "name": "RowUpdateConsts::zero"
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::compute_outflow_limiter_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero"
+      ],
+      "name": "compute_outflow_limiter_avx2",
+      "namedMethods": [
+        "add",
+        "as_mut_ptr",
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs::step_avx2_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::ela_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::grad_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::has_precip_scale",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::max_acc_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::min_abl_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::open_ends",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::precip_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sec_yr_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sub_dt",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::compute_outflow_limiter_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2"
+      ],
+      "name": "limiter_and_row_update_avx2",
+      "namedMethods": [
+        "abs",
+        "add",
+        "as_mut_ptr",
+        "as_ptr",
+        "split_at_mut",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::scale_fz_row_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero"
+      ],
+      "name": "scale_fz_row_avx2",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_edge_cell_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::open_ends",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sub_dt"
+      ],
+      "name": "update_edge_cell_avx2",
+      "namedMethods": [
+        "add",
+        "max"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_interior_row_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dtdx_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::ela_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::grad_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::has_precip_scale",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::max_acc_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::min_abl_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::neg_zero",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::precip_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sec_yr_v",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::sub_dt",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::zero"
+      ],
+      "name": "update_interior_row_avx2",
+      "namedMethods": [
+        "add",
+        "max"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::update_open_boundary_row_avx2": {
+      "filePath": "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs",
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::limiter_and_row_update_avx2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::dt_over_dx",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::h_rows",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs::RowUpdateConsts::w"
+      ],
+      "name": "update_open_boundary_row_avx2",
+      "namedMethods": [
+        "add"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_x.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "imports": [],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/flux_z.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "imports": [],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-math/src/stencil/powerlaw_avx2/row_update.rs": {
+      "declaredBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs",
+        "crates/simbiguity-math/src/stencil/powerlaw_avx2.rs"
+      ],
+      "imports": [],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    }
+  }
+}

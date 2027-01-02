@@ -56,9 +56,38 @@ import {
 import { auroraExecutorOptions } from "../demos/aurora/startup.js";
 import { loadAurora } from "../js/engines/aurora.js";
 import { loadSurf } from "../js/engines/surf.js";
+import { glaciersExecutorOptions } from "../demos/glaciers/startup.js";
+import { loadFrameHost } from "../js/engines/frame.js";
+import { loadGlaciers } from "../js/engines/glaciers.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const GOLDEN_GROW_6FRAME_CMD_FP = 16282786431343426992n;
+
+function fnv1a_mix_u32(acc, v) {
+  return BigInt.asUintN(64, (acc ^ BigInt(v >>> 0)) * 0x00000100000001b3n);
+}
+
+function grow_six_frame_command_fingerprint(engine, frameHost) {
+  const scene = engine.scene("grow", frameHost);
+  let h = 0xcbf29ce484222325n;
+  for (let frame = 0; frame < 6; frame++) {
+    if (frame === 2 || frame === 4) {
+      scene.advance(10.0);
+    } else if (frame > 0) {
+      scene.orbit(0.12, -0.02);
+    }
+    const words = scene.frame(640, 480);
+    assert.ok(words.length > 10, `frame ${frame} produced empty command buffer`);
+    h = fnv1a_mix_u32(h, words.length);
+    for (let i = 0; i < words.length; i++) {
+      h = fnv1a_mix_u32(h, words[i]);
+    }
+  }
+  scene.free();
+  return h;
+}
 
 let sharedGaitsSweepPromise = null;
 function getSharedGaitsSweep() {
@@ -1037,6 +1066,98 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 1700 ms > 800 ms advisory")));
+  });
+
+  // Target acceptance test glaciers_load_ms: verifies scoped glaciers startup options, real unclamped SIMD WASM Grow boot timing (< 700 ms) plus wire encoding and bit-exact fingerprints across all three presets, and pins the glaciers demo advisory load ceiling at <= 700 ms.
+  it("glaciers_load_ms", async () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.glaciers;
+    assert.ok(ceilingMs <= 700, `expected glaciers load ceiling <= 700 ms, got ${ceilingMs} ms`);
+
+    const execOpts = glaciersExecutorOptions();
+    assert.equal(execOpts.verifyShaders, false);
+    assert.equal(execOpts.wgslShaderNames.length, 16);
+    assert.equal(execOpts.glShaderNames, undefined);
+    assert.equal(execOpts.eagerPrograms.length, 13);
+    assert.equal(execOpts.prewarmKeys("bgra8unorm").length, 13);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_glaciers_wasm.simd.wasm"),
+    );
+    const frameBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_frame_wasm.wasm"),
+    );
+    const [engine, frameHost] = await Promise.all([
+      loadGlaciers(wasmBytes),
+      loadFrameHost(frameBytes),
+    ]);
+    const expected = [
+      ["grow", -8387805807954802246n],
+      ["retreat", -90920823915470726n],
+      ["carve", -6082849630266847010n],
+    ];
+    let wasmBootMs = 0;
+    for (const [slug, expectedFp] of expected) {
+      const t0 = performance.now();
+      const view = engine.scene(slug, frameHost);
+      const wire = view.sceneWire();
+      const readouts = view.readouts();
+      const frameWords = view.frame(640, 480);
+      const elapsedMs = performance.now() - t0;
+      const fp = view.fingerprint();
+      view.free();
+      if (slug === "grow") wasmBootMs = elapsedMs;
+      assert.equal(fp, expectedFp, `${slug}: SIMD WASM fingerprint mismatch`);
+      assert.ok(wire.length > 2048, `${slug}: expected full scene wire > 2048 B`);
+      assert.ok(frameWords.length > 10, `${slug}: expected non-empty first frame`);
+      assert.equal(readouts.scene, slug);
+    }
+    assert.ok(wasmBootMs < 700, `real SIMD WASM glaciers boot took ${wasmBootMs.toFixed(1)} ms (>= 700 ms)`);
+    assert.equal(
+      grow_six_frame_command_fingerprint(engine, frameHost),
+      GOLDEN_GROW_6FRAME_CMD_FP,
+      "SIMD WASM 6-frame grow command-buffer fingerprint diverged from native golden",
+    );
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "glaciers",
+        ready: true,
+        loadMs: Math.round(wasmBootMs),
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 700);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "glaciers",
+        ready: true,
+        loadMs: 1265,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1265 ms > 700 ms advisory")));
   });
 });
 

@@ -1,0 +1,96 @@
+{
+  "timestamp": "2027-01-02T07:15:21Z",
+  "title": "Pin soap-film Airy interference at 45° oblique incidence and Brewster's angle 53.06°",
+  "feature": "A soap film at Brewster's angle 53.06° reflects exactly half its s-light, 0.132933 at a 129.346 nm bright band, and its 45° band thickens to λ/(4n·cos θ_t) = 122.064 nm",
+  "type": "feature",
+  "userRequest": "## Summary\n\nSoap-film colour in the films engine comes from `film_reflectance_nm` (`crates/simbiguity-films/src/interference.rs`), which calls the Airy thin-film sum `thin_film_reflectance_nm` in `crates/simbiguity-colour/src/fresnel.rs`. Its acceptance tests in `crates/simbiguity-films/tests/acceptance.rs` (`first_order_peak_thickness_550nm`, `peak_reflectance_free_film`, `black_film_reflects_almost_nothing`) all look **straight on** (`cos_theta = 1.0`). At normal incidence s and p polarisation are identical, so the p-polarised Fresnel coefficients, the refracted internal angle, and the cos θ₁ factor in the phase are never exercised. A bubble is seen at every angle across its face, so each of those reaches the picture. A sign slip in r_p, a phase that uses the outside angle, or a Snell step that forgets n would leave all three tests green.\n\nThe free-standing film has exact oblique answers:\n\n- Snell inside the film: cos θ₁ = √(1 − sin²θ₀/n²). The first-order bright band moves to **d = λ/(4n·cos θ₁)**, thicker than λ/(4n).\n- At **Brewster's angle θ_B = atan n** both faces are at Brewster (the inside angle is the complement), so **R_p = 0 at every thickness**. The unpolarised film reflects only half its s-light. Its brightest band is exactly **½·4r_s²/(1 + r_s²)²**, with |r_s| = (n² − 1)/(n² + 1).\n- A film of twice the bright-band thickness reflects **zero** at that angle and wavelength (a full wave of round-trip phase).\n\nFor n = 1.33 (`SOAP_FILM_IOR`) and λ = 550 nm:\n\n| Angle | Bright-band thickness | Unpolarised R at that thickness |\n|---|---|---|\n| 0° | 103.383 nm | 0.0771126 (existing test) |\n| 45° | **122.064 nm** | **0.0999142** |\n| θ_B = 53.0612° | **129.346 nm** | **0.132933** (s only: 0.265866, p: 0) |\n\n## Investigation\n\n- **Values** come from a scratch python3 check implementing the same Airy sum, with s and p coefficients for air / film / air. It reproduced the existing normal-incidence 0.0771126. A thickness scan at θ_B from 50 to 200 nm found the maximum, 0.132933, at 129.35 nm. At 2 × 129.346 nm it returned 3e-33.\n- **The public API reaches it.** `film_reflectance_nm(wavelength_nm, n_film, thickness_nm, cos_theta)` takes the **outside** (air) angle cosine, as `thin_film_reflectance_nm` documents. cos θ_B = 1/√(1 + n²) = 0.600961.\n- **The p-zero is observable through the unpolarised value.** The function returns ½(R_s + R_p). At θ_B that equals ½R_s only if R_p vanishes. If R_p were wrong the band would read brighter than 0.132933.\n- **Not already covered.** No test in `crates/simbiguity-films` or `crates/simbiguity-colour` calls the thin-film reflectance at any angle but normal, and no plan under `.codeyam/plans/` or `.codeyam/plans/completed/` pins an oblique film value. `dielectric_brewster_angle_p_is_zero` in `fresnel.rs` covers a single bare interface, not the film.\n\n## Key Decisions\n\n- **The closed form is the target.** Each test computes its expected value from n, λ and the angle, not from a second Airy implementation.\n- **The engine changes, not the expected value.** If a row misses, check the p coefficients, cos θ₁ and the phase in `thin_film_reflectance_nm` before touching a tolerance.\n- **No existing check loosens.** The normal-incidence tests keep their limits.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-films/tests/oblique.rs` (new)\n\n- `bright_band_thickens_by_one_over_cos_theta_t_at_45_degrees`: the thickness maximising `film_reflectance_nm(550.0, SOAP_FILM_IOR, d, cos 45°)` found by golden-section search over 80–180 nm.\n- `bright_band_reflectance_at_45_degrees_matches_airy`: the reflectance at the analytic 122.064 nm.\n- `brewster_film_reflects_only_half_its_s_light`: the reflectance at θ_B and d = λ/(4n·cos θ₁).\n- `brewster_bright_band_sits_at_the_refracted_quarter_wave`: the golden-section maximiser at θ_B.\n- `brewster_band_is_the_same_brightness_for_every_odd_order`: at d = 3λ/(4n·cos θ₁) the reflectance equals the first-order value.\n- `full_wave_film_is_dark_at_brewster`: the reflectance at twice the bright-band thickness.\n\n### 2. Fix, if the tests fail\n\n**File**: `crates/simbiguity-colour/src/fresnel.rs` (`thin_film_reflectance_nm`)\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-films/capabilities/interference-and-drainage.toml`\n\nAdd the oblique bright-band law and the Brewster-angle half-reflectance to `description`, and the new tests to `proves`.\n\n## Reused existing code\n\n- `film_reflectance_nm`, `SOAP_FILM_IOR` (`crates/simbiguity-films/src/interference.rs`)\n- `thin_film_reflectance_nm` (`crates/simbiguity-colour/src/fresnel.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `bright_band_thickens_by_one_over_cos_theta_t_at_45_degrees` | 122.064 nm | ±0.05 nm | required | λ/(4n·cos θ₁), cos θ₁ = 0.846962 |\n| `bright_band_reflectance_at_45_degrees_matches_airy` | 0.0999142 | ±1e-6 | required | ½(R_s + R_p) = ½(0.188944 + 0.0108844) |\n| `brewster_film_reflects_only_half_its_s_light` | 0.132933 | ±1e-6 | required | ½·4r_s²/(1 + r_s²)², r_s = 0.277692 |\n| `brewster_bright_band_sits_at_the_refracted_quarter_wave` | 129.346 nm | ±0.05 nm | required | cos θ₁ = sin θ_B = 0.799278 |\n| `brewster_band_is_the_same_brightness_for_every_odd_order` | 0.132933 | ±1e-6 | required | third order, 388.038 nm |\n| `full_wave_film_is_dark_at_brewster` | 0 | ≤ 1e-9 | required | 258.692 nm |\n\n## Scenarios to Demonstrate\n\n- The soap-bubble demo's colour bands: toward the rim, where the film is seen at a grazing angle, the same film thickness shows the colour of a thinner film than at the centre (its bands shift outward), and near 53° the brightest band reflects 13.3% instead of 7.7%, all of it s-polarised, because the p-light passes straight through.",
+  "description": "Added 6 analytical oblique-incidence and Brewster-angle acceptance tests in crates/simbiguity-films/tests/oblique.rs pinning simbiguity_films::film_reflectance_nm (backed by simbiguity_colour::fresnel::thin_film_reflectance_nm) at λ = 550 nm and n = 1.33 (SOAP_FILM_IOR): at 45° incidence the first-order bright band thickens to λ/(4n·cos θ_t) = 122.064 nm (±0.05 nm via 80-iteration golden-section search) with unpolarised Airy reflectance ½(R_s + R_p) = 0.0999142 (±1e-6); at Brewster's angle θ_B = atan(1.33) ≈ 53.0612°, R_p vanishes at both interfaces so the film reflects exactly half its s-light, 0.132933 (±1e-6), with first-order peak thickness 129.346 nm (±0.05 nm), identical third-order brightness at 388.038 nm (±1e-6, within 1e-12 of first order), and zero reflectance (≤1e-9) at full-wave thickness 258.692 nm. Extracted shared test helpers quarter_wave_thickness_nm, airy_peak_reflectance, brewster_angles, and brewster_bright_band_reflectance in tests/oblique.rs, updated crates/simbiguity-films/capabilities/interference-and-drainage.toml with the oblique and Brewster laws plus all 6 tests/oblique::* proofs, and narrowed realtime-budget runner/partition patterns for simbiguity-films in .codeyam/editor.json to src/**/*.rs and tests/acceptance.rs (disclosure: the only file in simbiguity-films with #[ignore = \"realtime_budget\"], keeping tests/oblique.rs in the fast simbiguity-films cargo partition). Scope verdict: delivered 8 of 9 this-cycle deliverables (plan-1-51aa-acceptance-tests, plan-3-51aa-capability-text, and all 6 plan-value-51aa-* rows, all marked delivered and decided by agent via independent plan review); plan-2-51aa-fix-if-the-tests-fail was not applicable because all 6 acceptance tests passed unchanged against the existing thin_film_reflectance_nm implementation on the first run; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing, 1 not applicable — 59s, 31944 tokens\n  - `plan-1-51aa-acceptance-tests`: delivered (crates/simbiguity-films/tests/oblique.rs:71)\n  - `plan-2-51aa-fix-if-the-tests-fail`: not-applicable (absent) — Conditional step ('if the tests fail'); no engine fix in fresnel.rs was needed because the new oblique acceptance tests pin the exact unloosened values without modifying thin_film_reflectance_nm.\n  - `plan-3-51aa-capability-text`: delivered (crates/simbiguity-films/capabilities/interference-and-drainage.toml:3)\n  - `plan-value-51aa-bright-band-thickens-by-one`: delivered (crates/simbiguity-films/tests/oblique.rs:88)\n  - `plan-value-51aa-bright-band-reflectance-at-45`: delivered (crates/simbiguity-films/tests/oblique.rs:112)\n  - `plan-value-51aa-brewster-film-reflects-only`: delivered (crates/simbiguity-films/tests/oblique.rs:133)\n  - `plan-value-51aa-brewster-bright-band-sits-at`: delivered (crates/simbiguity-films/tests/oblique.rs:157)\n  - `plan-value-51aa-brewster-band-is-the-same`: delivered (crates/simbiguity-films/tests/oblique.rs:176)\n  - `plan-value-51aa-full-wave-film-is-dark-at`: delivered (crates/simbiguity-films/tests/oblique.rs:193)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-soap-film-at-brewster-s-angle-53-06-reflects-exactly-half-its-s-light-0-132933-at-a-129-346-nm-bright-band-and-its-45.md\t.codeyam/plans/completed/a-soap-film-at-brewster-s-angle-53-06-reflects-exactly-half-its-s-light-0-132933-at-a-129-346-nm-bright-band-and-its-45.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-films/capabilities/interference-and-drainage.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-films/tests/oblique.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 9,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 3843,
+    "passed": 3725,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 118,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3701,
+        "passed": 3701
+      },
+      {
+        "name": "node-browser",
+        "total": 25,
+        "passed": 24
+      },
+      {
+        "name": "realtime-budget",
+        "total": 9,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 [[capability]]
 name = "Thin-film interference, Laplace pressure, and soap-film drainage"
-description = "Exact Airy interference spectra and Newton's colour sequence for free-standing soap films via simbiguity-colour, Young-Laplace bubble pressure 4*gamma/r, and 1-D finite-volume lubrication drainage on vertical sheets and bubble meridians down to a 30 nm disjoining-pressure black film and seeded rupture."
+description = "Exact Airy interference spectra (including oblique bright-band thickening d = lambda/(4*n*cos(theta_t)) and Brewster-angle half-s-light reflectance with R_p = 0) and Newton's colour sequence for free-standing soap films via simbiguity-colour, Young-Laplace bubble pressure 4*gamma/r, and 1-D finite-volume lubrication drainage on vertical sheets and bubble meridians down to a 30 nm disjoining-pressure black film and seeded rupture."
 demo = "demos/films/#scene=bubble"
 model = "1-D finite-volume lubrication PDE dh/dt + dq/ds = -E with immobile-interface Poiseuille flux q = rho*g*sin(theta)*h^3/(12*mu), disjoining-pressure floor, seeded Poisson rupture hazard, and exact Airy reflectance."
 assumptions = [
@@ -20,4 +20,10 @@ proves = [
     "tests/acceptance::bubble_laplace_pressure",
     "tests/acceptance::gravity_drainage_similarity",
     "tests/acceptance::film_stops_at_black_floor",
+    "tests/oblique::bright_band_thickens_by_one_over_cos_theta_t_at_45_degrees",
+    "tests/oblique::bright_band_reflectance_at_45_degrees_matches_airy",
+    "tests/oblique::brewster_film_reflects_only_half_its_s_light",
+    "tests/oblique::brewster_bright_band_sits_at_the_refracted_quarter_wave",
+    "tests/oblique::brewster_band_is_the_same_brightness_for_every_odd_order",
+    "tests/oblique::full_wave_film_is_dark_at_brewster",
 ]

@@ -2437,7 +2437,8 @@
         "crates/simbiguity-waves/src/line.rs::LineParams",
         "crates/simbiguity-waves/src/line.rs::LineParams::left",
         "crates/simbiguity-waves/src/line.rs::LineParams::right",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_zero_velocity_prev",
         "crates/simbiguity-waves/src/pipe.rs::PipeEnd",
         "crates/simbiguity-waves/src/pipe.rs::PipeEnd::boundary",
         "crates/simbiguity-waves/src/string.rs::WaveString",
@@ -2498,10 +2499,12 @@
         "crates/simbiguity-waves/src/line.rs::Line::state",
         "crates/simbiguity-waves/src/line.rs::Snapshot",
         "crates/simbiguity-waves/src/line.rs::State",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::discrete_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::discrete_omega",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::measure_mode_omega",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_zero_velocity_prev",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::new",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::params",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::state",
@@ -3042,7 +3045,7 @@
         "crates/simbiguity-waves/src/line.rs::Line",
         "crates/simbiguity-waves/src/line.rs::Line::new",
         "crates/simbiguity-waves/src/line.rs::Line::params",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::new",
         "crates/simbiguity-waves/src/pipe.rs::Pipe::params",
         "crates/simbiguity-waves/src/string.rs::WaveString",
@@ -3197,6 +3200,24 @@
       ],
       "name": "State"
     },
+    "crates/simbiguity-waves/src/line.rs::__file_root__": {
+      "filePath": "crates/simbiguity-waves/src/line.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::fundamental_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavy_sigma",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_converges_at_second_order_in_dx",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_is_exact_at_courant_one",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_mode_frequency_matches_discrete_dispersion",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_fine_piano_partial_hz",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::piano_string_at_audio_rate_partials_match_fletcher",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-waves/src/line.rs::courant": {
       "filePath": "crates/simbiguity-waves/src/line.rs",
       "importedBy": [
@@ -3255,14 +3276,233 @@
       "imports": [],
       "name": "steps"
     },
-    "crates/simbiguity-waves/src/line_dispersion_tests.rs::LENGTH": {
-      "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+    "crates/simbiguity-waves/src/line_damping_tests.rs::COURANT": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode"
       ],
       "imports": [],
-      "name": "LENGTH"
+      "name": "COURANT"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::DAMPED_MIN_PERIODS": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz"
+      ],
+      "imports": [],
+      "name": "DAMPED_MIN_PERIODS"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::DAMPING_RATIO": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavy_sigma"
+      ],
+      "imports": [],
+      "name": "DAMPING_RATIO"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::MAX_PEAK_STEPS": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio"
+      ],
+      "imports": [],
+      "name": "MAX_PEAK_STEPS"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::SEGMENTS": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode"
+      ],
+      "imports": [],
+      "name": "SEGMENTS"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::damped_fundamental_peaks_fall_by_e_to_the_minus_three_pi_over_two": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_peak_ratio",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio"
+      ],
+      "name": "damped_fundamental_peaks_fall_by_e_to_the_minus_three_pi_over_two",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::damped_second_mode_peaks_fall_by_the_same_sigma": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_peak_ratio",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio"
+      ],
+      "name": "damped_second_mode_peaks_fall_by_the_same_sigma",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::damping_flattens_the_fundamental_more_than_the_overtone": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz"
+      ],
+      "name": "damping_flattens_the_fundamental_more_than_the_overtone",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damping_flattens_the_fundamental_more_than_the_overtone",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_peak_ratio",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_fundamental_rings_at_forty_hertz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_second_mode_rings_at_root_of_four_minus_point_three_six"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::DAMPING_RATIO",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::fundamental_hz"
+      ],
+      "name": "exact_damped_hz",
+      "namedMethods": [
+        "from",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::exact_peak_ratio": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damped_fundamental_peaks_fall_by_e_to_the_minus_three_pi_over_two",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damped_second_mode_peaks_fall_by_the_same_sigma"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavy_sigma"
+      ],
+      "name": "exact_peak_ratio",
+      "namedMethods": [
+        "exp"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::fundamental_hz": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__"
+      ],
+      "name": "fundamental_hz"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_fundamental_rings_at_forty_hertz": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz"
+      ],
+      "name": "heavily_damped_fundamental_rings_at_forty_hertz",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_second_mode_rings_at_root_of_four_minus_point_three_six": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz"
+      ],
+      "name": "heavily_damped_second_mode_rings_at_root_of_four_minus_point_three_six",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::heavy_sigma": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::exact_peak_ratio",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::DAMPING_RATIO"
+      ],
+      "name": "heavy_sigma"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damping_flattens_the_fundamental_more_than_the_overtone",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_fundamental_rings_at_forty_hertz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavily_damped_second_mode_rings_at_root_of_four_minus_point_three_six"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::DAMPED_MIN_PERIODS",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode"
+      ],
+      "name": "measure_damped_hz"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damped_fundamental_peaks_fall_by_e_to_the_minus_three_pi_over_two",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::damped_second_mode_peaks_fall_by_the_same_sigma"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::MAX_PEAK_STEPS",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::parabolic_peak",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode"
+      ],
+      "name": "measure_peak_ratio",
+      "namedMethods": [
+        "advance",
+        "from",
+        "len",
+        "params",
+        "push",
+        "sample",
+        "unwrap_or_else",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::parabolic_peak": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::parabolic_peak_recovers_quadratic_vertex_and_handles_flat_plateau"
+      ],
+      "imports": [],
+      "name": "parabolic_peak"
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::parabolic_peak_recovers_quadratic_vertex_and_handles_flat_plateau": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::parabolic_peak"
+      ],
+      "name": "parabolic_peak_recovers_quadratic_vertex_and_handles_flat_plateau",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs::seed_damped_mode": {
+      "filePath": "crates/simbiguity-waves/src/line_damping_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_damped_hz",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::measure_peak_ratio"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::Line",
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::COURANT",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::SEGMENTS",
+        "crates/simbiguity-waves/src/line_damping_tests.rs::heavy_sigma"
+      ],
+      "name": "seed_damped_mode"
     },
     "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS": {
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
@@ -3324,36 +3564,6 @@
       "imports": [],
       "name": "PIANO_FINE_SEGMENTS"
     },
-    "crates/simbiguity-waves/src/line_dispersion_tests.rs::WAVE_SPEED": {
-      "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
-      ],
-      "imports": [],
-      "name": "WAVE_SPEED"
-    },
-    "crates/simbiguity-waves/src/line_dispersion_tests.rs::discrete_omega": {
-      "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_mode_frequency_matches_discrete_dispersion",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/line.rs::Line"
-      ],
-      "name": "discrete_omega",
-      "namedMethods": [
-        "asin",
-        "clamp",
-        "courant",
-        "dx",
-        "from",
-        "params",
-        "sin",
-        "sqrt"
-      ]
-    },
     "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega": {
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "importedBy": [
@@ -3361,8 +3571,7 @@
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_is_exact_at_courant_one"
       ],
       "imports": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::LENGTH",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::WAVE_SPEED"
+        "crates/simbiguity-waves/src/line.rs::__file_root__"
       ],
       "name": "exact_omega",
       "namedMethods": [
@@ -3373,9 +3582,9 @@
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
       ],
       "name": "leapfrog_converges_at_second_order_in_dx",
@@ -3390,9 +3599,9 @@
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::exact_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
       ],
       "name": "leapfrog_is_exact_at_courant_one",
@@ -3404,9 +3613,8 @@
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::discrete_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
       ],
       "name": "leapfrog_mode_frequency_matches_discrete_dispersion",
@@ -3423,54 +3631,26 @@
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::stiff_string_tenth_partial_matches_fletcher"
       ],
       "imports": [
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_LENGTH",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_SPEED",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_STIFFNESS",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_FINE_DT",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_FINE_SEGMENTS",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness"
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_FINE_SEGMENTS"
       ],
       "name": "measure_fine_piano_partial_hz"
-    },
-    "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega": {
-      "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_converges_at_second_order_in_dx",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_is_exact_at_courant_one",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::leapfrog_mode_frequency_matches_discrete_dispersion",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_fine_piano_partial_hz",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::piano_string_at_audio_rate_partials_match_fletcher"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/line.rs::Line",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::discrete_omega"
-      ],
-      "name": "measure_mode_omega",
-      "namedMethods": [
-        "advance",
-        "ceil",
-        "from",
-        "len",
-        "params",
-        "push",
-        "sample",
-        "unwrap_or_else",
-        "with_capacity"
-      ]
     },
     "crates/simbiguity-waves/src/line_dispersion_tests.rs::piano_string_at_audio_rate_partials_match_fletcher": {
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-waves/src/audio.rs::SAMPLE_RATE",
+        "crates/simbiguity-waves/src/line.rs::__file_root__",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::MIN_PERIODS",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_LENGTH",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_SPEED",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs::PIANO_C4_STIFFNESS",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_mode_omega",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness",
         "crates/simbiguity-waves/src/string.rs::StringParams",
         "crates/simbiguity-waves/src/string.rs::WaveString"
       ],
@@ -3494,34 +3674,9 @@
       ],
       "imports": [
         "crates/simbiguity-waves/src/line.rs::Line",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::LENGTH",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::WAVE_SPEED",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness"
+        "crates/simbiguity-waves/src/line.rs::__file_root__"
       ],
       "name": "seed_pure_mode"
-    },
-    "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode_with_stiffness": {
-      "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
-      "importedBy": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::measure_fine_piano_partial_hz",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::piano_string_at_audio_rate_partials_match_fletcher",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs::seed_pure_mode"
-      ],
-      "imports": [
-        "crates/simbiguity-waves/src/line.rs::End",
-        "crates/simbiguity-waves/src/line.rs::Line",
-        "crates/simbiguity-waves/src/line.rs::LineParams"
-      ],
-      "name": "seed_pure_mode_with_stiffness",
-      "namedMethods": [
-        "at",
-        "courant",
-        "dx",
-        "from",
-        "new",
-        "sin",
-        "unwrap_or_else"
-      ]
     },
     "crates/simbiguity-waves/src/line_dispersion_tests.rs::stiff_string_fundamental_matches_fletcher": {
       "filePath": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
@@ -3577,6 +3732,119 @@
       "name": "stiff_string_tenth_partial_matches_fletcher",
       "namedMethods": [
         "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::LENGTH": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_sets_symmetric_zero_velocity_previous_step"
+      ],
+      "imports": [],
+      "name": "LENGTH"
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::WAVE_SPEED": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_sets_symmetric_zero_velocity_previous_step"
+      ],
+      "imports": [],
+      "name": "WAVE_SPEED"
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::discrete_omega": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::measure_mode_omega"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::Line"
+      ],
+      "name": "discrete_omega",
+      "namedMethods": [
+        "asin",
+        "clamp",
+        "courant",
+        "dx",
+        "from",
+        "params",
+        "sin",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::measure_mode_omega": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::Line",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::discrete_omega"
+      ],
+      "name": "measure_mode_omega",
+      "namedMethods": [
+        "advance",
+        "ceil",
+        "from",
+        "len",
+        "params",
+        "push",
+        "sample",
+        "unwrap_or_else",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_sets_symmetric_zero_velocity_previous_step": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::LENGTH",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::WAVE_SPEED",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness"
+      ],
+      "name": "seed_pure_mode_sets_symmetric_zero_velocity_previous_step",
+      "namedMethods": [
+        "abs",
+        "advance",
+        "clone",
+        "cur",
+        "enumerate",
+        "iter",
+        "prev",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_sets_symmetric_zero_velocity_previous_step"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::End",
+        "crates/simbiguity-waves/src/line.rs::Line",
+        "crates/simbiguity-waves/src/line.rs::LineParams",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_zero_velocity_prev"
+      ],
+      "name": "seed_pure_mode_with_stiffness",
+      "namedMethods": [
+        "dx",
+        "from",
+        "new",
+        "sin",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_zero_velocity_prev": {
+      "filePath": "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs::seed_pure_mode_with_stiffness"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs::End",
+        "crates/simbiguity-waves/src/line.rs::Line"
+      ],
+      "name": "seed_zero_velocity_prev",
+      "namedMethods": [
+        "at",
+        "courant",
+        "dx",
+        "params"
       ]
     },
     "crates/simbiguity-waves/src/ocean.rs::Input": {
@@ -14054,7 +14322,9 @@
         "crates/simbiguity-waves/src/lib.rs"
       ],
       "declaresModules": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs"
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs"
       ],
       "importedBy": [
         "crates/simbiguity-waves/src/lib.rs",
@@ -14062,9 +14332,20 @@
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs",
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs",
         "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs",
         "crates/simbiguity-waves/src/pipe.rs",
         "crates/simbiguity-waves/src/pipe.rs",
         "crates/simbiguity-waves/src/pipe.rs",
@@ -14085,10 +14366,29 @@
         "crates/simbiguity-waves/src/error.rs",
         "crates/simbiguity-waves/src/error.rs",
         "crates/simbiguity-waves/src/error.rs",
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs"
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs"
       ],
       "testGatedModules": [
-        "crates/simbiguity-waves/src/line_dispersion_tests.rs"
+        "crates/simbiguity-waves/src/line_damping_tests.rs",
+        "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+        "crates/simbiguity-waves/src/line_mode_test_helpers.rs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_damping_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-waves/src/line.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-waves/src/line.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs"
       ]
     },
     "crates/simbiguity-waves/src/line_dispersion_tests.rs": {
@@ -14103,8 +14403,24 @@
         "crates/simbiguity-waves/src/line.rs",
         "crates/simbiguity-waves/src/line.rs",
         "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
         "crates/simbiguity-waves/src/string.rs",
         "crates/simbiguity-waves/src/string.rs"
+      ]
+    },
+    "crates/simbiguity-waves/src/line_mode_test_helpers.rs": {
+      "declaredBy": [
+        "crates/simbiguity-waves/src/line.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-waves/src/line.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs",
+        "crates/simbiguity-waves/src/line.rs"
       ]
     },
     "crates/simbiguity-waves/src/ocean.rs": {

@@ -12,15 +12,15 @@
 //! `−(1 − C²)(k·dx)²/24 + O(dx⁴)`: second-order convergent in `dx` for fixed
 //! `C < 1`, and exact at the magic time step `C = 1`.
 
-use alloc::vec::Vec;
 use core::f64::consts::PI;
 
-use super::{End, Line, LineParams};
+use super::line_mode_test_helpers::{
+    discrete_omega, measure_mode_omega, seed_pure_mode_with_stiffness, LENGTH, WAVE_SPEED,
+};
+use super::Line;
 use crate::audio::SAMPLE_RATE;
 use crate::{StringParams, WaveString};
 
-const LENGTH: f64 = 1.0;
-const WAVE_SPEED: f64 = 100.0;
 const MIN_PERIODS: usize = 24;
 
 /// Plain-steel middle-C piano wire reference parameters (Fletcher, 1964).
@@ -29,59 +29,6 @@ const PIANO_C4_SPEED: f64 = 324.4212;
 const PIANO_C4_STIFFNESS: f64 = 1.261886;
 const PIANO_FINE_SEGMENTS: usize = 400;
 const PIANO_FINE_DT: f64 = 1.0 / (44_100.0 * 25.0);
-
-/// Builds a fixed-fixed [`Line`] with optional bending stiffness seeded with
-/// pure standing mode `mode` (`sin(n·π·x/L)`) and the matching zero-velocity
-/// leapfrog previous step `y⁻ = y + ½ (C²·Δ²y − μ²·Δ⁴y)`.
-fn seed_pure_mode_with_stiffness(
-    length: f64,
-    wave_speed: f64,
-    stiffness: f64,
-    segments: usize,
-    dt: f64,
-    mode: u32,
-) -> Line {
-    let mut line = Line::new(LineParams {
-        length,
-        wave_speed,
-        segments,
-        dt,
-        damping: 0.0,
-        stiffness,
-        left: End::Fixed,
-        right: End::Fixed,
-    })
-    .unwrap_or_else(|e| panic!("{e}"));
-
-    let dx = line.dx();
-    let k = f64::from(mode) * PI / length;
-    for i in 0..=segments {
-        line.cur[i] = if i == 0 || i == segments {
-            0.0
-        } else {
-            (k * i as f64 * dx).sin()
-        };
-    }
-    let c2 = line.courant() * line.courant();
-    let mu = stiffness * dt / (dx * dx);
-    let mu2 = mu * mu;
-    let n = segments as isize;
-    line.prev[0] = 0.0;
-    line.prev[segments] = 0.0;
-    for i in 1..n {
-        let iu = i as usize;
-        let at = |idx: isize| Line::at(&line.cur, idx, n, End::Fixed, End::Fixed);
-        let here = line.cur[iu];
-        let lap = at(i + 1) - 2.0 * here + at(i - 1);
-        let bend = if stiffness > 0.0 {
-            at(i + 2) - 4.0 * at(i + 1) + 6.0 * here - 4.0 * at(i - 1) + at(i - 2)
-        } else {
-            0.0
-        };
-        line.prev[iu] = here + 0.5 * (c2 * lap - mu2 * bend);
-    }
-    line
-}
 
 /// Builds an ideal fixed-fixed [`Line`] seeded with pure standing mode `mode`
 /// (`sin(n·π·x/L)`).
@@ -94,56 +41,6 @@ fn seed_pure_mode(segments: usize, courant: f64, mode: u32) -> Line {
 /// Exact continuum angular frequency `ω = n·π·c/L` for standing mode `mode`.
 fn exact_omega(mode: u32) -> f64 {
     f64::from(mode) * PI * WAVE_SPEED / LENGTH
-}
-
-/// Closed-form leapfrog discrete dispersion relation
-/// `ω_num = (2/dt) · asin(√(C²·sin²(k·dx/2) + 4μ²·sin⁴(k·dx/2)))`.
-fn discrete_omega(line: &Line, mode: u32) -> f64 {
-    let p = line.params();
-    let k = f64::from(mode) * PI / p.length;
-    let s = (0.5 * k * line.dx()).sin();
-    let s2 = s * s;
-    let c = line.courant();
-    let mu = if p.stiffness > 0.0 {
-        p.stiffness * p.dt / (line.dx() * line.dx())
-    } else {
-        0.0
-    };
-    let arg = (c * c * s2 + 4.0 * mu * mu * s2 * s2)
-        .sqrt()
-        .clamp(-1.0, 1.0);
-    (2.0 / p.dt) * arg.asin()
-}
-
-/// Measures the angular frequency `ω` of a pure-mode [`Line`] from linearly
-/// interpolated upward zero crossings at the first antinode `x = L / (2n)`,
-/// returning `(omega, periods_timed)`.
-fn measure_mode_omega(line: &mut Line, mode: u32, min_periods: usize) -> (f64, usize) {
-    let x_probe = line.params().length / (2.0 * f64::from(mode));
-    let dt = line.params().dt;
-    let period_est = 2.0 * PI / discrete_omega(line, mode);
-    let total_steps = (((min_periods + 3) as f64 * period_est) / dt).ceil() as usize;
-
-    let mut prev_y = line.sample(x_probe).unwrap_or_else(|e| panic!("{e}"));
-    let mut crossings = Vec::with_capacity(min_periods + 4);
-    for step in 1..=total_steps {
-        line.advance();
-        let y = line.sample(x_probe).unwrap_or_else(|e| panic!("{e}"));
-        if prev_y < 0.0 && y >= 0.0 {
-            let frac = -prev_y / (y - prev_y);
-            crossings.push(((step - 1) as f64 + frac) * dt);
-        }
-        prev_y = y;
-    }
-
-    assert!(
-        crossings.len() > min_periods,
-        "expected more than {min_periods} crossings, got {}",
-        crossings.len()
-    );
-    let periods = crossings.len() - 1;
-    let avg_period = (crossings[periods] - crossings[0]) / periods as f64;
-    (2.0 * PI / avg_period, periods)
 }
 
 /// At `N = 32`, `C = 0.5`, both mode 1 and mode 4 oscillate at the closed-form

@@ -1,6 +1,6 @@
 [[capability]]
 name = "Vibrating strings and their harmonics"
-description = "A plucked string rings at n·c/2L and you can hear it: a 65 cm string at 143 m/s measures 110 Hz from its own sound, and plucking the middle silences the even harmonics."
+description = "A plucked string rings at n·c/2L and you can hear it: a 65 cm string at 143 m/s measures 110 Hz from its own sound, and plucking the middle silences the even harmonics. Under uniform damping σ each mode rings at the exact damped frequency √(ω_n² − σ²) with successive same-sign peaks falling by e^(−2πσ/ω_d), flattening the fundamental more than its overtones (at σ = 0.6·ω₁ a 50 Hz fundamental drops to 40.000 Hz while its second mode drops only to 95.394 Hz, with peak ratio e^(−3π/2) = 0.008983)."
 demo = "demos/waves/"
 model = "The 1D wave equation with optional damping and bending stiffness, stepped once per audio sample by the explicit second-order leapfrog finite-difference scheme."
 assumptions = [
@@ -15,4 +15,14 @@ references = [
     { title = "Fletcher, Normal Vibration Frequencies of a Stiff Piano String, J. Acoust. Soc. Am. 36, 203 (1964)", url = "https://doi.org/10.1121/1.1918933" },
     { title = "Bilbao, Numerical Sound Synthesis (Wiley, 2009), ch. 6–7", url = "https://doi.org/10.1002/9780470749012" },
 ]
-proves = ["string::tests", "line::tests", "line::line_dispersion_tests", "audio::tests"]
+proves = [
+    "string::tests",
+    "line::tests",
+    "line::line_dispersion_tests",
+    "line::line_damping_tests::heavily_damped_fundamental_rings_at_forty_hertz",
+    "line::line_damping_tests::heavily_damped_second_mode_rings_at_root_of_four_minus_point_three_six",
+    "line::line_damping_tests::damped_fundamental_peaks_fall_by_e_to_the_minus_three_pi_over_two",
+    "line::line_damping_tests::damped_second_mode_peaks_fall_by_the_same_sigma",
+    "line::line_damping_tests::damping_flattens_the_fundamental_more_than_the_overtone",
+    "audio::tests",
+]

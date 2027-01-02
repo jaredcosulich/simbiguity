@@ -624,5 +624,13 @@ mod tests {
 }
 
 #[cfg(test)]
+#[path = "line_mode_test_helpers.rs"]
+mod line_mode_test_helpers;
+
+#[cfg(test)]
 #[path = "line_dispersion_tests.rs"]
 mod line_dispersion_tests;
+
+#[cfg(test)]
+#[path = "line_damping_tests.rs"]
+mod line_damping_tests;

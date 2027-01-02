@@ -1933,6 +1933,9 @@
         "crates/simbiguity-signals/src/spectrum.rs::total_power",
         "crates/simbiguity-signals/src/spectrum.rs::welch_psd",
         "crates/simbiguity-signals/src/spectrum.rs::welch_psd_with_window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase",
         "crates/simbiguity-signals/src/tests.rs::spectrum_windows_band_power_and_errors",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
@@ -1986,6 +1989,15 @@
         "crates/simbiguity-signals/src/spectrum.rs::welch_psd",
         "crates/simbiguity-signals/src/spectrum.rs::welch_psd_with_window",
         "crates/simbiguity-signals/src/spectrum.rs::window_weights",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase",
         "crates/simbiguity-signals/src/sync.rs::coherence",
         "crates/simbiguity-signals/src/tests.rs::spectrum_windows_band_power_and_errors",
         "crates/simbiguity/src/prelude.rs::__file_root__"
@@ -2173,6 +2185,7 @@
       "importedBy": [
         "crates/simbiguity-signals/src/lib.rs::__file_root__",
         "crates/simbiguity-signals/src/spectrum.rs::welch_psd",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase",
         "crates/simbiguity-signals/src/tests.rs::spectrum_windows_band_power_and_errors"
       ],
       "imports": [
@@ -2228,6 +2241,253 @@
         "cos",
         "push",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::OVERLAP": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "imports": [],
+      "name": "OVERLAP"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::RATE_HZ": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "imports": [],
+      "name": "RATE_HZ"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::SAMPLE_COUNT": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "imports": [],
+      "name": "SAMPLE_COUNT"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::SEGMENT_LEN": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "imports": [],
+      "name": "SEGMENT_LEN"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "imports": [],
+      "name": "TONE_BIN"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe"
+      ],
+      "imports": [
+        "crates/simbiguity-signals/src/spectrum.rs::Psd"
+      ],
+      "name": "bin_power"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::cosine_window_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "blackman_tone_peak_matches_its_enbw",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::cosine_window_enbw": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three"
+      ],
+      "imports": [],
+      "name": "cosine_window_enbw"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "name": "half_bin_hann_tone_loses_the_scalloping_factor",
+      "namedMethods": [
+        "abs",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::cosine_window_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "hamming_tone_peak_matches_its_enbw",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::cosine_window_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "hann_tone_peak_is_a_squared_over_three",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "rectangular_tone_fills_one_bin"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "name": "rel_err",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::bin_power",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rel_err",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "name": "tone_power_is_whole_within_its_main_lobe",
+      "namedMethods": [
+        "map",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::blackman_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hamming_tone_peak_matches_its_enbw",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::hann_tone_peak_is_a_squared_over_three",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::rectangular_tone_fills_one_bin",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_power_is_whole_within_its_main_lobe"
+      ],
+      "imports": [
+        "crates/simbiguity-signals/src/spectrum.rs::Psd",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase"
+      ],
+      "name": "tone_psd"
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd_with_phase": {
+      "filePath": "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::half_bin_hann_tone_loses_the_scalloping_factor",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::tone_psd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-signals/src/spectrum.rs::Psd",
+        "crates/simbiguity-signals/src/spectrum.rs::Window",
+        "crates/simbiguity-signals/src/spectrum.rs::welch_psd_with_window",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::OVERLAP",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::RATE_HZ",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::SAMPLE_COUNT",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::SEGMENT_LEN",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs::TONE_BIN"
+      ],
+      "name": "tone_psd_with_phase",
+      "namedMethods": [
+        "collect",
+        "cos",
+        "expect",
+        "map"
       ]
     },
     "crates/simbiguity-signals/src/sync.rs::Coherence": {
@@ -3057,6 +3317,7 @@
         "crates/simbiguity-signals/src/sampling.rs",
         "crates/simbiguity-signals/src/scaling.rs",
         "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/tests.rs"
       ],
@@ -3104,6 +3365,7 @@
         "crates/simbiguity-signals/src/spectrum.rs",
         "crates/simbiguity-signals/src/spectrum.rs",
         "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/sync.rs",
@@ -3117,6 +3379,7 @@
       ],
       "testGatedModules": [
         "crates/simbiguity-signals/src/butterworth_tests.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
         "crates/simbiguity-signals/src/tests.rs"
       ]
     },
@@ -3198,6 +3461,9 @@
         "crates/simbiguity-signals/src/lib.rs",
         "crates/simbiguity-signals/src/lib.rs",
         "crates/simbiguity-signals/src/lib.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
+        "crates/simbiguity-signals/src/spectrum_tone_tests.rs",
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/tests.rs",
@@ -3220,6 +3486,20 @@
         "crates/simbiguity-signals/src/error.rs",
         "crates/simbiguity-signals/src/error.rs",
         "crates/simbiguity-signals/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-signals/src/spectrum_tone_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-signals/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-signals/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum.rs"
       ]
     },
     "crates/simbiguity-signals/src/sync.rs": {

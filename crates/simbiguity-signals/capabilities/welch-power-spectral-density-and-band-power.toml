@@ -1,6 +1,6 @@
 [[capability]]
 name = "Welch power spectral density and band power"
-description = "Estimates one-sided power spectral density by Welch's method with a Hann window and 50% segment overlap, normalised so the integrated PSD equals the signal's mean square (Parseval's theorem)."
+description = "Estimates one-sided power spectral density by Welch's method with selectable periodic windows (Rectangular, Hann, Hamming, Blackman) and segment overlap, normalised so the integrated PSD equals the signal's mean square (Parseval's theorem) and a bin-centred tone puts (A²/2)/ENBW into its peak bin (ENBW = 1 Rectangular, 1.5 Hann with A²/12 leakage into each neighbour, 1.362826 Hamming, 1.726757 Blackman) while a half-bin Hann tone experiences the exact 0.720506 (−1.4236 dB) scalloping loss."
 demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1"
 model = "Welch (1967) averaged modified periodograms over 50%-overlapping Hann-windowed power-of-two segments, scaled by 1 / (fs * sum(w^2)) with one-sided doubling of interior bins."
 assumptions = [
@@ -11,4 +11,14 @@ valid_range = "Power-of-two segment lengths >= 2 and <= signal length; positive 
 references = [
     { title = "Welch's method (Welch 1967, IEEE Trans. Audio Electroacoust. 15(2):70-73)", url = "https://en.wikipedia.org/wiki/Welch%27s_method" },
 ]
-proves = ["tests::welch_power_matches_parseval", "tests::spectrum_windows_band_power_and_errors"]
+proves = [
+    "tests::welch_power_matches_parseval",
+    "tests::spectrum_windows_band_power_and_errors",
+    "spectrum_tone_tests::rectangular_tone_fills_one_bin",
+    "spectrum_tone_tests::hann_tone_peak_is_a_squared_over_three",
+    "spectrum_tone_tests::hann_tone_leaks_a_squared_over_twelve_into_each_neighbour",
+    "spectrum_tone_tests::hamming_tone_peak_matches_its_enbw",
+    "spectrum_tone_tests::blackman_tone_peak_matches_its_enbw",
+    "spectrum_tone_tests::tone_power_is_whole_within_its_main_lobe",
+    "spectrum_tone_tests::half_bin_hann_tone_loses_the_scalloping_factor",
+]

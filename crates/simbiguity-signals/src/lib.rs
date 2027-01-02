@@ -88,4 +88,6 @@ impl Signal {
 #[cfg(test)]
 mod butterworth_tests;
 #[cfg(test)]
+mod spectrum_tone_tests;
+#[cfg(test)]
 mod tests;

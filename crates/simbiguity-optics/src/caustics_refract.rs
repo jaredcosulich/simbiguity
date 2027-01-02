@@ -51,7 +51,7 @@ pub(crate) fn caustic_channels_multi_into(
     let mut incident_sum = [0.0_f64; 3];
     let mut transmitted_sum = [0.0_f64; 3];
 
-    refract_row_multi(
+    refract_row_dispatch(
         heights,
         0,
         &ctx,
@@ -68,17 +68,15 @@ pub(crate) fn caustic_channels_multi_into(
     }
 
     let pow2_wrap = width.is_power_of_two() && height.is_power_of_two();
-    let w_mask = width.wrapping_sub(1);
-    let h_mask = height.wrapping_sub(1);
-    let w_isize = width as isize;
-    let h_isize = height as isize;
+    let (w_mask, h_mask) = (width.wrapping_sub(1), height.wrapping_sub(1));
+    let (w_isize, h_isize) = (width as isize, height as isize);
 
     let mut cur_slot = 2usize; // A = 2..5, B = 5..8
     for j in 0..height {
         let next_slot = if cur_slot == 2 { 5 } else { 2 };
         let has_next = j + 1 < height;
         if has_next {
-            refract_row_multi(
+            refract_row_dispatch(
                 heights,
                 j + 1,
                 &ctx,
@@ -115,17 +113,26 @@ pub(crate) fn caustic_channels_multi_into(
     let mut incident_power = [0.0_f64; 3];
     let mut transmitted_power = [0.0_f64; 3];
     for c in 0..n_ch {
-        let flat_t = fresnel_transmittance_unchecked(sun.y.min(1.0), 1.0, n_rgb[c]);
-        flat_irradiance[c] = sun.y * flat_t;
+        flat_irradiance[c] = sun.y * fresnel_transmittance_unchecked(sun.y.min(1.0), 1.0, n_rgb[c]);
         incident_power[c] = incident_sum[c] * cell_area;
         transmitted_power[c] = transmitted_sum[c] * cell_area;
     }
-
     Ok(RgbPowerSummary {
         flat_irradiance,
         incident_power,
         transmitted_power,
     })
+}
+
+#[derive(Clone, Copy)]
+struct ChannelRefractConst {
+    n: f64,
+    eta: f64,
+    eta2: f64,
+    one_minus_eta2: f64,
+    neg_eta_sun_x: f64,
+    neg_eta_sun_y: f64,
+    neg_eta_sun_z: f64,
 }
 
 struct RgbRowRefractCtx {
@@ -135,9 +142,7 @@ struct RgbRowRefractCtx {
     half_inv_cell: f64,
     sun: Vec3,
     depth: f64,
-    n_rgb: [f64; 3],
-    eta: [f64; 3],
-    eta2: [f64; 3],
+    ch: [ChannelRefractConst; 3],
 }
 
 impl RgbRowRefractCtx {
@@ -150,8 +155,19 @@ impl RgbRowRefractCtx {
         depth: f64,
         n_rgb: [f64; 3],
     ) -> Self {
-        let eta = [1.0 / n_rgb[0], 1.0 / n_rgb[1], 1.0 / n_rgb[2]];
-        let eta2 = [eta[0] * eta[0], eta[1] * eta[1], eta[2] * eta[2]];
+        let ch = n_rgb.map(|n| {
+            let eta = 1.0 / n;
+            let eta2 = eta * eta;
+            ChannelRefractConst {
+                n,
+                eta,
+                eta2,
+                one_minus_eta2: 1.0 - eta2,
+                neg_eta_sun_x: -eta * sun.x,
+                neg_eta_sun_y: -eta * sun.y,
+                neg_eta_sun_z: -eta * sun.z,
+            }
+        });
         Self {
             width,
             height,
@@ -159,63 +175,76 @@ impl RgbRowRefractCtx {
             half_inv_cell,
             sun,
             depth,
-            n_rgb,
-            eta,
-            eta2,
+            ch,
         }
     }
 }
 
-#[cfg_attr(target_arch = "wasm32", inline(never))]
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-#[allow(clippy::too_many_arguments)]
-fn refract_pair_channel(
-    n_val: f64,
-    eta_val: f64,
-    eta2_val: f64,
-    sun: Vec3,
+#[derive(Clone, Copy)]
+struct PairGeom {
     dhx: F64x2,
     dhz: F64x2,
     len2: F64x2,
     proj: F64x2,
     proj2: F64x2,
-    drop_inv_cell: F64x2,
-) -> (F64x2, F64x2, F64x2, F64x2) {
+    drop: F64x2,
+    drop_inv: F64x2,
+}
+
+impl PairGeom {
+    #[inline(always)]
+    fn new(ctx: &RgbRowRefractCtx, dhx: F64x2, dhz: F64x2, h_v: F64x2) -> Self {
+        let proj =
+            F64x2::splat(ctx.sun.y) - dhx * F64x2::splat(ctx.sun.x) - dhz * F64x2::splat(ctx.sun.z);
+        let drop = F64x2::splat(ctx.depth) + h_v;
+        Self {
+            dhx,
+            dhz,
+            len2: dhx * dhx + F64x2::splat(1.0) + dhz * dhz,
+            proj,
+            proj2: proj * proj,
+            drop,
+            drop_inv: drop * F64x2::splat(ctx.inv_cell),
+        }
+    }
+}
+
+struct RowSums {
+    v_inc: [F64x2; 3],
+    v_tr: [F64x2; 3],
+    inc: [f64; 3],
+    tr: [f64; 3],
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn refract_pair_channel(c: &ChannelRefractConst, g: &PairGeom) -> (F64x2, F64x2, F64x2, F64x2) {
     let one = F64x2::splat(1.0);
-    let half = F64x2::splat(0.5);
-    let eps = F64x2::splat(1e-12);
-    let n = F64x2::splat(n_val);
-    let eta = F64x2::splat(eta_val);
-    let eta2 = F64x2::splat(eta2_val);
-    let one_minus_eta2 = F64x2::splat(1.0 - eta2_val);
-    let ct_l = (one_minus_eta2 * len2 + eta2 * proj2).sqrt();
+    let n = F64x2::splat(c.n);
+    let ct_l = (F64x2::splat(c.one_minus_eta2) * g.len2 + F64x2::splat(c.eta2) * g.proj2).sqrt();
 
     let n_ct = n * ct_l;
-    let n_ci = n * proj;
-    let rs_den = proj + n_ct;
+    let n_ci = n * g.proj;
+    let rs_den = g.proj + n_ct;
     let rp_den = n_ci + ct_l;
     let den_prod = rs_den * rp_den;
-    let rs_num = (proj - n_ct) * rp_den;
+    let rs_num = (g.proj - n_ct) * rp_den;
     let rp_num = (n_ci - ct_l) * rs_den;
     let r2_num = rs_num * rs_num + rp_num * rp_num;
 
-    let c_num = eta * proj - ct_l;
-    let tx_l2 = F64x2::splat(-eta_val * sun.x) * len2 - c_num * dhx;
-    let ty_l2 = F64x2::splat(-eta_val * sun.y) * len2 + c_num;
-    let tz_l2 = F64x2::splat(-eta_val * sun.z) * len2 - c_num * dhz;
+    let c_num = F64x2::splat(c.eta) * g.proj - ct_l;
+    let tx_l2 = F64x2::splat(c.neg_eta_sun_x) * g.len2 - c_num * g.dhx;
+    let ty_l2 = F64x2::splat(c.neg_eta_sun_y) * g.len2 + c_num;
+    let tz_l2 = F64x2::splat(c.neg_eta_sun_z) * g.len2 - c_num * g.dhz;
 
-    let neg_ty = (-ty_l2).max(eps);
+    let neg_ty = (-ty_l2).max(F64x2::splat(1e-12));
     let inv_both = one / (den_prod * neg_ty);
     let inv_den = neg_ty * inv_both;
     let inv_neg_ty = den_prod * inv_both;
 
-    let t_fres = one - (half * r2_num) * (inv_den * inv_den);
-    let e_v = proj * t_fres;
-
-    let s = drop_inv_cell * inv_neg_ty;
-    let dx_v = tx_l2 * s;
-    let dz_v = tz_l2 * s;
-    (dx_v, dz_v, e_v, ty_l2)
+    let t_fres = one - (F64x2::splat(0.5) * r2_num) * (inv_den * inv_den);
+    let s = g.drop_inv * inv_neg_ty;
+    (tx_l2 * s, tz_l2 * s, g.proj * t_fres, ty_l2)
 }
 
 #[inline(always)]
@@ -227,59 +256,55 @@ fn refract_tail_cell(
     i: usize,
     ctx: &RgbRowRefractCtx,
     n_ch: usize,
-    slot: usize,
+    slot_off: usize,
     scratch: &mut [f64],
-    inc_sum: &mut [f64; 3],
-    tr_sum: &mut [f64; 3],
+    sums: &mut RowSums,
 ) -> f64 {
     let w = ctx.width;
     let stride = w * 8;
     let h = row[i];
     let dhx = F64x2::splat((row[0] - row[i - 1]) * ctx.half_inv_cell);
     let dhz = F64x2::splat((row_next[i] - row_prev[i]) * ctx.half_inv_cell);
-    let len2 = dhx * dhx + F64x2::splat(1.0) + dhz * dhz;
-    let proj =
-        F64x2::splat(ctx.sun.y) - dhx * F64x2::splat(ctx.sun.x) - dhz * F64x2::splat(ctx.sun.z);
-    let proj2 = proj * proj;
-    let drop = F64x2::splat(ctx.depth + h);
-    let drop_inv_cell = drop * F64x2::splat(ctx.inv_cell);
-    let pa = proj.to_array()[0];
-    let da = drop.to_array()[0];
+    let g = PairGeom::new(ctx, dhx, dhz, F64x2::splat(h));
+    let pa = g.proj.to_array()[0];
+    let da = g.drop.to_array()[0];
     for c in 0..n_ch {
-        let (dx_v, dz_v, e_v, ty_l2) = refract_pair_channel(
-            ctx.n_rgb[c],
-            ctx.eta[c],
-            ctx.eta2[c],
-            ctx.sun,
-            dhx,
-            dhz,
-            len2,
-            proj,
-            proj2,
-            drop_inv_cell,
-        );
-        let base = c * stride + slot * w;
+        let (dx_v, dz_v, e_v, ty_l2) = refract_pair_channel(&ctx.ch[c], &g);
+        let base = c * stride + slot_off;
         if pa > 1e-12 {
             let ok = da > 0.0 && ty_l2.to_array()[0] < -1e-12;
             let e0 = e_v.to_array()[0];
+            sums.inc[c] += pa;
+            sums.tr[c] += e0;
             scratch[base + i] = if ok { dx_v.to_array()[0] } else { 0.0 };
             scratch[base + w + i] = if ok { dz_v.to_array()[0] } else { 0.0 };
             scratch[base + 2 * w + i] = e0;
-            inc_sum[c] += pa;
-            tr_sum[c] += e0;
         } else {
-            scratch[base + i] = 0.0;
-            scratch[base + w + i] = 0.0;
-            scratch[base + 2 * w + i] = 0.0;
+            (
+                scratch[base + i],
+                scratch[base + w + i],
+                scratch[base + 2 * w + i],
+            ) = (0.0, 0.0, 0.0);
         }
     }
     h
 }
 
-#[cfg_attr(target_arch = "wasm32", inline(never))]
-#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[inline(always)]
+fn store_pair_fast(
+    i: usize,
+    out: &mut (&mut [f64], &mut [f64], &mut [f64]),
+    r: (F64x2, F64x2, F64x2, F64x2),
+) {
+    let (dxa, dza, ea) = (r.0.to_array(), r.1.to_array(), r.2.to_array());
+    (out.0[i], out.0[i + 1]) = (dxa[0], dxa[1]);
+    (out.1[i], out.1[i + 1]) = (dza[0], dza[1]);
+    (out.2[i], out.2[i + 1]) = (ea[0], ea[1]);
+}
+
+#[inline(always)]
 #[allow(clippy::too_many_arguments)]
-fn refract_row_multi(
+fn refract_row_dispatch(
     heights: &[f64],
     j: usize,
     ctx: &RgbRowRefractCtx,
@@ -289,6 +314,30 @@ fn refract_row_multi(
     total_inc: &mut [f64; 3],
     total_tr: &mut [f64; 3],
 ) -> Result<(), OpticsError> {
+    #[cfg(target_arch = "wasm32")]
+    return refract_row_multi::<0>(heights, j, ctx, n_ch, slot, scratch, total_inc, total_tr);
+    #[cfg(not(target_arch = "wasm32"))]
+    match n_ch {
+        1 => refract_row_multi::<1>(heights, j, ctx, 1, slot, scratch, total_inc, total_tr),
+        3 => refract_row_multi::<3>(heights, j, ctx, 3, slot, scratch, total_inc, total_tr),
+        _ => refract_row_multi::<2>(heights, j, ctx, n_ch, slot, scratch, total_inc, total_tr),
+    }
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[allow(clippy::too_many_arguments)]
+fn refract_row_multi<const N_CH: usize>(
+    heights: &[f64],
+    j: usize,
+    ctx: &RgbRowRefractCtx,
+    n_ch_dyn: usize,
+    slot: usize,
+    scratch: &mut [f64],
+    total_inc: &mut [f64; 3],
+    total_tr: &mut [f64; 3],
+) -> Result<(), OpticsError> {
+    let n_ch = if N_CH == 0 { n_ch_dyn } else { N_CH };
     let w = ctx.width;
     let stride = w * 8;
     let j_prev = if j == 0 { ctx.height - 1 } else { j - 1 };
@@ -296,177 +345,159 @@ fn refract_row_multi(
     let row = &heights[j * w..(j + 1) * w];
     let row_prev = &heights[j_prev * w..(j_prev + 1) * w];
     let row_next = &heights[j_next * w..(j_next + 1) * w];
+    let slot_off = slot * w;
+    if scratch.len() < n_ch * stride {
+        return Err(OpticsError::InvalidParameter("scratch buffer"));
+    }
 
-    let v_zero = F64x2::splat(0.0);
-    let v_one = F64x2::splat(1.0);
-    let v_half_inv_cell = F64x2::splat(ctx.half_inv_cell);
-    let v_inv_cell = F64x2::splat(ctx.inv_cell);
-    let v_sun_x = F64x2::splat(ctx.sun.x);
-    let v_sun_y = F64x2::splat(ctx.sun.y);
-    let v_sun_z = F64x2::splat(ctx.sun.z);
-    let v_depth = F64x2::splat(ctx.depth);
-    let v_eps = F64x2::splat(1e-12);
-    let v_neg_eps = F64x2::splat(-1e-12);
-
+    let (v_zero, v_half_inv_cell) = (F64x2::splat(0.0), F64x2::splat(ctx.half_inv_cell));
+    let (v_eps, v_neg_eps) = (F64x2::splat(1e-12), F64x2::splat(-1e-12));
     let mut v_finite_acc = v_zero;
-    let mut v_inc_sum = [v_zero; 3];
-    let mut v_tr_sum = [v_zero; 3];
-    let mut inc_sum = [0.0_f64; 3];
-    let mut tr_sum = [0.0_f64; 3];
-    let mut row_finite_acc = 0.0_f64;
+    let mut sums = RowSums {
+        v_inc: [v_zero; 3],
+        v_tr: [v_zero; 3],
+        inc: [0.0; 3],
+        tr: [0.0; 3],
+    };
+    enum ScratchRows<'a> {
+        Rgb([(&'a mut [f64], &'a mut [f64], &'a mut [f64]); 3]),
+        Flat(&'a mut [f64]),
+    }
+    fn split3(s: &mut [f64], slot_off: usize, w: usize) -> (&mut [f64], &mut [f64], &mut [f64]) {
+        let (dx, r) = s[slot_off..slot_off + 3 * w].split_at_mut(w);
+        let (dz, e) = r.split_at_mut(w);
+        (dx, dz, e)
+    }
+    let mut rows = if N_CH == 3 {
+        let (s0, rest) = scratch[..3 * stride].split_at_mut(stride);
+        let (s1, s2) = rest.split_at_mut(stride);
+        ScratchRows::Rgb([
+            split3(s0, slot_off, w),
+            split3(s1, slot_off, w),
+            split3(s2, slot_off, w),
+        ])
+    } else {
+        ScratchRows::Flat(scratch)
+    };
 
     let mut i = 0;
     while i + 1 < w {
         let i0_prev = if i == 0 { w - 1 } else { i - 1 };
         let i1_next = if i + 2 == w { 0 } else { i + 2 };
-
-        let h0 = row[i];
-        let h1 = row[i + 1];
+        let (h0, h1) = (row[i], row[i + 1]);
         let h_v = F64x2::new(h0, h1);
         v_finite_acc += h_v;
-
         let dhx = (F64x2::new(h1, row[i1_next]) - F64x2::new(row[i0_prev], h0)) * v_half_inv_cell;
         let dhz = (F64x2::new(row_next[i], row_next[i + 1])
             - F64x2::new(row_prev[i], row_prev[i + 1]))
             * v_half_inv_cell;
+        let g = PairGeom::new(ctx, dhx, dhz, h_v);
+        let geom_ok = (g.proj.gt(v_eps) & g.drop.gt(v_zero)).all();
 
-        let len2 = dhx * dhx + v_one + dhz * dhz;
-        let proj = v_sun_y - dhx * v_sun_x - dhz * v_sun_z;
-        let proj2 = proj * proj;
-        let drop = v_depth + h_v;
-        let drop_inv_cell = drop * v_inv_cell;
-        let geom_ok = (proj.gt(v_eps) & drop.gt(v_zero)).all();
-
-        for c in 0..n_ch {
-            let (dx_v, dz_v, e_v, ty_l2) = refract_pair_channel(
-                ctx.n_rgb[c],
-                ctx.eta[c],
-                ctx.eta2[c],
-                ctx.sun,
-                dhx,
-                dhz,
-                len2,
-                proj,
-                proj2,
-                drop_inv_cell,
-            );
-            let base = c * stride + slot * w;
-            let row_s = &mut scratch[base..base + 3 * w];
-            if geom_ok && ty_l2.lt(v_neg_eps).all() {
-                let dxa = dx_v.to_array();
-                let dza = dz_v.to_array();
-                let ea = e_v.to_array();
-                row_s[i] = dxa[0];
-                row_s[i + 1] = dxa[1];
-                row_s[w + i] = dza[0];
-                row_s[w + i + 1] = dza[1];
-                row_s[2 * w + i] = ea[0];
-                row_s[2 * w + i + 1] = ea[1];
-                v_inc_sum[c] += proj;
-                v_tr_sum[c] += e_v;
-            } else {
-                let (out_dx, rest) = row_s.split_at_mut(w);
-                let (out_dz, out_e) = rest.split_at_mut(w);
-                store_pair_slow(
-                    i,
-                    out_dx,
-                    out_dz,
-                    out_e,
-                    dx_v,
-                    dz_v,
-                    e_v,
-                    proj,
-                    drop,
-                    ty_l2,
-                    &mut inc_sum[c],
-                    &mut tr_sum[c],
-                );
+        match &mut rows {
+            ScratchRows::Rgb(ch_out) => {
+                let r0 = refract_pair_channel(&ctx.ch[0], &g);
+                let r1 = refract_pair_channel(&ctx.ch[1], &g);
+                let r2 = refract_pair_channel(&ctx.ch[2], &g);
+                if geom_ok && (r0.3.lt(v_neg_eps) & r1.3.lt(v_neg_eps) & r2.3.lt(v_neg_eps)).all() {
+                    store_pair_fast(i, &mut ch_out[0], r0);
+                    store_pair_fast(i, &mut ch_out[1], r1);
+                    store_pair_fast(i, &mut ch_out[2], r2);
+                    sums.v_inc[0] += g.proj;
+                    sums.v_tr[0] += r0.2;
+                    sums.v_tr[1] += r1.2;
+                    sums.v_tr[2] += r2.2;
+                } else {
+                    for (c, r) in [(0, r0), (1, r1), (2, r2)] {
+                        store_pair_slow(
+                            i,
+                            &mut ch_out[c],
+                            r,
+                            &g,
+                            &mut sums.inc[c],
+                            &mut sums.tr[c],
+                        );
+                    }
+                }
+            }
+            ScratchRows::Flat(buf) => {
+                for c in 0..n_ch {
+                    let r = refract_pair_channel(&ctx.ch[c], &g);
+                    let base = c.wrapping_mul(stride).wrapping_add(slot_off);
+                    let (dx, rest) =
+                        buf[base..base.wrapping_add(w.wrapping_mul(3))].split_at_mut(w);
+                    let (dz, e) = rest.split_at_mut(w);
+                    let mut out = (dx, dz, e);
+                    if geom_ok && r.3.lt(v_neg_eps).all() {
+                        store_pair_fast(i, &mut out, r);
+                        sums.v_inc[c] += g.proj;
+                        sums.v_tr[c] += r.2;
+                    } else {
+                        store_pair_slow(i, &mut out, r, &g, &mut sums.inc[c], &mut sums.tr[c]);
+                    }
+                }
             }
         }
         i = i.wrapping_add(2);
     }
 
-    let fa = v_finite_acc.to_array();
-    row_finite_acc += fa[0] + fa[1];
-    for c in 0..n_ch {
-        let ia = v_inc_sum[c].to_array();
-        inc_sum[c] += ia[0] + ia[1];
-        let ta = v_tr_sum[c].to_array();
-        tr_sum[c] += ta[0] + ta[1];
+    if N_CH == 3 {
+        sums.v_inc[1] = sums.v_inc[0];
+        sums.v_inc[2] = sums.v_inc[0];
     }
-
+    let fa = v_finite_acc.to_array();
+    let mut row_finite_acc = fa[0] + fa[1];
+    for c in 0..n_ch {
+        let (ia, ta) = (sums.v_inc[c].to_array(), sums.v_tr[c].to_array());
+        sums.inc[c] += ia[0] + ia[1];
+        sums.tr[c] += ta[0] + ta[1];
+    }
     if i < w {
         row_finite_acc += refract_tail_cell(
-            row,
-            row_prev,
-            row_next,
-            i,
-            ctx,
-            n_ch,
-            slot,
-            scratch,
-            &mut inc_sum,
-            &mut tr_sum,
+            row, row_prev, row_next, i, ctx, n_ch, slot_off, scratch, &mut sums,
         );
     }
-
     if !row_finite_acc.is_finite() {
         return Err(OpticsError::InvalidParameter("surface height"));
     }
-
     for c in 0..n_ch {
-        total_inc[c] += inc_sum[c];
-        total_tr[c] += tr_sum[c];
+        total_inc[c] += sums.inc[c];
+        total_tr[c] += sums.tr[c];
     }
     Ok(())
 }
 
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments)]
 fn store_pair_slow(
     i: usize,
-    out_dx: &mut [f64],
-    out_dz: &mut [f64],
-    out_e: &mut [f64],
-    dx_v: F64x2,
-    dz_v: F64x2,
-    e_v: F64x2,
-    proj: F64x2,
-    drop: F64x2,
-    ty_l2: F64x2,
+    out: &mut (&mut [f64], &mut [f64], &mut [f64]),
+    r: (F64x2, F64x2, F64x2, F64x2),
+    g: &PairGeom,
     inc_sum: &mut f64,
     tr_sum: &mut f64,
 ) {
-    let pa = proj.to_array();
-    let ea = e_v.to_array();
-    let tya = ty_l2.to_array();
-    let dropa = drop.to_array();
-    let dxa = dx_v.to_array();
-    let dza = dz_v.to_array();
-    if pa[0] > 1e-12 {
-        let ok0 = dropa[0] > 0.0 && tya[0] < -1e-12;
-        out_dx[i] = if ok0 { dxa[0] } else { 0.0 };
-        out_dz[i] = if ok0 { dza[0] } else { 0.0 };
-        out_e[i] = ea[0];
-        *inc_sum += pa[0];
-        *tr_sum += ea[0];
-    } else {
-        out_dx[i] = 0.0;
-        out_dz[i] = 0.0;
-        out_e[i] = 0.0;
-    }
-    if pa[1] > 1e-12 {
-        let ok1 = dropa[1] > 0.0 && tya[1] < -1e-12;
-        out_dx[i + 1] = if ok1 { dxa[1] } else { 0.0 };
-        out_dz[i + 1] = if ok1 { dza[1] } else { 0.0 };
-        out_e[i + 1] = ea[1];
-        *inc_sum += pa[1];
-        *tr_sum += ea[1];
-    } else {
-        out_dx[i + 1] = 0.0;
-        out_dz[i + 1] = 0.0;
-        out_e[i + 1] = 0.0;
+    let (pa, dropa) = (g.proj.to_array(), g.drop.to_array());
+    let (dxa, dza, ea, tya) = (
+        r.0.to_array(),
+        r.1.to_array(),
+        r.2.to_array(),
+        r.3.to_array(),
+    );
+    for lane in 0..2 {
+        let idx = i + lane;
+        if pa[lane] > 1e-12 {
+            let ok = dropa[lane] > 0.0 && tya[lane] < -1e-12;
+            out.0[idx] = if ok { dxa[lane] } else { 0.0 };
+            out.1[idx] = if ok { dza[lane] } else { 0.0 };
+            out.2[idx] = ea[lane];
+            *inc_sum += pa[lane];
+            *tr_sum += ea[lane];
+        } else {
+            out.0[idx] = 0.0;
+            out.1[idx] = 0.0;
+            out.2[idx] = 0.0;
+        }
     }
 }
 
@@ -483,48 +514,47 @@ mod tests {
     fn refract_pair_channel_handles_normal_incidence_and_grazing() {
         let n_water = WATER_REFRACTIVE_INDEX;
         let eta = 1.0 / n_water;
+        let eta2 = eta * eta;
         let sun = Vec3::new(0.0, 1.0, 0.0);
+        let ch = ChannelRefractConst {
+            n: n_water,
+            eta,
+            eta2,
+            one_minus_eta2: 1.0 - eta2,
+            neg_eta_sun_x: -eta * sun.x,
+            neg_eta_sun_y: -eta * sun.y,
+            neg_eta_sun_z: -eta * sun.z,
+        };
         let zero = F64x2::splat(0.0);
         let one = F64x2::splat(1.0);
         let drop = F64x2::splat(1.0);
         let drop_inv_cell = F64x2::splat(10.0);
 
-        let (dx_g, dz_g, e_g, ty_g) = refract_pair_channel(
-            n_water,
-            eta,
-            eta * eta,
-            sun,
-            zero,
-            zero,
-            one,
-            zero,
-            zero,
-            drop_inv_cell,
-        );
+        let g_g = PairGeom {
+            dhx: zero,
+            dhz: zero,
+            len2: one,
+            proj: zero,
+            proj2: zero,
+            drop,
+            drop_inv: drop_inv_cell,
+        };
+        let r_g = refract_pair_channel(&ch, &g_g);
         let (mut ox, mut oz, mut oe) = ([0.0; 2], [0.0; 2], [0.0; 2]);
         let (mut inc, mut tr) = (0.0, 0.0);
-        store_pair_slow(
-            0, &mut ox, &mut oz, &mut oe, dx_g, dz_g, e_g, zero, drop, ty_g, &mut inc, &mut tr,
-        );
-        assert_eq!((ox[0], oz[0], oe[0], inc), (0.0, 0.0, 0.0, 0.0));
+        let mut out = (&mut ox[..], &mut oz[..], &mut oe[..]);
+        store_pair_slow(0, &mut out, r_g, &g_g, &mut inc, &mut tr);
+        assert_eq!((out.0[0], out.1[0], out.2[0], inc), (0.0, 0.0, 0.0, 0.0));
 
-        let (dx_n, dz_n, e_n, ty_n) = refract_pair_channel(
-            n_water,
-            eta,
-            eta * eta,
-            sun,
-            zero,
-            zero,
-            one,
-            one,
-            one,
-            drop_inv_cell,
-        );
-        store_pair_slow(
-            0, &mut ox, &mut oz, &mut oe, dx_n, dz_n, e_n, one, drop, ty_n, &mut inc, &mut tr,
-        );
-        assert!(ox[0].abs() < 1e-12 && oz[0].abs() < 1e-12);
-        assert!(oe[0] > 0.95 && inc > 0.95);
+        let g_n = PairGeom {
+            proj: one,
+            proj2: one,
+            ..g_g
+        };
+        let r_n = refract_pair_channel(&ch, &g_n);
+        store_pair_slow(0, &mut out, r_n, &g_n, &mut inc, &mut tr);
+        assert!(out.0[0].abs() < 1e-12 && out.1[0].abs() < 1e-12);
+        assert!(out.2[0] > 0.95 && inc > 0.95);
     }
 
     /// Odd-width grids exercise `refract_tail_cell` and match per-channel

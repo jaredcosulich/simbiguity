@@ -1,8 +1,8 @@
 [[capability]]
 name = "Pool-floor caustics from refracted sunlight"
-description = "Sunlight refracted through a wavy water surface (n = 1.333) focuses under wave crests into dancing bright caustic bands on the pool floor: a flat surface gives uniform light (ratio 1.00), normal-incidence Fresnel transmission passes 97.96%, total floor power conserves transmitted energy, and a 0.25 m radius water bump focuses at f = nR/(n−1) = 1.00 m."
+description = "Sunlight refracted through a wavy water surface (n = 1.333) focuses under wave crests into dancing bright caustic bands on the pool floor: a flat surface gives uniform light (ratio 1.00), normal-incidence Fresnel transmission passes 97.96%, total floor power conserves transmitted energy, a 0.25 m radius water bump focuses at f = nR/(n−1) = 1.00 m, and a small-slope sinusoidal wave h(x) = A cos(kx) produces floor irradiance E/E_flat = 1/(1 − (z/z_c) cos kx) with cusp depth z_c = n/((n−1)Ak²) (2.000 beneath crests and 0.6667 beneath troughs at z = z_c/2, and 0.5000 beneath troughs at z = z_c)."
 demo = "demos/caustics/"
-model = "3D vector Snell refraction of a surface height-field mesh onto a horizontal floor with unpolarised Fresnel transmission loss and energy-conserving adaptive bilinear splatting."
+model = "3D vector Snell refraction of a surface height-field mesh onto a horizontal floor with unpolarised Fresnel transmission loss and energy-conserving exact integrated unit-box splatting."
 assumptions = [
     "Geometric optics: wave crests are much wider than the wavelength of light, so diffraction is neglected.",
     "Single air-to-water refraction onto a flat horizontal floor; multiple internal reflections and volumetric absorption are omitted.",
@@ -13,4 +13,11 @@ references = [
     { title = "Hecht, Optics, 5th ed. (Pearson, 2017), ch. 4.6 (Fresnel Equations) & ch. 5.2 (Refraction at Spherical Surfaces)", url = "https://www.pearson.com/en-us/subject-catalog/p/optics/P200000006793" },
     { title = "Lynch & Livingston, Color and Light in Nature, 2nd ed. (Cambridge, 2001), ch. 3 (Caustics)", url = "https://www.cambridge.org/core/books/color-and-light-in-nature/8D56F04D47A200E837186A3B947F20AA" },
 ]
-proves = ["caustics::tests"]
+proves = [
+    "caustics::tests",
+    "tests/sine_caustic::sine_wave_crest_doubles_floor_light_at_half_cusp_depth",
+    "tests/sine_caustic::sine_wave_trough_gets_two_thirds_light_at_half_cusp_depth",
+    "tests/sine_caustic::sine_wave_trough_gets_half_light_at_cusp_depth",
+    "tests/sine_caustic::sine_wave_crest_is_brightest_at_cusp_depth",
+    "tests/sine_caustic::sine_wave_rows_are_identical",
+]

@@ -5723,8 +5723,8 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::print_boot_phase_breakdown",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
-        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::from_preset",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::new",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::attach_coast_ground",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
@@ -7706,6 +7706,25 @@
         "normalize",
         "sqrt",
         "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/clipmap_layered.rs::pack_far_rgba_fast": {
+      "filePath": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/clipmap_layered.rs::ClipmapLevel",
+        "crates/simbiguity-render/src/clipmap_layered.rs::ClipmapLevel::fill_slot_layered"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-render/src/terrain_atlas/layer_specs.rs::SrgbThresholds"
+      ],
+      "name": "pack_far_rgba_fast",
+      "namedMethods": [
+        "clamp",
+        "encode",
+        "floor",
+        "from",
+        "min"
       ]
     },
     "crates/simbiguity-render/src/clipmap_layered.rs::pack_layered_words": {
@@ -24215,6 +24234,14 @@
       "imports": [],
       "name": "MAX_HALF_FLOAT_RADIANCE"
     },
+    "crates/simbiguity-render/src/ibl_pyramid.rs::SAMPLES": {
+      "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_ggx_mips"
+      ],
+      "imports": [],
+      "name": "SAMPLES"
+    },
     "crates/simbiguity-render/src/ibl_pyramid.rs::__file_root__": {
       "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
       "importedBy": [],
@@ -24276,6 +24303,30 @@
       "namedMethods": [
         "get",
         "get_mut"
+      ]
+    },
+    "crates/simbiguity-render/src/ibl_pyramid.rs::fill_top_mip_and_copy": {
+      "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_pyramid_into_dyn"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::wrap_oct_border",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::write_px",
+        "crates/simbiguity-render/src/probes/octahedral.rs::oct_decode"
+      ],
+      "name": "fill_top_mip_and_copy",
+      "namedMethods": [
+        "from",
+        "get",
+        "get_mut",
+        "iter_mut",
+        "zip"
       ]
     },
     "crates/simbiguity-render/src/ibl_pyramid.rs::fill_top_mip_generic": {
@@ -24352,6 +24403,35 @@
       "name": "oct_encode_unit_uv",
       "namedMethods": [
         "abs"
+      ]
+    },
+    "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_ggx_mips": {
+      "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_pyramid_into_dyn"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::SAMPLES",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::van_der_corput",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::wrap_oct_border",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::write_px",
+        "crates/simbiguity-render/src/ibl_pyramid_sample.rs::oct_pyramid_mip_rect",
+        "crates/simbiguity-render/src/ibl_pyramid_sample.rs::sample_oct_pyramid",
+        "crates/simbiguity-render/src/pathtrace.rs::basis",
+        "crates/simbiguity-render/src/probes/octahedral.rs::oct_decode"
+      ],
+      "name": "prefilter_ggx_mips",
+      "namedMethods": [
+        "dot",
+        "from",
+        "max",
+        "sin_cos",
+        "sqrt",
+        "to_bits"
       ]
     },
     "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_ggx_octahedral_pyramid": {
@@ -26969,9 +27049,8 @@
         "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs::lighting_and_camera_helpers_configure_scene",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
-        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::from_preset",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_boot_phase_breakdown",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::new",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::mesh_version",
         "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::new",
@@ -27472,7 +27551,6 @@
     "crates/simbiguity-render/src/look.rs::Look::realistic": {
       "filePath": "crates/simbiguity-render/src/look.rs",
       "importedBy": [
-        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_boot_phase_breakdown",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::apply_look",
         "crates/simbiguity-render/src/look.rs::Look",
@@ -36525,9 +36603,8 @@
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/tests.rs::print_boot_phase_breakdown",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
-        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::from_preset",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_boot_phase_breakdown",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::new",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::attach_coast_ground",
         "crates/simbiguity-lava-wasm/src/scene.rs::init_lava_scene_base",
         "crates/simbiguity-lava-wasm/src/tests.rs::lava_boot_phase_breakdown",
@@ -52392,11 +52469,9 @@
         "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs::lighting_and_camera_helpers_configure_scene",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView",
-        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::from_preset",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::mesh_version",
+        "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::new",
         "crates/simbiguity-glaciers-wasm/src/scene.rs::GlacierView::scene",
-        "crates/simbiguity-glaciers-wasm/src/scene.rs::update_ground_clipmap",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_boot_phase_breakdown",
         "crates/simbiguity-glaciers-wasm/src/textures.rs::bake_glacier_texture",
         "crates/simbiguity-glaciers-wasm/src/textures.rs::create_surface_texture",
         "crates/simbiguity-groundwater-wasm/src/presets.rs::apply_preset_lighting",
@@ -54556,7 +54631,6 @@
     "crates/simbiguity-render/src/scene.rs::Scene::new": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
-        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_boot_phase_breakdown",
         "crates/simbiguity-lava-wasm/src/tests.rs::volcanic_lighting_constants_match_runtime_bit_for_bit",
         "crates/simbiguity-render/src/scene.rs::Impostor",
         "crates/simbiguity-render/src/scene.rs::Impostor::encode_direction",
@@ -67813,6 +67887,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -69627,9 +69702,6 @@
         "crates/simbiguity-aeolian-wasm/src/ground.rs",
         "crates/simbiguity-aeolian-wasm/src/ground.rs",
         "crates/simbiguity-aeolian-wasm/src/ground.rs",
-        "crates/simbiguity-aeolian-wasm/src/scene.rs",
-        "crates/simbiguity-aeolian-wasm/src/scene.rs",
-        "crates/simbiguity-aeolian-wasm/src/scene.rs",
         "crates/simbiguity-avalanche-wasm/src/ground.rs",
         "crates/simbiguity-avalanche-wasm/src/ground.rs",
         "crates/simbiguity-avalanche-wasm/src/ground.rs",
@@ -69738,6 +69810,7 @@
         "crates/simbiguity-render-wasm/src/sun_room.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mat_spec.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
         "crates/simbiguity-render-wasm/src/weather_sky.rs",
         "crates/simbiguity-render-wasm/src/weather_sky_ibl.rs",
@@ -69870,13 +69943,10 @@
     },
     "crates/simbiguity-render/src/ibl_pyramid_native.rs": {
       "declaredBy": [
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-render/src/ibl_pyramid.rs",
-        "crates/simbiguity-render/src/ibl_pyramid.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "imports": [
@@ -69938,13 +70008,10 @@
     },
     "crates/simbiguity-render/src/ibl_pyramid_wasm.rs": {
       "declaredBy": [
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-render/src/ibl_pyramid.rs",
-        "crates/simbiguity-render/src/ibl_pyramid.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "imports": [
@@ -70643,9 +70710,9 @@
         "crates/simbiguity-flocks-wasm/src/view.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
         "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs",
         "crates/simbiguity-glaciers-wasm/src/scene.rs",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs",
         "crates/simbiguity-groundwater-wasm/src/scene.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -70657,6 +70724,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
         "crates/simbiguity-moisture-wasm/src/scene.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-orbits-wasm/src/tests.rs",
@@ -70752,6 +70820,7 @@
         "crates/simbiguity-groundwater-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
         "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
         "crates/simbiguity-orbits-wasm/src/scene_build.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
@@ -71580,7 +71649,6 @@
         "crates/simbiguity-glaciers-wasm/src/lighting.rs",
         "crates/simbiguity-glaciers-wasm/src/presets.rs",
         "crates/simbiguity-glaciers-wasm/src/scene.rs",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-lava-wasm/src/presets.rs",
         "crates/simbiguity-lava-wasm/src/scene.rs",
@@ -71815,6 +71883,7 @@
         "crates/simbiguity-render/tests/dof_budget_support/mod.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p2_post.rs"
       ],
       "imports": [
@@ -72476,6 +72545,7 @@
         "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
         "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
         "crates/simbiguity-aurora-wasm/src/boot_tests.rs",
+        "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
         "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
         "crates/simbiguity-aurora-wasm/src/dipole_view.rs",
@@ -72600,7 +72670,6 @@
         "crates/simbiguity-glaciers-wasm/src/presets.rs",
         "crates/simbiguity-glaciers-wasm/src/scene.rs",
         "crates/simbiguity-glaciers-wasm/src/scene.rs",
-        "crates/simbiguity-glaciers-wasm/src/tests.rs",
         "crates/simbiguity-glaciers-wasm/src/textures.rs",
         "crates/simbiguity-glaciers-wasm/src/textures.rs",
         "crates/simbiguity-glaciers-wasm/src/textures.rs",
@@ -75135,6 +75204,8 @@
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite_tests.rs",
         "xtask/src/shader_parity_composite_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p1_sss.rs",
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs"
@@ -75172,6 +75243,9 @@
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite_tests.rs",
         "xtask/src/shader_parity_composite_vision.rs",
         "xtask/src/shader_parity_composite_vision.rs",

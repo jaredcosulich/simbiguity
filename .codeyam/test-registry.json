@@ -5930,7 +5930,7 @@
       "file": "crates/simbiguity-optics/src/caustics_refract.rs",
       "format": "cargo",
       "key": "caustics_refract::tests::multi_channel_odd_width_matches_single_channel_bit_for_bit",
-      "line": 533,
+      "line": 563,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
@@ -5939,7 +5939,7 @@
       "file": "crates/simbiguity-optics/src/caustics_refract.rs",
       "format": "cargo",
       "key": "caustics_refract::tests::refract_pair_channel_handles_normal_incidence_and_grazing",
-      "line": 483,
+      "line": 514,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
@@ -5966,7 +5966,7 @@
       "file": "crates/simbiguity-optics/src/caustics_splat.rs",
       "format": "cargo",
       "key": "caustics_splat::tests::floor_isize_matches_mathematical_floor",
-      "line": 363,
+      "line": 366,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
@@ -5975,8 +5975,35 @@
       "file": "crates/simbiguity-optics/src/caustics_splat.rs",
       "format": "cargo",
       "key": "caustics_splat::tests::splat_row_pow2_conserves_energy_for_adjacent_and_non_adjacent_pairs",
-      "line": 374,
+      "line": 377,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A uniformly stretched 1D row (`dX/dx = 1.5`) conserves total energy with zero moiré aliasing across the SIMD 3-bin fast path.",
+      "file": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "format": "cargo",
+      "key": "caustics_splat::tests::splat_row_pow2_uniform_stretch_has_zero_moire_ripple",
+      "line": 405,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`box_segment_weight` integrates an arbitrary multi-cell span to exact partition-of-unity across negative, fractional, and wide intervals.",
+      "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+      "format": "cargo",
+      "key": "caustics_splat_fallback::tests::box_segment_weight_sums_to_unity_across_multi_cell_spans",
+      "line": 242,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`splat_rect_box` conserves energy for collapsed points, narrow spans, and wide multi-cell spans on power-of-two and general grids.",
+      "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+      "format": "cargo",
+      "key": "caustics_splat_fallback::tests::splat_rect_box_conserves_energy_for_wide_and_narrow_spans",
+      "line": 264,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
       "runner": "cargo"
     },
     {
@@ -5984,7 +6011,7 @@
       "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "format": "cargo",
       "key": "caustics_splat_fallback::tests::splat_row_general_and_subdivision_conserve_energy",
-      "line": 270,
+      "line": 284,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
@@ -5993,7 +6020,7 @@
       "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "format": "cargo",
       "key": "caustics_splat_fallback::tests::wrap_index_wraps_negative_and_overflow_indices",
-      "line": 287,
+      "line": 301,
       "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
@@ -44151,6 +44178,51 @@
       "key": "simulation_apply_step_and_snapshot_contract",
       "line": 143,
       "registeredAt": "2026-12-09T08:23:28.884052265+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At half the cusp depth (`z = z_c / 2 = 1.0 m`), the floor bin directly beneath a sinusoidal wave crest receives `E / E_flat = 1 / (1 - 1/2) = 2.000` within `±1%`.",
+      "file": "crates/simbiguity-optics/tests/sine_caustic.rs",
+      "format": "cargo",
+      "key": "sine_wave_crest_doubles_floor_light_at_half_cusp_depth",
+      "line": 110,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scanning floor depth from 1.50 m to 2.50 m in 1 cm steps finds the brightest crest illumination at `z = z_c = 2.000 m` within `±3%`. For a pure sinusoid `X(x) = (1 - z/z_c) x + (z/(6 z_c)) k² x³`, positive cubic aberration shifts the maximum of a finite floor bin `Δx` past `z_c` by `(3/(4√2) · k Δx)^(2/3)`, so this scan uses `Δx = λ / 1024 = 0.125 mm` on a `1024 × 2` grid (same 2048 cell count and identical wave `λ, A, z_c`), keeping the geometric finite-bin shift below `2%`.",
+      "file": "crates/simbiguity-optics/tests/sine_caustic.rs",
+      "format": "cargo",
+      "key": "sine_wave_crest_is_brightest_at_cusp_depth",
+      "line": 215,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Because `h(x)` is uniform along z, all 8 rows of the floor irradiance map must agree within `1e-12` at both `z = z_c / 2` and `z = z_c`.",
+      "file": "crates/simbiguity-optics/tests/sine_caustic.rs",
+      "format": "cargo",
+      "key": "sine_wave_rows_are_identical",
+      "line": 263,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At the cusp depth (`z = z_c = 2.0 m`), the floor bin directly beneath a sinusoidal wave trough receives `E / E_flat = 1 / (1 + 1) = 0.5000` within `±1%`.",
+      "file": "crates/simbiguity-optics/tests/sine_caustic.rs",
+      "format": "cargo",
+      "key": "sine_wave_trough_gets_half_light_at_cusp_depth",
+      "line": 177,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At half the cusp depth (`z = z_c / 2 = 1.0 m`), the floor bin directly beneath a sinusoidal wave trough receives `E / E_flat = 1 / (1 + 1/2) = 0.6667` within `±1%`.",
+      "file": "crates/simbiguity-optics/tests/sine_caustic.rs",
+      "format": "cargo",
+      "key": "sine_wave_trough_gets_two_thirds_light_at_half_cusp_depth",
+      "line": 143,
+      "registeredAt": "2027-01-02T02:39:53.458275998+00:00",
       "runner": "cargo"
     },
     {

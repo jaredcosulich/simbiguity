@@ -1,9 +1,12 @@
-//! General-size and subdivided quad splatting fallbacks for pool-floor caustics.
+//! General-size, sheared, and wide-span integrated-box quad splatting
+//! fallbacks for pool-floor caustics.
 //!
-//! Handles non-power-of-two grids via Euclidean wrapping and adaptively
-//! subdivides quads whose refracted footprint spans more than `1.5` floor cells.
+//! Handles non-power-of-two grids via Euclidean wrapping, subdivides sheared
+//! quads into bilinear strips, and integrates arbitrary-span floor intervals
+//! analytically against unit floor bins `[b - 0.5, b + 0.5]` with zero heap
+//! allocation.
 
-use crate::caustics_splat::{floor_isize, splat_bilinear_pow2, splat_row_pow2};
+use crate::caustics_splat::{floor_isize, splat_row_pow2, SHEAR_FAST_LIMIT};
 
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
@@ -33,16 +36,107 @@ pub(crate) fn splat_row_dispatch(
     }
 }
 
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+/// Computes the exact fraction of `[lo, hi]` overlapping unit bin `[k, k + 1]`.
+#[inline(always)]
+fn box_segment_weight(lo: f64, hi: f64, k: isize, inv_span: f64) -> f64 {
+    let kf = k as f64;
+    let ov = hi.min(kf + 1.0) - lo.max(kf);
+    if ov > 0.0 {
+        ov * inv_span
+    } else {
+        0.0
+    }
+}
+
+/// Accumulates a 1D box-overlap interval `[x_lo, x_hi]` (in cell-edge
+/// coordinates where bin `b` owns `[b, b + 1]`) into one row `row_base`.
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn accum_box_row_span(
+    buf: &mut [f64],
+    w_isize: isize,
+    row_base: usize,
+    x_lo: f64,
+    x_hi: f64,
+    row_e: f64,
+) {
+    let b0 = floor_isize(x_lo);
+    let span = x_hi - x_lo;
+    let (b1, inv_span) = if span <= 1e-12 {
+        (b0, 0.0)
+    } else {
+        (floor_isize(x_hi), 1.0 / span)
+    };
+    for k in b0..=b1 {
+        let w = if inv_span == 0.0 {
+            1.0
+        } else {
+            box_segment_weight(x_lo, x_hi, k, inv_span)
+        };
+        if w > 0.0 {
+            buf[row_base + wrap_index(k, w_isize)] += row_e * w;
+        }
+    }
+}
+
+/// Splats an axis-aligned floor rectangle `[x0, x1] × [z0, z1]` (in unshifted
+/// vertex coordinates) with energy `e` by integrating analytically against unit
+/// floor bins `[b - 0.5, b + 0.5]`.
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn splat_quad_pow2(
+fn splat_rect_box(
+    buf: &mut [f64],
+    width: usize,
+    w_isize: isize,
+    h_isize: isize,
+    x0: f64,
+    x1: f64,
+    z0: f64,
+    z1: f64,
+    e: f64,
+) {
+    let (x_lo, x_hi) = if x0 <= x1 {
+        (x0 + 0.5, x1 + 0.5)
+    } else {
+        (x1 + 0.5, x0 + 0.5)
+    };
+    let (z_lo, z_hi) = if z0 <= z1 {
+        (z0 + 0.5, z1 + 0.5)
+    } else {
+        (z1 + 0.5, z0 + 0.5)
+    };
+
+    let b0 = floor_isize(z_lo);
+    let span_z = z_hi - z_lo;
+    let (b1, inv_span) = if span_z <= 1e-12 {
+        (b0, 0.0)
+    } else {
+        (floor_isize(z_hi), 1.0 / span_z)
+    };
+    for k in b0..=b1 {
+        let w = if inv_span == 0.0 {
+            1.0
+        } else {
+            box_segment_weight(z_lo, z_hi, k, inv_span)
+        };
+        if w > 0.0 {
+            let iz = wrap_index(k, h_isize);
+            accum_box_row_span(buf, w_isize, iz * width, x_lo, x_hi, e * w);
+        }
+    }
+}
+
+/// Splats a single surface quad `(fi, fj)` on any grid size, subdividing
+/// sheared quads into bilinear strips and integrating each strip analytically.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn splat_quad_slow(
     irradiance: &mut [f64],
     width: usize,
-    shift: u32,
-    w_mask: usize,
-    h_mask: usize,
-    total_mask: usize,
+    w_isize: isize,
+    h_isize: isize,
     fi: f64,
     fj: f64,
     e_cell: f64,
@@ -58,132 +152,49 @@ pub(crate) fn splat_quad_pow2(
     if e_cell <= 0.0 {
         return;
     }
-    let bx = (dx10 - dx00).abs() + (dx01 - dx00).abs() + (dx11 - dx10).abs();
-    let bz = (dz10 - dz00).abs() + (dz01 - dz00).abs() + (dz11 - dz10).abs();
-    if bx <= 0.5 && bz <= 0.5 {
-        let cx = fi + 0.25 * (dx00 + dx10 + dx01 + dx11);
-        let cz = fj + 0.25 * (dz00 + dz10 + dz01 + dz11);
-        splat_bilinear_pow2(
-            irradiance, shift, w_mask, h_mask, total_mask, cx, cz, e_cell,
-        );
-        return;
-    }
-    splat_quad_slow(
-        irradiance,
-        width,
-        w_mask,
-        h_mask,
-        true,
-        width as isize,
-        (h_mask + 1) as isize,
-        fi,
-        fj,
-        e_cell,
-        dx00,
-        dz00,
-        dx10,
-        dz10,
-        dx01,
-        dz01,
-        dx11,
-        dz11,
-    );
-}
+    let x00 = fi + dx00;
+    let z00 = fj + dz00;
+    let x10 = fi + 1.0 + dx10;
+    let z10 = fj + dz10;
+    let x01 = fi + dx01;
+    let z01 = fj + 1.0 + dz01;
+    let x11 = fi + 1.0 + dx11;
+    let z11 = fj + 1.0 + dz11;
 
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-#[cfg_attr(target_arch = "wasm32", inline(never))]
-#[allow(clippy::too_many_arguments)]
-fn splat_point(
-    irradiance: &mut [f64],
-    width: usize,
-    pow2: bool,
-    shift: u32,
-    w_mask: usize,
-    h_mask: usize,
-    total_mask: usize,
-    w_isize: isize,
-    h_isize: isize,
-    x: f64,
-    z: f64,
-    e: f64,
-) {
-    if pow2 {
-        splat_bilinear_pow2(irradiance, shift, w_mask, h_mask, total_mask, x, z, e);
+    let shear = (dx01 - dx00)
+        .abs()
+        .max((dx11 - dx10).abs())
+        .max((dz10 - dz00).abs())
+        .max((dz11 - dz01).abs());
+    let k = if shear > SHEAR_FAST_LIMIT {
+        ((floor_isize(2.0 * shear) as usize) + 1).clamp(2, 4)
     } else {
-        splat_bilinear(irradiance, width, w_isize, h_isize, x, z, e);
-    }
-}
+        1
+    };
+    let inv_k = 1.0 / k as f64;
+    let sub_e = e_cell * inv_k * inv_k;
 
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn splat_quad_slow(
-    irradiance: &mut [f64],
-    width: usize,
-    w_mask: usize,
-    h_mask: usize,
-    pow2: bool,
-    w_isize: isize,
-    h_isize: isize,
-    fi: f64,
-    fj: f64,
-    e_cell: f64,
-    dx00: f64,
-    dz00: f64,
-    dx10: f64,
-    dz10: f64,
-    dx01: f64,
-    dz01: f64,
-    dx11: f64,
-    dz11: f64,
-) {
-    let x00 = fi - 0.5 + dx00;
-    let z00 = fj - 0.5 + dz00;
-    let x10 = fi + 0.5 + dx10;
-    let z10 = fj - 0.5 + dz10;
-    let x01 = fi - 0.5 + dx01;
-    let z01 = fj + 0.5 + dz01;
-    let x11 = fi + 0.5 + dx11;
-    let z11 = fj + 0.5 + dz11;
-
-    let min_x = x00.min(x10).min(x01).min(x11);
-    let max_x = x00.max(x10).max(x01).max(x11);
-    let min_z = z00.min(z10).min(z01).min(z11);
-    let max_z = z00.max(z10).max(z01).max(z11);
-    let span_x = max_x - min_x;
-    let span_z = max_z - min_z;
-    let shift = width.trailing_zeros();
-    let total_mask = ((h_mask + 1) << shift).saturating_sub(1);
-
-    if span_x <= 1.5 && span_z <= 1.5 {
-        let cx = 0.25 * (x00 + x10 + x01 + x11);
-        let cz = 0.25 * (z00 + z10 + z01 + z11);
-        splat_point(
-            irradiance, width, pow2, shift, w_mask, h_mask, total_mask, w_isize, h_isize, cx, cz,
-            e_cell,
-        );
-    } else {
-        let kx = ((floor_isize(span_x) as usize) + 1).clamp(1, 4);
-        let kz = ((floor_isize(span_z) as usize) + 1).clamp(1, 4);
-        let sub_e = e_cell / (kx * kz) as f64;
-        let inv_kx = 1.0 / kx as f64;
-        let inv_kz = 1.0 / kz as f64;
-        for b in 0..kz {
-            let v = (b as f64 + 0.5) * inv_kz;
-            let omv = 1.0 - v;
-            let lx = omv * x00 + v * x01;
-            let rx = omv * x10 + v * x11;
-            let lz = omv * z00 + v * z01;
-            let rz = omv * z10 + v * z11;
-            for a in 0..kx {
-                let u = (a as f64 + 0.5) * inv_kx;
-                let px = (1.0 - u) * lx + u * rx;
-                let pz = (1.0 - u) * lz + u * rz;
-                splat_point(
-                    irradiance, width, pow2, shift, w_mask, h_mask, total_mask, w_isize, h_isize,
-                    px, pz, sub_e,
-                );
-            }
+    for b in 0..k {
+        let v0 = b as f64 * inv_k;
+        let v1 = (b + 1) as f64 * inv_k;
+        let vm = 0.5 * (v0 + v1);
+        let lx = x00 + (x01 - x00) * vm;
+        let rx = x10 + (x11 - x10) * vm;
+        let tz0 = z00 + (z01 - z00) * v0;
+        let tz1 = z10 + (z11 - z10) * v0;
+        let bz0 = z00 + (z01 - z00) * v1;
+        let bz1 = z10 + (z11 - z10) * v1;
+        for a in 0..k {
+            let u0 = a as f64 * inv_k;
+            let u1 = (a + 1) as f64 * inv_k;
+            let um = 0.5 * (u0 + u1);
+            let sx0 = lx + (rx - lx) * u0;
+            let sx1 = lx + (rx - lx) * u1;
+            let sz0 = tz0 + (tz1 - tz0) * um;
+            let sz1 = bz0 + (bz1 - bz0) * um;
+            splat_rect_box(
+                irradiance, width, w_isize, h_isize, sx0, sx1, sz0, sz1, sub_e,
+            );
         }
     }
 }
@@ -202,14 +213,10 @@ fn splat_row_general(
     nd_z: &[f64],
 ) {
     for i in 0..width {
-        let e_cell = cur_e[i];
-        if e_cell <= 0.0 {
-            continue;
-        }
         let i1 = if i + 1 == width { 0 } else { i + 1 };
         splat_quad_slow(
-            irradiance, width, 0, 0, false, w_isize, h_isize, i as f64, fj, e_cell, cur_dx[i],
-            cur_dz[i], cur_dx[i1], cur_dz[i1], nd_x[i], nd_z[i], nd_x[i1], nd_z[i1],
+            irradiance, width, w_isize, h_isize, i as f64, fj, cur_e[i], cur_dx[i], cur_dz[i],
+            cur_dx[i1], cur_dz[i1], nd_x[i], nd_z[i], nd_x[i1], nd_z[i1],
         );
     }
 }
@@ -223,49 +230,56 @@ fn wrap_index(idx: isize, len: isize) -> usize {
     }
 }
 
-#[cfg_attr(target_arch = "wasm32", inline(never))]
-#[cfg_attr(not(target_arch = "wasm32"), inline)]
-fn splat_bilinear(
-    buf: &mut [f64],
-    width: usize,
-    w_isize: isize,
-    h_isize: isize,
-    x: f64,
-    z: f64,
-    energy: f64,
-) {
-    let fx = floor_isize(x);
-    let fz = floor_isize(z);
-    let u = x - fx as f64;
-    let v = z - fz as f64;
-    let ix0 = wrap_index(fx, w_isize);
-    let iz0 = wrap_index(fz, h_isize);
-    let ix1 = if ix0 + 1 == width { 0 } else { ix0 + 1 };
-    let iz1 = if iz0 + 1 == h_isize as usize {
-        0
-    } else {
-        iz0 + 1
-    };
-
-    let omu = 1.0 - u;
-    let omv = 1.0 - v;
-    let row0 = iz0 * width;
-    let row1 = iz1 * width;
-
-    buf[row0 + ix0] += energy * (omu * omv);
-    buf[row0 + ix1] += energy * (u * omv);
-    buf[row1 + ix0] += energy * (omu * v);
-    buf[row1 + ix1] += energy * (u * v);
-}
-
 #[cfg(test)]
 mod tests {
     use alloc::vec;
 
     use super::*;
 
+    /// `box_segment_weight` integrates an arbitrary multi-cell span to exact
+    /// partition-of-unity across negative, fractional, and wide intervals.
+    #[test]
+    fn box_segment_weight_sums_to_unity_across_multi_cell_spans() {
+        for (lo, hi) in [(-2.3, 1.4), (0.0, 3.5), (0.25, 2.75), (-0.7, 2.2)] {
+            let b0 = floor_isize(lo);
+            let b1 = floor_isize(hi);
+            let inv_span = 1.0 / (hi - lo);
+            let mut sum = 0.0;
+            for k in b0..=b1 {
+                let w = box_segment_weight(lo, hi, k, inv_span);
+                assert!(w >= 0.0);
+                sum += w;
+            }
+            assert!(
+                (sum - 1.0).abs() < 1e-14,
+                "span [{lo}, {hi}] summed to {sum}"
+            );
+        }
+        assert_eq!(box_segment_weight(0.2, 0.8, 2, 1.0 / 0.6), 0.0);
+    }
+
+    /// `splat_rect_box` conserves energy for collapsed points, narrow spans,
+    /// and wide multi-cell spans on power-of-two and general grids.
+    #[test]
+    fn splat_rect_box_conserves_energy_for_wide_and_narrow_spans() {
+        let mut buf_p2 = vec![0.0_f64; 8 * 8];
+        splat_rect_box(&mut buf_p2, 8, 8, 8, -1.2, 2.6, 0.3, 3.4, 2.5);
+        let sum_p2: f64 = buf_p2.iter().copied().sum();
+        assert!((sum_p2 - 2.5).abs() < 1e-12);
+
+        let mut buf_pt = vec![0.0_f64; 8 * 8];
+        splat_rect_box(&mut buf_pt, 8, 8, 8, 1.2, 1.2, 2.3, 2.3, 1.5);
+        let sum_pt: f64 = buf_pt.iter().copied().sum();
+        assert!((sum_pt - 1.5).abs() < 1e-12);
+
+        let mut buf_gen = vec![0.0_f64; 5 * 7];
+        splat_rect_box(&mut buf_gen, 5, 5, 7, 4.1, 0.2, -0.8, 3.1, 1.75);
+        let sum_gen: f64 = buf_gen.iter().copied().sum();
+        assert!((sum_gen - 1.75).abs() < 1e-12);
+    }
+
     /// `splat_row_general` and `splat_quad_slow` conserve energy under
-    /// wide multi-cell subdivision and non-power-of-two periodic wrapping.
+    /// wide multi-cell subdivision, sheared quads, and non-power-of-two wrapping.
     #[test]
     fn splat_row_general_and_subdivision_conserve_energy() {
         let mut buf = vec![0.0_f64; 5 * 3];

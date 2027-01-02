@@ -446,6 +446,13 @@
         "crates/simbiguity-optics/src/caustics.rs::water_lens_focal_depth",
         "crates/simbiguity-optics/src/lib.rs::__file_root__",
         "crates/simbiguity-optics/tests/caustics_budget.rs::caustics_256x256",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::cusp_depth_m",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_crest_doubles_floor_light_at_half_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_crest_is_brightest_at_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_rows_are_identical",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_trough_gets_half_light_at_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_trough_gets_two_thirds_light_at_half_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::wave_amplitude_m",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_caustics_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_parity_fixtures"
       ],
@@ -504,7 +511,12 @@
         "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs::caustics_frames_bit_identical_after_300_frames",
         "crates/simbiguity-optics/src/caustics.rs::caustic_irradiance",
         "crates/simbiguity-optics/src/caustics.rs::water_lens_focal_depth",
-        "crates/simbiguity-optics/src/lib.rs::__file_root__"
+        "crates/simbiguity-optics/src/lib.rs::__file_root__",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_crest_doubles_floor_light_at_half_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_crest_is_brightest_at_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_rows_are_identical",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_trough_gets_half_light_at_cusp_depth",
+        "crates/simbiguity-optics/tests/sine_caustic.rs::sine_wave_trough_gets_two_thirds_light_at_half_cusp_depth"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -665,6 +677,252 @@
         "sqrt"
       ]
     },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::n",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_x",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_y",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::one_minus_eta2"
+      ],
+      "name": "ChannelRefractConst"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::eta"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta2": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::eta2"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::n": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::n"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_x": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::neg_eta_sun_x"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_y": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::neg_eta_sun_y"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_z": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::neg_eta_sun_z"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::one_minus_eta2": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [],
+      "name": "ChannelRefractConst::one_minus_eta2"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_slow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop_inv",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::len2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun"
+      ],
+      "name": "PairGeom"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::dhx"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::dhz"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_slow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::drop"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop_inv": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::drop_inv"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::len2": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::len2"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop_inv",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::len2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun"
+      ],
+      "inherentMethod": true,
+      "name": "PairGeom::new",
+      "namedMethods": [
+        "splat"
+      ]
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_slow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::proj"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj2": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "PairGeom::proj2"
+    },
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbPowerSummary": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
@@ -707,7 +965,10 @@
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_dispatch",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
       ],
@@ -717,20 +978,27 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::n",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_x",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_y",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::one_minus_eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::height",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::width"
       ],
       "name": "RgbRowRefractCtx"
     },
-    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth": {
+    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
@@ -739,32 +1007,22 @@
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
       ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst"
+      ],
+      "name": "RgbRowRefractCtx::ch"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into"
+      ],
       "imports": [],
       "name": "RgbRowRefractCtx::depth"
-    },
-    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta": {
-      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
-      ],
-      "imports": [],
-      "name": "RgbRowRefractCtx::eta"
-    },
-    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2": {
-      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
-      ],
-      "imports": [],
-      "name": "RgbRowRefractCtx::eta2"
     },
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
@@ -792,33 +1050,24 @@
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into"
       ],
       "imports": [],
       "name": "RgbRowRefractCtx::inv_cell"
     },
-    "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb": {
-      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
-      ],
-      "imports": [],
-      "name": "RgbRowRefractCtx::n_rgb"
-    },
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
         "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -826,28 +1075,37 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::n",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_x",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_y",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::one_minus_eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::height",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::width"
       ],
       "inherentMethod": true,
-      "name": "RgbRowRefractCtx::new"
+      "name": "RgbRowRefractCtx::new",
+      "namedMethods": [
+        "map"
+      ]
     },
     "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+        "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -870,6 +1128,92 @@
       "imports": [],
       "name": "RgbRowRefractCtx::width"
     },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RowSums": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::inc",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::tr",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_inc",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_tr"
+      ],
+      "name": "RowSums"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::inc": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [],
+      "name": "RowSums::inc"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::tr": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell"
+      ],
+      "imports": [],
+      "name": "RowSums::tr"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_inc": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RowSums::v_inc"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_tr": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RowSums::v_tr"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Flat",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Rgb"
+      ],
+      "name": "ScratchRows"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Flat": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [],
+      "name": "ScratchRows::Flat"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Rgb": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [],
+      "name": "ScratchRows::Rgb"
+    },
     "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
@@ -884,20 +1228,21 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-optics/src/caustics.rs::fresnel_transmittance_unchecked",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbPowerSummary",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbPowerSummary::flat_irradiance",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbPowerSummary::incident_power",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbPowerSummary::transmitted_power",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::height",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::width",
-        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_dispatch",
         "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_row_dispatch",
         "crates/simbiguity-optics/src/error.rs::OpticsError"
       ],
@@ -924,14 +1269,21 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun"
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::n",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_x",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_y",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::neg_eta_sun_z",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ChannelRefractConst::one_minus_eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop_inv",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::len2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj2"
       ],
       "name": "refract_pair_channel",
       "namedMethods": [
@@ -940,26 +1292,49 @@
         "sqrt"
       ]
     },
-    "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi": {
+    "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_dispatch": {
       "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
       "importedBy": [
         "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
+        "crates/simbiguity-optics/src/error.rs::OpticsError"
+      ],
+      "name": "refract_row_dispatch"
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_dispatch"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::height",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::width",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::inc",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::tr",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_inc",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::v_tr",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Flat",
+        "crates/simbiguity-optics/src/caustics_refract.rs::ScratchRows::Rgb",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell",
+        "crates/simbiguity-optics/src/caustics_refract.rs::split3",
+        "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_fast",
         "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_slow",
         "crates/simbiguity-optics/src/error.rs::OpticsError"
       ],
@@ -968,12 +1343,14 @@
         "all",
         "gt",
         "is_finite",
+        "len",
         "lt",
         "new",
         "splat",
         "split_at_mut",
         "to_array",
-        "wrapping_add"
+        "wrapping_add",
+        "wrapping_mul"
       ]
     },
     "crates/simbiguity-optics/src/caustics_refract.rs::refract_tail_cell": {
@@ -983,20 +1360,50 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhx",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::dhz",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::new",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::depth",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::eta2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::ch",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::half_inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::inv_cell",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::n_rgb",
-        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::sun",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::new",
         "crates/simbiguity-optics/src/caustics_refract.rs::RgbRowRefractCtx::width",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::inc",
+        "crates/simbiguity-optics/src/caustics_refract.rs::RowSums::tr",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_pair_channel"
       ],
       "name": "refract_tail_cell",
       "namedMethods": [
+        "new",
         "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::split3": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [],
+      "name": "split3",
+      "namedMethods": [
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-optics/src/caustics_refract.rs::store_pair_fast": {
+      "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "store_pair_fast",
+      "namedMethods": [
         "to_array"
       ]
     },
@@ -1006,28 +1413,162 @@
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2"
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::drop",
+        "crates/simbiguity-optics/src/caustics_refract.rs::PairGeom::proj"
       ],
       "name": "store_pair_slow",
       "namedMethods": [
         "to_array"
       ]
     },
-    "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize": {
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_bilinear_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::active",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::ix",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::iz",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r0",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r1",
+        "crates/simbiguity-optics/src/caustics_splat.rs::flush_carry"
+      ],
+      "name": "Pow2Carry"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::active": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "Pow2Carry::active"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::active",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::ix",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::iz",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r0",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r1",
+        "crates/simbiguity-optics/src/caustics_splat.rs::flush_carry"
+      ],
+      "inherentMethod": true,
+      "name": "Pow2Carry::flush"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::ix": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "Pow2Carry::ix"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::iz": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "Pow2Carry::iz"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::active",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::ix",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::iz",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r0",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r1"
+      ],
+      "inherentMethod": true,
+      "name": "Pow2Carry::new"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r0": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "Pow2Carry::r0"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r1": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "Pow2Carry::r1"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::SHEAR_FAST_LIMIT": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
         "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2",
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_bilinear",
         "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow"
       ],
       "imports": [],
-      "name": "floor_isize"
+      "name": "SHEAR_FAST_LIMIT"
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::floor_and_cut1": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2"
+      ],
+      "imports": [],
+      "name": "floor_and_cut1",
+      "namedMethods": [
+        "wrapping_sub"
+      ]
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::accum_box_row_span",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box"
+      ],
+      "imports": [],
+      "name": "floor_isize",
+      "namedMethods": [
+        "wrapping_sub"
+      ]
     },
     "crates/simbiguity-optics/src/caustics_splat.rs::flush_carry": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush"
       ],
       "imports": [],
       "name": "flush_carry",
@@ -1037,38 +1578,49 @@
     },
     "crates/simbiguity-optics/src/caustics_splat.rs::splat_bilinear_pow2": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_point",
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_pow2"
-      ],
-      "imports": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize"
-      ],
-      "name": "splat_bilinear_pow2",
-      "namedMethods": [
-        "wrapping_add"
-      ]
-    },
-    "crates/simbiguity-optics/src/caustics_splat.rs::splat_pair_non_adjacent": {
-      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
-      ],
+      "importedBy": [],
       "imports": [],
-      "name": "splat_pair_non_adjacent",
-      "namedMethods": [
-        "wrapping_add"
-      ]
+      "name": "splat_bilinear_pow2"
     },
-    "crates/simbiguity-optics/src/caustics_splat.rs::splat_pair_slow_pow2": {
+    "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
       "importedBy": [
         "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
       ],
       "imports": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_pow2"
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::active",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::ix",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::iz",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r0",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::r1",
+        "crates/simbiguity-optics/src/caustics_splat.rs::floor_and_cut1"
       ],
-      "name": "splat_pair_slow_pow2"
+      "name": "splat_box_pair_pow2",
+      "namedMethods": [
+        "all",
+        "flush",
+        "le",
+        "max",
+        "min",
+        "new",
+        "splat",
+        "to_array",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-optics/src/caustics_splat.rs::splat_quad_range_pow2": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow"
+      ],
+      "name": "splat_quad_range_pow2"
     },
     "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
@@ -1077,16 +1629,18 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize",
-        "crates/simbiguity-optics/src/caustics_splat.rs::flush_carry",
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_pair_non_adjacent",
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_pair_slow_pow2",
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2_tail"
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::flush",
+        "crates/simbiguity-optics/src/caustics_splat.rs::Pow2Carry::new",
+        "crates/simbiguity-optics/src/caustics_splat.rs::SHEAR_FAST_LIMIT",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_box_pair_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_quad_range_pow2"
       ],
       "name": "splat_row_pow2",
       "namedMethods": [
         "abs",
         "all",
+        "flush",
         "gt",
         "is_power_of_two",
         "le",
@@ -1094,75 +1648,64 @@
         "new",
         "splat",
         "to_array",
-        "trailing_zeros",
-        "wrapping_add"
+        "trailing_zeros"
       ]
     },
-    "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2_tail": {
-      "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2"
-      ],
-      "imports": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_pow2"
-      ],
-      "name": "splat_row_pow2_tail"
-    },
-    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_bilinear": {
+    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::accum_box_row_span": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_point"
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box"
       ],
       "imports": [
         "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::box_segment_weight",
         "crates/simbiguity-optics/src/caustics_splat_fallback.rs::wrap_index"
       ],
-      "name": "splat_bilinear"
+      "name": "accum_box_row_span"
     },
-    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_point": {
+    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::box_segment_weight": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow"
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::accum_box_row_span",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box"
       ],
-      "imports": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_bilinear_pow2",
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_bilinear"
-      ],
-      "name": "splat_point"
-    },
-    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_pow2": {
-      "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
-      "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_pair_slow_pow2",
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_row_pow2_tail"
-      ],
-      "imports": [
-        "crates/simbiguity-optics/src/caustics_splat.rs::splat_bilinear_pow2",
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow"
-      ],
-      "name": "splat_quad_pow2",
+      "imports": [],
+      "name": "box_segment_weight",
       "namedMethods": [
-        "abs"
+        "max",
+        "min"
       ]
     },
     "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_pow2",
+        "crates/simbiguity-optics/src/caustics_splat.rs::splat_quad_range_pow2",
         "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_row_general"
       ],
       "imports": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::SHEAR_FAST_LIMIT",
         "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize",
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_point"
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box"
       ],
       "name": "splat_quad_slow",
       "namedMethods": [
+        "abs",
         "clamp",
-        "max",
-        "min",
-        "saturating_sub",
-        "trailing_zeros"
+        "max"
       ]
+    },
+    "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box": {
+      "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+      "importedBy": [
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_quad_slow"
+      ],
+      "imports": [
+        "crates/simbiguity-optics/src/caustics_splat.rs::floor_isize",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::accum_box_row_span",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::box_segment_weight",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::wrap_index"
+      ],
+      "name": "splat_rect_box"
     },
     "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_row_dispatch": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
@@ -1188,7 +1731,8 @@
     "crates/simbiguity-optics/src/caustics_splat_fallback.rs::wrap_index": {
       "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
       "importedBy": [
-        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_bilinear"
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::accum_box_row_span",
+        "crates/simbiguity-optics/src/caustics_splat_fallback.rs::splat_rect_box"
       ],
       "imports": [],
       "name": "wrap_index",
@@ -1527,6 +2071,7 @@
         "crates/simbiguity-optics/src/caustics.rs::water_lens_focal_depth",
         "crates/simbiguity-optics/src/caustics.rs::water_lens_heights",
         "crates/simbiguity-optics/src/caustics_refract.rs::caustic_channels_multi_into",
+        "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_dispatch",
         "crates/simbiguity-optics/src/caustics_refract.rs::refract_row_multi",
         "crates/simbiguity-optics/src/droplet.rs::descartes_deviation",
         "crates/simbiguity-optics/src/droplet.rs::histogram_bin_count",
@@ -3969,6 +4514,8 @@
         "crates/simbiguity-optics/src/spectral.rs",
         "crates/simbiguity-optics/tests/caustics_budget.rs",
         "crates/simbiguity-optics/tests/caustics_budget.rs",
+        "crates/simbiguity-optics/tests/sine_caustic.rs",
+        "crates/simbiguity-optics/tests/sine_caustic.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs"

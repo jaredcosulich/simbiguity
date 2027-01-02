@@ -2801,6 +2801,12 @@
     "testFile": "site/js/webgpu-photo-reference.test.js"
   },
   {
+    "description": "Accumulates a 1D box-overlap interval `[x_lo, x_hi]` (in cell-edge coordinates where bin `b` owns `[b, b + 1]`) into one row `row_base`.",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+    "name": "accum_box_row_span",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
+  },
+  {
     "description": "Assigns each active space-colonisation attractor to its nearest non-root skeleton node and sums unit pull directions.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "accumulate_attractor_pulls",
@@ -14125,6 +14131,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/ibl_pyramid_sample.rs"
+  },
+  {
+    "description": "Computes the exact fraction of `[lo, hi]` overlapping unit bin `[k, k + 1]`.",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+    "name": "box_segment_weight",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Measures the puzzle box's tilt along its long local +X axis in degrees (0 when level; positive raises +X).",
@@ -52001,6 +52013,12 @@
       "demo"
     ],
     "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Returns `(floor(x), floor(x) + 1.0)` in one int-to-float conversion with wrapping arithmetic (no dev-mode overflow panic check).",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+    "name": "floor_and_cut1",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
     "description": "Computes exact F64x2 floor for finite |x| < 2^50 using the 1.5*2^52 SSE2 bias trick when SSE4.1 is unavailable and hardware floor otherwise.",
@@ -98999,6 +99017,12 @@
     "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
+    "description": "Dispatches row refraction to const-specialized channel counts on native targets and a single generic path on wasm32.",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "refract_row_dispatch",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
+  },
+  {
     "description": "Computes surface geometry once per row pair and refracts 1..=3 spectral channels into the row scratch buffer",
     "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
     "name": "refract_row_multi",
@@ -119685,16 +119709,6 @@
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
   },
   {
-    "description": "Energy-conserving bilinear splat onto a periodic floor grid of arbitrary dimensions.",
-    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
-    "name": "splat_bilinear",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
-    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
-  },
-  {
     "description": "Performs energy-conserving fixed-point bilinear splatting of photon energy into one RGB channel accumulator.",
     "filePath": "crates/simbiguity-render/src/trace/caustic_map.rs",
     "name": "splat_bilinear_channel",
@@ -119705,42 +119719,16 @@
     "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
-    "description": "Bitmask-wrapped energy-conserving bilinear splat for power-of-two caustic floor grids.",
+    "description": "Evaluates exact 3-bin box area-density weights for a fast-path SIMD pair and accumulates into `buf` using the 1-column × 2-row carry plus inline 3rd-bin slivers when a cell extends past `floor(x0) + 2` or `floor(z0) + 2`.",
     "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-    "name": "splat_bilinear_pow2",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
+    "name": "splat_box_pair_pow2",
     "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
-    "description": "Accumulates two non-adjacent bilinear floor splats into the power-of-two irradiance grid",
+    "description": "Handles slow-path pairs and the 2-cell row tail by delegating each active cell to `splat_quad_slow`.",
     "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-    "name": "splat_pair_non_adjacent",
+    "name": "splat_quad_range_pow2",
     "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
-  },
-  {
-    "description": "Falls back to per-quad splatting for a 2-cell pair whose footprint exceeds the fast bilinear threshold",
-    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-    "name": "splat_pair_slow_pow2",
-    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
-  },
-  {
-    "description": "Dispatches a single bilinear point splat to power-of-two bitmask or general Euclidean wrapping",
-    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
-    "name": "splat_point",
-    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
-  },
-  {
-    "description": "Scatters one caustic quad on a power-of-two grid with a fast branchless single-splat path.",
-    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
-    "name": "splat_quad_pow2",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
-    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Handles adaptive bilinear subdivision for strongly stretched or folded caustic quads.",
@@ -119750,6 +119738,12 @@
       "caustics",
       "optics"
     ],
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
+  },
+  {
+    "description": "Splats an axis-aligned floor rectangle `[x0, x1] × [z0, z1]` (in unshifted vertex coordinates) with energy `e` by integrating analytically against unit floor bins `[b - 0.5, b + 0.5]`.",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+    "name": "splat_rect_box",
     "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
@@ -119779,10 +119773,10 @@
     "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
-    "description": "Splats the wrap-around final columns of a power-of-two row",
-    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
-    "name": "splat_row_pow2_tail",
-    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
+    "description": "Splits a channel scratch row slot into three equal-width mutable slices for dx, dz, and transmitted energy.",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "split3",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
     "description": "Buckets frame-tagged rAF interval samples into travel and stop segments and computes summary quantiles per segment.",
@@ -123038,6 +123032,12 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
+  },
+  {
+    "description": "Writes a fast-path SIMD pair of refracted floor displacements and transmitted energies into channel scratch rows.",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "store_pair_fast",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
     "description": "Cold fallback storing grazing or total-internal-reflection vertex pairs from refract_row into the row scratch buffers.",

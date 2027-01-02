@@ -1,6 +1,6 @@
 [[capability]]
 name = "Four-state Balloon-Windkessel BOLD model"
-description = "Nonlinear neurovascular coupling turning neural activity into vasodilatory signal s, cerebral blood flow f, venous blood volume v (Grubb exponent alpha = 0.32), deoxyhaemoglobin q, Stephan (2007) BOLD signal at stated field strength B0, and blood volume change in millilitres."
+description = "Nonlinear neurovascular coupling turning neural activity into vasodilatory signal s, cerebral blood flow f (closed-form damped-oscillator step response with omega_d = sqrt(gamma - kappa^2 / 4) and overshoot exp(-kappa * pi / (2 * omega_d))), venous blood volume v (Grubb exponent alpha = 0.32), steady deoxyhaemoglobin q = f^alpha * E(f) / E0, Stephan (2007) BOLD signal at stated field strength B0, and blood volume change in millilitres."
 demo = "demos/hemodynamics/#preset=block"
 model = "Four-state ODE (Buxton 1998; Friston 2000) integrated with fixed-step RK4, coupled to the Stephan et al. (2007) BOLD observation equation and delta_V = (v - 1) * V_rest_ml."
 assumptions = [
@@ -20,4 +20,9 @@ proves = [
     "tests::balloon_mosso_volume_change_in_millilitres",
     "tests::balloon_field_strength_and_snapshot_replay",
     "tests::same_inputs_same_response",
+    "balloon_exact_tests::balloon_flow_at_two_seconds_matches_damped_oscillator",
+    "balloon_exact_tests::balloon_flow_peaks_at_pi_over_omega_d",
+    "balloon_exact_tests::balloon_flow_peak_overshoots_by_exp_minus_kappa_pi_over_two_omega_d",
+    "balloon_exact_tests::balloon_steady_deoxyhaemoglobin_matches_closed_form",
+    "balloon_exact_tests::balloon_steady_bold_at_3t_matches_stephan",
 ]

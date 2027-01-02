@@ -1,0 +1,96 @@
+{
+  "timestamp": "2027-01-02T05:27:44Z",
+  "title": "Balloon-model exact damped-oscillator flow peak and steady Stephan 3 T BOLD acceptance tests",
+  "feature": "Balloon-model blood flow overshoots to the exact damped-oscillator peak 1.5786 at π/ω_d = 5.694 s, and steady BOLD settles at Stephan's 0.025536 for sustained 1.5× flow",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe Balloon–Windkessel BOLD model (`crates/simbiguity-hemodynamics/src/balloon.rs`) is checked for rest (`balloon_rests_at_zero_bold`), for the steady venous volume under sustained flow (`balloon_steady_volume_follows_grubb`, v = f^α) and for field-strength and replay behaviour, all in `crates/simbiguity-hemodynamics/src/tests.rs`. Two exact results are not checked: how blood **flow** rises after a sustained stimulus switches on, and the steady **deoxyhaemoglobin and BOLD signal** that the fMRI demo plots.\n\n1. **The flow subsystem is linear and closed-form.** ds/dt = ε·u − κ·s − γ(f − 1), df/dt = s is a damped oscillator in f − 1. For a step of ε·u = γ·X starting at rest:\n\n   f(t) − 1 = X·[1 − e^{−κt/2}(cos ω_d t + (κ/2ω_d)·sin ω_d t)],  ω_d = √(γ − κ²/4)\n\n   With the Friston (2000) priors κ = 0.65 s⁻¹, γ = 0.41 s⁻¹ and X = 0.5: **ω_d = 0.551702 rad/s**. Flow peaks at **t = π/ω_d = 5.69437 s** at **f = 1 + X(1 + e^{−κπ/2ω_d}) = 1.578566**, a 15.7% overshoot, the flow undershoot/overshoot the model is known for. At t = 2 s, **f = 1.245120**.\n\n2. **The steady state is closed-form.** At sustained f, dv/dt = 0 gives v = f^α. Then dq/dt = 0 gives **q = f^α·E(f)/E₀** with E(f) = 1 − (1 − E₀)^{1/f}. At f = 1.5, α = 0.32, E₀ = 0.34: v = 1.138542, E = 0.241953, **q = 0.810218**. Put into Stephan et al. (2007) at 3 T (k₁ = 3.535116, k₂ = 0.1275, k₃ = 0.5, V₀ = 0.04), this gives **BOLD = 0.0255359**, a 2.55% signal rise.\n\n## Investigation\n\n- **Values** come from a scratch python3 check of the closed forms. A 1 ms RK4 integration of the full four-state ODE reproduced f(2 s) = 1.2451204, the peak 1.5785660 at t = 5.694 s, and the steady (v, q) = (1.1385424, 0.8102179).\n- **The engine's equations match.** `Balloon::derivatives` is exactly the four ODEs above. `BalloonParams::bold_coefficients` gives ν₀ = 40.3·(B₀/1.5), k₁ = 4.3·ν₀·E₀·TE, k₂ = ε_iv·r₀·E₀·TE and k₃ = 1 − ε_iv, which are (3.535116, 0.1275, 0.5) at the 3 T defaults. `Balloon::bold_signal(v, q)` applies V₀[k₁(1 − q) + k₂(1 − q/v) + k₃(1 − v)].\n- **Step size.** `max_stable_dt` is ~0.078 s for the defaults. The existing Grubb test steps at 0.05 s, and the tests here do too. RK4 at dt = 0.05 s with |λ|·dt ≲ 0.05 leaves a global error of ~1e-7 on f, well inside the bands.\n- **The flow peak needs sub-step timing.** The test samples f every 0.05 s and fits a parabola through the three samples around the maximum to locate t_peak and f_peak. The sampling error of the raw maximum alone would be ~f″·dt²/8 ≈ 5e-5.\n\n## Key Decisions\n\n- **The model changes, not the expected value.** The flow trajectory, q_ss and BOLD_ss are computed in the test from the closed forms. If a required row misses, check `derivatives`, the RK4 stages in `rk4_step` and `bold_coefficients` before touching a band.\n- **The flow rows isolate the linear subsystem.** They fail only if s or f is integrated wrongly, independent of the nonlinear v and q equations. The steady rows then check the nonlinear part.\n- **No existing check loosens.** `balloon_steady_volume_follows_grubb`, `balloon_rests_at_zero_bold` and the HRF tests keep their limits.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs` (new; registered as `#[cfg(test)] mod balloon_exact_tests;` in `crates/simbiguity-hemodynamics/src/lib.rs`, the same way `windkessel_exact_tests` is)\n\nHelper `step_response(u: f64, t_end: f64) -> Vec<BalloonState>` runs `Balloon::new()` with `BalloonInput::SetNeuralActivity(u)` at dt = 0.05 s, using u = 0.5·γ/ε (f_ss = 1.5).\n\n- `balloon_flow_at_two_seconds_matches_damped_oscillator`: f at t = 2.0 s.\n- `balloon_flow_peaks_at_pi_over_omega_d`: parabolic-fit time of the first flow maximum.\n- `balloon_flow_peak_overshoots_by_exp_minus_kappa_pi_over_two_omega_d`: parabolic-fit f at the first maximum.\n- `balloon_steady_deoxyhaemoglobin_matches_closed_form`: q after 120 s.\n- `balloon_steady_bold_at_3t_matches_stephan`: `state().bold` after 120 s, compared against V₀[k₁(1 − q) + k₂(1 − q/v) + k₃(1 − v)] evaluated at the closed-form v and q.\n\n### 2. Fix, if the tests fail\n\n**File**: `crates/simbiguity-hemodynamics/src/balloon.rs`\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-hemodynamics/capabilities/four-state-balloon-windkessel-bold-model.toml`\n\nAdd the closed-form flow step response (ω_d = √(γ − κ²/4), overshoot e^{−κπ/2ω_d}) and the steady q = f^α·E(f)/E₀ to `description`, and the new tests to `proves`.\n\n## Reused existing code\n\n- `Balloon::{new, apply, try_step, state, params, bold_signal}`, `BalloonParams::{friston_3t, bold_coefficients}`, `BalloonInput::SetNeuralActivity` (`crates/simbiguity-hemodynamics/src/balloon.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `balloon_flow_at_two_seconds_matches_damped_oscillator` | 1.245120 | ±1e-5 | required | 1 + X[1 − e^{−κt/2}(cos ω_d t + (κ/2ω_d) sin ω_d t)], X = 0.5, t = 2 s |\n| `balloon_flow_peaks_at_pi_over_omega_d` | 5.69437 s | ±0.01 s | required | π/√(γ − κ²/4), κ = 0.65, γ = 0.41 |\n| `balloon_flow_peak_overshoots_by_exp_minus_kappa_pi_over_two_omega_d` | 1.578566 | ±1e-4 | required | 1 + X(1 + e^{−κπ/2ω_d}) |\n| `balloon_steady_deoxyhaemoglobin_matches_closed_form` | 0.810218 | ±1e-5 | required | f^α(1 − (1 − E₀)^{1/f})/E₀ at f = 1.5 |\n| `balloon_steady_bold_at_3t_matches_stephan` | 0.0255359 | ±1e-6 | required | V₀[k₁(1 − q) + k₂(1 − q/v) + k₃(1 − v)] at 3 T, TE = 30 ms |\n\n## Scenarios to Demonstrate\n\n- The hemodynamics demo with a sustained stimulus switched on: blood flow overshoots to 1.58× baseline at 5.7 s before settling at 1.5×, and the BOLD trace levels off at a 2.55% rise",
+  "description": "Added closed-form acceptance tests in crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs (registered in crates/simbiguity-hemodynamics/src/lib.rs) verifying the Balloon-Windkessel model's damped-oscillator blood flow step response at t = 2.0 s (1.245120 +/- 1e-5), three-point parabolic first peak timing (pi/omega_d = 5.69437 s +/- 0.01 s) and peak overshoot (1.578566 +/- 1e-4), steady deoxyhaemoglobin q at 120 s (0.810218 +/- 1e-5), and steady Stephan et al. (2007) 3 T BOLD signal (0.0255359 +/- 1e-6) under sustained 1.5x flow, plus a boundary-identity test for the extracted closed-form and parabolic helpers. Updated crates/simbiguity-hemodynamics/capabilities/four-state-balloon-windkessel-bold-model.toml with the closed-form laws and proves entries. All 36 tests in simbiguity-hemodynamics pass. SCOPE VERDICT: Delivered 7 of 7 applicable deliverables (plan-1-0950-acceptance-tests, plan-3-0950-capability-text, plan-value-0950-balloon-flow-at-two-seconds, plan-value-0950-balloon-flow-peaks-at-pi-over, plan-value-0950-balloon-flow-peak-overshoots-by, plan-value-0950-balloon-steady-deoxyhaemoglobin, plan-value-0950-balloon-steady-bold-at-3t) — all 7 rows are marked decided by agent under the waived check-in (never user-confirmed). None deferred; conditional row plan-2-0950-fix-if-the-tests-fail (Fix, if the tests fail) remained open/not-applicable because existing balloon.rs passed every acceptance test without edits.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing, 1 not applicable — 43s, 29358 tokens\n  - `plan-1-0950-acceptance-tests`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:15)\n  - `plan-2-0950-fix-if-the-tests-fail`: not-applicable (absent) — Conditional on the acceptance tests failing; the plan notes balloon.rs already matches the closed-form equations and all five acceptance tests were added without modifying balloon.rs.\n  - `plan-3-0950-capability-text`: delivered (crates/simbiguity-hemodynamics/capabilities/four-state-balloon-windkessel-bold-model.toml:3)\n  - `plan-value-0950-balloon-flow-at-two-seconds`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:138)\n  - `plan-value-0950-balloon-flow-peaks-at-pi-over`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:169)\n  - `plan-value-0950-balloon-flow-peak-overshoots-by`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:193)\n  - `plan-value-0950-balloon-steady-deoxyhaemoglobin`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:217)\n  - `plan-value-0950-balloon-steady-bold-at-3t`: delivered (crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs:244)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/balloon-model-blood-flow-overshoots-to-the-exact-damped-oscillator-peak-1-5786-at-d-5-694-s-and-steady-bold-settles-at.md\t.codeyam/plans/completed/balloon-model-blood-flow-overshoots-to-the-exact-damped-oscillator-peak-1-5786-at-d-5-694-s-and-steady-bold-settles-at.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/capabilities/four-state-balloon-windkessel-bold-model.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/src/balloon_exact_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 4,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 3843,
+    "passed": 3725,
+    "failed": 4,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 115,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3701,
+        "passed": 3701
+      },
+      {
+        "name": "node-browser",
+        "total": 25,
+        "passed": 24
+      },
+      {
+        "name": "realtime-budget",
+        "total": 9,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

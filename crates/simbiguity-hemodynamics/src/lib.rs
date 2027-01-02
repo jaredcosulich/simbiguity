@@ -73,6 +73,8 @@ pub use windkessel::{
 };
 
 #[cfg(test)]
+mod balloon_exact_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod windkessel_exact_tests;

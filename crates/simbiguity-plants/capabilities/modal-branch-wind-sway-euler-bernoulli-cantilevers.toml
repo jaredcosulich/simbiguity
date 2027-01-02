@@ -1,8 +1,8 @@
 [[capability]]
 name = "Modal branch wind sway (Euler-Bernoulli cantilevers)"
-description = "Each branch segment oscillates at its first Euler-Bernoulli cantilever bending mode driven by aerodynamic drag (1/2 rho C_d A v^2) from wood modulus and density in simbiguity-materials, stepped analytically and coupled parent-to-child so outer twigs flutter faster and saplings bend far more than old oak trunks."
+description = "Each branch segment oscillates at its first Euler-Bernoulli cantilever bending mode driven by aerodynamic drag (1/2 rho C_d A v^2) from wood modulus and density in simbiguity-materials, stepped analytically with exact forced-response amplification 1/sqrt((1 - r^2)^2 + (2*zeta*r)^2) and phase lag atan2(2*zeta*r, 1 - r^2) under periodic gusts, and coupled parent-to-child so outer twigs flutter faster and saplings bend far more than old oak trunks."
 demo = "demos/garden/#scene=birch-breeze"
-model = "Tapered circular cantilever first-mode natural frequency f1 = (1.875^2 / 2pi) * sqrt(E I / (rho A L^4)) with exact closed-form damped harmonic oscillator stepping (Stam 1997; Habel et al. 2009) and hierarchical parent-tip displacement and acceleration coupling."
+model = "Tapered circular cantilever first-mode natural frequency f1 = (1.875^2 / 2pi) * sqrt(E I / (rho A L^4)) with exact closed-form damped harmonic oscillator stepping (Stam 1997; Habel et al. 2009), steady-state forced magnification 1/sqrt((1 - r^2)^2 + (2*zeta*r)^2), and hierarchical parent-tip displacement and acceleration coupling."
 assumptions = [
     "Each branch segment is represented by its fundamental bending mode in two orthogonal transverse axes without torsional or higher-harmonic modes.",
     "Foliage drag uses a sheltered effective frontal area and a constant streamlined drag coefficient.",
@@ -12,4 +12,14 @@ references = [
     { title = "Stam, Stochastic dynamics: simulating the effects of turbulence on flexible structures, Eurographics 1997", url = "https://doi.org/10.1111/1467-8659.00150" },
     { title = "Habel, Kusternig & Wimmer, Physically Guided Animation of Trees, Eurographics 2009", url = "https://doi.org/10.1111/j.1467-8659.2009.01391.x" },
 ]
-proves = ["tests::cantilever_first_mode_frequency", "tests::exact_oscillator_update_conserves_energy_undamped", "tests::static_deflection_matches_drag_load"]
+proves = [
+    "tests::cantilever_first_mode_frequency",
+    "tests::exact_oscillator_update_conserves_energy_undamped",
+    "tests::static_deflection_matches_drag_load",
+    "tests/modal_resonance::resonant_gusts_amplify_a_branch_by_one_over_two_zeta",
+    "tests/modal_resonance::resonant_response_lags_the_load_by_a_quarter_cycle",
+    "tests/modal_resonance::slow_gusts_amplify_by_the_exact_factor_below_resonance",
+    "tests/modal_resonance::fast_gusts_are_filtered_above_resonance",
+    "tests/modal_resonance::heavier_damping_lowers_the_resonant_peak",
+    "tests/modal_resonance::resonance_holds_at_a_sixty_hertz_frame_rate",
+]

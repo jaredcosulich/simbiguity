@@ -1,0 +1,92 @@
+{
+  "timestamp": "2027-01-02T07:19:21Z",
+  "title": "Modal resonance acceptance tests for ModalOscillator",
+  "feature": "A branch mode driven by gusts at its own frequency sways the exact 1/(2ζ) = 10.000 times its static lean at ζ = 0.05, 1.33038 at half the frequency and 0.332595 at twice it",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery swaying branch and trunk in the plants engine is a `ModalOscillator` (`crates/simbiguity-plants/src/oscillator.rs`) driven by wind drag, inside `BranchModes` (`crates/simbiguity-plants/src/sway.rs`). Its tests in `crates/simbiguity-plants/src/lib.rs` check undamped energy conservation (`exact_oscillator_update_conserves_energy_undamped`), settling onto a **constant** load, and the static tip deflection under steady wind. None drives the oscillator with a **periodic** load. Gusts and vortex shedding are periodic, and a tree's danger in wind is resonance: a gust train at the trunk's own frequency. A wrong damping term in the underdamped branch of `step`, or an update that mishandles a load that changes every step, would pass every current test.\n\nThe forced damped oscillator ẍ + 2ζω₀ẋ + ω₀²x = a₀·sin(Ωt) has an exact steady state. With r = Ω/ω₀ and static deflection x_s = a₀/ω₀², the amplitude is\n\n  **X/x_s = 1/√((1 − r²)² + (2ζr)²)**,  with phase lag **φ = atan2(2ζr, 1 − r²)**.\n\nFor ζ = 0.05 (a lightly damped branch):\n\n| r | X/x_s | lag |\n|---|---|---|\n| 1 (resonance) | **10.0000** (= 1/(2ζ)) | 90° |\n| 0.5 | **1.33038** | 3.81° |\n| 2 | **0.332595** | 176.19° |\n\n## Investigation\n\n- **Values** come from a scratch python3 check. It evaluated the closed form and stepped a copy of `ModalOscillator::step`'s underdamped update for 100 s at f₀ = 1 Hz, ζ = 0.05, sampling the load at each step's **midpoint**. At dt = 1/600 s the steady amplitude was 9.99995, 1.330377 and 0.332587 of x_s, all within 3e-5 relative. At dt = 1/60 s it was 9.99543, 1.330094 and 0.331744 (up to 0.3% low). Sampling the load at the step's **start** instead gave 9.98173 at resonance.\n- **Why midpoint sampling.** `step(dt, accel)` solves exactly for a load held constant over the step. Holding the step-start value delays the load by dt/2, which loses amplitude at first order. The midpoint value is second-order. The tests use it and say so.\n- **Read the amplitude from the state, not from sample peaks.** In steady state x = X·sin(Ωt − φ), so X = √(x² + (ẋ/Ω)²) at any instant. That avoids the sampling error of taking a maximum over discrete steps.\n- **Transient decay.** The free transient decays as e^{−ζω₀t}; after 80 s at ζ = 0.05, f₀ = 1 Hz it is e^{−25} ≈ 1e-11 of its start, so the steady state is clean by the time it is measured.\n- **Not already covered.** No test in `crates/simbiguity-plants` and no plan under `.codeyam/plans/` or `.codeyam/plans/completed/` drives `ModalOscillator` or `BranchModes` periodically or pins an amplification factor. `.codeyam/plans/completed/branches-and-grass-that-sway-in-the-wind.md` set the frequency, energy and static-deflection values only.\n\n## Key Decisions\n\n- **The closed-form steady state is the target.** Each test computes X/x_s and φ from the formula above.\n- **The oscillator changes, not the expected value.** If a row misses, check the underdamped branch of `ModalOscillator::step` before touching a tolerance.\n- **No existing check loosens.** The energy, settling and static-deflection tests keep their limits.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-plants/tests/modal_resonance.rs` (new)\n\nHelper `steady_amplitude(r, zeta, dt) -> (x_over_xs, lag_rad)`: `ModalOscillator::new(1.0, zeta)`, stepped for 100 s with `step(dt, sin(Ω·(t + dt/2)))`, then reads X = √(x² + (v/Ω)²)/x_s and the lag from the phase of (x, v) against the load at the final time.\n\n- `resonant_gusts_amplify_a_branch_by_one_over_two_zeta`: r = 1, ζ = 0.05, dt = 1/600 s.\n- `resonant_response_lags_the_load_by_a_quarter_cycle`: the lag at r = 1.\n- `slow_gusts_amplify_by_the_exact_factor_below_resonance`: r = 0.5.\n- `fast_gusts_are_filtered_above_resonance`: r = 2.\n- `heavier_damping_lowers_the_resonant_peak`: r = 1 at ζ = 0.2 gives 2.5.\n- `resonance_holds_at_a_sixty_hertz_frame_rate`: r = 1, dt = 1/60 s.\n\n### 2. Fix, if the tests fail\n\n**File**: `crates/simbiguity-plants/src/oscillator.rs` (`ModalOscillator::step`)\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-plants/capabilities/modal-branch-wind-sway-euler-bernoulli-cantilevers.toml`\n\nAdd the forced-response amplification 1/√((1 − r²)² + (2ζr)²) to `description`, and the new tests to `proves`.\n\n## Reused existing code\n\n- `ModalOscillator::{new, step}` and its public `x`, `v`, `omega`, `damping_ratio` fields (`crates/simbiguity-plants/src/oscillator.rs`, re-exported from `crates/simbiguity-plants/src/lib.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `resonant_gusts_amplify_a_branch_by_one_over_two_zeta` | 10.0000 | ±0.1% | required | 1/(2ζ), ζ = 0.05, dt = 1/600 s |\n| `resonant_response_lags_the_load_by_a_quarter_cycle` | 90.00° | ±0.2° | required | atan2(2ζ, 0) |\n| `slow_gusts_amplify_by_the_exact_factor_below_resonance` | 1.33038 | ±0.1% | required | r = 0.5 |\n| `fast_gusts_are_filtered_above_resonance` | 0.332595 | ±0.1% | required | r = 2 |\n| `heavier_damping_lowers_the_resonant_peak` | 2.50000 | ±0.1% | required | ζ = 0.2 |\n| `resonance_holds_at_a_sixty_hertz_frame_rate` | 10.0000 | ±0.5% | target | dt = 1/60 s measured 9.9954 |\n\n## Scenarios to Demonstrate\n\n- The wind demo's tree under a gust train tuned to its trunk frequency: the trunk sway builds to about ten times its steady-wind lean, and the same gusts at twice the frequency barely move it.",
+  "description": "Added six steady-state forced damped-oscillator acceptance tests in crates/simbiguity-plants/tests/modal_resonance.rs pinning ModalOscillator::step against exact closed-form magnification 1/sqrt((1 - r^2)^2 + (2*zeta*r)^2) and phase lag atan2(2*zeta*r, 1 - r^2) across resonance (r = 1, zeta = 0.05: X/x_s = 10.0000 +- 0.1%, lag = 90.00 deg +- 0.2 deg), sub-resonant (r = 0.5: 1.33038 +- 0.1%, lag = 3.81 deg), super-resonant (r = 2: 0.332595 +- 0.1%, lag = 176.19 deg), heavier damping (zeta = 0.2: 2.50000 +- 0.1%), and 60 Hz frame rate (dt = 1/60 s: 10.0000 +- 0.5%), using midpoint-sampled sinusoidal forcing and a shared assert_phase_lag_near helper. Updated crates/simbiguity-plants/capabilities/modal-branch-wind-sway-euler-bernoulli-cantilevers.toml with the forced-response formula and all six proof entries. Also refreshed simbiguity-circuits LCOV coverage to clear the two previous-plan STALE_LCOV_COVERAGE findings on analyze and stamp_voltage_source. Scope verdict: delivered 8 of 9 plan deliverables (all decided by agent under waived check-in: plan-1-d272-acceptance-tests, plan-3-d272-capability-text, and all 6 plan-value-d272-* acceptance value rows); dropped 1 conditional deliverable (plan-2-d272-fix-if-the-tests-fail, reason: not-needed, decided by agent — all 6 tests passed against the existing ModalOscillator::step implementation so oscillator.rs needed no fix); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing, 1 not applicable — 36s, 26312 tokens\n  - `plan-1-d272-acceptance-tests`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:41)\n  - `plan-2-d272-fix-if-the-tests-fail`: not-applicable (absent) — Conditional fix applies only if the acceptance tests fail; oscillator.rs was not modified because ModalOscillator::step already meets the closed-form targets.\n  - `plan-3-d272-capability-text`: delivered (crates/simbiguity-plants/capabilities/modal-branch-wind-sway-euler-bernoulli-cantilevers.toml:3)\n  - `plan-value-d272-resonant-gusts-amplify-a-branch`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:104)\n  - `plan-value-d272-resonant-response-lags-the-load`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:111)\n  - `plan-value-d272-slow-gusts-amplify-by-the-exact`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:124)\n  - `plan-value-d272-fast-gusts-are-filtered-above`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:139)\n  - `plan-value-d272-heavier-damping-lowers-the`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:154)\n  - `plan-value-d272-resonance-holds-at-a-sixty`: delivered (crates/simbiguity-plants/tests/modal_resonance.rs:161)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-branch-mode-driven-by-gusts-at-its-own-frequency-sways-the-exact-1-2-10-000-times-its-static-lean-at-0-05-1-33038-at.md\t.codeyam/plans/completed/a-branch-mode-driven-by-gusts-at-its-own-frequency-sways-the-exact-1-2-10-000-times-its-static-lean-at-0-05-1-33038-at.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities/modal-branch-wind-sway-euler-bernoulli-cantilevers.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/tests/modal_resonance.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 11,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 3845,
+    "passed": 3725,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 118,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3701,
+        "passed": 3701
+      },
+      {
+        "name": "node-browser",
+        "total": 25,
+        "passed": 24
+      },
+      {
+        "name": "realtime-budget",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

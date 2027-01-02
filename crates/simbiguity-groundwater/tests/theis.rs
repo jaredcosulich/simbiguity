@@ -2,110 +2,15 @@
 //! for `simbiguity-groundwater`, validating `exponential_integral_e1`,
 //! `theis_drawdown`, and `Aquifer::step_transient` against analytical laws.
 
+mod support;
+
 use std::f64::consts::PI;
 
-use simbiguity_groundwater::{
-    exponential_integral_e1, theis_drawdown, Aquifer, AquiferConfig, AquiferMode, GroundwaterError,
-    Well,
+use simbiguity_groundwater::{exponential_integral_e1, theis_drawdown, GroundwaterError};
+use support::{
+    cardinal_ring_drawdown, confined_theis_aquifer, geometric_schedule, run_schedule_to_targets,
+    DX_M, GRID_MID, GRID_N, INITIAL_HEAD_M, PUMPING_Q_M3_S, STORATIVITY, TRANSMISSIVITY_M2_S,
 };
-
-const GRID_N: usize = 251;
-const GRID_MID: usize = GRID_N / 2;
-const DX_M: f64 = 2.0;
-const CONDUCTIVITY_M_S: f64 = 1.0e-4;
-const THICKNESS_M: f64 = 20.0;
-const TRANSMISSIVITY_M2_S: f64 = CONDUCTIVITY_M_S * THICKNESS_M; // 2e-3 m^2/s
-const STORATIVITY: f64 = 1.0e-2;
-const PUMPING_Q_M3_S: f64 = 0.01;
-const INITIAL_HEAD_M: f64 = 50.0;
-
-/// Constructs a homogeneous confined `n × n` aquifer at uniform `initial_head_m`
-/// with fixed perimeter heads and a single central pumping well of rate `q_m3_s`.
-fn confined_theis_aquifer(
-    n: usize,
-    dx: f64,
-    storativity: f64,
-    initial_head_m: f64,
-    q_m3_s: f64,
-) -> Aquifer {
-    let mut cfg = AquiferConfig::new(
-        n,
-        n,
-        dx,
-        AquiferMode::Confined {
-            thickness_m: THICKNESS_M,
-        },
-        CONDUCTIVITY_M_S,
-    );
-    cfg.initial_head_m = initial_head_m;
-    cfg.storativity = storativity;
-    let mut aq = Aquifer::new(cfg).expect("confined Theis aquifer constructs");
-    for r in 0..n {
-        for c in 0..n {
-            if r == 0 || r == n - 1 || c == 0 || c == n - 1 {
-                aq.set_fixed_head(c, r, Some(initial_head_m))
-                    .expect("perimeter fixed head");
-            }
-        }
-    }
-    let mid = n / 2;
-    aq.add_well(Well::new(mid, mid, q_m3_s, 0.15).expect("central well"))
-        .expect("add central well");
-    aq
-}
-
-/// Computes the 4-point cardinal ring-averaged drawdown `initial_head_m - h(r)`
-/// at cell offset `d` (`r = d * dx`) from `(center, center)`.
-fn cardinal_ring_drawdown(aq: &Aquifer, center: usize, d: usize, initial_head_m: f64) -> f64 {
-    let avg_head = 0.25
-        * (aq.head_at(center + d, center).unwrap()
-            + aq.head_at(center - d, center).unwrap()
-            + aq.head_at(center, center + d).unwrap()
-            + aq.head_at(center, center - d).unwrap());
-    initial_head_m - avg_head
-}
-
-/// Builds a geometrically growing backward-Euler step schedule starting at
-/// `dt0_s` with per-step factor `growth` that lands exactly on every ascending
-/// checkpoint in `targets_s`.
-fn geometric_schedule(dt0_s: f64, growth: f64, targets_s: &[f64]) -> Vec<f64> {
-    let mut steps = Vec::new();
-    let mut t = 0.0;
-    let mut dt = dt0_s;
-    for &target in targets_s {
-        while t + 1.0e-9 < target {
-            let rem = target - t;
-            let step = if rem <= dt * (1.0 + 1.0e-9) { rem } else { dt };
-            steps.push(step);
-            t += step;
-            dt *= growth;
-        }
-    }
-    steps
-}
-
-/// Advances `aq` through `steps`, recording the cumulative elapsed time and
-/// calling `on_checkpoint` whenever a step lands on a time in `targets_s`.
-fn run_schedule_to_targets<F>(aq: &mut Aquifer, steps: &[f64], targets_s: &[f64], mut on_hit: F)
-where
-    F: FnMut(usize, f64, &Aquifer),
-{
-    let mut t = 0.0;
-    let mut next_target = 0;
-    for &dt in steps {
-        aq.step_transient(dt).expect("transient step succeeds");
-        t += dt;
-        if next_target < targets_s.len() && (t - targets_s[next_target]).abs() <= 1.0e-6 {
-            on_hit(next_target, t, aq);
-            next_target += 1;
-        }
-    }
-    assert_eq!(
-        next_target,
-        targets_s.len(),
-        "schedule must hit every target time"
-    );
-}
 
 /// Verifies `exponential_integral_e1` against Abramowitz & Stegun / Theis
 /// tabulated values (including `W(0.01) = 4.0379` within 1e-5 relative error
@@ -242,7 +147,8 @@ fn exponential_integral_e1_matches_tables() {
 /// matches `theis_drawdown` within `±3%` relative error.
 #[test]
 fn grid_well_matches_theis() {
-    let mut aq = confined_theis_aquifer(GRID_N, DX_M, STORATIVITY, INITIAL_HEAD_M, PUMPING_Q_M3_S);
+    let (mut aq, _) =
+        confined_theis_aquifer(GRID_N, DX_M, STORATIVITY, INITIAL_HEAD_M, PUMPING_Q_M3_S);
     let targets = [7_200.0, 14_400.0, 21_600.0]; // 2 h, 4 h, 6 h
     let radii_cells: [(usize, f64); 3] = [(5, 10.0), (25, 50.0), (50, 100.0)];
 
@@ -282,7 +188,8 @@ fn grid_well_matches_theis() {
 /// time matches `ln(10) · Q / (4πT) ≈ 0.9163 m/decade` within `±2%`.
 #[test]
 fn late_drawdown_follows_cooper_jacob_slope() {
-    let mut aq = confined_theis_aquifer(GRID_N, DX_M, STORATIVITY, INITIAL_HEAD_M, PUMPING_Q_M3_S);
+    let (mut aq, _) =
+        confined_theis_aquifer(GRID_N, DX_M, STORATIVITY, INITIAL_HEAD_M, PUMPING_Q_M3_S);
     let t1 = 6_000.0; // u(10 m) = 0.0208
     let t2 = 24_000.0; // u(10 m) = 0.0052, u(250 m) = 3.255 >= 3.0
     let targets = [t1, t2];
@@ -320,7 +227,7 @@ fn theis_error_shrinks_when_steps_halve() {
         .collect();
 
     let run_err = |steps: &[f64]| -> f64 {
-        let mut aq =
+        let (mut aq, _) =
             confined_theis_aquifer(GRID_N, DX_M, STORATIVITY, INITIAL_HEAD_M, PUMPING_Q_M3_S);
         let mut sim_s = 0.0;
         run_schedule_to_targets(&mut aq, steps, &[target_t], |_idx, _t, aquifer| {

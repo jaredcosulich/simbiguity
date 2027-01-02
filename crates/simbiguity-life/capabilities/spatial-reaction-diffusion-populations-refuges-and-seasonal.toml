@@ -1,6 +1,6 @@
 [[capability]]
 name = "Spatial reaction–diffusion populations, refuges, and seasonal migration"
-description = "2D reaction–diffusion population engine on a plain-data habitat grid supporting Fisher–KPP invasion waves at speed 2√(rD), Rosenzweig–MacArthur predator–prey spirals and patches, predator-free prey refuges that prevent collapse, habitat-gradient migration, and seeded demographic noise."
+description = "2D reaction–diffusion population engine on a plain-data habitat grid supporting exact 2D heat-kernel spreading from a point release (per-axis variance σ² = 2·D·t, mean-square distance ⟨r²⟩ = 4·D·t, peak density N/(4πDt), and half-mass radius R½ = √(4Dt·ln 2) across both explicit 5-point and implicit ADI paths), Fisher–KPP invasion waves at speed 2√(rD), Rosenzweig–MacArthur predator–prey spirals and patches, predator-free prey refuges that prevent collapse, habitat-gradient migration, and seeded demographic noise."
 demo = "demos/life/#scene=spatial"
 model = "Explicit CFL-substepped conservative finite-volume diffusion and upwind carrying-capacity gradient advection coupled with local RK4 reaction laws (Fisher–KPP logistic, Lotka–Volterra, Rosenzweig–MacArthur Holling Type II, and Conservatory Garden) and optional PCG32 demographic noise."
 assumptions = [
@@ -18,4 +18,11 @@ proves = [
     "tests/spatial_acceptance::fisher_invasion_wave_speed",
     "tests/spatial_acceptance::populations_conserved_by_diffusion",
     "tests/spatial_acceptance::refuge_raises_minimum_prey",
+    "tests/spatial_diffusion_kernel::released_herd_variance_grows_as_two_d_t_explicit",
+    "tests/spatial_diffusion_kernel::released_herd_variance_grows_as_two_d_t_adi",
+    "tests/spatial_diffusion_kernel::released_herd_mean_square_distance_is_four_d_t",
+    "tests/spatial_diffusion_kernel::released_herd_centre_stays_put",
+    "tests/spatial_diffusion_kernel::released_herd_centre_density_matches_heat_kernel",
+    "tests/spatial_diffusion_kernel::half_the_herd_lies_within_root_four_d_t_ln_two",
+    "tests/spatial_diffusion_kernel::variance_doubles_when_time_doubles",
 ]

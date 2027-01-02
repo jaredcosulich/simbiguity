@@ -4816,9 +4816,10 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers",
         "crates/simbiguity-flocks/src/vicsek.rs::compute_order_parameter"
       ],
@@ -4830,9 +4831,9 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers",
         "crates/simbiguity-flocks/src/vicsek.rs::wrap_periodic"
       ],
@@ -4844,9 +4845,9 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers"
       ],
       "imports": [],
@@ -4913,6 +4914,8 @@
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::snapshot",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::standard",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
+        "crates/simbiguity-flocks/tests/vicsek_random_walk.rs::lone_vicsek_heading_never_changes_at_zero_noise",
+        "crates/simbiguity-flocks/tests/vicsek_random_walk.rs::run_lone_walker",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -4935,12 +4938,14 @@
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekInput",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekInput::SetNoise",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekInput::SetSpeed",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::apply",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::eq",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::grid",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::next_theta",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::noise",
@@ -4965,6 +4970,7 @@
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::speed",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::steps",
         "crates/simbiguity-flocks/src/vicsek.rs::compute_order_parameter",
+        "crates/simbiguity-flocks/src/vicsek.rs::min_image_delta",
         "crates/simbiguity-flocks/src/vicsek.rs::state",
         "crates/simbiguity-flocks/src/vicsek.rs::wrap_angle",
         "crates/simbiguity-flocks/src/vicsek.rs::wrap_periodic",
@@ -4975,10 +4981,47 @@
       ],
       "name": "VicsekSim"
     },
+    "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents": {
+      "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+      "importedBy": [
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once"
+      ],
+      "imports": [
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::theta",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::x",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::y",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::next_theta",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::order_parameter",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::box_size",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::order_parameter",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::speed",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::steps",
+        "crates/simbiguity-flocks/src/vicsek.rs::state",
+        "crates/simbiguity-flocks/src/vicsek.rs::wrap_periodic",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "VicsekSim::advance_agents",
+      "namedMethods": [
+        "iter",
+        "iter_mut",
+        "len",
+        "zip"
+      ]
+    },
     "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents": {
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
@@ -5022,6 +5065,8 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
@@ -5080,6 +5125,7 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once"
@@ -5088,6 +5134,33 @@
         "crates/simbiguity-flocks/src/periodic_grid.rs::PeriodicGrid2D"
       ],
       "name": "VicsekSim::grid"
+    },
+    "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading": {
+      "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+      "importedBy": [
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once"
+      ],
+      "imports": [
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::theta",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::grid",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::positions_buf",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::trig_buf",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::box_size",
+        "crates/simbiguity-flocks/src/vicsek.rs::min_image_delta",
+        "crates/simbiguity-flocks/src/vicsek.rs::state",
+        "crates/simbiguity-math/src/float.rs::atan2"
+      ],
+      "inherentMethod": true,
+      "name": "VicsekSim::mean_neighbour_heading",
+      "namedMethods": [
+        "for_each_candidate"
+      ]
     },
     "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new": {
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
@@ -5146,6 +5219,7 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
@@ -5179,9 +5253,9 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::order_parameter"
       ],
@@ -5198,6 +5272,7 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
@@ -5291,11 +5366,13 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::apply",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::eq",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::noise",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::order_parameter",
@@ -5323,12 +5400,14 @@
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekInput::SetNoise",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekInput::SetSpeed",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::apply",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::eq",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::grid",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::next_theta",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::noise",
@@ -5350,6 +5429,7 @@
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::speed",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::steps",
         "crates/simbiguity-flocks/src/vicsek.rs::compute_order_parameter",
+        "crates/simbiguity-flocks/src/vicsek.rs::min_image_delta",
         "crates/simbiguity-flocks/src/vicsek.rs::state",
         "crates/simbiguity-flocks/src/vicsek.rs::wrap_angle",
         "crates/simbiguity-flocks/src/vicsek.rs::wrap_periodic",
@@ -5385,45 +5465,33 @@
       ],
       "imports": [
         "crates/simbiguity-flocks/src/neighbours/mod.rs::resize_buf",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::theta",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::x",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::y",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::grid",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::next_theta",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::noise",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::order_parameter",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::positions_buf",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::rng",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::trig_buf",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::noise",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::order_parameter",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::radius",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::speed",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekState::steps",
         "crates/simbiguity-flocks/src/vicsek.rs::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::wrap_angle",
-        "crates/simbiguity-flocks/src/vicsek.rs::wrap_periodic",
-        "crates/simbiguity-math/src/float.rs::atan2",
-        "crates/simbiguity-math/src/float.rs::sin_cos",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-flocks/src/vicsek.rs::wrap_angle"
       ],
       "inherentMethod": true,
       "name": "VicsekSim::step_once",
       "namedMethods": [
-        "for_each_candidate",
-        "iter",
-        "iter_mut",
+        "advance_agents",
         "len",
+        "mean_neighbour_heading",
         "next_f64",
         "rebuild",
-        "sync_buffers",
-        "zip"
+        "sync_buffers"
       ]
     },
     "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers": {
@@ -5458,9 +5526,9 @@
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::sync_buffers"
       ],
       "imports": [],
@@ -5496,7 +5564,9 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
@@ -5514,7 +5584,9 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
@@ -5547,10 +5619,10 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::order_parameter",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState"
       ],
       "imports": [
@@ -5574,10 +5646,10 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::apply",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState"
       ],
       "imports": [],
@@ -5587,9 +5659,9 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekState"
       ],
       "imports": [],
@@ -5617,15 +5689,27 @@
         "len"
       ]
     },
+    "crates/simbiguity-flocks/src/vicsek.rs::min_image_delta": {
+      "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
+      "importedBy": [
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state"
+      ],
+      "imports": [],
+      "name": "min_image_delta"
+    },
     "crates/simbiguity-flocks/src/vicsek.rs::state": {
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::agents",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::apply",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::box_size",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::clone",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::eq",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::mean_neighbour_heading",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::new",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::noise",
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::order_parameter",
@@ -5654,8 +5738,8 @@
       "filePath": "crates/simbiguity-flocks/src/vicsek.rs",
       "importedBy": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state",
-        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::step_once"
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::advance_agents",
+        "crates/simbiguity-flocks/src/vicsek.rs::VicsekSim::state"
       ],
       "imports": [
         "crates/simbiguity-flocks/src/vicsek.rs::VicsekAgent::x",
@@ -6073,6 +6157,7 @@
         "crates/simbiguity-flocks/src/lib.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
+        "crates/simbiguity-flocks/tests/vicsek_random_walk.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/prelude.rs",

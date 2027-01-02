@@ -175,54 +175,62 @@ impl VicsekSim {
     pub fn step_once(&mut self) {
         let n = self.state.agents.len();
         let l = self.state.box_size;
-        let half_l = 0.5 * l;
         let r2 = self.state.radius * self.state.radius;
         let noise = self.state.noise;
-        let speed = self.state.speed;
 
         self.sync_buffers();
         self.grid.rebuild(&self.positions_buf, l, self.state.radius);
         resize_buf(&mut self.next_theta, n, 0.0);
 
         for i in 0..n {
-            let (xi, yi) = self.positions_buf[i];
-            let mut sum_sin = 0.0;
-            let mut sum_cos = 0.0;
-
-            self.grid.for_each_candidate(xi, yi, l, |j| {
-                let (xj, yj) = self.positions_buf[j];
-                let mut dx = xj - xi;
-                let mut dy = yj - yi;
-                if dx > half_l {
-                    dx -= l;
-                } else if dx < -half_l {
-                    dx += l;
-                }
-                if dy > half_l {
-                    dy -= l;
-                } else if dy < -half_l {
-                    dy += l;
-                }
-                if dx * dx + dy * dy <= r2 {
-                    let (sj, cj) = self.trig_buf[j];
-                    sum_sin += sj;
-                    sum_cos += cj;
-                }
-            });
-
-            let mean_angle = if sum_sin == 0.0 && sum_cos == 0.0 {
-                self.state.agents[i].theta
+            let mean_angle = self.mean_neighbour_heading(i, r2);
+            self.next_theta[i] = if noise > 0.0 {
+                let delta = (self.rng.next_f64() - 0.5) * noise;
+                wrap_angle(mean_angle + delta)
             } else {
-                atan2(sum_sin, sum_cos)
+                mean_angle
             };
-            let delta = if noise > 0.0 {
-                (self.rng.next_f64() - 0.5) * noise
-            } else {
-                0.0
-            };
-            self.next_theta[i] = wrap_angle(mean_angle + delta);
         }
 
+        self.advance_agents();
+    }
+
+    /// Computes the circular mean heading of all agents within periodic squared
+    /// distance `r2` of agent `i` (including `i`). Preserves `i`'s exact heading
+    /// when `i` has no other neighbour within `r2` or when neighbour headings cancel.
+    fn mean_neighbour_heading(&self, i: usize, r2: f64) -> f64 {
+        let l = self.state.box_size;
+        let half_l = 0.5 * l;
+        let (xi, yi) = self.positions_buf[i];
+        let mut sum_sin = 0.0;
+        let mut sum_cos = 0.0;
+        let mut count = 0usize;
+
+        self.grid.for_each_candidate(xi, yi, l, |j| {
+            let (xj, yj) = self.positions_buf[j];
+            let dx = min_image_delta(xj - xi, l, half_l);
+            let dy = min_image_delta(yj - yi, l, half_l);
+            if dx * dx + dy * dy <= r2 {
+                let (sj, cj) = self.trig_buf[j];
+                sum_sin += sj;
+                sum_cos += cj;
+                count += 1;
+            }
+        });
+
+        if count <= 1 || (sum_sin == 0.0 && sum_cos == 0.0) {
+            self.state.agents[i].theta
+        } else {
+            atan2(sum_sin, sum_cos)
+        }
+    }
+
+    /// Applies `next_theta` to all agents, advances their wrapped positions by
+    /// `speed`, and updates `order_parameter` and `steps`.
+    fn advance_agents(&mut self) {
+        let n = self.state.agents.len();
+        let l = self.state.box_size;
+        let speed = self.state.speed;
         let mut total_sin = 0.0;
         let mut total_cos = 0.0;
         for (agent, &theta) in self.state.agents.iter_mut().zip(self.next_theta.iter()) {
@@ -263,6 +271,19 @@ pub fn compute_order_parameter(agents: &[VicsekAgent]) -> f64 {
         sum_cos += c;
     }
     sqrt(sum_sin * sum_sin + sum_cos * sum_cos) / agents.len() as f64
+}
+
+/// Returns the signed minimum-image displacement in `[-l/2, l/2]` on a periodic
+/// axis of length `l` (with `half_l = 0.5 * l`).
+#[inline]
+fn min_image_delta(delta: f64, l: f64, half_l: f64) -> f64 {
+    if delta > half_l {
+        delta - l
+    } else if delta < -half_l {
+        delta + l
+    } else {
+        delta
+    }
 }
 
 /// Wraps a coordinate into `[0, l)` without relying on `std` float methods.
@@ -329,5 +350,118 @@ impl Snapshot for VicsekSim {
 
     fn restore(&mut self, snapshot: &VicsekSim) {
         *self = snapshot.clone();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+
+    use super::{min_image_delta, VicsekAgent, VicsekSim};
+
+    /// Verifies `min_image_delta` leaves interior offsets untouched and wraps
+    /// offsets crossing either periodic seam into `[-L/2, L/2]`.
+    #[test]
+    fn min_image_delta_wraps_periodic_displacements() {
+        let l = 10.0;
+        let half = 5.0;
+        assert_eq!(min_image_delta(0.0, l, half), 0.0);
+        assert_eq!(min_image_delta(2.5, l, half), 2.5);
+        assert_eq!(min_image_delta(-3.0, l, half), -3.0);
+        assert_eq!(min_image_delta(half, l, half), half);
+        assert_eq!(min_image_delta(-half, l, half), -half);
+        assert!((min_image_delta(9.7, l, half) - (-0.3)).abs() < 1e-12);
+        assert!((min_image_delta(-9.4, l, half) - 0.6).abs() < 1e-12);
+    }
+
+    /// Verifies `mean_neighbour_heading` preserves an isolated agent's heading
+    /// bit-identically (no `atan2(sin, cos)` ULP drift), averages neighbours across
+    /// periodic seams, ignores distant agents, and falls back on exact cancellation.
+    #[test]
+    fn mean_neighbour_heading_handles_isolated_periodic_and_cancelling_neighbours() {
+        // Isolated agent with an angle where `atan2(sin θ, cos θ)` drifts by 1 ULP.
+        let mut sim = VicsekSim::new(1, 0.01, 1.0, 0.3, 0.0, 3).expect("valid lone sim");
+        let theta0 = sim.state.agents[0].theta;
+        sim.sync_buffers();
+        sim.grid
+            .rebuild(&sim.positions_buf, sim.state.box_size, sim.state.radius);
+        assert_eq!(
+            sim.mean_neighbour_heading(0, 1.0).to_bits(),
+            theta0.to_bits(),
+            "isolated agent heading must stay bit-identical"
+        );
+
+        // Two agents across the periodic x-seam within r = 1.0, plus one far agent.
+        let mut pair = VicsekSim::new(3, 0.03, 1.0, 0.3, 0.0, 1).expect("valid 3-agent sim");
+        let l = pair.state.box_size;
+        pair.state.agents = alloc::vec![
+            VicsekAgent {
+                x: 0.2,
+                y: 5.0,
+                theta: 0.0,
+            },
+            VicsekAgent {
+                x: l - 0.2,
+                y: 5.0,
+                theta: FRAC_PI_2,
+            },
+            VicsekAgent {
+                x: 0.5 * l,
+                y: 0.5 * l,
+                theta: -1.234_567_89,
+            },
+        ];
+        pair.sync_buffers();
+        pair.grid
+            .rebuild(&pair.positions_buf, pair.state.box_size, pair.state.radius);
+        assert!((pair.mean_neighbour_heading(0, 1.0) - FRAC_PI_4).abs() < 1e-12);
+        assert_eq!(
+            pair.mean_neighbour_heading(2, 1.0).to_bits(),
+            (-1.234_567_89_f64).to_bits()
+        );
+
+        // Exact vector cancellation (`sum_sin == 0 && sum_cos == 0`) falls back to agent's own heading.
+        pair.state.agents[0].theta = 0.75;
+        pair.trig_buf[0] = (1.0, 0.0);
+        pair.trig_buf[1] = (-1.0, 0.0);
+        assert_eq!(
+            pair.mean_neighbour_heading(0, 1.0).to_bits(),
+            0.75_f64.to_bits()
+        );
+    }
+
+    /// Verifies `advance_agents` steps positions along `next_theta`, wraps across
+    /// both periodic boundaries, computes the order parameter, and increments `steps`.
+    #[test]
+    fn advance_agents_moves_wraps_and_updates_order_and_steps() {
+        let mut sim = VicsekSim::new(2, 0.02, 1.0, 0.5, 0.0, 1).expect("valid 2-agent sim");
+        let l = sim.state.box_size;
+        sim.state.agents = alloc::vec![
+            VicsekAgent {
+                x: l - 0.2,
+                y: 0.1,
+                theta: 0.0,
+            },
+            VicsekAgent {
+                x: 0.2,
+                y: 0.1,
+                theta: 0.0,
+            },
+        ];
+        sim.next_theta = alloc::vec![0.0, 0.0];
+        sim.advance_agents();
+
+        assert_eq!(sim.state.steps, 1);
+        assert!((sim.state.order_parameter - 1.0).abs() < 1e-12);
+        assert!((sim.state.agents[0].x - 0.3).abs() < 1e-12);
+        assert!((sim.state.agents[1].x - 0.7).abs() < 1e-12);
+
+        // Antiparallel headings yield zero order parameter and wrap below 0.
+        sim.state.agents[1].x = 0.1;
+        sim.next_theta = alloc::vec![0.0, PI];
+        sim.advance_agents();
+        assert_eq!(sim.state.steps, 2);
+        assert!(sim.state.order_parameter < 1e-12);
+        assert!((sim.state.agents[1].x - (l - 0.4)).abs() < 1e-12);
     }
 }

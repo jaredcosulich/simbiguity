@@ -1,6 +1,6 @@
 [[capability]]
 name = "Hardy-Weinberg equilibrium and exact seeded Wright-Fisher genetic drift"
-description = "Computes Hardy-Weinberg genotype expectations (p^2, 2pq, q^2), one-generation random mating, Wright's heterozygote deficit F, 1-df chi-squared tests, and multi-line exact Binomial(2N, p') Wright-Fisher genetic drift using BINV + BTPE sampling (reproducing 1/2N neutral fixation probability and ~4N conditional fixation time)."
+description = "Computes Hardy-Weinberg genotype expectations (p^2, 2pq, q^2), one-generation random mating, Wright's heterozygote deficit F, 1-df chi-squared tests, and multi-line exact Binomial(2N, p') Wright-Fisher genetic drift using BINV + BTPE sampling (reproducing 1/2N neutral fixation probability, ~4N conditional fixation time, and the exact finite-N mutation-drift heterozygosity balance h* = c(1 - a)/(2(1 - c*a)) with c = 1 - 1/(2N) and a = (1 - 2u)^2, approaching the diffusion limit 4Nu/(1 + 8Nu))."
 demo = "demos/evolution/#preset=drift-lab"
 model = "Discrete diploid Wright-Fisher Markov chain with exact seeded BINV (np < 10) and BTPE (Kachitvichyanukul & Schmeiser 1988) binomial sampling."
 assumptions = [
@@ -19,4 +19,9 @@ proves = [
     "tests/acceptance::neutral_fixation_time_near_4n",
     "tests/acceptance::evolution_deterministic_replay",
     "tests/acceptance::wright_fisher_10000_lines_generation",
+    "tests/mutation_drift::mutation_drift_heterozygosity_after_50_generations_matches_exact_recursion",
+    "tests/mutation_drift::mutation_drift_heterozygosity_after_100_generations_matches_exact_recursion",
+    "tests/mutation_drift::mutation_drift_stationary_heterozygosity_matches_closed_form",
+    "tests/mutation_drift::mutation_drift_mean_frequency_settles_at_nu_over_mu_plus_nu",
+    "tests/mutation_drift::mutation_drift_recursion_helper_matches_closed_form_fixed_point",
 ]

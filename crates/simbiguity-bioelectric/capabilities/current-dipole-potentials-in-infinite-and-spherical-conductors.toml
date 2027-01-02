@@ -1,6 +1,6 @@
 [[capability]]
 name = "Current dipole potentials in infinite and spherical conductors (EEG)"
-description = "A 10 nA·m current dipole in 0.33 S/m tissue produces 0.4921 µV at 7 cm along its axis; enclosing it in a homogeneous sphere multiplies a central dipole's surface potential by exactly 3, and concentric brain/CSF/skull/scalp shells blur and attenuate the scalp topography."
+description = "A 10 nA·m current dipole in 0.33 S/m tissue produces 0.4921 µV at 7 cm along its axis; enclosing it in a homogeneous sphere multiplies a central dipole's surface potential by exactly 3; adding a second concentric shell scales a central dipole by the exact ratio 3/(1 + 2q + 2k(1 − q)) (1.2910 under a resistive outer shell, 0.4975 under a conductive one), and the concentric four-shell brain/CSF/skull/scalp head scales it by 0.58799 (0.50257 µV) while blurring and attenuating the scalp topography."
 demo = "demos/bioelectric/#view=head&angle=90"
 model = "Quasi-static volume conduction (∇·(σ∇V) = ∇·J_p): infinite-medium point dipole V = p·r̂/(4πσr²), Brody/Yao closed-form homogeneous sphere, and Legendre multipole series with exact radial transfer across concentric isotropic shells."
 assumptions = [
@@ -17,4 +17,10 @@ proves = [
     "tests::central_dipole_surface_is_three_times_infinite",
     "tests::equal_shells_match_one_sphere",
     "tests::four_shell_skull_attenuates_scalp_potential",
+    "tests/concentric_shells::two_shell_resistive_outer_layer_ratio_matches_closed_form",
+    "tests/concentric_shells::two_shell_conductive_outer_layer_ratio_matches_closed_form",
+    "tests/concentric_shells::two_shell_equal_conductivity_ratio_is_one",
+    "tests/concentric_shells::four_shell_head_central_dipole_ratio_matches_boundary_value_solve",
+    "tests/concentric_shells::four_shell_head_central_dipole_scalp_potential_microvolts",
+    "tests/concentric_shells::central_dipole_shell_ratio_helper_matches_two_shell_closed_form",
 ]

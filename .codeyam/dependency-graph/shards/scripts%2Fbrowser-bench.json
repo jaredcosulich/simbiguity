@@ -340,7 +340,8 @@
         "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture",
         "scripts/browser-bench/demo-health-eval.js::isBlankFrame",
         "scripts/browser-bench/demo-health-metrics.js::__file_root__",
-        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport"
+        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport"
       ],
       "imports": [],
       "name": "DEMO_HEALTH_THRESHOLDS"
@@ -448,9 +449,9 @@
     "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture": {
       "filePath": "scripts/browser-bench/demo-health-eval.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js::buildFailedDemoEntry",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::__file_root__",
-        "scripts/browser-bench/demo-health.js::buildFailedDemoEntry",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep"
       ],
       "imports": [
@@ -465,8 +466,8 @@
     "scripts/browser-bench/demo-health-eval.js::findBrokenReadouts": {
       "filePath": "scripts/browser-bench/demo-health-eval.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::__file_root__",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo"
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/demo-health-eval.js::BROKEN_READOUT_PATTERNS"
@@ -505,7 +506,7 @@
     "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry": {
       "filePath": "scripts/browser-bench/demo-health-gallery.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
@@ -525,7 +526,7 @@
     "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture": {
       "filePath": "scripts/browser-bench/demo-health-gallery.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
       "imports": [
@@ -535,11 +536,45 @@
       ],
       "name": "saveGalleryCapture"
     },
+    "scripts/browser-bench/demo-health-measure.js::buildFailedDemoEntry": {
+      "filePath": "scripts/browser-bench/demo-health-measure.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture"
+      ],
+      "name": "buildFailedDemoEntry"
+    },
+    "scripts/browser-bench/demo-health-measure.js::measureSingleDemo": {
+      "filePath": "scripts/browser-bench/demo-health-measure.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture",
+        "scripts/browser-bench/demo-health-eval.js::findBrokenReadouts",
+        "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
+        "scripts/browser-bench/demo-health-measure.js::buildFailedDemoEntry",
+        "scripts/browser-bench/demo-health-metrics.js::__file_root__",
+        "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
+        "scripts/browser-bench/demo-health-probe.js::buildHealthProbeInitScript",
+        "scripts/browser-bench/demo-health-probe.js::capturePrimaryVisualPng",
+        "scripts/browser-bench/demo-health-probe.js::collectDomReadouts",
+        "scripts/browser-bench/demo-health-probe.js::driveDemoInteraction",
+        "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/walk.js::__file_root__"
+      ],
+      "name": "measureSingleDemo"
+    },
     "scripts/browser-bench/demo-health-metrics.js::__file_root__": {
       "filePath": "scripts/browser-bench/demo-health-metrics.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::__file_root__",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::parseDemoHealthArgs",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "site/integration/demo-health.test.js::__file_root__"
@@ -554,11 +589,23 @@
       ],
       "name": "__file_root__"
     },
+    "scripts/browser-bench/demo-health-metrics.js::assertMergeCompatibleReport": {
+      "filePath": "scripts/browser-bench/demo-health-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport",
+        "scripts/browser-bench/demo-health.js::__file_root__",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "assertMergeCompatibleReport"
+    },
     "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport": {
       "filePath": "scripts/browser-bench/demo-health-metrics.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport",
         "scripts/browser-bench/demo-health.js::__file_root__",
-        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/demo-health.js::assembleSweepReport",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [
@@ -569,11 +616,34 @@
       ],
       "name": "buildDemoHealthReport"
     },
-    "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs": {
+    "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport": {
       "filePath": "scripts/browser-bench/demo-health-metrics.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::__file_root__",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::assembleSweepReport",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health-entry.js::DEMO_HEALTH_THRESHOLDS",
+        "scripts/browser-bench/demo-health-metrics.js::assertMergeCompatibleReport",
+        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::orderMergedDemoItems"
+      ],
+      "name": "mergeDemoHealthReport"
+    },
+    "scripts/browser-bench/demo-health-metrics.js::orderMergedDemoItems": {
+      "filePath": "scripts/browser-bench/demo-health-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport"
+      ],
+      "imports": [],
+      "name": "orderMergedDemoItems"
+    },
+    "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs": {
+      "filePath": "scripts/browser-bench/demo-health-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::__file_root__",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
@@ -602,7 +672,7 @@
     "scripts/browser-bench/demo-health-probe.js::buildHealthProbeInitScript": {
       "filePath": "scripts/browser-bench/demo-health-probe.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
@@ -611,7 +681,7 @@
     "scripts/browser-bench/demo-health-probe.js::capturePrimaryVisualPng": {
       "filePath": "scripts/browser-bench/demo-health-probe.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
@@ -620,7 +690,7 @@
     "scripts/browser-bench/demo-health-probe.js::collectDomReadouts": {
       "filePath": "scripts/browser-bench/demo-health-probe.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
@@ -641,7 +711,7 @@
     "scripts/browser-bench/demo-health-probe.js::driveDemoInteraction": {
       "filePath": "scripts/browser-bench/demo-health-probe.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [
@@ -661,21 +731,32 @@
         "scripts/browser-bench/demo-health-eval.js::isBlankFrame",
         "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo",
         "scripts/browser-bench/demo-health-metrics.js::__file_root__",
+        "scripts/browser-bench/demo-health-metrics.js::assertMergeCompatibleReport",
         "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport",
         "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
         "scripts/browser-bench/demo-health-metrics.js::parseInteractionSpec"
       ],
       "name": "__file_root__"
     },
-    "scripts/browser-bench/demo-health.js::buildFailedDemoEntry": {
+    "scripts/browser-bench/demo-health.js::assembleSweepReport": {
       "filePath": "scripts/browser-bench/demo-health.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::measureSingleDemo"
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep"
       ],
       "imports": [
-        "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture"
+        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::mergeDemoHealthReport"
       ],
-      "name": "buildFailedDemoEntry"
+      "name": "assembleSweepReport"
+    },
+    "scripts/browser-bench/demo-health.js::loadExistingDemoHealthReport": {
+      "filePath": "scripts/browser-bench/demo-health.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep"
+      ],
+      "imports": [],
+      "name": "loadExistingDemoHealthReport"
     },
     "scripts/browser-bench/demo-health.js::loadPlaywright": {
       "filePath": "scripts/browser-bench/demo-health.js",
@@ -684,28 +765,6 @@
       ],
       "imports": [],
       "name": "loadPlaywright"
-    },
-    "scripts/browser-bench/demo-health.js::measureSingleDemo": {
-      "filePath": "scripts/browser-bench/demo-health.js",
-      "importedBy": [
-        "scripts/browser-bench/demo-health.js::runDemoHealthSweep"
-      ],
-      "imports": [
-        "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture",
-        "scripts/browser-bench/demo-health-eval.js::findBrokenReadouts",
-        "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
-        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
-        "scripts/browser-bench/demo-health-metrics.js::__file_root__",
-        "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
-        "scripts/browser-bench/demo-health-probe.js::buildHealthProbeInitScript",
-        "scripts/browser-bench/demo-health-probe.js::capturePrimaryVisualPng",
-        "scripts/browser-bench/demo-health-probe.js::collectDomReadouts",
-        "scripts/browser-bench/demo-health-probe.js::driveDemoInteraction",
-        "scripts/browser-bench/demo-health.js::buildFailedDemoEntry",
-        "scripts/browser-bench/stats.js::summarizeSamples",
-        "scripts/browser-bench/walk.js::__file_root__"
-      ],
-      "name": "measureSingleDemo"
     },
     "scripts/browser-bench/demo-health.js::parseDemoHealthArgs": {
       "filePath": "scripts/browser-bench/demo-health.js",
@@ -730,11 +789,13 @@
         "scripts/browser-bench/demo-health-eval.js::evaluateDemoPicture",
         "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
         "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/demo-health-metrics.js::__file_root__",
-        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::assertMergeCompatibleReport",
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
+        "scripts/browser-bench/demo-health.js::assembleSweepReport",
+        "scripts/browser-bench/demo-health.js::loadExistingDemoHealthReport",
         "scripts/browser-bench/demo-health.js::loadPlaywright",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/server.js::startStaticServer",
         "scripts/browser-bench/walk-runner.js::readHeadCommit",
         "scripts/browser-bench/walk.js::__file_root__",
@@ -1513,6 +1574,7 @@
         "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
         "scripts/browser-bench/pr-gallery.js::__file_root__",
         "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails",
+        "site/integration/demo-health.test.js::__file_root__",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
       "imports": [
@@ -2590,7 +2652,7 @@
       "filePath": "scripts/browser-bench/stats.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::measureDemoVariant",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/latency.js::measureInputLatency",
         "scripts/browser-bench/mt-parity.js::measureLeg",
         "scripts/browser-bench/tour-helpers.js::splitIntervalsByStops",
@@ -3019,9 +3081,9 @@
     "scripts/browser-bench/walk.js::__file_root__": {
       "filePath": "scripts/browser-bench/walk.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js::measureSingleDemo",
         "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
-        "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "scripts/browser-bench/gpu-probe.js::probeGpu",
         "scripts/browser-bench/latency.js::measureInputLatency",
@@ -3267,6 +3329,7 @@
     },
     "scripts/browser-bench/demo-health-eval.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health.js"
       ],
       "imports": [
@@ -3276,6 +3339,7 @@
     },
     "scripts/browser-bench/demo-health-gallery.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health.js",
         "site/integration/gpu-pr-gallery.test.js"
       ],
@@ -3284,8 +3348,23 @@
         "scripts/browser-bench/png-encode.js"
       ]
     },
+    "scripts/browser-bench/demo-health-measure.js": {
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health-eval.js",
+        "scripts/browser-bench/demo-health-gallery.js",
+        "scripts/browser-bench/demo-health-metrics.js",
+        "scripts/browser-bench/demo-health-probe.js",
+        "scripts/browser-bench/stats.js",
+        "scripts/browser-bench/walk.js"
+      ]
+    },
     "scripts/browser-bench/demo-health-metrics.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/demo-health.js",
         "site/integration/demo-health.test.js"
@@ -3297,6 +3376,7 @@
     },
     "scripts/browser-bench/demo-health-probe.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health.js",
         "site/integration/demo-health.test.js"
       ],
@@ -3316,10 +3396,10 @@
         "scripts/browser-bench/chromium-lock.js",
         "scripts/browser-bench/demo-health-eval.js",
         "scripts/browser-bench/demo-health-gallery.js",
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/server.js",
-        "scripts/browser-bench/stats.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/browser-bench/walk.js"
       ]
@@ -3437,6 +3517,7 @@
       "importedBy": [
         "scripts/browser-bench/demo-health-gallery.js",
         "scripts/browser-bench/pr-gallery.js",
+        "site/integration/demo-health.test.js",
         "site/integration/gpu-pr-gallery.test.js"
       ],
       "imports": []
@@ -3585,7 +3666,7 @@
     "scripts/browser-bench/stats.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/latency.js",
         "scripts/browser-bench/mt-parity.js",
         "scripts/browser-bench/tour-helpers.js",
@@ -3668,6 +3749,7 @@
     },
     "scripts/browser-bench/walk.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-measure.js",
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/demo-health.js",

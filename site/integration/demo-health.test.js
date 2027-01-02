@@ -8,15 +8,22 @@ import { fileURLToPath } from "node:url";
 import { parseCliArgs } from "../../scripts/browser-bench/args.js";
 import {
   DEMO_HEALTH_THRESHOLDS,
+  assertMergeCompatibleReport,
   buildDemoHealthReport,
   classifyDemoEntry,
   computeHitchRatio,
   countLongFrames,
+  mergeDemoHealthReport,
   normalizeDemoEntry,
   parseDemoReadoutMs,
   parseInteractionSpec,
   resolveLongFrameCount,
 } from "../../scripts/browser-bench/demo-health-metrics.js";
+import {
+  buildFailedDemoEntry,
+  measureSingleDemo,
+} from "../../scripts/browser-bench/demo-health-measure.js";
+import { encodePngRgba } from "../../scripts/browser-bench/png-encode.js";
 import {
   buildHealthProbeInitScript,
   capturePrimaryVisualPng,
@@ -140,6 +147,52 @@ function makeCheckerRgba(width, height, cell = 4) {
     }
   }
   return rgba;
+}
+
+function makeFakePlaywrightForSweep({
+  adapterInfo = { renderer: "webgpu", description: "Apple Metal (reference Mac)", isFallback: false },
+  pngBefore = Buffer.from(encodePngRgba(makeCheckerRgba(16, 16, 4), 16, 16)),
+  pngAfter = Buffer.from(encodePngRgba(makeCheckerRgba(16, 16, 2), 16, 16)),
+  intervals = [16.5, 16.7, 16.8, 16.6],
+  throwOnGoto = null,
+} = {}) {
+  let screenshotCalls = 0;
+  const fakePage = {
+    addInitScript: async () => {},
+    goto: async (url) => {
+      if (throwOnGoto && !url.endsWith("/site/index.html")) {
+        throw new Error(throwOnGoto);
+      }
+    },
+    waitForFunction: async () => {},
+    close: async () => {},
+    evaluate: async (fn) => {
+      const s = String(fn);
+      if (s.includes("requestAdapter")) return adapterInfo;
+      if (s.includes("querySelectorAll(\"canvas\")")) return { tag: "canvas", id: null, idx: 0 };
+      if (s.includes("__demoHealthProbe?.stop")) {
+        return { intervals, uncapturedErrorCount: 0, uncapturedErrorMessages: [] };
+      }
+      if (s.includes("__demoHealthProbe?.start")) return;
+      return { entries: [{ selector: "#r-ok", text: "16.6 ms" }], pacer: null, frameText: "16.6 ms", stepText: "" };
+    },
+    locator: () => ({
+      first: () => ({
+        screenshot: async () => (screenshotCalls++ % 2 === 0 ? pngBefore : pngAfter),
+        click: async () => {},
+        boundingBox: async () => ({ x: 0, y: 0, width: 200, height: 200 }),
+      }),
+    }),
+    screenshot: async () => (screenshotCalls++ % 2 === 0 ? pngBefore : pngAfter),
+    keyboard: { down: async () => {}, up: async () => {} },
+    mouse: { move: async () => {}, down: async () => {}, up: async () => {} },
+  };
+  const fakeBrowser = {
+    version: () => "130.0.0.0",
+    newPage: async () => fakePage,
+    close: async () => {},
+  };
+  return () => ({ chromium: { launch: async () => fakeBrowser } });
 }
 
 describe("demo-health acceptance checks", () => {
@@ -890,7 +943,28 @@ describe("demo-health acceptance checks", () => {
     assert.ok(regressed.issues.some((m) => m.includes("interaction p95")));
   });
 
-  // Target acceptance test aurora_load_ms: verifies scoped aurora startup options, fast real WASM boot and static fjord GPU reuse across preset switches via loadAurora and syncSceneGpuResources, and pins aurora's advisory load ceiling at <= 700 ms.
+  // Required acceptance test aurora_recorded_hardware_load_ms: verifies the committed hardware demo-health baseline records aurora ready and under the 700 ms load target.
+  it("aurora_recorded_hardware_load_ms", () => {
+    const report = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "site/status/demo-health.json"), "utf8"),
+    );
+    assert.equal(
+      report.adapter?.software,
+      false,
+      `expected hardware adapter in site/status/demo-health.json, got software=${report.adapter?.software}`,
+    );
+    const entry = report.demos.find((d) => d.slug === "aurora");
+    assert.ok(entry, "missing aurora entry in site/status/demo-health.json");
+    assert.equal(entry.ready, true, "expected aurora ready === true");
+    assert.equal(typeof entry.loadMs, "number", "expected numeric aurora loadMs");
+    assert.ok(
+      entry.loadMs <= 700,
+      `expected recorded hardware aurora loadMs <= 700 ms, got ${entry.loadMs} ms`,
+    );
+    assert.equal(entry.status, "pass", `expected aurora status pass, got ${entry.status}`);
+  });
+
+  // Target acceptance test aurora_load_ms: verifies scoped aurora startup options, fast real WASM boot, static fjord GPU reuse across preset switches via loadAurora and syncSceneGpuResources, and pins aurora's advisory load ceiling at <= 700 ms.
   it("aurora_load_ms", async () => {
     const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.aurora;
     assert.ok(ceilingMs <= 700, `expected aurora load ceiling <= 700 ms, got ${ceilingMs} ms`);
@@ -945,7 +1019,10 @@ describe("demo-health acceptance checks", () => {
     assert.equal(fakeExec.uploadedMeshes.includes(2), false);
     assert.ok(fakeExec.uploadedMeshes.includes(3));
     assert.deepEqual(fakeExec.uploadedTextures, [1, 3]);
+  });
 
+  // Required acceptance test demo_health_merge_replaces_only_named_demos: verifies --merge replaces only the re-measured demo in manifest order while keeping unmeasured entries byte-identical and rebuilding summary/verdict/commit/recordedAt.
+  it("demo_health_merge_replaces_only_named_demos", async () => {
     const cleanPic = {
       frameCount: 2,
       blankFrameCount: 0,
@@ -955,37 +1032,276 @@ describe("demo-health acceptance checks", () => {
       minLuminanceVariance: 0.08,
       maxSpeckleFraction: 0.001,
       uncapturedErrorCount: 0,
+      uncapturedErrorMessages: [],
       ok: true,
     };
-    const underBudget = normalizeDemoEntry(
-      {
-        slug: "aurora",
-        ready: true,
-        loadMs: Math.min(650, Math.max(1, Math.round(wasmBootMs))),
-        interactionP50Ms: 16,
-        interactionP95Ms: 22,
-        picture: cleanPic,
-        brokenReadouts: [],
-      },
-      DEMO_HEALTH_THRESHOLDS,
-    );
-    assert.equal(underBudget.status, "pass");
-    assert.ok(underBudget.loadMs <= 700);
+    const hwAdapter = {
+      renderer: "webgpu",
+      description: "Apple Metal (reference Mac)",
+      software: false,
+      machine: "Darwin arm64",
+      browser: "Chrome",
+    };
+    const existing = buildDemoHealthReport({
+      commit: "oldcommit",
+      recordedAt: "2026-12-21T00:00:00Z",
+      adapter: hwAdapter,
+      demos: [
+        {
+          slug: "flagship-room",
+          title: "Flagship Period Room",
+          interaction: "walk",
+          ready: true,
+          loadMs: 2100,
+          interactionP50Ms: 16.7,
+          interactionP95Ms: 22.4,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+        {
+          slug: "aurora",
+          title: "Polar Aurora",
+          interaction: "orbit",
+          ready: true,
+          loadMs: 1410,
+          interactionP50Ms: 16.7,
+          interactionP95Ms: 19.0,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+        {
+          slug: "waves",
+          title: "Waves",
+          interaction: "orbit",
+          ready: true,
+          loadMs: 520,
+          interactionP50Ms: 16.6,
+          interactionP95Ms: 18.2,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(existing.verdict, "advisory");
 
-    const overBudget = normalizeDemoEntry(
-      {
-        slug: "aurora",
-        ready: true,
-        loadMs: 1410,
-        interactionP50Ms: 16,
-        interactionP95Ms: 22,
-        picture: cleanPic,
-        brokenReadouts: [],
-      },
-      DEMO_HEALTH_THRESHOLDS,
+    const beforeFlagshipBytes = Buffer.from(JSON.stringify(existing.demos[0]), "utf8");
+    const beforeWavesBytes = Buffer.from(JSON.stringify(existing.demos[2]), "utf8");
+
+    const merged = mergeDemoHealthReport(existing, {
+      commit: "newcommit",
+      recordedAt: "2027-01-02T00:00:00Z",
+      adapter: hwAdapter,
+      manifestSlugs: ["flagship-room", "aurora", "waves"],
+      measuredDemos: [
+        {
+          slug: "aurora",
+          title: "Polar Aurora",
+          interaction: "orbit",
+          ready: true,
+          loadMs: 142,
+          interactionP50Ms: 16.66,
+          interactionP95Ms: 16.67,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+
+    assert.deepEqual(
+      merged.demos.map((d) => d.slug),
+      ["flagship-room", "aurora", "waves"],
     );
-    assert.equal(overBudget.status, "advisory");
-    assert.ok(overBudget.issues.some((m) => m.includes("load 1410 ms > 700 ms advisory")));
+    assert.equal(merged.commit, "newcommit");
+    assert.equal(merged.recordedAt, "2027-01-02T00:00:00Z");
+    assert.equal(merged.verdict, "pass");
+    assert.equal(merged.demos[1].loadMs, 142);
+    assert.equal(merged.demos[1].status, "pass");
+    assert.equal(
+      Buffer.compare(Buffer.from(JSON.stringify(merged.demos[0]), "utf8"), beforeFlagshipBytes),
+      0,
+      "unmeasured flagship-room entry changed bytes",
+    );
+    assert.equal(
+      Buffer.compare(Buffer.from(JSON.stringify(merged.demos[2]), "utf8"), beforeWavesBytes),
+      0,
+      "unmeasured waves entry changed bytes",
+    );
+
+    // Empty measuredDemos preserves every entry byte-for-byte.
+    const unchanged = mergeDemoHealthReport(existing, {
+      commit: "noopcommit",
+      recordedAt: "2027-01-02T00:00:01Z",
+      adapter: hwAdapter,
+      manifestSlugs: ["flagship-room", "aurora", "waves"],
+      measuredDemos: [],
+    });
+    assert.equal(
+      Buffer.compare(Buffer.from(JSON.stringify(unchanged.demos), "utf8"), Buffer.from(JSON.stringify(existing.demos), "utf8")),
+      0,
+    );
+
+    // CLI flag parsing defaults merge to false and enables it with --merge.
+    assert.equal(parseDemoHealthArgs([]).merge, false);
+    assert.equal(parseDemoHealthArgs(["--demo", "aurora", "--merge"]).merge, true);
+
+    // End-to-end runDemoHealthSweep with --merge rewrites only the named demo on disk.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-health-merge-ok-"));
+    try {
+      const manifestPath = path.join(dir, "manifest.json");
+      const outPath = path.join(dir, "demo-health.json");
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify([
+          { slug: "flagship-room", title: "Flagship Period Room", interaction: "walk" },
+          { slug: "aurora", title: "Polar Aurora", interaction: "orbit" },
+          { slug: "waves", title: "Waves", interaction: "orbit" },
+        ]),
+      );
+      fs.writeFileSync(outPath, `${JSON.stringify(existing, null, 2)}\n`);
+
+      const swept = await runDemoHealthSweep(
+        {
+          manifest: manifestPath,
+          out: outPath,
+          demos: ["aurora"],
+          interactionSeconds: 0.05,
+          timeoutMs: 5_000,
+          merge: true,
+        },
+        REPO_ROOT,
+        { loadPlaywrightFn: makeFakePlaywrightForSweep() },
+      );
+
+      const onDisk = JSON.parse(fs.readFileSync(outPath, "utf8"));
+      assert.deepEqual(
+        onDisk.demos.map((d) => d.slug),
+        ["flagship-room", "aurora", "waves"],
+      );
+      assert.equal(swept.demos[1].slug, "aurora");
+      assert.equal(
+        Buffer.compare(Buffer.from(JSON.stringify(onDisk.demos[0]), "utf8"), beforeFlagshipBytes),
+        0,
+      );
+      assert.equal(
+        Buffer.compare(Buffer.from(JSON.stringify(onDisk.demos[2]), "utf8"), beforeWavesBytes),
+        0,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Target acceptance test demo_health_merge_refuses_adapter_mismatch: refuses merging a software run into a hardware report (and vice versa) while leaving the existing file untouched.
+  it("demo_health_merge_refuses_adapter_mismatch", async () => {
+    const hwAdapter = {
+      renderer: "webgpu",
+      description: "Apple Metal (reference Mac)",
+      software: false,
+      machine: "Darwin arm64",
+      browser: "Chrome",
+    };
+    const swAdapter = {
+      renderer: "webgpu",
+      description: "Google SwiftShader",
+      software: true,
+      machine: "Linux x64",
+      browser: "Chrome",
+    };
+    const hwReport = buildDemoHealthReport({
+      commit: "hwcommit",
+      recordedAt: "2026-12-21T00:00:00Z",
+      adapter: hwAdapter,
+      demos: [],
+    });
+    const swReport = buildDemoHealthReport({
+      commit: "swcommit",
+      recordedAt: "2026-12-21T00:00:00Z",
+      adapter: swAdapter,
+      demos: [],
+    });
+
+    assert.throws(
+      () => assertMergeCompatibleReport(hwReport, swAdapter),
+      /adapter software mismatch/,
+    );
+    assert.throws(
+      () => mergeDemoHealthReport(hwReport, { adapter: swAdapter, measuredDemos: [] }),
+      /adapter software mismatch/,
+    );
+    assert.throws(
+      () => assertMergeCompatibleReport(swReport, hwAdapter),
+      /adapter software mismatch/,
+    );
+    assert.throws(
+      () => assertMergeCompatibleReport(null, hwAdapter),
+      /missing a demos array/,
+    );
+    assert.throws(
+      () => assertMergeCompatibleReport({ demos: [] }, hwAdapter),
+      /missing adapter metadata/,
+    );
+    assert.throws(
+      () => assertMergeCompatibleReport(hwReport, null),
+      /live adapter metadata is missing/,
+    );
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-health-merge-refuse-"));
+    try {
+      const manifestPath = path.join(dir, "manifest.json");
+      const outPath = path.join(dir, "demo-health.json");
+      const missingOutPath = path.join(dir, "does-not-exist.json");
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify([{ slug: "aurora", title: "Polar Aurora", interaction: "orbit" }]),
+      );
+      const originalBytes = `${JSON.stringify(hwReport, null, 2)}\n`;
+      fs.writeFileSync(outPath, originalBytes);
+
+      let refusalCount = 0;
+      try {
+        await runDemoHealthSweep(
+          {
+            manifest: manifestPath,
+            out: outPath,
+            demos: ["aurora"],
+            interactionSeconds: 0.05,
+            timeoutMs: 5_000,
+            allowSoftware: true,
+            merge: true,
+          },
+          REPO_ROOT,
+          {
+            loadPlaywrightFn: makeFakePlaywrightForSweep({
+              adapterInfo: { renderer: "webgpu", description: "Google SwiftShader", isFallback: true },
+            }),
+          },
+        );
+      } catch (err) {
+        assert.match(String(err.message), /adapter software mismatch/);
+        refusalCount += 1;
+      }
+      assert.equal(refusalCount, 1);
+      // Post-condition: failed merge leaves the hardware report on disk byte-for-byte unchanged.
+      assert.equal(fs.readFileSync(outPath, "utf8"), originalBytes);
+
+      // Missing existing report with --merge also fails cleanly.
+      await assert.rejects(
+        () =>
+          runDemoHealthSweep(
+            {
+              manifest: manifestPath,
+              out: missingOutPath,
+              demos: ["aurora"],
+              merge: true,
+            },
+            REPO_ROOT,
+            { loadPlaywrightFn: makeFakePlaywrightForSweep() },
+          ),
+        /existing report not found/,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   // Target acceptance test surf_load_ms: verifies surf startup options, real simbiguity_surf_wasm.simd.wasm plunging boot with uploadSceneTextures/syncSceneMeshes/frame, bit-exact fingerprint, and pins surf advisory load ceiling at <= 800 ms.
@@ -1656,6 +1972,49 @@ describe("demo-health metrics and CLI parsing", () => {
 
     const dom = await collectDomReadouts(fakePage);
     assert.equal(dom.frameText, "10 ms");
+  });
+
+  // Verifies buildFailedDemoEntry and measureSingleDemo across success, failure, and webgl-only adapter skip paths.
+  it("measures single demo entries and maps errors cleanly", async () => {
+    const failed = buildFailedDemoEntry({ slug: "aurora", title: "Polar Aurora" }, "orbit", "boom");
+    assert.equal(failed.slug, "aurora");
+    assert.equal(failed.ready, false);
+    assert.equal(failed.error, "boom");
+    assert.equal(failed.picture.ok, false);
+
+    const { chromium: okChromium } = makeFakePlaywrightForSweep()();
+    const okBrowser = await okChromium.launch();
+    const okEntry = await measureSingleDemo(
+      okBrowser,
+      8080,
+      { slug: "aurora", title: "Polar Aurora", interaction: "orbit" },
+      { timeoutMs: 5_000, interactionSeconds: 0.05, screenshotDir: null, gpuMode: "hardware" },
+    );
+    assert.equal(okEntry.slug, "aurora");
+    assert.equal(okEntry.ready, true);
+    assert.equal(okEntry.error, null);
+    assert.equal(okEntry.picture.ok, true);
+
+    const { chromium: errChromium } = makeFakePlaywrightForSweep({
+      throwOnGoto: "WebGPU unavailable on this host",
+    })();
+    const errBrowser = await errChromium.launch();
+    const skippedEntry = await measureSingleDemo(
+      errBrowser,
+      8080,
+      { slug: "aurora", title: "Polar Aurora", interaction: "orbit" },
+      { timeoutMs: 5_000, interactionSeconds: 0.05, screenshotDir: null, gpuMode: "webgl-only" },
+    );
+    assert.equal(skippedEntry.skipped, true);
+
+    const failedEntry = await measureSingleDemo(
+      errBrowser,
+      8080,
+      { slug: "aurora", title: "Polar Aurora", interaction: "orbit" },
+      { timeoutMs: 5_000, interactionSeconds: 0.05, screenshotDir: null, gpuMode: "hardware" },
+    );
+    assert.equal(failedEntry.ready, false);
+    assert.match(failedEntry.error, /WebGPU unavailable/);
   });
 });
 

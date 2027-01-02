@@ -176,3 +176,98 @@ export function buildDemoHealthReport({
     demos: normalized,
   };
 }
+
+/**
+ * Validates that an existing demo-health report can be merged with a live adapter.
+ * Throws if the existing report or live adapter is malformed or their `adapter.software` flags differ.
+ */
+export function assertMergeCompatibleReport(existingReport, adapter) {
+  if (!existingReport || typeof existingReport !== "object" || !Array.isArray(existingReport.demos)) {
+    throw new Error("Cannot merge demo-health report: existing report is missing a demos array.");
+  }
+  if (!existingReport.adapter || typeof existingReport.adapter !== "object") {
+    throw new Error("Cannot merge demo-health report: existing report is missing adapter metadata.");
+  }
+  if (!adapter || typeof adapter !== "object") {
+    throw new Error("Cannot merge demo-health report: live adapter metadata is missing.");
+  }
+  const existingSoftware = Boolean(existingReport.adapter.software);
+  const liveSoftware = Boolean(adapter.software);
+  if (existingSoftware !== liveSoftware) {
+    throw new Error(
+      `Refusing to merge demo-health report: adapter software mismatch (existing software=${existingSoftware}, live software=${liveSoftware}).`,
+    );
+  }
+}
+
+function orderMergedDemoItems(existingDemos, measuredDemos, manifestSlugs) {
+  const existingBySlug = new Map();
+  for (const entry of existingDemos) {
+    if (entry && typeof entry.slug === "string") {
+      existingBySlug.set(entry.slug, entry);
+    }
+  }
+  const measuredBySlug = new Map();
+  for (const raw of measuredDemos) {
+    if (raw && typeof raw.slug === "string") {
+      measuredBySlug.set(raw.slug, raw);
+    }
+  }
+
+  const orderedItems = [];
+  const seen = new Set();
+  const pushSlug = (slug) => {
+    if (seen.has(slug)) return;
+    if (measuredBySlug.has(slug)) {
+      orderedItems.push({ entry: measuredBySlug.get(slug), measured: true });
+      seen.add(slug);
+    } else if (existingBySlug.has(slug)) {
+      orderedItems.push({ entry: existingBySlug.get(slug), measured: false });
+      seen.add(slug);
+    }
+  };
+
+  if (Array.isArray(manifestSlugs)) {
+    for (const slug of manifestSlugs) pushSlug(slug);
+  }
+  for (const entry of existingDemos) {
+    if (entry && typeof entry.slug === "string") pushSlug(entry.slug);
+  }
+  for (const slug of measuredBySlug.keys()) pushSlug(slug);
+  return orderedItems;
+}
+
+/**
+ * Merges newly measured demo entries into an existing demo-health report in manifest order,
+ * preserving unmeasured entries byte-for-byte and rebuilding summary/verdict/regressions
+ * through `buildDemoHealthReport`.
+ */
+export function mergeDemoHealthReport(
+  existingReport,
+  {
+    commit = null,
+    recordedAt = new Date().toISOString(),
+    adapter,
+    gpuMode = null,
+    config = {},
+    measuredDemos = [],
+    manifestSlugs = null,
+    thresholds = DEMO_HEALTH_THRESHOLDS,
+  },
+) {
+  assertMergeCompatibleReport(existingReport, adapter);
+  const orderedItems = orderMergedDemoItems(existingReport.demos, measuredDemos, manifestSlugs);
+  const report = buildDemoHealthReport({
+    commit,
+    recordedAt,
+    adapter,
+    gpuMode,
+    config,
+    demos: orderedItems.map((item) => item.entry),
+    thresholds,
+  });
+  report.demos = orderedItems.map((item, idx) =>
+    item.measured ? report.demos[idx] : structuredClone(item.entry),
+  );
+  return report;
+}

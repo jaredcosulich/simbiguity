@@ -19,9 +19,11 @@ import { createRequire } from "node:module";
 import { withChromiumLock } from "./chromium-lock.js";
 import {
   DEMO_HEALTH_THRESHOLDS,
+  assertMergeCompatibleReport,
   buildDemoHealthReport,
   computeHitchRatio,
   countLongFrames,
+  mergeDemoHealthReport,
   parseDemoReadoutMs,
   parseInteractionSpec,
   resolveLongFrameCount,
@@ -32,25 +34,16 @@ import {
   findBrokenReadouts,
   isBlankFrame,
 } from "./demo-health-eval.js";
-import {
-  buildHealthProbeInitScript,
-  capturePrimaryVisualPng,
-  collectDomReadouts,
-  detectGpuAdapter,
-  driveDemoInteraction,
-} from "./demo-health-probe.js";
-import {
-  buildSkippedDemoEntry,
-  isWebGpuOnlyDemo,
-  saveGalleryCapture,
-} from "./demo-health-gallery.js";
+import { detectGpuAdapter } from "./demo-health-probe.js";
+import { buildSkippedDemoEntry, isWebGpuOnlyDemo } from "./demo-health-gallery.js";
+import { measureSingleDemo } from "./demo-health-measure.js";
 import { startStaticServer } from "./server.js";
-import { summarizeSamples } from "./stats.js";
 import { WALK_VIEWPORT, launchRealGpuBrowser } from "./walk.js";
 import { readHeadCommit } from "./walk-runner.js";
 
 export {
   DEMO_HEALTH_THRESHOLDS,
+  assertMergeCompatibleReport,
   buildDemoHealthReport,
   computeHitchRatio,
   computeLuminanceVariance,
@@ -59,107 +52,11 @@ export {
   findBrokenReadouts,
   isBlankFrame,
   isWebGpuOnlyDemo,
+  mergeDemoHealthReport,
   parseDemoReadoutMs,
   parseInteractionSpec,
   resolveLongFrameCount,
 };
-
-function buildFailedDemoEntry(demo, interaction, error) {
-  return {
-    slug: demo.slug,
-    title: demo.title || demo.slug,
-    interaction,
-    ready: false,
-    loadMs: null,
-    interactionP50Ms: null,
-    interactionP95Ms: null,
-    interactionP99Ms: null,
-    interactionMaxMs: null,
-    longFrameCount: 0,
-    sampleCount: 0,
-    pageFrameMs: null,
-    pageStepMs: null,
-    picture: evaluateDemoPicture([]),
-    brokenReadouts: [],
-    error,
-  };
-}
-
-async function measureSingleDemo(browser, port, demo, opts) {
-  const page = await browser.newPage({
-    viewport: { width: WALK_VIEWPORT.width, height: WALK_VIEWPORT.height },
-    deviceScaleFactor: WALK_VIEWPORT.dpr,
-  });
-  await page.addInitScript(buildHealthProbeInitScript());
-  const url = `http://127.0.0.1:${port}/site/demos/${demo.slug}/index.html`;
-  const interaction = demo.interaction || "orbit";
-
-  try {
-    const t0 = Date.now();
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: opts.timeoutMs });
-    let ready = true;
-    try {
-      await page.waitForFunction(() => document.body?.dataset?.ready === "true", {
-        timeout: opts.timeoutMs,
-      });
-    } catch {
-      ready = false;
-    }
-    const loadMs = Date.now() - t0;
-
-    const capturedFrames = [];
-    const pngBefore = await capturePrimaryVisualPng(page);
-    if (pngBefore) capturedFrames.push({ phase: "load", cameraMoved: false, png: pngBefore });
-
-    await page.evaluate(() => window.__demoHealthProbe?.start?.());
-    await driveDemoInteraction(page, interaction, Math.round(opts.interactionSeconds * 1000));
-    const pngAfter = await capturePrimaryVisualPng(page);
-    if (pngAfter) capturedFrames.push({ phase: "interact", cameraMoved: true, png: pngAfter });
-    await saveGalleryCapture(page, demo.slug, opts.screenshotDir, pngAfter || pngBefore);
-
-    const probe = await page.evaluate(
-      () => window.__demoHealthProbe?.stop?.() ?? { intervals: [], uncapturedErrorCount: 0, uncapturedErrorMessages: [] },
-    );
-    const dom = await collectDomReadouts(page);
-    const intervalStats = summarizeSamples(probe.intervals);
-    const longFrameCount =
-      intervalStats.count > 0 ? countLongFrames(probe.intervals, intervalStats.p50) : 0;
-    const picture = evaluateDemoPicture(capturedFrames, {
-      uncapturedErrorCount: probe.uncapturedErrorCount,
-      uncapturedErrorMessages: probe.uncapturedErrorMessages,
-    });
-    const brokenReadouts = findBrokenReadouts(dom.entries);
-    const pageFrameMs = parseDemoReadoutMs(dom.frameText) ?? dom.pacer?.p50 ?? null;
-    const pageStepMs = parseDemoReadoutMs(dom.stepText) ?? dom.pacer?.stepP50 ?? null;
-
-    return {
-      slug: demo.slug,
-      title: demo.title || demo.slug,
-      interaction,
-      ready,
-      loadMs,
-      interactionP50Ms: intervalStats.count > 0 ? intervalStats.p50 : null,
-      interactionP95Ms: intervalStats.count > 0 ? intervalStats.p95 : null,
-      interactionP99Ms: intervalStats.count > 0 ? intervalStats.p99 : null,
-      interactionMaxMs: intervalStats.count > 0 ? intervalStats.max : null,
-      longFrameCount,
-      sampleCount: intervalStats.count,
-      pageFrameMs,
-      pageStepMs,
-      picture,
-      brokenReadouts,
-      error: null,
-    };
-  } catch (err) {
-    const msg = String(err?.message || err);
-    if (opts.gpuMode === "webgl-only" && /webgpu.*unavailable|no.*webgpu.*adapter/i.test(msg)) {
-      return buildSkippedDemoEntry(demo, "skipped: no adapter", evaluateDemoPicture([]));
-    }
-    return buildFailedDemoEntry(demo, interaction, msg);
-  } finally {
-    await page.close();
-  }
-}
 
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -184,6 +81,7 @@ export function parseDemoHealthArgs(argv) {
     timeoutMs: 15_000,
     headed: false,
     allowSoftware: false,
+    merge: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -215,11 +113,41 @@ export function parseDemoHealthArgs(argv) {
       case "--allow-software":
         opts.allowSoftware = true;
         break;
+      case "--merge":
+        opts.merge = true;
+        break;
       default:
         throw new Error(`unknown argument "${arg}"`);
     }
   }
   return opts;
+}
+
+function loadExistingDemoHealthReport(outPath) {
+  if (!fs.existsSync(outPath)) {
+    throw new Error(`Cannot merge demo-health report: existing report not found at ${outPath}.`);
+  }
+  return JSON.parse(fs.readFileSync(outPath, "utf8"));
+}
+
+function assembleSweepReport(existingReport, { commit, adapter, gpuMode, config, results, manifestSlugs }) {
+  if (existingReport) {
+    return mergeDemoHealthReport(existingReport, {
+      commit,
+      adapter,
+      gpuMode,
+      config,
+      measuredDemos: results,
+      manifestSlugs,
+    });
+  }
+  return buildDemoHealthReport({
+    commit,
+    adapter,
+    gpuMode,
+    config,
+    demos: results,
+  });
 }
 
 /** Runs the full real-GPU per-demo health sweep and writes `site/status/demo-health.json`. */
@@ -244,6 +172,7 @@ export async function runDemoHealthSweep(
     Array.isArray(opts.demos) && opts.demos.length > 0
       ? allDemos.filter((d) => opts.demos.includes(d.slug))
       : allDemos;
+  const existingReport = opts.merge ? loadExistingDemoHealthReport(outPath) : null;
 
   const { adapter, results } = await withChromiumLock("exclusive", async () => {
     const { chromium } = loadPlaywrightFn();
@@ -259,6 +188,9 @@ export async function runDemoHealthSweep(
         throw new Error(
           `Refusing to run demo-health sweep on software adapter (${detected.description}); a real hardware GPU (Chrome + WebGPU) is required.`,
         );
+      }
+      if (existingReport) {
+        assertMergeCompatibleReport(existingReport, detected);
       }
       const sweepStart = Date.now();
       const measured = [];
@@ -288,7 +220,7 @@ export async function runDemoHealthSweep(
     }
   });
 
-  const report = buildDemoHealthReport({
+  const report = assembleSweepReport(existingReport, {
     commit: readHeadCommit(rootDir),
     adapter,
     gpuMode,
@@ -297,7 +229,8 @@ export async function runDemoHealthSweep(
       interactionSeconds: opts.interactionSeconds,
       interactionP95AdvisoryMs: DEMO_HEALTH_THRESHOLDS.interactionP95AdvisoryMs,
     },
-    demos: results,
+    results,
+    manifestSlugs: allDemos.map((d) => d.slug),
   });
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });

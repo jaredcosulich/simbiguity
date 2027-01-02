@@ -79512,6 +79512,167 @@
           "value": "crates/simbiguity-glaciers/src/glacier.rs"
         }
       ]
+    },
+    {
+      "id": "plan-1-e288-refuse-on-software-merge-on-a",
+      "text": "1. Refuse on software, merge on a filtered sweep",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:23:28.494114840+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/demo-health-metrics.js:245)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/demo-health-metrics.js:245"
+    },
+    {
+      "id": "plan-2-e288-measure-on-hardware-and-cut-further",
+      "text": "2. Measure on hardware, and cut further if needed",
+      "status": "dropped",
+      "resolvedAt": "2027-01-02T02:25:43.676047547+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "Superseded by commit 76b305cb2, which already measured 3 Apple Metal hardware runs on M1 Pro (786/140/142 ms, median 142 ms <= 700 ms) and recorded aurora in site/status/demo-health.json, so no further browser boot cuts are needed; this container has only Linux SwiftShader.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No hardware measurement or aurora boot cuts in the diff; justified because editor-verified superseded-by 76b305cb2 already measured 3 Apple Metal M1 Pro runs (786/140/142 ms, median 142 ms <= 700 ms) and recorded aurora in site/status/demo-health.json, and this container has only Linux SwiftShader while all local merge and test work was completed.",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "superseded-by",
+          "value": "76b305cb2"
+        }
+      ],
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-3-e288-record-and-pin",
+      "text": "3. Record and pin",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:25:43.544346190+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "Hardware aurora loadMs=142 (Apple Metal, adapter.software=false) was already recorded in site/status/demo-health.json by commit 76b305cb2; this diff pins it with aurora_recorded_hardware_load_ms and removes synthetic loadMs from aurora_load_ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:918",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › aurora_recorded_hardware_load_ms"
+        },
+        {
+          "kind": "test",
+          "value": "test › aurora_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-e288-aurora-recorded-hardware-load-ms",
+      "text": "Test `aurora_recorded_hardware_load_ms` pins ≤ 700",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:24:44.609911242+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "Committed site/status/demo-health.json already records Apple Metal hardware aurora loadMs=142 <= 700 (commit 76b305cb2, median of 786/140/142 ms); test › aurora_recorded_hardware_load_ms reads it and passes green.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms",
+        "test": "aurora_recorded_hardware_load_ms"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:932",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › aurora_recorded_hardware_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-e288-demo-health-merge-replaces-only",
+      "text": "Test `demo_health_merge_replaces_only_named_demos` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:23:28.494114840+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/demo-health.test.js:996)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms",
+        "test": "demo_health_merge_replaces_only_named_demos"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:996"
+    },
+    {
+      "id": "plan-value-e288-demo-health-merge-refuses",
+      "text": "Test `demo_health_merge_refuses_adapter_mismatch` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:23:28.494114840+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/demo-health.test.js:1166)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms",
+        "test": "demo_health_merge_refuses_adapter_mismatch"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:1166"
+    },
+    {
+      "id": "plan-value-e288-aurora-boot-matches-legacy-boot",
+      "text": "Test `aurora_boot_matches_legacy_boot` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-02T02:25:12.042318834+00:00",
+      "resolvedInFeature": "perf -- Finish the polar aurora open-time plan: record its real hardware load under 0.7 s in demo-health (today 1,410 ms), with a one-demo merge that keeps every other entry",
+      "planSlug": null,
+      "note": "Confirmed boot_tests::aurora_boot_matches_legacy_boot passes green in simbiguity-aurora-wasm (31/31 tests passed) with 0 diffs across all four presets.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--finish-the-polar-aurora-open-time-plan-record-its-real-hardware-load-under-0-7-s-in-demo-health-today-1-410-ms",
+        "test": "aurora_boot_matches_legacy_boot"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "boot_tests::aurora_boot_matches_legacy_boot"
+        }
+      ]
     }
   ]
 }

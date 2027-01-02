@@ -7982,6 +7982,16 @@
     "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
+    "description": "Dispatches final demo-health report assembly to mergeDemoHealthReport when merging or buildDemoHealthReport otherwise.",
+    "filePath": "scripts/browser-bench/demo-health.js",
+    "name": "assembleSweepReport",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Assembles adapter, config, load, usability, and picture measurements returned by measureFlagshipWalk.",
     "filePath": "scripts/browser-bench/walk.js",
     "name": "assembleWalkMeasurement",
@@ -8106,6 +8116,16 @@
       "foam2d"
     ],
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Validates that an existing demo-health report and live adapter are well-formed and agree on adapter.software before merging.",
+    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "name": "assertMergeCompatibleReport",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
   },
   {
     "description": "Buckets a worn mesh's triangles into a 4x4 wear quantization grid and assigns derived TraceMaterial slots.",
@@ -14760,7 +14780,7 @@
   },
   {
     "description": "Builds a failed demo health entry with empty timing and picture fields when measuring a demo throws an error.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-measure.js",
     "name": "buildFailedDemoEntry",
     "tags": [
       "browser-bench",
@@ -70408,6 +70428,16 @@
     "testFile": "site/js/engines/evolution.test.js"
   },
   {
+    "description": "Loads and parses an existing demo-health JSON report for --merge mode, throwing if the file does not exist.",
+    "filePath": "scripts/browser-bench/demo-health.js",
+    "name": "loadExistingDemoHealthReport",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Fetches, instantiates, and ABI-verifies the simbiguity-films-wasm WebAssembly bridge.",
     "filePath": "site/js/engines/films.js",
     "name": "loadFilms",
@@ -75909,7 +75939,7 @@
   },
   {
     "description": "Loads one demo in Playwright, checks ready signal, drives its interaction, captures frames, and collects readouts.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-measure.js",
     "name": "measureSingleDemo",
     "tags": [
       "browser-bench",
@@ -76351,6 +76381,16 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Merges newly measured demo entries into an existing demo-health report in manifest order, keeping unmeasured entries byte-identical and rebuilding summary/verdict/regressions.",
+    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "name": "mergeDemoHealthReport",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
   },
   {
     "description": "Combines two maxAbs/maxRel error summary objects by taking component-wise maxima.",
@@ -81090,6 +81130,16 @@
     "filePath": "crates/simbiguity-orbits-wasm/src/lib.rs",
     "name": "orbits_zoom",
     "testFile": "crates/simbiguity-orbits-wasm/src/lib.rs"
+  },
+  {
+    "description": "Orders existing and newly measured demo-health entries in manifest slug order while deduplicating slugs.",
+    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "name": "orderMergedDemoItems",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
   },
   {
     "description": "Maps any finite f64 to an order-preserving u64 key for deterministic cross-platform min-heap priority ordering.",

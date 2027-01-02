@@ -1,6 +1,6 @@
 [[capability]]
 name = "Coriolis parameter, gradient-wind balance, Holland (1980) vortex, and hydrostatic warm core"
-description = "Planetary Coriolis parameter f = 2Ω sin φ, cyclonic gradient-wind balance, cyclostrophic/geostrophic limits, Rossby number, hydrostatic warm-core surface pressure drop, and Holland (1980) parametric radial pressure and surface wind profiles with boundary-layer inflow and hemisphere-aware translation asymmetry."
+description = "Planetary Coriolis parameter f = 2Ω sin φ, cyclonic gradient-wind balance, cyclostrophic/geostrophic limits, Rossby number, hydrostatic warm-core surface pressure drop, and Holland (1980) parametric radial pressure and surface wind profiles with boundary-layer inflow, hemisphere-aware translation asymmetry, and exact surface-wind curl ζ = s·cos α·(dV/dr + V/r) + (∇w × T)·ẑ."
 demo = "demos/hurricanes/#preset=orbit"
 model = "Holland (1980) exponential pressure profile p(r) = p_c + Δp·exp(−(R_m/r)^B) coupled with gradient-wind balance and the fixed-top-height hypsometric equation."
 assumptions = [
@@ -21,4 +21,12 @@ proves = [
     "tests/acceptance::eye_is_calm",
     "tests/acceptance::warm_core_lowers_surface_pressure",
     "tests/acceptance::southern_hemisphere_spins_clockwise",
+    "tests/vorticity::surface_vorticity_at_half_rmax_matches_analytic_curl",
+    "tests/vorticity::surface_vorticity_at_rmax_matches_analytic_curl",
+    "tests/vorticity::surface_vorticity_at_two_rmax_matches_analytic_curl",
+    "tests/vorticity::surface_vorticity_at_four_rmax_matches_analytic_curl",
+    "tests/vorticity::inflow_angle_scales_vorticity_by_cos_alpha_only",
+    "tests/vorticity::northward_translation_adds_taper_curl_inside_the_eye",
+    "tests/vorticity::translation_adds_no_curl_outside_the_eye",
+    "tests/vorticity::holland_dv_dr_helper_matches_fine_difference",
 ]

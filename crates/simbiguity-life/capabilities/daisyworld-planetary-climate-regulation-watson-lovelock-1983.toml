@@ -1,6 +1,6 @@
 [[capability]]
 name = "Daisyworld planetary climate regulation (Watson & Lovelock 1983)"
-description = "Zero-dimensional ecological–radiative model where black daisies (albedo 0.25) warm a dim star and white daisies (albedo 0.75) cool a bright star through Stefan–Boltzmann radiation balance (S = 917 W/m², bare soil 0.50, optimum 22.5 °C, death rate 0.3), holding planetary temperature nearly steady until thermal collapse."
+description = "Zero-dimensional ecological–radiative model where black daisies (albedo 0.25) warm a dim star and white daisies (albedo 0.75) cool a bright star through Stefan–Boltzmann radiation balance (S = 917 W/m², bare soil 0.50, optimum 22.5 °C, death rate 0.3). In the exact two-species coexistence steady state, daisy local temperatures stay pinned at ±4.9807 K around 22.5 °C (27.4807 °C black, 17.5193 °C white) and bare fertile ground holds at x = γ/β = 0.326443 independent of luminosity, while over-regulation cools the planet from 23.2230 °C at L = 0.9 to 21.0426 °C at L = 1.1 (−2.1804 K) as the sun brightens."
 demo = "demos/life/#scene=daisyworld"
 model = "Watson & Lovelock (1983) Daisyworld ODEs (dα_i/dt = α_i·(x·β(T_i) − γ)) coupled to planetary Stefan–Boltzmann equilibrium T_e = (S·L·(1 − A_p)/σ)^(1/4) and local radiative insulation T_i^4 = T_e^4 + q'·(A_p − A_i), integrated by fixed-substep classic RK4."
 assumptions = [
@@ -13,4 +13,15 @@ references = [
     { title = "Watson & Lovelock (1983), Biological homeostasis of the global environment: the parable of Daisyworld, Tellus B 35(4): 284–289", url = "https://doi.org/10.1111/j.1600-0889.1983.tb00031.x" },
     { title = "Wikipedia: Daisyworld", url = "https://en.wikipedia.org/wiki/Daisyworld" },
 ]
-proves = ["tests::bare_planet_temperature", "tests::growth_peaks_at_optimum", "tests::daisies_hold_temperature_steady", "tests::no_daisies_outside_tolerance"]
+proves = [
+    "tests::bare_planet_temperature",
+    "tests::growth_peaks_at_optimum",
+    "tests::daisies_hold_temperature_steady",
+    "tests::no_daisies_outside_tolerance",
+    "tests/daisyworld_steady_state::coexisting_daisies_sit_the_exact_half_gap_either_side_of_the_optimum",
+    "tests/daisyworld_steady_state::bare_ground_is_gamma_over_beta_at_every_coexisting_luminosity",
+    "tests/daisyworld_steady_state::daisy_temperatures_do_not_move_with_luminosity",
+    "tests/daisyworld_steady_state::coexistence_covers_match_the_exact_steady_state",
+    "tests/daisyworld_steady_state::planet_temperature_matches_the_exact_steady_state_at_unit_luminosity",
+    "tests/daisyworld_steady_state::a_brighter_sun_cools_the_coexisting_planet",
+]

@@ -11,7 +11,7 @@ use crate::field_ops::{
     add_berm_on_state, fingerprint_state, mean_active_speed_on_state, refresh_state_diagnostics,
     release_slab_on_state, sample_state_at, trigger_crown_on_state,
 };
-use crate::powder::{step_powder_cloud, PowderParams, PowderScratch};
+use crate::powder::{powder_moments, step_powder_cloud, PowderParams, PowderScratch};
 use crate::savage_hutter::{
     compute_bed_geometry, max_wave_speed, max_wave_speed_scalar, step_dense_substep,
     step_dense_substep_scalar, BedGeometry, Boundary, SolverScratch,
@@ -24,6 +24,38 @@ const MAX_SUBSTEPS: usize = 16;
 
 /// Target CFL number for positivity-preserving explicit HLL stepping.
 const TARGET_CFL: f64 = 0.42;
+
+/// Validates that `values` has length `expected` and every entry is finite and
+/// non-negative, failing before any state mutation occurs.
+fn validate_nonneg_field(
+    name: &'static str,
+    values: &[f64],
+    expected: usize,
+) -> Result<(), AvalancheError> {
+    if values.len() != expected {
+        return Err(AvalancheError::BufferLengthMismatch {
+            expected,
+            actual: values.len(),
+        });
+    }
+    for &v in values {
+        if !v.is_finite() || v < 0.0 {
+            return Err(AvalancheError::InvalidParameter { name, value: v });
+        }
+    }
+    Ok(())
+}
+
+/// Validates that both components of a 2D velocity pair `(vx, vz)` are finite.
+fn validate_velocity_pair(name: &'static str, vx: f64, vz: f64) -> Result<(), AvalancheError> {
+    if !vx.is_finite() || !vz.is_finite() {
+        return Err(AvalancheError::InvalidParameter {
+            name,
+            value: if !vx.is_finite() { vx } else { vz },
+        });
+    }
+    Ok(())
+}
 
 /// Depth-averaged Voellmy-Salm / Savage-Hutter granular avalanche and coupled
 /// powder-snow cloud simulation on a 2D terrain grid.
@@ -121,26 +153,37 @@ impl AvalancheField {
         Ok(())
     }
 
+    /// Updates suspended powder-cloud parameters after validation.
+    pub fn set_powder_params(&mut self, params: PowderParams) -> Result<(), AvalancheError> {
+        params.validate()?;
+        self.state.powder_params = params;
+        Ok(())
+    }
+
+    /// Sets the suspended powder-snow column density across all cells and fills
+    /// the powder cloud velocity uniformly with `(vx, vz)`.
+    pub fn set_powder_cloud(
+        &mut self,
+        density: &[f64],
+        velocity: (f64, f64),
+    ) -> Result<(), AvalancheError> {
+        let expected = self.state.width * self.state.height;
+        validate_nonneg_field("powder_density", density, expected)?;
+        validate_velocity_pair("powder_velocity", velocity.0, velocity.1)?;
+        self.state.powder_density.copy_from_slice(density);
+        self.state.powder_height.fill(0.0);
+        self.state.powder_vx.fill(velocity.0);
+        self.state.powder_vz.fill(velocity.1);
+        Ok(())
+    }
+
     /// Sets the initial mobile flow depth `h` across all cells and zeroes velocity.
     pub fn set_depth(&mut self, depth: &[f64]) -> Result<(), AvalancheError> {
         let expected = self.state.width * self.state.height;
-        if depth.len() != expected {
-            return Err(AvalancheError::BufferLengthMismatch {
-                expected,
-                actual: depth.len(),
-            });
-        }
-        for (i, &v) in depth.iter().enumerate() {
-            if !v.is_finite() || v < 0.0 {
-                return Err(AvalancheError::InvalidParameter {
-                    name: "depth",
-                    value: v,
-                });
-            }
-            self.state.depth[i] = v;
-            self.state.qx[i] = 0.0;
-            self.state.qz[i] = 0.0;
-        }
+        validate_nonneg_field("depth", depth, expected)?;
+        self.state.depth.copy_from_slice(depth);
+        self.state.qx.fill(0.0);
+        self.state.qz.fill(0.0);
         self.refresh_diagnostics();
         self.state.initial_volume_m3 = self.state.total_volume_m3;
         Ok(())
@@ -148,12 +191,7 @@ impl AvalancheField {
 
     /// Sets uniform initial velocity `(vx, vz)` on all wet cells.
     pub fn set_uniform_velocity(&mut self, vx: f64, vz: f64) -> Result<(), AvalancheError> {
-        if !vx.is_finite() || !vz.is_finite() {
-            return Err(AvalancheError::InvalidParameter {
-                name: "velocity",
-                value: if !vx.is_finite() { vx } else { vz },
-            });
-        }
+        validate_velocity_pair("velocity", vx, vz)?;
         for i in 0..self.state.depth.len() {
             let hi = self.state.depth[i];
             self.state.qx[i] = hi * vx;
@@ -167,22 +205,9 @@ impl AvalancheField {
     /// `initial_snowpack` for fracture-crown visualization).
     pub fn set_snowpack(&mut self, snowpack: &[f64]) -> Result<(), AvalancheError> {
         let expected = self.state.width * self.state.height;
-        if snowpack.len() != expected {
-            return Err(AvalancheError::BufferLengthMismatch {
-                expected,
-                actual: snowpack.len(),
-            });
-        }
-        for (i, &v) in snowpack.iter().enumerate() {
-            if !v.is_finite() || v < 0.0 {
-                return Err(AvalancheError::InvalidParameter {
-                    name: "snowpack",
-                    value: v,
-                });
-            }
-            self.state.snowpack[i] = v;
-            self.state.initial_snowpack[i] = v;
-        }
+        validate_nonneg_field("snowpack", snowpack, expected)?;
+        self.state.snowpack.copy_from_slice(snowpack);
+        self.state.initial_snowpack.copy_from_slice(snowpack);
         Ok(())
     }
 
@@ -208,6 +233,27 @@ impl AvalancheField {
     /// Computes mean flow speed across all cells with `h > 0.05 m`.
     pub fn mean_active_speed(&self) -> f64 {
         mean_active_speed_on_state(&self.state)
+    }
+
+    /// Returns `(mass, centroid_x_m, centroid_z_m, var_x_m2, var_z_m2)` for the
+    /// suspended powder cloud, integrating `powder_density` over cell area `Δx²`.
+    pub fn powder_moments(&self) -> (f64, f64, f64, f64, f64) {
+        powder_moments(
+            self.state.width,
+            self.state.height,
+            self.state.cell_size,
+            &self.state.powder_density,
+        )
+    }
+
+    /// Returns the powder-cloud velocity `(vx, vz)` in m/s at grid cell `(ix, iz)`,
+    /// or `None` if the cell coordinates are out of bounds.
+    pub fn powder_velocity_at(&self, ix: usize, iz: usize) -> Option<(f64, f64)> {
+        if ix >= self.state.width || iz >= self.state.height {
+            return None;
+        }
+        let idx = iz * self.state.width + ix;
+        Some((self.state.powder_vx[idx], self.state.powder_vz[idx]))
     }
 
     /// Scalar reference twin of [`Simulation::step`], bit-identical to the
@@ -443,5 +489,55 @@ mod tests {
         }
         assert_eq!(simd.fingerprint(), scalar.fingerprint());
         assert_eq!(simd.state(), scalar.state());
+    }
+
+    /// Verifies `validate_nonneg_field` enforces exact length and finite
+    /// non-negative entries across typical, zero, and malformed buffers.
+    #[test]
+    fn validate_nonneg_field_rejects_mismatched_and_invalid_values() {
+        assert!(validate_nonneg_field("f", &[0.0, 1.5, 4.0], 3).is_ok());
+        assert!(validate_nonneg_field("f", &[], 0).is_ok());
+        assert!(matches!(
+            validate_nonneg_field("f", &[0.0, 1.0], 3),
+            Err(AvalancheError::BufferLengthMismatch {
+                expected: 3,
+                actual: 2
+            })
+        ));
+        for bad in [-1.0e-9, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let err = validate_nonneg_field("powder_density", &[0.0, bad, 1.0], 3)
+                .expect_err("non-finite or negative entry must fail");
+            assert!(matches!(
+                err,
+                AvalancheError::InvalidParameter {
+                    name: "powder_density",
+                    ..
+                }
+            ));
+        }
+    }
+
+    /// Verifies `validate_velocity_pair` accepts finite positive, zero, and
+    /// negative velocities while rejecting NaN or infinity in either component.
+    #[test]
+    fn validate_velocity_pair_rejects_non_finite_components() {
+        assert!(validate_velocity_pair("v", 0.0, 0.0).is_ok());
+        assert!(validate_velocity_pair("v", -12.5, 8.25).is_ok());
+        for (vx, vz) in [
+            (f64::NAN, 0.0),
+            (0.0, f64::NAN),
+            (f64::INFINITY, 1.0),
+            (1.0, f64::NEG_INFINITY),
+        ] {
+            let err = validate_velocity_pair("powder_velocity", vx, vz)
+                .expect_err("non-finite velocity must fail");
+            assert!(matches!(
+                err,
+                AvalancheError::InvalidParameter {
+                    name: "powder_velocity",
+                    ..
+                }
+            ));
+        }
     }
 }

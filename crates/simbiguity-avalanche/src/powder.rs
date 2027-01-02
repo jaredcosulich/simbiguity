@@ -4,11 +4,16 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float::{clamp_f64, exp, sqrt};
-use simbiguity_math::stencil::upwind_grad_2d_x2;
-use simbiguity_math::F64x2;
+use simbiguity_math::float::exp;
 
-use crate::voellmy::{VoellmyParams, DRY_DEPTH_EPS, GRAVITY};
+#[path = "powder_kernel.rs"]
+mod powder_kernel;
+
+use crate::error::AvalancheError;
+use crate::voellmy::VoellmyParams;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::voellmy::DRY_DEPTH_EPS;
+use powder_kernel::{step_powder_cell_scalar, step_powder_interior_row_simd, PowderCoeffs};
 
 /// Parameters controlling the coupled suspended powder-snow cloud layer.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,6 +28,25 @@ pub struct PowderParams {
     pub optical_kappa: f64,
     /// Maximum vertical billowing height of the powder plume, metres.
     pub max_height_m: f64,
+}
+
+impl PowderParams {
+    /// Validates that every powder-cloud parameter is finite and non-negative.
+    pub fn validate(&self) -> Result<(), AvalancheError> {
+        let check_nonneg = |name: &'static str, v: f64| {
+            if !v.is_finite() || v < 0.0 {
+                Err(AvalancheError::InvalidParameter { name, value: v })
+            } else {
+                Ok(())
+            }
+        };
+        check_nonneg("suspension_threshold_mps", self.suspension_threshold_mps)?;
+        check_nonneg("settling_rate", self.settling_rate)?;
+        check_nonneg("diffusivity_m2_s", self.diffusivity_m2_s)?;
+        check_nonneg("optical_kappa", self.optical_kappa)?;
+        check_nonneg("max_height_m", self.max_height_m)?;
+        Ok(())
+    }
 }
 
 impl Default for PowderParams {
@@ -57,37 +81,6 @@ impl PowderScratch {
     }
 }
 
-/// Precomputed per-step scalar decay and blending coefficients.
-#[derive(Clone, Copy)]
-struct PowderCoeffs {
-    dt: f64,
-    inv_dx: f64,
-    diff: f64,
-    settle_decay: f64,
-    drag_decay: f64,
-    ch_decay_low: f64,
-    ch_decay_high: f64,
-    grow: f64,
-    vel_blend: f64,
-}
-
-impl PowderCoeffs {
-    fn new(dx: f64, dt: f64, params: &PowderParams) -> Self {
-        let inv_dx = 1.0 / dx;
-        Self {
-            dt,
-            inv_dx,
-            diff: (params.diffusivity_m2_s * dt * inv_dx * inv_dx).min(0.22),
-            settle_decay: exp(-params.settling_rate * dt),
-            drag_decay: exp(-0.45 * dt),
-            ch_decay_low: exp(-0.9 * dt),
-            ch_decay_high: exp(-0.08 * dt),
-            grow: 1.0 - exp(-1.6 * dt),
-            vel_blend: 1.0 - exp(-2.4 * dt),
-        }
-    }
-}
-
 /// Beer-Lambert optical opacity `1 - exp(-κ ρ_p)` in `[0, 1]` for rendering
 /// the backlit volumetric powder cloud.
 #[inline]
@@ -98,273 +91,59 @@ pub fn optical_density(column_density: f64, kappa: f64) -> f64 {
     1.0 - exp(-kappa * column_density)
 }
 
-#[allow(clippy::too_many_arguments)]
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn apply_powder_entrainment_cell(
-    hi: f64,
-    qxi: f64,
-    qzi: f64,
-    cos_t: f64,
-    coeffs: PowderCoeffs,
-    voellmy: &VoellmyParams,
-    powder_params: &PowderParams,
-    new_rho: &mut f64,
-    new_ch: &mut f64,
-    new_vx: &mut f64,
-    new_vz: &mut f64,
-) {
-    if hi <= DRY_DEPTH_EPS {
-        return;
-    }
-    let vx = qxi / hi;
-    let vz = qzi / hi;
-    let speed = sqrt(vx * vx + vz * vz);
-    let excess = speed - powder_params.suspension_threshold_mps;
-    if excess <= 0.0 {
-        return;
-    }
-    let wave = sqrt((GRAVITY * hi * cos_t).max(1.0e-4));
-    let froude = clamp_f64(speed / wave, 0.0, 5.0);
-    let depth_factor = clamp_f64(hi / 1.5, 0.15, 1.8);
-    let source =
-        voellmy.powder_entrainment * (excess / 12.0) * (0.35 + 0.35 * froude) * depth_factor;
-    *new_rho += source * coeffs.dt;
-
-    let target_h = clamp_f64(
-        4.0 + excess * (1.25 + 0.32 * froude),
-        0.0,
-        powder_params.max_height_m,
-    );
-    if target_h > *new_ch {
-        *new_ch += (target_h - *new_ch) * coeffs.grow;
-    }
-    *new_vx += (vx * 1.12 - *new_vx) * coeffs.vel_blend;
-    *new_vz += (vz * 1.12 - *new_vz) * coeffs.vel_blend;
-}
-
-#[allow(clippy::too_many_arguments)]
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn step_powder_cell_scalar(
-    idx: usize,
-    l_idx: usize,
-    r_idx: usize,
-    u_idx: usize,
-    d_idx: usize,
-    coeffs: PowderCoeffs,
-    voellmy: &VoellmyParams,
-    powder_params: &PowderParams,
-    h: &[f64],
-    qx: &[f64],
-    qz: &[f64],
-    cos_theta: &[f64],
-    rho: &[f64],
-    cloud_h: &[f64],
-    pvx: &[f64],
-    pvz: &[f64],
-) -> (f64, f64, f64, f64) {
-    let ux = pvx[idx];
-    let uz = pvz[idx];
-    let rho_c = rho[idx];
-    let ch_c = cloud_h[idx];
-
-    let drho_x = if ux >= 0.0 {
-        (rho_c - rho[l_idx]) * coeffs.inv_dx
-    } else {
-        (rho[r_idx] - rho_c) * coeffs.inv_dx
-    };
-    let drho_z = if uz >= 0.0 {
-        (rho_c - rho[u_idx]) * coeffs.inv_dx
-    } else {
-        (rho[d_idx] - rho_c) * coeffs.inv_dx
-    };
-    let dch_x = if ux >= 0.0 {
-        (ch_c - cloud_h[l_idx]) * coeffs.inv_dx
-    } else {
-        (cloud_h[r_idx] - ch_c) * coeffs.inv_dx
-    };
-    let dch_z = if uz >= 0.0 {
-        (ch_c - cloud_h[u_idx]) * coeffs.inv_dx
-    } else {
-        (cloud_h[d_idx] - ch_c) * coeffs.inv_dx
-    };
-
-    let lap_rho = rho[l_idx] + rho[r_idx] + rho[u_idx] + rho[d_idx] - 4.0 * rho_c;
-    let lap_ch = cloud_h[l_idx] + cloud_h[r_idx] + cloud_h[u_idx] + cloud_h[d_idx] - 4.0 * ch_c;
-
-    let mut new_rho =
-        (rho_c - coeffs.dt * (ux * drho_x + uz * drho_z) + coeffs.diff * lap_rho).max(0.0);
-    let mut new_ch = (ch_c - coeffs.dt * (ux * dch_x + uz * dch_z) + coeffs.diff * lap_ch).max(0.0);
-    let mut new_vx = ux * coeffs.drag_decay;
-    let mut new_vz = uz * coeffs.drag_decay;
-
-    if voellmy.powder_entrainment > 0.0 {
-        apply_powder_entrainment_cell(
-            h[idx],
-            qx[idx],
-            qz[idx],
-            cos_theta[idx],
-            coeffs,
-            voellmy,
-            powder_params,
-            &mut new_rho,
-            &mut new_ch,
-            &mut new_vx,
-            &mut new_vz,
-        );
-    }
-
-    new_rho *= coeffs.settle_decay;
-    if new_rho < 1.0e-4 {
-        new_rho = 0.0;
-        new_ch *= coeffs.ch_decay_low;
-    } else {
-        new_ch *= coeffs.ch_decay_high;
-    }
-    if new_ch < 0.05 {
-        new_ch = 0.0;
-    }
-
-    (
-        new_rho.min(8.0),
-        new_ch.min(powder_params.max_height_m),
-        clamp_f64(new_vx, -80.0, 80.0),
-        clamp_f64(new_vz, -80.0, 80.0),
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn step_powder_interior_row_simd(
-    row: usize,
-    z_prev: usize,
-    z_next: usize,
+/// Computes total suspended powder mass `Σ ρ Δx²`, mass-weighted centroid
+/// `(cx, cz)` in metres, and central variances `(var_x, var_z)` in m².
+///
+/// Returns all zeros when the cloud contains no positive density.
+pub(crate) fn powder_moments(
     width: usize,
-    simd_len: usize,
-    coeffs: PowderCoeffs,
-    voellmy: &VoellmyParams,
-    powder_params: &PowderParams,
-    h: &[f64],
-    qx: &[f64],
-    qz: &[f64],
-    cos_theta: &[f64],
-    rho: &[f64],
-    cloud_h: &[f64],
-    pvx: &[f64],
-    pvz: &[f64],
-    scratch: &mut PowderScratch,
-) {
-    let dt_v = F64x2::splat(coeffs.dt);
-    let inv_dx_v = F64x2::splat(coeffs.inv_dx);
-    let diff_v = F64x2::splat(coeffs.diff);
-    let four = F64x2::splat(4.0);
-    let zero = F64x2::splat(0.0);
-    let settle_v = F64x2::splat(coeffs.settle_decay);
-    let drag_v = F64x2::splat(coeffs.drag_decay);
-    let ch_low_v = F64x2::splat(coeffs.ch_decay_low);
-    let ch_high_v = F64x2::splat(coeffs.ch_decay_high);
-    let rho_eps_v = F64x2::splat(1.0e-4);
-    let ch_eps_v = F64x2::splat(0.05);
-    let max_rho_v = F64x2::splat(8.0);
-    let max_h_v = F64x2::splat(powder_params.max_height_m);
-    let neg_80 = F64x2::splat(-80.0);
-    let pos_80 = F64x2::splat(80.0);
-    let dry_eps_v = F64x2::splat(DRY_DEPTH_EPS);
-    let has_ent = voellmy.powder_entrainment > 0.0;
+    height: usize,
+    dx: f64,
+    density: &[f64],
+) -> (f64, f64, f64, f64, f64) {
+    let mut sum_rho = 0.0_f64;
+    let mut sum_rx = 0.0_f64;
+    let mut sum_rz = 0.0_f64;
 
-    let r_cur = &rho[row..row + width];
-    let r_up = &rho[z_prev..z_prev + width];
-    let r_dn = &rho[z_next..z_next + width];
-    let ch_cur = &cloud_h[row..row + width];
-    let ch_up = &cloud_h[z_prev..z_prev + width];
-    let ch_dn = &cloud_h[z_next..z_next + width];
-    let ux_r = &pvx[row..row + width];
-    let uz_r = &pvz[row..row + width];
-    let h_r = &h[row..row + width];
-    let qx_r = &qx[row..row + width];
-    let qz_r = &qz[row..row + width];
-    let ct_r = &cos_theta[row..row + width];
-    let nr_r = &mut scratch.next_rho[row..row + width];
-    let nc_r = &mut scratch.next_height[row..row + width];
-    let nvx_r = &mut scratch.next_vx[row..row + width];
-    let nvz_r = &mut scratch.next_vz[row..row + width];
-
-    let mut off = 0;
-    while off + 2 <= simd_len {
-        let ix = 1 + off;
-        let ux = F64x2::from_array([ux_r[ix], ux_r[ix + 1]]);
-        let uz = F64x2::from_array([uz_r[ix], uz_r[ix + 1]]);
-
-        let rc = F64x2::from_array([r_cur[ix], r_cur[ix + 1]]);
-        let rl = F64x2::from_array([r_cur[ix - 1], r_cur[ix]]);
-        let rr = F64x2::from_array([r_cur[ix + 1], r_cur[ix + 2]]);
-        let ru = F64x2::from_array([r_up[ix], r_up[ix + 1]]);
-        let rd = F64x2::from_array([r_dn[ix], r_dn[ix + 1]]);
-        let (drho_x, drho_z) = upwind_grad_2d_x2(rc, rl, rr, ru, rd, ux, uz, inv_dx_v);
-        let lap_rho = rl + rr + ru + rd - four * rc;
-
-        let cc = F64x2::from_array([ch_cur[ix], ch_cur[ix + 1]]);
-        let cl = F64x2::from_array([ch_cur[ix - 1], ch_cur[ix]]);
-        let cr = F64x2::from_array([ch_cur[ix + 1], ch_cur[ix + 2]]);
-        let cu = F64x2::from_array([ch_up[ix], ch_up[ix + 1]]);
-        let cd = F64x2::from_array([ch_dn[ix], ch_dn[ix + 1]]);
-        let (dch_x, dch_z) = upwind_grad_2d_x2(cc, cl, cr, cu, cd, ux, uz, inv_dx_v);
-        let lap_ch = cl + cr + cu + cd - four * cc;
-
-        let mut new_rho = (rc - dt_v * (ux * drho_x + uz * drho_z) + diff_v * lap_rho).max(zero);
-        let mut new_ch = (cc - dt_v * (ux * dch_x + uz * dch_z) + diff_v * lap_ch).max(zero);
-        let mut new_vx = ux * drag_v;
-        let mut new_vz = uz * drag_v;
-
-        if has_ent
-            && F64x2::from_array([h_r[ix], h_r[ix + 1]])
-                .gt(dry_eps_v)
-                .any()
-        {
-            let mut ra = new_rho.to_array();
-            let mut ca = new_ch.to_array();
-            let mut vxa = new_vx.to_array();
-            let mut vza = new_vz.to_array();
-            for lane in 0..2 {
-                let k = ix + lane;
-                apply_powder_entrainment_cell(
-                    h_r[k],
-                    qx_r[k],
-                    qz_r[k],
-                    ct_r[k],
-                    coeffs,
-                    voellmy,
-                    powder_params,
-                    &mut ra[lane],
-                    &mut ca[lane],
-                    &mut vxa[lane],
-                    &mut vza[lane],
-                );
+    for iz in 0..height {
+        let row = iz * width;
+        let z = (iz as f64 + 0.5) * dx;
+        for ix in 0..width {
+            let rho = density[row + ix];
+            if rho > 0.0 {
+                let x = (ix as f64 + 0.5) * dx;
+                sum_rho += rho;
+                sum_rx += rho * x;
+                sum_rz += rho * z;
             }
-            new_rho = F64x2::from_array(ra);
-            new_ch = F64x2::from_array(ca);
-            new_vx = F64x2::from_array(vxa);
-            new_vz = F64x2::from_array(vza);
         }
-
-        new_rho *= settle_v;
-        let tiny_rho = new_rho.lt(rho_eps_v);
-        new_rho = F64x2::select(tiny_rho, zero, new_rho);
-        new_ch *= F64x2::select(tiny_rho, ch_low_v, ch_high_v);
-        new_ch = F64x2::select(new_ch.lt(ch_eps_v), zero, new_ch);
-
-        let [r0, r1] = new_rho.min(max_rho_v).to_array();
-        let [c0, c1] = new_ch.min(max_h_v).to_array();
-        let [x0, x1] = new_vx.clamp(neg_80, pos_80).to_array();
-        let [z0, z1] = new_vz.clamp(neg_80, pos_80).to_array();
-        nr_r[ix] = r0;
-        nr_r[ix + 1] = r1;
-        nc_r[ix] = c0;
-        nc_r[ix + 1] = c1;
-        nvx_r[ix] = x0;
-        nvx_r[ix + 1] = x1;
-        nvz_r[ix] = z0;
-        nvz_r[ix + 1] = z1;
-        off += 2;
     }
+
+    if sum_rho <= 0.0 {
+        return (0.0, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    let cx = sum_rx / sum_rho;
+    let cz = sum_rz / sum_rho;
+    let mut sum_dx2 = 0.0_f64;
+    let mut sum_dz2 = 0.0_f64;
+
+    for iz in 0..height {
+        let row = iz * width;
+        let dz = (iz as f64 + 0.5) * dx - cz;
+        let dz2 = dz * dz;
+        for ix in 0..width {
+            let rho = density[row + ix];
+            if rho > 0.0 {
+                let dx_c = (ix as f64 + 0.5) * dx - cx;
+                sum_dx2 += rho * dx_c * dx_c;
+                sum_dz2 += rho * dz2;
+            }
+        }
+    }
+
+    let mass = sum_rho * dx * dx;
+    (mass, cx, cz, sum_dx2 / sum_rho, sum_dz2 / sum_rho)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -401,8 +180,8 @@ fn row_is_quiet(
 }
 
 /// Advances the suspended powder-snow cloud by `dt` seconds using row slices,
-/// [`upwind_grad_2d_x2`], and [`F64x2`] 5-point diffusion when `USE_SIMD` is
-/// `true`, or the bit-identical scalar reference path when `false`.
+/// upwind advection, and 5-point diffusion when `USE_SIMD` is `true`, or the
+/// bit-identical scalar reference path when `false`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn step_powder_cloud<const USE_SIMD: bool>(
     width: usize,
@@ -503,4 +282,91 @@ pub(crate) fn step_powder_cloud<const USE_SIMD: bool>(
     cloud_h.copy_from_slice(&scratch.next_height);
     pvx.copy_from_slice(&scratch.next_vx);
     pvz.copy_from_slice(&scratch.next_vz);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `PowderParams::validate` accepts default and all-zero parameters
+    /// while rejecting negative, NaN, and infinite values on every field.
+    #[test]
+    fn powder_params_validate_checks_all_fields() {
+        assert!(PowderParams::default().validate().is_ok());
+        let zeros = PowderParams {
+            suspension_threshold_mps: 0.0,
+            settling_rate: 0.0,
+            diffusivity_m2_s: 0.0,
+            optical_kappa: 0.0,
+            max_height_m: 0.0,
+        };
+        assert!(zeros.validate().is_ok());
+
+        type Mutator = fn(&mut PowderParams, f64);
+        let fields: [(&str, Mutator); 5] = [
+            ("suspension_threshold_mps", |p, v| {
+                p.suspension_threshold_mps = v
+            }),
+            ("settling_rate", |p, v| p.settling_rate = v),
+            ("diffusivity_m2_s", |p, v| p.diffusivity_m2_s = v),
+            ("optical_kappa", |p, v| p.optical_kappa = v),
+            ("max_height_m", |p, v| p.max_height_m = v),
+        ];
+        for (name, set_field) in fields {
+            for bad in [-0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let mut p = PowderParams::default();
+                set_field(&mut p, bad);
+                let err = p.validate().expect_err("invalid powder param must fail");
+                match err {
+                    AvalancheError::InvalidParameter { name: got, .. } => assert_eq!(got, name),
+                    other => panic!("unexpected error variant: {other:?}"),
+                }
+            }
+        }
+    }
+
+    /// Verifies `powder_moments` returns zeros for empty clouds, exact centroid
+    /// and zero variance for a single cell, and exact central variance for
+    /// asymmetric and symmetric multi-cell density distributions.
+    #[test]
+    fn powder_moments_handles_empty_single_and_multi_cell_clouds() {
+        // Empty cloud returns all zeros.
+        assert_eq!(
+            powder_moments(4, 4, 5.0, &[0.0; 16]),
+            (0.0, 0.0, 0.0, 0.0, 0.0)
+        );
+
+        // Single cell at (ix=2, iz=1), dx=5.0 -> cx=12.5, cz=7.5, mass=rho*25, var=0.
+        let mut single = vec![0.0; 16];
+        single[4 + 2] = 3.0;
+        let (mass, cx, cz, vx, vz) = powder_moments(4, 4, 5.0, &single);
+        assert!((mass - 75.0).abs() < 1e-12);
+        assert!((cx - 12.5).abs() < 1e-12);
+        assert!((cz - 7.5).abs() < 1e-12);
+        assert!(vx.abs() < 1e-12 && vz.abs() < 1e-12);
+
+        // Two equal cells separated by 2*dx along x and 2*dx along z:
+        // (ix=1, iz=1) and (ix=3, iz=3) with dx=4.0 -> half-separation = 4.0 m, var = 16.0 m².
+        let mut pair = vec![0.0; 25];
+        pair[5 + 1] = 2.0;
+        pair[3 * 5 + 3] = 2.0;
+        let (m2, cx2, cz2, vx2, vz2) = powder_moments(5, 5, 4.0, &pair);
+        assert!((m2 - 4.0 * 16.0).abs() < 1e-12);
+        assert!((cx2 - 10.0).abs() < 1e-12);
+        assert!((cz2 - 10.0).abs() < 1e-12);
+        assert!((vx2 - 16.0).abs() < 1e-12);
+        assert!((vz2 - 16.0).abs() < 1e-12);
+
+        // Asymmetric masses (1 and 3) at ix=0 (x=1) and ix=2 (x=5), dx=2:
+        // cx = (1*1 + 3*5)/4 = 4.0; var_x = (1*9 + 3*1)/4 = 3.0.
+        let mut asym = vec![0.0; 6];
+        asym[0] = 1.0;
+        asym[2] = 3.0;
+        let (ma, cxa, cza, vxa, vza) = powder_moments(3, 2, 2.0, &asym);
+        assert!((ma - 16.0).abs() < 1e-12);
+        assert!((cxa - 4.0).abs() < 1e-12);
+        assert!((cza - 1.0).abs() < 1e-12);
+        assert!((vxa - 3.0).abs() < 1e-12);
+        assert!(vza.abs() < 1e-12);
+    }
 }

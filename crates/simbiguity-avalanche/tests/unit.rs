@@ -187,3 +187,64 @@ fn powder_optics_field_errors_and_inputs() {
     assert_eq!(field.state().total_volume_m3, 0.0);
     assert_eq!(field.mean_active_speed(), 0.0);
 }
+
+/// Public powder-cloud API (`PowderParams::validate`, `set_powder_params`,
+/// `set_powder_cloud`, `powder_moments`, `powder_velocity_at`) validates inputs
+/// atomically and reports exact moments and bounded cell velocities.
+#[test]
+fn powder_cloud_public_api_validation_and_queries() {
+    let mut field = AvalancheField::new(4, 4, &[0.0; 16], 5.0, VoellmyParams::dry_snow(), 9)
+        .expect("valid field");
+
+    // Empty cloud moments and initial zero velocity; out-of-bounds returns None.
+    assert_eq!(field.powder_moments(), (0.0, 0.0, 0.0, 0.0, 0.0));
+    assert_eq!(field.powder_velocity_at(0, 0), Some((0.0, 0.0)));
+    assert_eq!(field.powder_velocity_at(3, 3), Some((0.0, 0.0)));
+    assert_eq!(field.powder_velocity_at(4, 0), None);
+    assert_eq!(field.powder_velocity_at(0, 4), None);
+
+    // Valid powder params update succeeds; invalid values leave params unchanged.
+    let custom = PowderParams {
+        settling_rate: 0.0,
+        diffusivity_m2_s: 20.0,
+        ..PowderParams::default()
+    };
+    assert!(custom.validate().is_ok());
+    field.set_powder_params(custom).expect("valid params");
+    assert_eq!(field.state().powder_params, custom);
+
+    let bad_params = PowderParams {
+        diffusivity_m2_s: -1.0,
+        ..custom
+    };
+    assert!(field.set_powder_params(bad_params).is_err());
+    assert_eq!(field.state().powder_params, custom);
+
+    // Valid cloud initializer writes density and uniform velocity.
+    let mut density = vec![0.0; 16];
+    density[5] = 2.0; // (ix=1, iz=1) -> (7.5, 7.5)
+    density[7] = 2.0; // (ix=3, iz=1) -> (17.5, 7.5)
+    field
+        .set_powder_cloud(&density, (6.0, -2.0))
+        .expect("valid powder cloud");
+    assert_eq!(field.powder_velocity_at(1, 1), Some((6.0, -2.0)));
+    assert_eq!(field.powder_velocity_at(3, 3), Some((6.0, -2.0)));
+    let (mass, cx, cz, vx, vz) = field.powder_moments();
+    assert!((mass - 4.0 * 25.0).abs() < 1e-12);
+    assert!((cx - 12.5).abs() < 1e-12);
+    assert!((cz - 7.5).abs() < 1e-12);
+    assert!((vx - 25.0).abs() < 1e-12);
+    assert!(vz.abs() < 1e-12);
+
+    // Invalid cloud calls fail atomically without clobbering existing cloud state.
+    assert!(field.set_powder_cloud(&[0.0; 5], (1.0, 0.0)).is_err());
+    assert!(field.set_powder_cloud(&density, (f64::NAN, 0.0)).is_err());
+    assert!(field
+        .set_powder_cloud(&density, (0.0, f64::INFINITY))
+        .is_err());
+    let mut bad_density = density.clone();
+    bad_density[10] = -0.1;
+    assert!(field.set_powder_cloud(&bad_density, (1.0, 1.0)).is_err());
+    assert_eq!(field.powder_velocity_at(1, 1), Some((6.0, -2.0)));
+    assert!((field.powder_moments().0 - 100.0).abs() < 1e-12);
+}

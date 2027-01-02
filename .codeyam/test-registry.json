@@ -36079,6 +36079,96 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `PowderCoeffs::new` clamps the explicit diffusion number at 0.22 while preserving exact settling and drag decay factors.",
+      "file": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "format": "cargo",
+      "key": "powder::powder_kernel::tests::powder_coeffs_clamps_diffusion_and_computes_decay_factors",
+      "line": 318,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `step_powder_cell_scalar` applies settling decay, drag decay, and the 1e-4 low-density floor on a quiescent single-cell stencil.",
+      "file": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "format": "cargo",
+      "key": "powder::powder_kernel::tests::step_powder_cell_scalar_applies_settling_drag_and_floor",
+      "line": 338,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `powder_moments` returns zeros for empty clouds, exact centroid and zero variance for a single cell, and exact central variance for asymmetric and symmetric multi-cell density distributions.",
+      "file": "crates/simbiguity-avalanche/src/powder.rs",
+      "format": "cargo",
+      "key": "powder::tests::powder_moments_handles_empty_single_and_multi_cell_clouds",
+      "line": 332,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `PowderParams::validate` accepts default and all-zero parameters while rejecting negative, NaN, and infinite values on every field.",
+      "file": "crates/simbiguity-avalanche/src/powder.rs",
+      "format": "cargo",
+      "key": "powder::tests::powder_params_validate_checks_all_fields",
+      "line": 294,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A powder cloud initialized at `u0 = 10 m/s` with `settling_rate = 0` drifts by the exact discrete drag-decayed sum `Σ_{n<100} u0·dt·e^(-0.45 n dt) = 20.1045 m` in 5 s within `±0.5%`, with no lateral z-drift.",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_cloud_centroid_drifts_by_drag_decayed_sum",
+      "line": 128,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An extreme diffusivity `D = 1000 m²/s` (unclamped `D dt / dx² = 2.0`) is clamped to an effective diffusion number of exactly `0.22 ± 1e-12` per step (`Δvar = 2 · 0.22 · dx²`) and remains strictly non-negative and stable.",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_cloud_diffusion_number_is_clamped_at_0_22",
+      "line": 197,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A quiescent powder cloud with default `k = 0.14 s⁻¹` settles so that after 5 s (`100 × 0.05 s`) its total mass ratio `M(5 s) / M0` matches `e^(-0.7) = 0.496585` within `±0.5%`.",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_cloud_mass_settles_as_exp_minus_k_t",
+      "line": 59,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Public powder-cloud API (`PowderParams::validate`, `set_powder_params`, `set_powder_cloud`, `powder_moments`, `powder_velocity_at`) validates inputs atomically and reports exact moments and bounded cell velocities.",
+      "file": "crates/simbiguity-avalanche/tests/unit.rs",
+      "format": "cargo",
+      "key": "powder_cloud_public_api_validation_and_queries",
+      "line": 195,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "On the 5 s drag-decelerated drift run from `u0 = 10 m/s`, the uniform cloud speed decays purely by `e^(-0.45 t)` to `10·e^(-2.25) = 1.05399 m/s` within `±1e-9` relative error.",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_cloud_speed_decays_as_exp_minus_0_45_t",
+      "line": 165,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A still powder cloud with `settling_rate = 0` and default `D = 16 m²/s` grows its x- and z-variances by `2 D t = 160 m²` in 5 s within `±3%` (accounting for the `1e-4` density floor trimming Gaussian tails).",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_cloud_variance_grows_by_two_d_t",
+      "line": 93,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `build_powder_cloud_mesh_into` reuses existing mesh buffer capacity and produces bit-identical geometry to `build_powder_cloud_mesh`.",
       "file": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
       "format": "cargo",
@@ -36103,6 +36193,15 @@
       "key": "powder_optics_field_errors_and_inputs",
       "line": 127,
       "registeredAt": "2026-12-15T18:12:01.243299942+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The SIMD (`try_step`) and scalar (`step_scalar`) powder advection-diffusion paths produce bit-identical state and equal 64-bit fingerprints on the drift run.",
+      "file": "crates/simbiguity-avalanche/tests/powder_cloud.rs",
+      "format": "cargo",
+      "key": "powder_scalar_and_simd_paths_agree_bit_for_bit",
+      "line": 236,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
       "runner": "cargo"
     },
     {
@@ -45715,7 +45814,7 @@
       "file": "crates/simbiguity-avalanche/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::avalanche_step_scalar_matches_step_bit_for_bit",
-      "line": 421,
+      "line": 467,
       "registeredAt": "2026-12-17T20:03:36.803347113+00:00",
       "runner": "cargo"
     },
@@ -45843,6 +45942,24 @@
       "key": "sim::tests::torch_dims_as_its_battery_drains",
       "line": 612,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `validate_nonneg_field` enforces exact length and finite non-negative entries across typical, zero, and malformed buffers.",
+      "file": "crates/simbiguity-avalanche/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::validate_nonneg_field_rejects_mismatched_and_invalid_values",
+      "line": 497,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `validate_velocity_pair` accepts finite positive, zero, and negative velocities while rejecting NaN or infinity in either component.",
+      "file": "crates/simbiguity-avalanche/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::validate_velocity_pair_rejects_non_finite_components",
+      "line": 523,
+      "registeredAt": "2027-01-02T10:44:50.846453023+00:00",
       "runner": "cargo"
     },
     {

@@ -188,14 +188,20 @@
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs::main",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs::run",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_params",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::try_step",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams::validate",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
@@ -738,187 +744,42 @@
       ],
       "name": "__file_root__"
     },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_high",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_low",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::diff",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::drag_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::grow",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::inv_dx",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::settle_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::vel_blend",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::diffusivity_m2_s",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::settling_rate",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-math/src/float.rs::exp"
-      ],
-      "name": "PowderCoeffs"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_high": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::ch_decay_high"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_low": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::ch_decay_low"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::diff": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::diff"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::drag_decay": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::drag_decay"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::dt"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::grow": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::grow"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::inv_dx": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::inv_dx"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
-      ],
-      "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_high",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_low",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::diff",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::drag_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::grow",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::inv_dx",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::settle_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::vel_blend",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::diffusivity_m2_s",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::settling_rate",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-math/src/float.rs::exp"
-      ],
-      "inherentMethod": true,
-      "name": "PowderCoeffs::new",
-      "namedMethods": [
-        "min"
-      ]
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::settle_decay": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::settle_decay"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::vel_blend": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell"
-      ],
-      "imports": [],
-      "name": "PowderCoeffs::vel_blend"
-    },
     "crates/simbiguity-avalanche/src/powder.rs::PowderParams": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheState",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheState::powder_params",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::flat_powder_field",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_cloud_centroid_drifts_by_drag_decayed_sum",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_cloud_diffusion_number_is_clamped_at_0_22",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_cloud_mass_settles_as_exp_minus_k_t",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_cloud_speed_decays_as_exp_minus_0_45_t",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_cloud_variance_grows_by_two_d_t",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::powder_scalar_and_simd_paths_agree_bit_for_bit",
+        "crates/simbiguity-avalanche/tests/unit.rs::powder_cloud_public_api_validation_and_queries",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::diffusivity_m2_s",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::max_height_m",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::optical_kappa",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::settling_rate",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::suspension_threshold_mps"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::suspension_threshold_mps",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "name": "PowderParams"
     },
@@ -939,10 +800,9 @@
     "crates/simbiguity-avalanche/src/powder.rs::PowderParams::diffusivity_m2_s": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "imports": [],
       "name": "PowderParams::diffusivity_m2_s"
@@ -952,9 +812,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "imports": [],
       "name": "PowderParams::max_height_m"
@@ -963,7 +821,8 @@
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "imports": [],
       "name": "PowderParams::optical_kappa"
@@ -971,10 +830,9 @@
     "crates/simbiguity-avalanche/src/powder.rs::PowderParams::settling_rate": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "imports": [],
       "name": "PowderParams::settling_rate"
@@ -984,23 +842,41 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams::default",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell"
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate"
       ],
       "imports": [],
       "name": "PowderParams::suspension_threshold_mps"
+    },
+    "crates/simbiguity-avalanche/src/powder.rs::PowderParams::validate": {
+      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::diffusivity_m2_s",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::max_height_m",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::optical_kappa",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::settling_rate",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::suspension_threshold_mps"
+      ],
+      "inherentMethod": true,
+      "name": "PowderParams::validate",
+      "namedMethods": [
+        "is_finite"
+      ]
     },
     "crates/simbiguity-avalanche/src/powder.rs::PowderScratch": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_scratch",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
       ],
       "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_height",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_rho",
@@ -1012,13 +888,10 @@
     "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_height",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_rho",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_vx",
@@ -1032,8 +905,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [],
       "name": "PowderScratch::next_height"
@@ -1043,8 +915,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [],
       "name": "PowderScratch::next_rho"
@@ -1054,8 +925,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [],
       "name": "PowderScratch::next_vx"
@@ -1065,36 +935,10 @@
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [],
       "name": "PowderScratch::next_vz"
-    },
-    "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd"
-      ],
-      "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::grow",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::vel_blend",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::max_height_m",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::suspension_threshold_mps",
-        "crates/simbiguity-avalanche/src/voellmy.rs::DRY_DEPTH_EPS",
-        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY",
-        "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sqrt"
-      ],
-      "name": "apply_powder_entrainment_cell",
-      "namedMethods": [
-        "max"
-      ]
     },
     "crates/simbiguity-avalanche/src/powder.rs::optical_density": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
@@ -1110,6 +954,16 @@
       ],
       "name": "optical_density"
     },
+    "crates/simbiguity-avalanche/src/powder.rs::powder_moments": {
+      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [],
+      "name": "powder_moments"
+    },
     "crates/simbiguity-avalanche/src/powder.rs::row_is_quiet": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
@@ -1120,32 +974,6 @@
       ],
       "name": "row_is_quiet"
     },
-    "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
-      "importedBy": [
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
-      ],
-      "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_high",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_low",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::diff",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::drag_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::inv_dx",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::settle_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::max_height_m",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
-        "crates/simbiguity-math/src/float.rs::clamp_f64"
-      ],
-      "name": "step_powder_cell_scalar",
-      "namedMethods": [
-        "max",
-        "min"
-      ]
-    },
     "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
@@ -1154,9 +982,6 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::step_impl"
       ],
       "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::new",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::new",
@@ -1165,8 +990,9 @@
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_vx",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_vz",
         "crates/simbiguity-avalanche/src/powder.rs::row_is_quiet",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams"
       ],
       "name": "step_powder_cloud",
@@ -1178,28 +1004,217 @@
         "saturating_sub"
       ]
     },
-    "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd": {
-      "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_high",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_low",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::diff",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::drag_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::grow",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::inv_dx",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::settle_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::vel_blend",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "PowderCoeffs"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_high": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::ch_decay_high"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_low": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::ch_decay_low"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::diff": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::diff"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::drag_decay": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::drag_decay"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::dt"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::grow": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::grow"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::inv_dx": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::inv_dx"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_high",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_low",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::diff",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::drag_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::grow",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::inv_dx",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::settle_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::vel_blend",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "inherentMethod": true,
+      "name": "PowderCoeffs::new",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::settle_decay": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::settle_decay"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::vel_blend": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::new",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell"
+      ],
+      "imports": [],
+      "name": "PowderCoeffs::vel_blend"
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::grow",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::vel_blend",
+        "crates/simbiguity-avalanche/src/voellmy.rs::DRY_DEPTH_EPS",
+        "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY",
+        "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "apply_powder_entrainment_cell",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
       "importedBy": [
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
       ],
       "imports": [
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_high",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::ch_decay_low",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::diff",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::drag_decay",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::dt",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::inv_dx",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderCoeffs::settle_decay",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderParams::max_height_m",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_high",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_low",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::diff",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::drag_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::inv_dx",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::settle_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "step_powder_cell_scalar",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd": {
+      "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_height",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_rho",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_vx",
-        "crates/simbiguity-avalanche/src/powder.rs::PowderScratch::next_vz",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_high",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::ch_decay_low",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::diff",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::drag_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::dt",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::inv_dx",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::PowderCoeffs::settle_decay",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
         "crates/simbiguity-avalanche/src/voellmy.rs::DRY_DEPTH_EPS",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
         "crates/simbiguity-math/src/simd.rs::F64x2",
@@ -1309,6 +1324,7 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
         "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::flat_powder_field",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field",
         "crates/simbiguity/src/prelude.rs::__file_root__",
@@ -1737,6 +1753,8 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
         "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::flat_powder_field",
+        "crates/simbiguity-avalanche/tests/unit.rs::powder_cloud_public_api_validation_and_queries",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_for",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs::step_slab_to_rest",
@@ -1759,6 +1777,7 @@
         "crates/simbiguity-avalanche/src/field_ops.rs::trigger_crown_on_state",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
+        "crates/simbiguity-avalanche/src/powder.rs::powder_moments",
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::BedGeometry",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::Boundary",
@@ -1771,7 +1790,9 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::geom",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::mean_active_speed",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_scratch",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_velocity_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::restore",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::rng",
@@ -1780,6 +1801,8 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_boundary",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_params",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::snapshot",
@@ -1794,6 +1817,8 @@
         "crates/simbiguity-avalanche/src/sim.rs::State",
         "crates/simbiguity-avalanche/src/sim.rs::TARGET_CFL",
         "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheInput",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheSample",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheSnapshot",
@@ -1930,6 +1955,20 @@
         "validate"
       ]
     },
+    "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs::powder_moments",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
+        "crates/simbiguity-avalanche/src/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "AvalancheField::powder_moments"
+    },
     "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_scratch": {
       "filePath": "crates/simbiguity-avalanche/src/sim.rs",
       "importedBy": [
@@ -1942,6 +1981,19 @@
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch"
       ],
       "name": "AvalancheField::powder_scratch"
+    },
+    "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_velocity_at": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
+        "crates/simbiguity-avalanche/src/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "AvalancheField::powder_velocity_at"
     },
     "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics": {
       "filePath": "crates/simbiguity-avalanche/src/sim.rs",
@@ -2048,15 +2100,14 @@
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
-        "crates/simbiguity-avalanche/src/sim.rs::state"
+        "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field"
       ],
       "inherentMethod": true,
       "name": "AvalancheField::set_depth",
       "namedMethods": [
-        "enumerate",
-        "is_finite",
-        "iter",
-        "len",
+        "copy_from_slice",
+        "fill",
         "refresh_diagnostics"
       ]
     },
@@ -2078,6 +2129,44 @@
         "validate"
       ]
     },
+    "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
+        "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair"
+      ],
+      "inherentMethod": true,
+      "name": "AvalancheField::set_powder_cloud",
+      "namedMethods": [
+        "copy_from_slice",
+        "fill"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
+        "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
+        "crates/simbiguity-avalanche/src/sim.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "AvalancheField::set_powder_params",
+      "namedMethods": [
+        "validate"
+      ]
+    },
     "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack": {
       "filePath": "crates/simbiguity-avalanche/src/sim.rs",
       "importedBy": [
@@ -2087,15 +2176,13 @@
       "imports": [
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
-        "crates/simbiguity-avalanche/src/sim.rs::state"
+        "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field"
       ],
       "inherentMethod": true,
       "name": "AvalancheField::set_snowpack",
       "namedMethods": [
-        "enumerate",
-        "is_finite",
-        "iter",
-        "len"
+        "copy_from_slice"
       ]
     },
     "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity": {
@@ -2108,12 +2195,12 @@
         "crates/simbiguity-avalanche/src/error.rs::AvalancheError",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state",
-        "crates/simbiguity-avalanche/src/sim.rs::state"
+        "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair"
       ],
       "inherentMethod": true,
       "name": "AvalancheField::set_uniform_velocity",
       "namedMethods": [
-        "is_finite",
         "len",
         "refresh_diagnostics"
       ]
@@ -2147,12 +2234,16 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::fingerprint",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::mean_active_speed",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_velocity_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::restore",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::sample_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_boundary",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_params",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::snapshot",
@@ -2173,6 +2264,7 @@
         "crates/simbiguity-avalanche/src/field_ops.rs::trigger_crown_on_state",
         "crates/simbiguity-avalanche/src/powder.rs::PowderParams",
         "crates/simbiguity-avalanche/src/powder.rs::PowderScratch",
+        "crates/simbiguity-avalanche/src/powder.rs::powder_moments",
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::BedGeometry",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::Boundary",
@@ -2186,7 +2278,9 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::geom",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::mean_active_speed",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_scratch",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_velocity_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::rng",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::sample_at",
@@ -2194,6 +2288,8 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_boundary",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_params",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::step",
@@ -2205,6 +2301,8 @@
         "crates/simbiguity-avalanche/src/sim.rs::State",
         "crates/simbiguity-avalanche/src/sim.rs::TARGET_CFL",
         "crates/simbiguity-avalanche/src/sim.rs::state",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field",
+        "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheInput",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheSample",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheState",
@@ -2365,12 +2463,16 @@
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::fingerprint",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::mean_active_speed",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::new",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_moments",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::powder_velocity_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::refresh_diagnostics",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::restore",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::sample_at",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_boundary",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_params",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_params",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
         "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::snapshot",
@@ -2382,6 +2484,40 @@
         "crates/simbiguity-avalanche/src/sim.rs::State"
       ],
       "name": "state"
+    },
+    "crates/simbiguity-avalanche/src/sim.rs::validate_nonneg_field": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_depth",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_snowpack",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError"
+      ],
+      "name": "validate_nonneg_field",
+      "namedMethods": [
+        "is_finite",
+        "len"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/sim.rs::validate_velocity_pair": {
+      "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_powder_cloud",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::set_uniform_velocity",
+        "crates/simbiguity-avalanche/src/sim.rs::AvalancheField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/error.rs::AvalancheError"
+      ],
+      "name": "validate_velocity_pair",
+      "namedMethods": [
+        "is_finite"
+      ]
     },
     "crates/simbiguity-avalanche/src/state.rs::AvalancheInput": {
       "filePath": "crates/simbiguity-avalanche/src/state.rs",
@@ -2943,9 +3079,9 @@
         "crates/simbiguity-avalanche/src/flux_hll.rs::hll_flux_1d",
         "crates/simbiguity-avalanche/src/flux_hll.rs::hll_flux_1d_x2",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
         "crates/simbiguity-avalanche/src/powder.rs::row_is_quiet",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction_x2",
         "crates/simbiguity-avalanche/src/voellmy.rs::slab_factor_of_safety",
@@ -2970,7 +3106,7 @@
         "crates/simbiguity-avalanche/src/flux_hll.rs::hll_flux_1d",
         "crates/simbiguity-avalanche/src/flux_hll.rs::hll_flux_1d_x2",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction_x2",
         "crates/simbiguity-avalanche/src/voellmy.rs::slab_factor_of_safety",
@@ -2991,10 +3127,10 @@
         "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs::run",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
-        "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_cell_scalar",
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_cloud",
-        "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::apply_powder_entrainment_cell",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_cell_scalar",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::apply_basal_entrainment_cell",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::apply_conservative_update",
         "crates/simbiguity-avalanche/src/savage_hutter.rs::apply_conservative_update_scalar",
@@ -3017,7 +3153,9 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
         "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs::flat_powder_field",
         "crates/simbiguity-avalanche/tests/unit.rs::ParamMutator",
+        "crates/simbiguity-avalanche/tests/unit.rs::powder_cloud_public_api_validation_and_queries",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity-avalanche/tests/unit.rs::voellmy_rheology_and_validation",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs::uniform_slab_field",
@@ -3482,6 +3620,7 @@
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
+        "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
@@ -3654,22 +3793,55 @@
       "declaredBy": [
         "crates/simbiguity-avalanche/src/lib.rs"
       ],
+      "declaresModules": [
+        "crates/simbiguity-avalanche/src/powder_kernel.rs"
+      ],
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche/src/field_ops.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/state.rs",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity/src/prelude.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
+        "crates/simbiguity-avalanche/src/error.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-avalanche/src/voellmy.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-avalanche/src/powder_kernel.rs": {
+      "declaredBy": [
+        "crates/simbiguity-avalanche/src/powder.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-avalanche/src/powder.rs",
+        "crates/simbiguity-avalanche/src/powder.rs",
+        "crates/simbiguity-avalanche/src/powder.rs",
+        "crates/simbiguity-avalanche/src/powder.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-avalanche/src/powder.rs",
+        "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
         "crates/simbiguity-avalanche/src/voellmy.rs",
@@ -3708,6 +3880,7 @@
         "crates/simbiguity-avalanche/src/state.rs",
         "crates/simbiguity-avalanche/src/state.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
         "crates/simbiguity/src/prelude.rs",
@@ -3761,6 +3934,7 @@
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity-avalanche/tests/voellmy_transients.rs",
         "crates/simbiguity/src/prelude.rs",
@@ -3779,6 +3953,7 @@
         "crates/simbiguity-avalanche/src/field_ops.rs",
         "crates/simbiguity-avalanche/src/field_ops.rs",
         "crates/simbiguity-avalanche/src/field_ops.rs",
+        "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
@@ -3881,7 +4056,9 @@
         "crates/simbiguity-avalanche/src/lib.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
         "crates/simbiguity-avalanche/src/powder.rs",
-        "crates/simbiguity-avalanche/src/powder.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
+        "crates/simbiguity-avalanche/src/powder_kernel.rs",
         "crates/simbiguity-avalanche/src/savage_hutter.rs",
         "crates/simbiguity-avalanche/src/savage_hutter.rs",
         "crates/simbiguity-avalanche/src/savage_hutter.rs",
@@ -3894,6 +4071,7 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/common/mod.rs",
+        "crates/simbiguity-avalanche/tests/powder_cloud.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",

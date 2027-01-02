@@ -7344,7 +7344,7 @@
   },
   {
     "description": "Helper apply powder entrainment cell supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
-    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
     "name": "apply_powder_entrainment_cell",
     "tags": [
       "simd-stencil"
@@ -91039,6 +91039,16 @@
     "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
   },
   {
+    "description": "Computes suspended powder-snow cloud total mass, mass-weighted centroid, and central x/z variances via a two-pass sum over positive column densities.",
+    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "name": "powder_moments",
+    "tags": [
+      "avalanche",
+      "powder-cloud"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/powder.rs"
+  },
+  {
     "description": "Veach's quadratic power heuristic weight for multiple importance sampling.",
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "power_heuristic",
@@ -122702,7 +122712,7 @@
   },
   {
     "description": "Helper step powder cell scalar supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
-    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
     "name": "step_powder_cell_scalar",
     "tags": [
       "simd-stencil"
@@ -122717,7 +122727,7 @@
   },
   {
     "description": "Helper step powder interior row simd supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
-    "filePath": "crates/simbiguity-avalanche/src/powder.rs",
+    "filePath": "crates/simbiguity-avalanche/src/powder_kernel.rs",
     "name": "step_powder_interior_row_simd",
     "tags": [
       "simd-stencil"
@@ -132527,6 +132537,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Validates that a grid field slice matches the expected cell count and contains only finite non-negative values before mutating simulation state.",
+    "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+    "name": "validate_nonneg_field",
+    "tags": [
+      "avalanche",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
     "description": "Validates that two signal slices are non-empty, finite, and equal in length.",
     "filePath": "crates/simbiguity-signals/src/sync.rs",
     "name": "validate_pair",
@@ -132656,6 +132676,16 @@
       "validation"
     ],
     "testFile": "crates/simbiguity-evolution/src/selection.rs"
+  },
+  {
+    "description": "Validates that both components of a 2D velocity pair are finite before applying them to dense-core or powder-cloud state.",
+    "filePath": "crates/simbiguity-avalanche/src/sim.rs",
+    "name": "validate_velocity_pair",
+    "tags": [
+      "avalanche",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
     "description": "Validates finite non-negative wind speed and direction, clamping speed and normalizing meteorological degrees to 0..360.",

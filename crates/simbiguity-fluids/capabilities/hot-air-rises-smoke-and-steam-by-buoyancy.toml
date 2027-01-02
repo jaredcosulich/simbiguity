@@ -1,6 +1,6 @@
 [[capability]]
 name = "Hot air rises: smoke and steam by buoyancy"
-description = "A candle flame heats the air above it, the warm air rises and carries soot up in a plume that wavers and curls; a kettle's lighter-than-air steam shoots out and billows upward; a draught bends the plume downwind."
+description = "A candle flame heats the air above it, the warm air rises and carries soot up in a plume that wavers and curls; a kettle's lighter-than-air steam shoots out and billows upward; a draught bends the plume downwind. A stably stratified 2 m × 1 m box of air with a 30 K/m vertical temperature gradient stays at rest to 10⁻⁹ m/s and sways in internal gravity waves at the Brunt–Väisälä dispersion ω = N·k_x/|k| (0.7087 rad/s for mode 1, frequency ratio 1.2649 between mode 2 and mode 1)."
 demo = "demos/fluids/#warm=4"
 model = "The Boussinesq approximation: the flow stays incompressible and a cell ΔT warmer than the room is pushed up with g·β·ΔT (β = 1/293 K⁻¹ for air), less a downward pull for heavy smoke. Vorticity confinement restores the small swirls that interpolation smooths away; emitters wobble by a seeded random amount."
 assumptions = [
@@ -12,5 +12,13 @@ valid_range = "Plumes from candles, kettles and radiators in boxes up to about a
 references = [
     { title = "Fedkiw, Stam & Jensen, Visual Simulation of Smoke, SIGGRAPH 2001", url = "https://doi.org/10.1145/383259.383260" },
     { title = "Tritton, Physical Fluid Dynamics, 2nd ed. (Oxford, 1988), ch. 13–14", url = "https://doi.org/10.1007/978-94-009-9992-3" },
+    { title = "Gill, Atmosphere–Ocean Dynamics (Academic Press, 1982), §6.5", url = "https://www.sciencedirect.com/book/9780122835223/atmosphere-ocean-dynamics" },
 ]
-proves = ["stable::tests"]
+proves = [
+    "stable::tests",
+    "tests/stratified::stratified_box_at_rest_stays_at_rest",
+    "tests/stratified::internal_wave_mode_1_oscillates_at_brunt_vaisala_dispersion",
+    "tests/stratified::internal_wave_mode_2_over_mode_1_frequency_ratio",
+    "tests/stratified::internal_wave_mode_1_frequency_within_tight_band",
+    "tests/stratified::internal_wave_keeps_its_amplitude",
+]

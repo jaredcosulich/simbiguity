@@ -27,6 +27,22 @@ impl Fluid {
         }
     }
 
+    /// Sets every fluid cell's temperature (°C) from `temperature(pos)`,
+    /// evaluated at each cell's world centre (metres), keeping solid cells at
+    /// [`crate::params::FluidParams::ambient_temperature`].
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn set_temperature_field(&mut self, mut temperature: impl FnMut([f64; 3]) -> f64) {
+        let ambient = self.params.ambient_temperature;
+        let solids = self.grid.solids();
+        for (c, (dst, &is_solid)) in self.state.temperature.iter_mut().zip(solids).enumerate() {
+            *dst = if is_solid {
+                ambient
+            } else {
+                temperature(self.grid.cell_centre(self.grid.cell_ijk(c)))
+            };
+        }
+    }
+
     pub(super) fn apply_now(&mut self, input: FluidInput) {
         match input {
             FluidInput::Push {
@@ -122,6 +138,42 @@ mod tests {
         assert!((f.fields().u[1][g.face(1, 2, 3, 0)] - 2.75).abs() < 1e-12);
         // Inactive z-axis stays zero in 2D.
         assert!(f.fields().u[2].iter().all(|&v| v == 0.0));
+    }
+
+    /// `set_temperature_field` evaluates the callback at every fluid cell's
+    /// world centre and keeps solid cells pinned to `ambient_temperature`.
+    #[test]
+    fn set_temperature_field_populates_cells_and_keeps_solids_at_ambient() {
+        let mut p = FluidParams::air(6, 5, 1, 0.25, 0.01);
+        p.ambient_temperature = 18.5;
+        let mut f = Fluid::new(p).expect("valid fluid");
+        f.set_solid([2, 3, 0], true).expect("solid cell in bounds");
+        f.set_solid([4, 1, 0], true).expect("solid cell in bounds");
+
+        // First set an initial non-ambient field to ensure overwrite works.
+        f.set_temperature_field(|_| 99.0);
+        assert_eq!(f.fields().temperature[f.grid().cell(2, 3, 0)], 18.5);
+        assert_eq!(f.fields().temperature[f.grid().cell(0, 0, 0)], 99.0);
+
+        // Now set a spatially varying field depending on cell-centre (x, y).
+        f.set_temperature_field(|[x, y, _]| 10.0 + 4.0 * x + 20.0 * y);
+        let g = f.grid();
+        for j in 0..5 {
+            for i in 0..6 {
+                let c = g.cell(i, j, 0);
+                let got = f.fields().temperature[c];
+                if g.is_solid([i, j, 0]) {
+                    assert_eq!(got, 18.5, "solid cell ({i},{j}) must stay at ambient");
+                } else {
+                    let [cx, cy, _] = g.cell_centre([i, j, 0]);
+                    let expected = 10.0 + 4.0 * cx + 20.0 * cy;
+                    assert!(
+                        (got - expected).abs() < 1e-12,
+                        "cell ({i},{j}): got {got}, expected {expected}"
+                    );
+                }
+            }
+        }
     }
 
     /// Setting a divergence-free Taylor–Green field on a periodic MAC grid

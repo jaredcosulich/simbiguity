@@ -1,6 +1,6 @@
 [[capability]]
 name = "Hillslope diffusion, talus slumping and layered bedrock ledges"
-description = "Linear hillslope diffusion rounds ridge crests according to ∂h/∂t = D·∇²h, mass-conserving talus slumping relaxes over-steep slopes to each rock's cited angle of repose, and vertical rock strata (granite, slate, limestone, sandstone, soil) from simbiguity-materials erode differentially into mesas and cliffs."
+description = "Linear hillslope diffusion rounds ridge crests according to ∂h/∂t = D·∇²h (under uniform uplift U between fixed-base-level channels separated by 2L, settling into Culling's parabola with hilltop U·L²/(2D) and uniform curvature −U/D as in Roering et al. 2007), mass-conserving talus slumping relaxes over-steep slopes to each rock's cited angle of repose, and vertical rock strata (granite, slate, limestone, sandstone, soil) from simbiguity-materials erode differentially into mesas and cliffs."
 demo = "demos/landscape/#world=mesa&years=600000"
 model = "Substepped explicit/implicit 5-point Laplacian diffusion, 8-neighbour mass-conserving talus relaxation using tan(talus_angle), and per-elevation rock stratigraphy citing Stock & Montgomery (1999) and Selby (1993)."
 assumptions = [
@@ -9,7 +9,17 @@ assumptions = [
 ]
 valid_range = "Diffusivity D >= 0, talus angles in (0, pi/2), positive layer thicknesses."
 references = [
+    { title = "Culling, Soil Creep and the Development of Hillside Slopes, J. Geol. 71(2) (1963)", url = "https://doi.org/10.1086/626891" },
+    { title = "Roering, Perron & Kirchner, Functional relationships between denudation and hillslope form and relief, Earth Planet. Sci. Lett. 264 (2007)", url = "https://doi.org/10.1016/j.epsl.2007.09.035" },
     { title = "Stock & Montgomery, Geologic constraints on bedrock river incision using the stream power law, J. Geophys. Res. 104 (1999)", url = "https://doi.org/10.1029/98JB02139" },
     { title = "Selby, Hillslope Materials and Processes, 2nd ed. (Oxford University Press, 1993)", url = "https://global.oup.com/academic/product/hillslope-materials-and-processes-9780198741831" },
 ]
-proves = ["tests/acceptance::hillslope_diffusion_matches_gaussian", "tests/acceptance::talus_relaxes_to_angle_of_repose"]
+proves = [
+    "tests/acceptance::hillslope_diffusion_matches_gaussian",
+    "tests/acceptance::talus_relaxes_to_angle_of_repose",
+    "tests/hilltop_curvature::diffusive_ridge_hilltop_reaches_u_l2_over_2d",
+    "tests/hilltop_curvature::diffusive_ridge_hilltop_curvature_is_minus_u_over_d",
+    "tests/hilltop_curvature::diffusive_ridge_profile_is_a_parabola",
+    "tests/hilltop_curvature::diffusive_ridge_reaches_0_620_of_its_height_at_one_tau",
+    "tests/hilltop_curvature::diffusive_ridge_has_no_self_draining_interior_cells",
+]

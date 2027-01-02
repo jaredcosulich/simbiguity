@@ -75,6 +75,8 @@ pub mod medium;
 pub mod monte_carlo;
 #[cfg(test)]
 mod monte_carlo_benchmark_tests;
+#[cfg(test)]
+mod monte_carlo_chandrasekhar_tests;
 pub mod presets;
 pub mod spectroscopy;
 mod tally;

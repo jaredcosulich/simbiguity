@@ -1,6 +1,6 @@
 [[capability]]
 name = "Seeded multi-layer Monte Carlo photon transport (MCML)"
-description = "Traces bounded, PCG32-seeded photon packets with Henyey-Greenstein scattering, exact unpolarized Fresnel layer boundaries, and Russian roulette across multi-layer planar slabs; agrees with diffusion reflectance at ρ = 10-30 mm and proves an 8 mm fNIRS short channel sees >= 90% scalp and skull."
+description = "Traces bounded, PCG32-seeded photon packets with Henyey-Greenstein scattering, exact unpolarized Fresnel layer boundaries, and Russian roulette across multi-layer planar slabs; matches Chandrasekhar's exact closed-form H-function plane albedo R = 1 - H(1; a)√(1 - a) to sampling noise (R = 0.41495 at a = 0.9, plus a = 0.5 and a = 0.99), agrees with diffusion reflectance at ρ = 10-30 mm, and proves an 8 mm fNIRS short channel sees >= 90% scalp and skull."
 demo = "demos/turbid/#panel=hand&preset=candle-finger&thick=10"
 model = "Variance-reduced photon packet Monte Carlo in multi-layer planar media (Wang, Jacques & Zheng 1995, MCML) with Henyey-Greenstein phase function and implicit absorption weighting."
 assumptions = [
@@ -25,4 +25,8 @@ proves = [
     "monte_carlo_benchmark_tests::matched_slab_agrees_across_seeds",
     "monte_carlo_benchmark_tests::semi_infinite_index_matched_1_5_reflectance_matches_giovanelli",
     "monte_carlo_benchmark_tests::benchmark_runs_close_their_energy_budget",
+    "monte_carlo_chandrasekhar_tests::isotropic_half_space_albedo_half_matches_chandrasekhar",
+    "monte_carlo_chandrasekhar_tests::isotropic_half_space_albedo_0_9_matches_chandrasekhar",
+    "monte_carlo_chandrasekhar_tests::isotropic_half_space_albedo_0_99_matches_chandrasekhar",
+    "monte_carlo_chandrasekhar_tests::isotropic_half_space_closes_its_energy_budget",
 ]

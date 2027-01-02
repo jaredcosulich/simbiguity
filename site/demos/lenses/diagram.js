@@ -63,7 +63,9 @@ function drawMarker(ctx, m, result, { mapX, mapY, h, scale, labelColor, showEdge
     ctx.fillStyle = labelColor;
     const lbl =
       result.bench === "anamorphic"
-        ? "Cylinder"
+        ? result.anamorphicMirror === "cone"
+          ? "Cone"
+          : "Cylinder"
         : result.bench === "spectacles"
           ? "Glasses"
           : result.bench === "raindrop"

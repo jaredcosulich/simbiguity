@@ -6,8 +6,9 @@
 //   #bench=spectacles&near=1.0   reading glasses for a 1 m near point (+3 D)
 //   #bench=spectacles&far=0.5    distance glasses for a 0.5 m far point (-2 D)
 //   #bench=anamorphic            anamorphic cylinder mirror on a smeared table
+//   #bench=anamorphic&mirror=cone anamorphic cone mirror on a radial ring smear
 
-import { LENS_BENCHES, LENS_FORMS } from "../../js/engines/optics.js";
+import { ANAMORPHIC_MIRRORS, LENS_BENCHES, LENS_FORMS } from "../../js/engines/optics.js";
 
 export const FOCAL_MIN_M = 0.025;
 export const FOCAL_MAX_M = 0.40;
@@ -19,6 +20,8 @@ export const RADIUS_MIN_M = 0.02;
 export const RADIUS_MAX_M = 0.07;
 export const EYE_DIST_MIN_M = 0.28;
 export const EYE_DIST_MAX_M = 0.70;
+export const CONE_ANGLE_MIN_DEG = 22;
+export const CONE_ANGLE_MAX_DEG = 38;
 
 export const DEFAULTS = Object.freeze({
   bench: "magnifier",
@@ -34,6 +37,8 @@ export const DEFAULTS = Object.freeze({
   heightM: 0.12,
   eyeHeightM: 0.36,
   eyeDistanceM: 0.44,
+  anamorphicMirror: "cylinder",
+  coneHalfAngleDeg: 30,
   raindropReflections: 1,
 });
 
@@ -56,6 +61,11 @@ export function stateFromHash(hash) {
   const farRaw = Number(p.get("far"));
   const rRaw = Number(p.get("r"));
   const ezRaw = Number(p.get("ez"));
+  const mirrorRaw = p.get("mirror");
+  const anamorphicMirror = ANAMORPHIC_MIRRORS.includes(mirrorRaw)
+    ? mirrorRaw
+    : DEFAULTS.anamorphicMirror;
+  const angleRaw = Number(p.get("angle"));
 
   let spectaclesMode = DEFAULTS.spectaclesMode;
   let eyePointM = DEFAULTS.eyePointM;
@@ -102,6 +112,11 @@ export function stateFromHash(hash) {
       p.has("ez") && Number.isFinite(ezRaw) && ezRaw > 0
         ? clamp(round3(ezRaw), EYE_DIST_MIN_M, EYE_DIST_MAX_M)
         : DEFAULTS.eyeDistanceM,
+    anamorphicMirror,
+    coneHalfAngleDeg:
+      p.has("angle") && Number.isFinite(angleRaw) && angleRaw > 0
+        ? clamp(Math.round(angleRaw), CONE_ANGLE_MIN_DEG, CONE_ANGLE_MAX_DEG)
+        : DEFAULTS.coneHalfAngleDeg,
     raindropReflections,
   };
 }
@@ -124,7 +139,12 @@ export function hashFromState(state) {
     }
     if (s.worn) p.push("glasses=on");
   } else if (s.bench === "anamorphic") {
-    if (s.radiusM !== DEFAULTS.radiusM) p.push(`r=${s.radiusM}`);
+    if (s.anamorphicMirror !== DEFAULTS.anamorphicMirror) p.push(`mirror=${s.anamorphicMirror}`);
+    if (s.anamorphicMirror === "cone") {
+      if (s.coneHalfAngleDeg !== DEFAULTS.coneHalfAngleDeg) p.push(`angle=${s.coneHalfAngleDeg}`);
+    } else if (s.radiusM !== DEFAULTS.radiusM) {
+      p.push(`r=${s.radiusM}`);
+    }
     if (s.eyeDistanceM !== DEFAULTS.eyeDistanceM) p.push(`ez=${s.eyeDistanceM}`);
   } else if (s.bench === "raindrop") {
     if (s.raindropReflections === 2) p.push("k=2");

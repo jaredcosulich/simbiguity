@@ -23,6 +23,7 @@ function fakeDoc() {
     "[data-edge-rays]": ["off", "on"].map((edgeRays) => el({ edgeRays })),
     "[data-lens-form]": ["flat-first", "curved-first", "best-form"].map((lensForm) => el({ lensForm })),
     "[data-raindrop-k]": ["1", "2"].map((raindropK) => el({ raindropK })),
+    "[data-anamorphic-mirror]": ["cylinder", "cone"].map((anamorphicMirror) => el({ anamorphicMirror })),
   };
   const ids = {
     "u-slider": el(),
@@ -34,8 +35,12 @@ function fakeDoc() {
     "flip-lens": el({ nextForm: "curved-first" }),
     "eye-point-slider": el(),
     "eye-point-label": el(),
+    "cylinder-radius-group": el(),
+    "cone-angle-group": el(),
     "radius-slider": el(),
+    "cone-angle-slider": el(),
     "eye-dist-slider": el(),
+    "eye-dist-label": el(),
   };
   const doc = {
     querySelectorAll: (q) => all[q] ?? [],
@@ -97,6 +102,19 @@ describe("syncControls", () => {
     syncControls(doc, { ...DEFAULTS, bench: "raindrop", raindropReflections: 2 });
     assert.deepEqual(all["[data-bench]"].map((b) => b.attrs["aria-pressed"]), ["false", "false", "false", "true"]);
     assert.deepEqual(all["[data-raindrop-k]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
+
+    syncControls(doc, { ...DEFAULTS, bench: "anamorphic", anamorphicMirror: "cone", coneHalfAngleDeg: 34 });
+    assert.deepEqual(all["[data-anamorphic-mirror]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
+    assert.equal(ids["cylinder-radius-group"].hidden, true);
+    assert.equal(ids["cone-angle-group"].hidden, false);
+    assert.equal(ids["cone-angle-slider"].value, "34");
+    assert.equal(ids["eye-dist-label"].textContent, "Eye height above table");
+
+    syncControls(doc, { ...DEFAULTS, bench: "anamorphic", anamorphicMirror: "cylinder" });
+    assert.deepEqual(all["[data-anamorphic-mirror]"].map((b) => b.attrs["aria-pressed"]), ["true", "false"]);
+    assert.equal(ids["cylinder-radius-group"].hidden, false);
+    assert.equal(ids["cone-angle-group"].hidden, true);
+    assert.equal(ids["eye-dist-label"].textContent, "Eye distance");
   });
 });
 
@@ -117,6 +135,8 @@ describe("bindControls", () => {
     fire(all["[data-lens-form]"][2], "click");
     fire(all["[data-raindrop-k]"][1], "click");
     fire(all["[data-raindrop-k]"][0], "click");
+    fire(all["[data-anamorphic-mirror]"][1], "click");
+    fire(all["[data-anamorphic-mirror]"][0], "click");
     fire(ids["flip-lens"], "click");
     ids["u-slider"].value = "85";
     fire(ids["u-slider"], "input");
@@ -130,6 +150,8 @@ describe("bindControls", () => {
     fire(ids["eye-point-slider"], "input");
     ids["radius-slider"].value = "54";
     fire(ids["radius-slider"], "input");
+    ids["cone-angle-slider"].value = "35";
+    fire(ids["cone-angle-slider"], "input");
     ids["eye-dist-slider"].value = "56";
     fire(ids["eye-dist-slider"], "input");
 
@@ -143,6 +165,8 @@ describe("bindControls", () => {
       { edgeRays: true, lensForm: "best-form" },
       { raindropReflections: 2 },
       { raindropReflections: 1 },
+      { anamorphicMirror: "cone" },
+      { anamorphicMirror: "cylinder" },
       { edgeRays: true, lensForm: "curved-first" },
       { objectDistanceM: 0.085 },
       { focalLengthM: 0.075 },
@@ -152,6 +176,7 @@ describe("bindControls", () => {
       { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.085 },
       { eyePointM: 1.25 },
       { radiusM: 0.054 },
+      { coneHalfAngleDeg: 35 },
       { eyeDistanceM: 0.56 },
     ]);
   });

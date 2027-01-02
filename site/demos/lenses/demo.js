@@ -45,6 +45,10 @@ async function main() {
       bench.setRaindrop({ internalReflections: state.raindropReflections });
     } else {
       bench.setAnamorphic(state);
+      bench.setAnamorphicMirror({
+        mirror: state.anamorphicMirror,
+        coneHalfAngleDeg: state.coneHalfAngleDeg,
+      });
     }
 
     lastResult = bench.eval();

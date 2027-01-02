@@ -5472,6 +5472,12 @@
     }
   },
   {
+    "description": "Formats the anamorphic mirror readout block (cylinder or cone). Pure.",
+    "filePath": "site/demos/lenses/readouts.js",
+    "name": "anamorphicReadoutText",
+    "testFile": "site/demos/lenses/readouts.test.js"
+  },
+  {
     "description": "Measures max pixel round-trip error mapping cylinder mirror points to table smear and back",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
     "name": "anamorphic_round_trip_max_px_error",
@@ -16249,6 +16255,17 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds a strictly decreasing lookup table of table radii across `rho ∈ [rho_lo, rho_max]`, sampling [`ConeMirror::table_point`] directly.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "build_cone_radial_lut",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
     "description": "Builds the high-detail 3-tier conifer canopy LOD 0 mesh for the meadow treeline.",
@@ -29680,6 +29697,17 @@
     "testFile": "crates/simbiguity-flocks/src/clearance.rs"
   },
   {
+    "description": "Computes square table bounds enclosing the cone foot and its outer ring smear.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "compute_cone_table_bounds",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
     "description": "Computes Fedkiw-Stam-Jensen vorticity confinement force along normalized vorticity magnitude gradients.",
     "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
     "name": "compute_confinement_force",
@@ -30705,6 +30733,50 @@
       "fresnel"
     ],
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Measures the maximum round-trip pixel error (in reflection-image pixels) when tracing cone points onto the table via [`ConeMirror::table_point`] and inverting them back to the top-down reflection canvas.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "cone_anamorphic_round_trip_max_px_error",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
+    "description": "Base radius `height * tan(half_angle)` of `cone` on the table (`y = 0`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "cone_base_radius",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
+    "description": "Radial table distance produced by [`ConeMirror::table_point`] for a point on the cone at radius `rho` from the vertical axis, viewed from `eye`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "cone_radial_table_r",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
+    "description": "Maps normalised top-down disc coordinates `(dx, dy)` (`dx² + dy² <= 1`) to a point on the shiny outer slope of `cone`.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "cone_surface_point",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
     "description": "Applies state overrides (params, dye, fixedTime, camera) to a fresh scene.",
@@ -44062,13 +44134,26 @@
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
-    "description": "Evaluates side-view reflection ray geometry and renders both anamorphic RGBA buffers",
-    "filePath": "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+    "description": "Evaluates the anamorphic mirror bench (cylinder or cone), packing diagram rays, markers, and dual RGBA buffers.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_eval.rs",
     "name": "eval_anamorphic",
     "tags": [
       "lenses-demo",
       "optics",
-      "wasm-bridge"
+      "wasm-bridge",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
+    "description": "Evaluates the conical anamorphic mirror bench via ConeMirror::table_point, emitting side-view cross-section rays, markers, and dual table/reflection RGBA buffers.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_eval.rs",
+    "name": "eval_anamorphic_cone",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "wasm-bridge",
+      "anamorphic"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
@@ -64955,6 +65040,17 @@
     "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
   },
   {
+    "description": "Inverts [`ConeMirror::table_point`] using the precomputed radial table `lut`, returning normalised artwork coordinates `(u, v) ∈ [0, 1]²` when `(tx, tz)` falls inside the smeared table ring.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "invert_cone_table_point",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
     "description": "Inverts CylinderMirror::table_point via bisection to recover artwork coordinates from a table point",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
     "name": "invert_cylinder_table_point",
@@ -80816,6 +80912,12 @@
       "optics",
       "wasm-bridge"
     ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
+    "description": "Configures the anamorphic mirror shape (`mirror_kind`: `0 = cylinder`, `1 = cone`; `cone_half_angle` in radians, `0.25..=0.68`).",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses.rs",
+    "name": "optics_lenses_set_anamorphic_mirror",
     "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
@@ -102263,6 +102365,17 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
   },
   {
+    "description": "Renders both conical-anamorphic RGBA buffers (`2 × ANAMORPHIC_SIZE² × 4` bytes): the inside-out smeared table ring and the restored top-down view in the cone mirror.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_cone.rs",
+    "name": "render_cone_anamorphic_views",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
+  },
+  {
     "description": "Renders the deterministic generated crates/<name>/README.md markdown with install snippet and docs.rs link.",
     "filePath": "repo-rules/src/publish_readme.rs",
     "name": "render_crate_readme",
@@ -111604,8 +111717,8 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
-    "description": "Procedurally samples the high-contrast compass rose and lettering artwork for the anamorphic mirror",
-    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
+    "description": "Evaluates the procedural anamorphic test card (UP/WHOLE lettering, corner blocks, ring, and star) at normalised artwork coordinates.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_art.rs",
     "name": "sample_anamorphic_artwork",
     "tags": [
       "lenses-demo",
@@ -112213,6 +112326,17 @@
       "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
       "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form"
     ]
+  },
+  {
+    "description": "Bilinearly samples an n x n RGBA table buffer at continuous pixel coordinates with pixel centres at i + 0.5.",
+    "filePath": "crates/simbiguity-optics-wasm/src/lenses/anamorphic_art.rs",
+    "name": "sample_table_bilinear",
+    "tags": [
+      "lenses-demo",
+      "optics",
+      "anamorphic"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/lenses.rs"
   },
   {
     "description": "Bilinearly samples terrain elevation in metres from a wildfire heightfield.",

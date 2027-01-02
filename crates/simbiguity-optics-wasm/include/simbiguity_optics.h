@@ -166,6 +166,12 @@ int32_t optics_lenses_set_aberration(uint32_t handle, uint32_t edge_rays, uint32
 int32_t optics_lenses_set_anamorphic(uint32_t handle, double radius, double height, double eye_height, double eye_distance);
 
 /*
+ * Configures the anamorphic mirror shape (`mirror_kind`: `0 = cylinder`,
+ * `1 = cone`; `cone_half_angle` in radians, `0.25..=0.68`).
+ */
+int32_t optics_lenses_set_anamorphic_mirror(uint32_t handle, uint32_t mirror_kind, double cone_half_angle);
+
+/*
  * Selects the active bench (`0 = magnifier`, `1 = spectacles`,
  * `2 = anamorphic`, `3 = raindrop`).
  */

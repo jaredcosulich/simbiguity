@@ -1,15 +1,12 @@
-//! Optical-bench evaluators (`magnifier`, `anamorphic`) and shared output-buffer
-//! packers that populate `OUT_F64` and drive the RGBA eye-view renderers.
+//! Optical-bench evaluator (`magnifier`) and shared output-buffer packers that
+//! populate `OUT_F64` and drive the RGBA eye-view renderer.
 
 use alloc::vec::Vec;
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::float;
 use simbiguity_optics::lens::{defocus_blur, magnifier, NEAR_POINT};
-use simbiguity_optics::{CylinderMirror, OpticsError, ThinLens};
+use simbiguity_optics::{OpticsError, ThinLens};
 
 use super::aberration::eval_magnifier_edge_rays;
-use super::anamorphic::{
-    compute_table_bounds, cylinder_surface_point, render_anamorphic_views, ANAMORPHIC_SIZE,
-};
 use super::render::{render_magnifier_view, VIEW_H, VIEW_W};
 use super::LensesSession;
 
@@ -182,92 +179,5 @@ pub(super) fn eval_magnifier(
     let visual_mag = if at_infinity { mag_relaxed } else { m };
     let blur_px = float::clamp_f64(blur_m * 110.0, 0.0, 4.5);
     render_magnifier_view(visual_mag, blur_px, rgba);
-    Ok(())
-}
-
-/// Evaluates the anamorphic cylindrical-mirror bench into `out` and `rgba`.
-#[inline(never)]
-pub(super) fn eval_anamorphic(
-    s: &LensesSession,
-    out: &mut Vec<f64>,
-    rgba: &mut Vec<u8>,
-) -> Result<(), OpticsError> {
-    let cyl = CylinderMirror::new(Vec3::ZERO, s.cyl_radius, s.cyl_height)?;
-    let eye = Vec3::new(0.0, s.eye_height, s.eye_distance);
-    let bounds = compute_table_bounds(cyl, eye);
-
-    let mut max_z = eye.z * 1.12;
-    let mut smear_near_z = cyl.radius;
-    let mut smear_far_z = cyl.radius;
-
-    begin_output(out);
-    push_seg(out, -cyl.radius * 1.6, 0.0, max_z, 0.0, 0, 0);
-    push_seg(out, -cyl.radius, 0.0, -cyl.radius, cyl.height, 9, 0);
-    push_seg(out, cyl.radius, 0.0, cyl.radius, cyl.height, 1, 0);
-    push_seg(out, -cyl.radius, cyl.height, cyl.radius, cyl.height, 9, 0);
-
-    for (idx, &(v, kind)) in [(0.15, 5u32), (0.50, 6), (0.85, 7)].iter().enumerate() {
-        let p = cylinder_surface_point(cyl, 0.5, v);
-        if let Ok(tp) = cyl.table_point(eye, p - eye) {
-            if tp.z > max_z * 0.92 {
-                max_z = tp.z * 1.12;
-            }
-            if idx == 0 {
-                smear_far_z = tp.z;
-            }
-            if idx == 2 {
-                smear_near_z = tp.z;
-            }
-            push_seg(out, eye.z, eye.y, p.z, p.y, kind, 0);
-            push_seg(out, p.z, p.y, tp.z, 0.0, kind, 2);
-            push_seg(out, p.z, p.y, 0.0, p.y * 0.92, 8, 1);
-        }
-    }
-    push_seg(out, smear_near_z, 0.0, smear_far_z, 0.0, 2, 0);
-
-    let seg_end = out.len();
-    push_marker(out, 0.0, 0.0, 2, cyl.radius);
-    push_marker(out, eye.z, eye.y, 5, eye.y);
-    push_marker(
-        out,
-        0.5 * (smear_near_z + smear_far_z),
-        0.0,
-        7,
-        smear_far_z - smear_near_z,
-    );
-
-    let seg_count = ((seg_end - HEADER_LEN) / 6) as f64;
-    let marker_count = ((out.len() - seg_end) / 4) as f64;
-    let y_max = eye.y * 1.16;
-    finish_header(
-        out,
-        &[
-            2.0,
-            cyl.radius,
-            smear_far_z - smear_near_z,
-            smear_near_z,
-            (smear_far_z - smear_near_z) / (cyl.height * 0.74),
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            eye.z,
-            eye.y,
-            cyl.height,
-            -cyl.radius * 2.2,
-            max_z,
-            -0.05 * y_max,
-            y_max,
-            ANAMORPHIC_SIZE as f64,
-            ANAMORPHIC_SIZE as f64,
-            2.0,
-            seg_count,
-            marker_count,
-        ],
-    );
-    render_anamorphic_views(cyl, eye, bounds, rgba);
     Ok(())
 }

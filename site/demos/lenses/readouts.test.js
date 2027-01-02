@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  anamorphicReadoutText,
   edgeRaysReadoutText,
   fmtDioptres,
   fmtLen,
@@ -172,10 +173,11 @@ describe("readoutText", () => {
     assert.equal(distWorn.blur, "0 mm — sharp on retina");
   });
 
-  // Formats anamorphic cylinder reflection readouts.
-  it("formats anamorphic cylinder bench readouts", () => {
+  // Formats anamorphic cylinder and cone reflection readouts.
+  it("formats anamorphic cylinder and cone bench readouts", () => {
     const anam = readoutText({
       bench: "anamorphic",
+      anamorphicMirror: "cylinder",
       focalLengthM: 0.04,
       eyePointM: 0.44,
       objectDistanceM: 0.14,
@@ -184,6 +186,21 @@ describe("readoutText", () => {
     assert.equal(anam.equation, "r = d − 2(d·n)n → table y = 0");
     assert.equal(anam.blur, "Exact specular reflection");
     assert.match(anam.magnification, /1\.60×/);
+
+    const cone = anamorphicReadoutText({
+      bench: "anamorphic",
+      anamorphicMirror: "cone",
+      coneHalfAngleDeg: 30,
+      focalLengthM: 0.069,
+      eyePointM: 0.44,
+      objectDistanceM: 0.18,
+      magnification: 2.9,
+    });
+    assert.equal(cone.equation, "r = d − 2(d·n)n → radial ring on y = 0");
+    assert.match(cone.distances, /Cone α = 30°/);
+    assert.match(cone.kind, /inside-out ring/);
+    assert.match(cone.power, /Ring band/);
+    assert.equal(cone.blur, "Exact specular reflection");
   });
 
   // Formats spherical-aberration edge-ray readouts in millimetres alongside Seidel predictions for all three lens forms.
@@ -263,7 +280,9 @@ describe("readoutText", () => {
 describe("viewCopyForState", () => {
   // Selects accurate titles and hints for magnifier, spectacles, anamorphic, and raindrop benches.
   it("returns bench-specific titles and hints across all four benches", () => {
-    assert.match(viewCopyForState({ bench: "anamorphic" }, 2).secondTitle, /cylinder/);
+    assert.match(viewCopyForState({ bench: "anamorphic", anamorphicMirror: "cylinder" }, 2).secondTitle, /cylinder/);
+    assert.match(viewCopyForState({ bench: "anamorphic", anamorphicMirror: "cone" }, 2).secondTitle, /cone/);
+    assert.match(viewCopyForState({ bench: "anamorphic", anamorphicMirror: "cone" }, 2).mainTitle, /ring smear/);
     const magHint = viewCopyForState({ bench: "magnifier", edgeRays: false }, 1).hint;
     assert.match(magHint, /Drag left/);
     assert.match(magHint, /on the glass/);

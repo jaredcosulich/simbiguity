@@ -3,6 +3,7 @@
 
 export const LENS_BENCHES = Object.freeze(["magnifier", "spectacles", "anamorphic", "raindrop"]);
 export const LENS_FORMS = Object.freeze(["flat-first", "curved-first", "best-form"]);
+export const ANAMORPHIC_MIRRORS = Object.freeze(["cylinder", "cone"]);
 
 /** Decodes raindrop-bench header fields when `isRaindrop` is true, else zeros. */
 function decodeRaindropFields(buf, isRaindrop) {
@@ -55,6 +56,7 @@ export function decodeLensesEval(buf) {
   const lensMarker = markers.find((m) => m.kind === 2);
   const edgeRays = Boolean(marginalMarker);
   const lensForm = edgeRays && lensMarker ? (LENS_FORMS[lensMarker.value | 0] ?? "flat-first") : "flat-first";
+  const isCone = bench === "anamorphic" && buf[11] > 0.5;
   return {
     bench,
     focalLengthM: buf[1],
@@ -76,6 +78,8 @@ export function decodeLensesEval(buf) {
     lensForm,
     focusNearM: !edgeRays && bench === "magnifier" ? buf[13] : 0,
     focusAccommM: !edgeRays && bench === "magnifier" ? buf[14] : 0,
+    anamorphicMirror: isCone ? "cone" : "cylinder",
+    coneHalfAngleDeg: isCone ? buf[10] : 0,
     rayHeightM: edgeRays ? buf[12] : 0,
     lsaM: edgeRays ? buf[13] : 0,
     seidelLsaM: edgeRays ? buf[14] : 0,
@@ -139,6 +143,12 @@ export function createLensesBench(wasm, bridge) {
       bridge.check(
         wasm.optics_lenses_set_anamorphic(this.handle, radiusM, heightM, eyeHeightM, eyeDistanceM),
       );
+    }
+
+    setAnamorphicMirror({ mirror = "cylinder", coneHalfAngleDeg = 30 } = {}) {
+      const kind = mirror === "cone" ? 1 : 0;
+      const rad = (coneHalfAngleDeg * Math.PI) / 180;
+      bridge.check(wasm.optics_lenses_set_anamorphic_mirror(this.handle, kind, rad));
     }
 
     setRaindrop({ internalReflections = 1 } = {}) {

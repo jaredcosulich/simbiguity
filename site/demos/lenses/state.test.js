@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  CONE_ANGLE_MAX_DEG,
+  CONE_ANGLE_MIN_DEG,
   DEFAULTS,
   EYE_DIST_MAX_M,
   EYE_DIST_MIN_M,
@@ -48,8 +50,15 @@ describe("stateFromHash", () => {
 
     const anam = stateFromHash("#bench=anamorphic&r=0.06&ez=0.55");
     assert.equal(anam.bench, "anamorphic");
+    assert.equal(anam.anamorphicMirror, "cylinder");
     assert.equal(anam.radiusM, 0.06);
     assert.equal(anam.eyeDistanceM, 0.55);
+
+    const cone = stateFromHash("#bench=anamorphic&mirror=cone&angle=34&ez=0.5");
+    assert.equal(cone.bench, "anamorphic");
+    assert.equal(cone.anamorphicMirror, "cone");
+    assert.equal(cone.coneHalfAngleDeg, 34);
+    assert.equal(cone.eyeDistanceM, 0.5);
 
     const drop1 = stateFromHash("#bench=raindrop");
     assert.equal(drop1.bench, "raindrop");
@@ -75,6 +84,10 @@ describe("stateFromHash", () => {
     assert.equal(stateFromHash("#bench=anamorphic&r=0.001").radiusM, RADIUS_MIN_M);
     assert.equal(stateFromHash("#bench=anamorphic&ez=9").eyeDistanceM, EYE_DIST_MAX_M);
     assert.equal(stateFromHash("#bench=anamorphic&ez=0.01").eyeDistanceM, EYE_DIST_MIN_M);
+    assert.equal(stateFromHash("#bench=anamorphic&mirror=cone&angle=90").coneHalfAngleDeg, CONE_ANGLE_MAX_DEG);
+    assert.equal(stateFromHash("#bench=anamorphic&mirror=cone&angle=5").coneHalfAngleDeg, CONE_ANGLE_MIN_DEG);
+    assert.equal(stateFromHash("#bench=anamorphic&mirror=pyramid&angle=nope").anamorphicMirror, "cylinder");
+    assert.equal(stateFromHash("#bench=anamorphic&mirror=pyramid&angle=nope").coneHalfAngleDeg, DEFAULTS.coneHalfAngleDeg);
     assert.equal(stateFromHash("#bench=laser&u=nope&f=-1&glasses=no").bench, "magnifier");
     assert.equal(stateFromHash("#u=nope").objectDistanceM, DEFAULTS.objectDistanceM);
     assert.equal(stateFromHash("#glasses=no").worn, false);
@@ -102,6 +115,7 @@ describe("hashFromState", () => {
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "reading", eyePointM: 1.0, worn: true },
       { ...DEFAULTS, bench: "spectacles", spectaclesMode: "distance", eyePointM: 0.5, worn: false },
       { ...DEFAULTS, bench: "anamorphic", radiusM: 0.06, eyeDistanceM: 0.52 },
+      { ...DEFAULTS, bench: "anamorphic", anamorphicMirror: "cone", coneHalfAngleDeg: 34, eyeDistanceM: 0.5 },
       { ...DEFAULTS, bench: "raindrop", raindropReflections: 1 },
       { ...DEFAULTS, bench: "raindrop", raindropReflections: 2 },
     ];

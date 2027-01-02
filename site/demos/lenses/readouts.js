@@ -81,6 +81,28 @@ export function raindropReadoutText(r) {
   };
 }
 
+/** Formats the anamorphic mirror readout block (cylinder or cone). Pure. */
+export function anamorphicReadoutText(r) {
+  if (r.anamorphicMirror === "cone") {
+    return {
+      equation: "r = d − 2(d·n)n → radial ring on y = 0",
+      distances: `Cone α = ${(r.coneHalfAngleDeg ?? 30).toFixed(0)}° (base R ${fmtLen(r.focalLengthM)}), eye ${fmtLen(r.eyePointM)} above`,
+      magnification: `${r.magnification.toFixed(2)}× radial stretch (apex → outer rim)`,
+      kind: "Virtual, inside-out ring restored in cone",
+      power: `Ring band ${fmtLen(r.objectDistanceM)} wide`,
+      blur: "Exact specular reflection",
+    };
+  }
+  return {
+    equation: "r = d − 2(d·n)n → table y = 0",
+    distances: `Cylinder R = ${fmtLen(r.focalLengthM)}, eye ${fmtLen(r.eyePointM)} away`,
+    magnification: `${r.magnification.toFixed(2)}× radial stretch on table`,
+    kind: "Virtual, upright, restored in cylinder",
+    power: `Smear band ${fmtLen(r.objectDistanceM)} deep`,
+    blur: "Exact specular reflection",
+  };
+}
+
 /**
  * Formats all readout rows for a decoded `LensesBench.eval()` result. Pure.
  */
@@ -130,20 +152,19 @@ export function readoutText(r) {
     };
   }
 
-  // Anamorphic cylinder
-  return {
-    equation: "r = d − 2(d·n)n → table y = 0",
-    distances: `Cylinder R = ${fmtLen(r.focalLengthM)}, eye ${fmtLen(r.eyePointM)} away`,
-    magnification: `${r.magnification.toFixed(2)}× radial stretch on table`,
-    kind: "Virtual, upright, restored in cylinder",
-    power: `Smear band ${fmtLen(r.objectDistanceM)} deep`,
-    blur: "Exact specular reflection",
-  };
+  return anamorphicReadoutText(r);
 }
 
 /** Returns the caption titles and diagram hint for the active bench state. Pure. */
 export function viewCopyForState(state, viewCount) {
   if (viewCount === 2) {
+    if (state.anamorphicMirror === "cone") {
+      return {
+        mainTitle: "On the table (conical ring smear)",
+        secondTitle: "Seen in the cone from above (made whole)",
+        hint: "Side view: eye rays from above bounce off the cone slopes into an inside-out ring on the table.",
+      };
+    }
     return {
       mainTitle: "On the table (anamorphic smear)",
       secondTitle: "Seen in the cylinder (made whole)",

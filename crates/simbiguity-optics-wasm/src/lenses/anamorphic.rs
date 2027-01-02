@@ -5,10 +5,10 @@ use alloc::vec::Vec;
 use simbiguity_math::{float, Vec3};
 use simbiguity_optics::CylinderMirror;
 
-use super::render::{grid_dist, sample_lines, scale_rgb, write_px};
-
-/// Pixel side length of each anamorphic square RGBA frame (table & reflection).
-pub(super) const ANAMORPHIC_SIZE: usize = 200;
+use super::anamorphic_art::{
+    sample_anamorphic_artwork, sample_table_bilinear, TableBounds, ANAMORPHIC_SIZE,
+};
+use super::render::{grid_dist, scale_rgb, write_px};
 
 /// Maximum azimuth angle (radians) painted onto the front face of the cylinder.
 const CYL_PHI_MAX: f64 = 1.02;
@@ -16,17 +16,6 @@ const CYL_PHI_MAX: f64 = 1.02;
 const CYL_Y_LO_FRAC: f64 = 0.14;
 /// Top vertical fraction of the cylinder height used for the artwork.
 const CYL_Y_HI_FRAC: f64 = 0.88;
-
-const ANAM_LINES: &[(&[u8], f32, f32)] = &[(b"UP", -0.74, 0.20), (b"WHOLE", 0.74, 0.16)];
-
-/// World-space square bounds on the table (`y = 0`) that enclose the cylinder
-/// foot and the entire anamorphic smear.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct TableBounds {
-    pub(super) x_min: f64,
-    pub(super) z_min: f64,
-    pub(super) span: f64,
-}
 
 /// Maps normalised artwork coordinates `(u, v) ∈ [0, 1]²` to a point on `cyl`.
 pub(super) fn cylinder_surface_point(cyl: CylinderMirror, u: f64, v: f64) -> Vec3 {
@@ -143,53 +132,6 @@ pub(super) fn compute_table_bounds(cyl: CylinderMirror, eye: Vec3) -> TableBound
     }
 }
 
-#[inline(never)]
-fn sample_anamorphic_artwork(u: f32, v: f32) -> [u8; 3] {
-    let (x, y) = (2.0 * u - 1.0, 2.0 * v - 1.0);
-    if x.abs() > 0.90 || y.abs() > 0.90 {
-        return [36, 56, 92];
-    }
-    if x.abs() > 0.66 && y.abs() > 0.66 {
-        return match (x > 0.0, y > 0.0) {
-            (false, false) => [204, 61, 51],
-            (true, false) => [36, 143, 133],
-            (false, true) => [219, 158, 41],
-            (true, true) => [56, 92, 173],
-        };
-    }
-    let mut rgb = if grid_dist(u * 8.0) < 0.045 || grid_dist(v * 8.0) < 0.045 {
-        [219, 207, 184]
-    } else {
-        [247, 240, 222]
-    };
-    let r2 = x * x + y * y;
-    let r = r2.sqrt();
-    if (0.50..=0.58).contains(&r) {
-        rgb = [38, 64, 107];
-    } else if r < 0.50 {
-        let cos2 = if r2 > 1e-6 {
-            ((x * x - y * y) / r2).abs()
-        } else {
-            1.0
-        };
-        if r < 0.24 + 0.23 * cos2 {
-            rgb = if y < 0.0 {
-                [219, 87, 46]
-            } else {
-                [235, 178, 46]
-            };
-        }
-        if r < 0.12 {
-            rgb = [36, 56, 92];
-        }
-    }
-    if sample_lines(ANAM_LINES, x, y) {
-        [26, 31, 41]
-    } else {
-        rgb
-    }
-}
-
 /// Renders both anamorphic RGBA buffers (`2 × ANAMORPHIC_SIZE² × 4` bytes).
 #[inline(never)]
 pub(super) fn render_anamorphic_views(
@@ -247,25 +189,29 @@ pub(super) fn render_anamorphic_views(
             write_px(px, bg);
             continue;
         }
-        let cyl_pt = cylinder_surface_point(cyl, u_art, v_art);
-        let rgb = match cyl.table_point(eye, cyl_pt - eye) {
-            Ok(tp) => {
-                let sx = float::clamp_f64(
-                    ((tp.x - bounds.x_min) / bounds.span) * n as f64,
-                    0.0,
-                    (n - 1) as f64,
-                ) as usize;
-                let sy = float::clamp_f64(
-                    ((tp.z - bounds.z_min) / bounds.span) * n as f64,
-                    0.0,
-                    (n - 1) as f64,
-                ) as usize;
-                match table_buf.get((sy * n + sx) * 4..).and_then(|s| s.get(..3)) {
-                    Some(s) => [s[0], s[1], s[2]],
-                    None => [56, 64, 77],
+        let mut acc = [0u32; 3];
+        let mut hits = 0u32;
+        let du = 0.25 / (n as f64 * 0.84);
+        let dv = 0.25 / (n as f64 * 0.84);
+        for &oy in &[-dv, dv] {
+            for &ox in &[-du, du] {
+                let su = float::clamp_f64(u_art + ox, 0.0, 1.0);
+                let sv = float::clamp_f64(v_art + oy, 0.0, 1.0);
+                let cyl_pt = cylinder_surface_point(cyl, su, sv);
+                if let Ok(tp) = cyl.table_point(eye, cyl_pt - eye) {
+                    let fx = ((tp.x - bounds.x_min) / bounds.span) * n as f64;
+                    let fy = ((tp.z - bounds.z_min) / bounds.span) * n as f64;
+                    let c = sample_table_bilinear(table_buf, n, fx, fy);
+                    acc[0] += c[0] as u32;
+                    acc[1] += c[1] as u32;
+                    acc[2] += c[2] as u32;
+                    hits += 1;
                 }
             }
-            Err(_) => [56, 64, 77],
+        }
+        let rgb = match core::num::NonZeroU32::new(hits) {
+            Some(n) => [(acc[0] / n) as u8, (acc[1] / n) as u8, (acc[2] / n) as u8],
+            None => [56, 64, 77],
         };
         let e = float::abs(2.0 * u_art - 1.0) as f32;
         write_px(

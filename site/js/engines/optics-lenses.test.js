@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LENS_BENCHES, LENS_FORMS, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
+import {
+  ANAMORPHIC_MIRRORS,
+  LENS_BENCHES,
+  LENS_FORMS,
+  createLensesBench,
+  decodeLensesEval,
+} from "./optics-lenses.js";
 import { ABI_VERSION, EXPORTS, opticsFromExports } from "./optics.js";
 
 function makeFakeOpticsExports(overrides = {}) {
@@ -131,18 +137,41 @@ describe("decodeLensesEval", () => {
     assert.equal(res.internalReflections, 2);
     assert.equal(res.primarySpreadDeg, 1.2988);
   });
+
+  // Decodes anamorphic cylinder and cone mirror mode and half-angle slots from header.
+  it("decodes anamorphic cylinder and cone mirror mode and angle from header", () => {
+    const cylRaw = new Float64Array(24);
+    cylRaw[0] = 2;
+    cylRaw[1] = 0.04;
+    cylRaw[11] = 0;
+    const cyl = decodeLensesEval(cylRaw);
+    assert.equal(cyl.bench, "anamorphic");
+    assert.equal(cyl.anamorphicMirror, ANAMORPHIC_MIRRORS[0]);
+    assert.equal(cyl.coneHalfAngleDeg, 0);
+
+    const coneRaw = new Float64Array(24);
+    coneRaw[0] = 2;
+    coneRaw[1] = 0.069;
+    coneRaw[10] = 30;
+    coneRaw[11] = 1;
+    const cone = decodeLensesEval(coneRaw);
+    assert.equal(cone.bench, "anamorphic");
+    assert.equal(cone.anamorphicMirror, ANAMORPHIC_MIRRORS[1]);
+    assert.equal(cone.coneHalfAngleDeg, 30);
+  });
 });
 
 describe("createLensesBench", () => {
   // Wraps all lenses C-ABI setters, eval RGBA splitting, and idempotent free.
   it("delegates bench setters eval multi-view RGBA buffers and free", () => {
-    const state = { bench: 0, f: 0.05, u: 0.04, edge: 0, form: 0, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, raindropK: 1, freeCount: 0 };
+    const state = { bench: 0, f: 0.05, u: 0.04, edge: 0, form: 0, mode: 0, eyePoint: 1.0, worn: 0, radius: 0.04, mirrorKind: 0, coneAngleRad: 0, raindropK: 1, freeCount: 0 };
     const exports = makeFakeOpticsExports({
       optics_lenses_set_bench: (_h, b) => { state.bench = b; return 0; },
       optics_lenses_set_magnifier: (_h, f, u) => { state.f = f; state.u = u; return 0; },
       optics_lenses_set_aberration: (_h, e, fm) => { state.edge = e; state.form = fm; return 0; },
       optics_lenses_set_spectacles: (_h, m, e, w) => { state.mode = m; state.eyePoint = e; state.worn = w; return 0; },
       optics_lenses_set_anamorphic: (_h, r) => { state.radius = r; return 0; },
+      optics_lenses_set_anamorphic_mirror: (_h, k, a) => { state.mirrorKind = k; state.coneAngleRad = a; return 0; },
       optics_lenses_set_raindrop: (_h, k) => { state.raindropK = k; return 0; },
       optics_lenses_free: () => { state.freeCount += 1; return 0; },
       optics_lenses_eval: () => {
@@ -195,6 +224,11 @@ describe("createLensesBench", () => {
 
     bench.setBench("anamorphic");
     bench.setAnamorphic({ radiusM: 0.04, heightM: 0.12, eyeHeightM: 0.36, eyeDistanceM: 0.44 });
+    bench.setAnamorphicMirror({ mirror: "cone", coneHalfAngleDeg: 30 });
+    assert.equal(state.mirrorKind, 1);
+    assert.ok(Math.abs(state.coneAngleRad - Math.PI / 6) < 1e-12);
+    bench.setAnamorphicMirror({ mirror: "cylinder", coneHalfAngleDeg: 25 });
+    assert.equal(state.mirrorKind, 0);
     const anamEv = bench.eval();
     assert.equal(anamEv.bench, "anamorphic");
     assert.equal(anamEv.views.length, 2);

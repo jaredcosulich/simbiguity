@@ -9,6 +9,9 @@
 
 mod aberration;
 mod anamorphic;
+mod anamorphic_art;
+mod anamorphic_cone;
+mod anamorphic_eval;
 mod eval;
 mod raindrop;
 mod raindrop_sky;
@@ -18,7 +21,8 @@ mod spectacles;
 use alloc::vec::Vec;
 
 use crate::{clear_err, fail_i32, optics_err_msg, OUT_F64, OUT_RGBA};
-use eval::{eval_anamorphic, eval_magnifier};
+use anamorphic_eval::eval_anamorphic;
+use eval::eval_magnifier;
 use raindrop::eval_raindrop;
 use spectacles::eval_spectacles;
 
@@ -45,6 +49,8 @@ pub(crate) struct LensesSession {
     cyl_height: f64,
     eye_height: f64,
     eye_distance: f64,
+    anamorphic_cone: bool,
+    cone_half_angle: f64,
     raindrop_reflections: u32,
 }
 
@@ -64,6 +70,8 @@ impl Default for LensesSession {
             cyl_height: 0.12,
             eye_height: 0.36,
             eye_distance: 0.44,
+            anamorphic_cone: false,
+            cone_half_angle: core::f64::consts::FRAC_PI_6,
             raindrop_reflections: 1,
         }
     }
@@ -225,6 +233,27 @@ pub unsafe extern "C" fn optics_lenses_set_anamorphic(
     0
 }
 
+/// Configures the anamorphic mirror shape (`mirror_kind`: `0 = cylinder`,
+/// `1 = cone`; `cone_half_angle` in radians, `0.25..=0.68`).
+#[no_mangle]
+pub unsafe extern "C" fn optics_lenses_set_anamorphic_mirror(
+    handle: u32,
+    mirror_kind: u32,
+    cone_half_angle: f64,
+) -> i32 {
+    clear_err();
+    if mirror_kind > 1 || !cone_half_angle.is_finite() || !(0.25..=0.68).contains(&cone_half_angle)
+    {
+        return fail_i32(-2, "invalid anamorphic mirror parameters");
+    }
+    let Some(s) = session_mut(handle) else {
+        return -1;
+    };
+    s.anamorphic_cone = mirror_kind == 1;
+    s.cone_half_angle = cone_half_angle;
+    0
+}
+
 /// Configures Descartes' rainbow raindrop bench (`internal_reflections`:
 /// `1 = primary bow`, `2 = secondary bow`).
 #[no_mangle]
@@ -263,12 +292,19 @@ pub unsafe extern "C" fn optics_lenses_eval(handle: u32) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::anamorphic::{anamorphic_round_trip_max_px_error, ANAMORPHIC_SIZE};
+    use super::anamorphic::anamorphic_round_trip_max_px_error;
+    use super::anamorphic_art::{
+        sample_anamorphic_artwork, sample_table_bilinear, ANAMORPHIC_SIZE,
+    };
+    use super::anamorphic_cone::{
+        build_cone_radial_lut, compute_cone_table_bounds, cone_anamorphic_round_trip_max_px_error,
+        cone_base_radius, cone_radial_table_r, cone_surface_point, invert_cone_table_point,
+    };
     use super::render::{VIEW_H, VIEW_W};
     use super::*;
     use crate::{optics_out_len, optics_out_ptr, optics_rgba_len, optics_rgba_ptr, ABI_TEST_LOCK};
     use simbiguity_math::Vec3;
-    use simbiguity_optics::CylinderMirror;
+    use simbiguity_optics::{ConeMirror, CylinderMirror};
 
     unsafe fn out_f64() -> Vec<f64> {
         core::slice::from_raw_parts(optics_out_ptr(), optics_out_len()).to_vec()
@@ -593,5 +629,105 @@ mod tests {
 
             assert_eq!(optics_lenses_free(h), 0);
         }
+    }
+
+    /// Verifies the conical anamorphic mirror bench, C-ABI mirror setter,
+    /// invalid parameter/handle rejections, radial LUT inversion accuracy
+    /// (`<= 1.0` px across half-angles), and bilinear table sampling.
+    #[test]
+    fn lenses_bench_anamorphic_cone_round_trip_and_errors() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            assert_eq!(optics_lenses_set_anamorphic_mirror(99999, 1, 0.5), -1);
+
+            let h = optics_lenses_new();
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 2, 0.5), -2);
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 1, 0.1), -2);
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 1, 0.9), -2);
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 1, f64::NAN), -2);
+
+            assert_eq!(optics_lenses_set_bench(h, 2), 0);
+            assert_eq!(optics_lenses_set_anamorphic(h, 0.04, 0.12, 0.36, 0.44), 0);
+            let angle_rad = 30.0_f64.to_radians();
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 1, angle_rad), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+
+            let out = out_f64();
+            assert_eq!(out[0], 2.0, "anamorphic bench index");
+            assert_eq!(out[11], 1.0, "cone mirror flag");
+            assert!(
+                (out[10] - 30.0).abs() <= 1e-9,
+                "cone angle deg = {}",
+                out[10]
+            );
+            assert!(
+                out[1] > 0.06 && out[1] < 0.08,
+                "cone base radius = {}",
+                out[1]
+            );
+            assert!(out[2] > 0.0, "ring smear band width > 0");
+            assert_eq!(
+                out[21], 2.0,
+                "two views: table ring smear + cone reflection"
+            );
+            assert_eq!(optics_rgba_len(), 2 * ANAMORPHIC_SIZE * ANAMORPHIC_SIZE * 4);
+            assert!(
+                out[22] >= 16.0,
+                "cone diagram emits silhouette + rays + ring bands"
+            );
+            assert_eq!(out[23], 3.0, "cone diagram emits 3 markers");
+
+            let rgba = core::slice::from_raw_parts(optics_rgba_ptr(), optics_rgba_len());
+            let half = ANAMORPHIC_SIZE * ANAMORPHIC_SIZE * 4;
+            assert_ne!(&rgba[..64], &rgba[half..half + 64]);
+
+            // Switching back to cylinder clears the cone flag
+            assert_eq!(optics_lenses_set_anamorphic_mirror(h, 0, angle_rad), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+            assert_eq!(out_f64()[11], 0.0);
+            assert_eq!(optics_lenses_free(h), 0);
+        }
+
+        // Verify cone geometry helpers and round-trip error <= 1.0 px across UI angle range
+        for deg in [22.0_f64, 30.0, 38.0] {
+            let cone = ConeMirror::new(Vec3::new(0.0, 0.12, 0.0), deg.to_radians(), 0.12).unwrap();
+            let eye = Vec3::new(0.0, 0.44, 0.0);
+            let base_r = cone_base_radius(cone);
+            assert!(base_r > 0.04);
+            let surf = cone_surface_point(cone, 0.5, 0.0);
+            assert!(surf.y > 0.0 && surf.y < 0.12);
+            let lut = build_cone_radial_lut(cone, eye);
+            assert!(
+                lut[0] > lut[lut.len() - 1],
+                "LUT must be strictly decreasing"
+            );
+            assert!(cone_radial_table_r(cone, eye, base_r * 0.5).is_some());
+            let bounds = compute_cone_table_bounds(cone, lut[0]);
+            assert!(bounds.span > 2.0 * lut[0]);
+            assert!(invert_cone_table_point(cone, &lut, 0.0, 0.0).is_none());
+            assert!(invert_cone_table_point(cone, &lut, lut[0] * 2.0, 0.0).is_none());
+            let mid_r = 0.5 * (lut[0] + lut[lut.len() - 1]);
+            assert!(invert_cone_table_point(cone, &lut, mid_r, 0.0).is_some());
+
+            let max_err = cone_anamorphic_round_trip_max_px_error(cone, eye);
+            assert!(
+                max_err <= 1.0,
+                "cone {deg} deg round-trip max pixel error {max_err} > 1.0"
+            );
+        }
+
+        // Verify artwork border and bilinear sampler interpolation, clamping, and fallback
+        assert_eq!(sample_anamorphic_artwork(0.0, 0.0), [36, 56, 92]);
+        let buf: [u8; 16] = [
+            0, 0, 0, 255, // (0,0)
+            200, 0, 0, 255, // (1,0)
+            0, 200, 0, 255, // (0,1)
+            200, 200, 100, 255, // (1,1)
+        ];
+        assert_eq!(sample_table_bilinear(&buf, 2, 0.5, 0.5), [0, 0, 0]);
+        assert_eq!(sample_table_bilinear(&buf, 2, 1.5, 1.5), [200, 200, 100]);
+        assert_eq!(sample_table_bilinear(&buf, 2, 1.0, 1.0), [100, 100, 25]);
+        assert_eq!(sample_table_bilinear(&buf, 2, -5.0, -5.0), [0, 0, 0]);
+        assert_eq!(sample_table_bilinear(&[], 2, 1.0, 1.0), [56, 64, 77]);
     }
 }

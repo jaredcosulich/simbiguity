@@ -224,6 +224,29 @@ describe("drawDiagram", () => {
     const labels = ctx.ops.filter(([op]) => op === "fillText").map(([, t]) => t);
     assert.ok(labels.includes("Focus zone"));
   });
+
+  // Labels the anamorphic mirror marker as Cylinder or Cone depending on active mirror mode.
+  it("labels anamorphic mirror marker for cylinder and cone modes", () => {
+    for (const [mirror, expected] of [["cylinder", "Cylinder"], ["cone", "Cone"]]) {
+      const ctx = makeFakeContext();
+      const canvas = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctx };
+      drawDiagram(canvas, {
+        bench: "anamorphic",
+        anamorphicMirror: mirror,
+        bounds: { xMin: -0.3, xMax: 0.3, yMin: -0.02, yMax: 0.5 },
+        segments: [{ x1: -0.3, y1: 0, x2: 0.3, y2: 0, kind: 0, style: 0 }],
+        markers: [
+          { x: 0, y: 0, kind: 2, value: 0.04 },
+          { x: 0, y: 0.44, kind: 5, value: 0.44 },
+          { x: 0.12, y: 0, kind: 7, value: 0.1 },
+        ],
+      });
+      const labels = ctx.ops.filter(([op]) => op === "fillText").map(([, t]) => t);
+      assert.ok(labels.includes(expected));
+      assert.ok(labels.includes("Eye"));
+      assert.ok(labels.includes("Table smear"));
+    }
+  });
 });
 
 describe("blitRgba", () => {

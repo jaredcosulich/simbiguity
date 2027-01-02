@@ -13980,7 +13980,7 @@
       "file": "crates/simbiguity-wind/src/field.rs",
       "format": "cargo",
       "key": "field::tests::wind_field_single_solve_matches_construct_then_set",
-      "line": 460,
+      "line": 463,
       "registeredAt": "2027-01-01T10:20:38.076106118+00:00",
       "runner": "cargo"
     },
@@ -26307,6 +26307,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `populate_uniform_x_fluxes` and `populate_uniform_z_fluxes` fill every staggered face with `J_face * u0` / `J_face * w0` across positive, negative, and zero winds over sloped terrain without lee sheltering.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
+      "format": "cargo",
+      "key": "mass_consistent::fluxes::tests::populate_uniform_fluxes_match_face_jacobian_times_speed",
+      "line": 514,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that the Sherman operator `A` is symmetric positive-definite (`<u, A v> == <A u, v>` and `<u, A u> > 0`) on stretched terrain columns.",
       "format": "cargo",
       "key": "mass_consistent::level::tests::sherman_level_operator_is_symmetric_positive_definite",
@@ -26346,6 +26355,51 @@
       "format": "cargo",
       "key": "mass_consistent::poisson::tests::solve_poisson_mgpcg_zero_rhs_returns_zero_lambda",
       "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that the solved mass-consistent field over the sinusoidal ridge domain enforces discrete divergence `max |∇·v| <= 1e-6 s⁻¹` everywhere.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
+      "format": "cargo",
+      "key": "mass_consistent::sinusoid_tests::sinusoid_adjusted_field_is_divergence_free",
+      "line": 220,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that 10 m above sinusoidal ridge crests under a uniform approach wind the solver matches Sherman's exact linear speed-up `ΔS(10 m) = r·a·k·sinh(rk(H − 10))/cosh(rkH) = 0.014463` within ±5%.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
+      "format": "cargo",
+      "key": "mass_consistent::sinusoid_tests::sinusoid_crest_speed_up_matches_sherman_linear_theory",
+      "line": 122,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that the sinusoidal crest speed-up decays vertically between 10 m and 100 m according to `sinh(rk(H − 100)) / sinh(rk(H − 10)) = 0.4898` within ±5%.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
+      "format": "cargo",
+      "key": "mass_consistent::sinusoid_tests::sinusoid_speed_up_decays_as_sinh_with_height",
+      "line": 166,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that changing the horizontal-to-vertical precision ratio from `r = 1.0` to `r = 1.25` scales the 10 m crest speed-up by Sherman's exact anisotropy factor `1.2428` within ±3%.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
+      "format": "cargo",
+      "key": "mass_consistent::sinusoid_tests::sinusoid_speed_up_scales_with_precision_ratio",
+      "line": 191,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that 10 m above sinusoidal valley troughs under a uniform approach wind the solver matches Sherman's exact linear slow-down `-0.014463` within ±5%, confirming crest/trough antisymmetry.",
+      "file": "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
+      "format": "cargo",
+      "key": "mass_consistent::sinusoid_tests::sinusoid_trough_slow_down_matches_sherman_linear_theory",
+      "line": 144,
+      "registeredAt": "2027-01-02T04:52:24.821168850+00:00",
       "runner": "cargo"
     },
     {

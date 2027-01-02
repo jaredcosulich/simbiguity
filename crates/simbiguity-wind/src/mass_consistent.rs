@@ -12,8 +12,10 @@
 //! resulting symmetric positive-definite elliptic Poisson system via
 //! horizontal semi-coarsening multigrid-preconditioned conjugate gradient
 //! (MGPCG) drives discrete divergence below `10⁻⁶ s⁻¹`, bends flow smoothly
-//! around and over hills, and accelerates flow over ridge crests by
-//! `ΔS ≈ (α₂/α₁) · H/L` (Sherman 1978; Taylor & Lee 1984).
+//! around and over hills, and accelerates flow over gentle sinusoidal ridges
+//! `h(x) = a·cos(kx)` under a uniform approach wind by Sherman's exact linear
+//! speed-up `ΔS(y) = r·a·k·sinh(rk(H − y))/cosh(rkH)` where `r = α₂/α₁`
+//! (Sherman 1978; Taylor & Lee 1984).
 
 mod fluxes;
 mod level;
@@ -21,6 +23,8 @@ mod multigrid;
 #[cfg(test)]
 mod pcg;
 mod poisson;
+#[cfg(test)]
+mod sinusoid_tests;
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -35,8 +39,23 @@ use fluxes::{
     compute_terrain_and_friction, populate_eta_fluxes, populate_x_fluxes, populate_z_fluxes,
     project_fluxes, reconstruct_cell_velocities,
 };
+#[cfg(test)]
+use fluxes::{populate_uniform_x_fluxes, populate_uniform_z_fluxes};
 use multigrid::{MgScratch, ShermanMultigrid};
 use poisson::solve_poisson_mgpcg;
+
+/// Selects how initial unprojected horizontal fluxes are populated before the
+/// Sherman (1978) divergence-free projection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ApproachWind {
+    /// Neutral logarithmic boundary-layer profile with downwind lee sheltering
+    /// (the default production solver).
+    LogLawWithLeeShelter,
+    /// Spatially uniform horizontal wind without lee sheltering, used for
+    /// linear-theory sinusoidal ridge verification.
+    #[cfg(test)]
+    Uniform,
+}
 
 /// Default horizontal-to-vertical precision ratio `α₂ / α₁` calibrated to
 /// Taylor & Lee (1984) neutral ridge speed-up (`ΔS ≈ 1.6 · H / L`).
@@ -219,6 +238,7 @@ impl MassConsistentField {
             dir_z,
             ref_height,
             alpha_ratio,
+            ApproachWind::LogLawWithLeeShelter,
         )?;
         Ok(field)
     }
@@ -238,6 +258,7 @@ impl MassConsistentField {
         dir_z: f64,
         ref_height: f64,
         alpha_ratio: f64,
+        approach: ApproachWind,
     ) -> Result<(), WindError> {
         let h_max = compute_terrain_and_friction(
             self,
@@ -257,26 +278,35 @@ impl MassConsistentField {
             return Ok(());
         }
 
-        populate_x_fluxes(
-            self,
-            scratch,
-            heights,
-            z0,
-            displacement,
-            dir_x,
-            dir_z,
-            h_max,
-        );
-        populate_z_fluxes(
-            self,
-            scratch,
-            heights,
-            z0,
-            displacement,
-            dir_x,
-            dir_z,
-            h_max,
-        );
+        match approach {
+            ApproachWind::LogLawWithLeeShelter => {
+                populate_x_fluxes(
+                    self,
+                    scratch,
+                    heights,
+                    z0,
+                    displacement,
+                    dir_x,
+                    dir_z,
+                    h_max,
+                );
+                populate_z_fluxes(
+                    self,
+                    scratch,
+                    heights,
+                    z0,
+                    displacement,
+                    dir_x,
+                    dir_z,
+                    h_max,
+                );
+            }
+            #[cfg(test)]
+            ApproachWind::Uniform => {
+                populate_uniform_x_fluxes(self, scratch, mean_speed * dir_x);
+                populate_uniform_z_fluxes(self, scratch, mean_speed * dir_z);
+            }
+        }
         populate_eta_fluxes(self, scratch);
 
         // Solve symmetric positive-definite Poisson system A * lambda = b

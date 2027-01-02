@@ -1,6 +1,6 @@
 [[capability]]
 name = "Mass-consistent 3D wind projection over hills and valleys"
-description = "A Sherman (1978) variational Poisson projection enforces zero discrete divergence (≤ 10⁻⁶ s⁻¹) over any heightfield, accelerating wind over ridge crests (ΔS ≈ 1.6·H/L) and sheltering the lee behind steep slopes."
+description = "A Sherman (1978) variational Poisson projection enforces zero discrete divergence (≤ 10⁻⁶ s⁻¹) over any heightfield, matching the exact linear sinusoidal ridge speed-up ΔS(y) = r·a·k·sinh(rk(H − y))/cosh(rkH) (r = α₂/α₁; ΔS = 0.01446 at 10 m for a = 2 m, λ = 1,000 m, H = 400 m, r = 1.25) and sheltering the lee behind steep slopes."
 demo = "demos/wind/#scene=ridge"
 model = "Terrain-following staggered finite-volume grid minimizing weighted squared velocity adjustments subject to ∇·v = 0 and impermeable ground, solved via vertical-line preconditioned conjugate gradient."
 assumptions = [
@@ -12,4 +12,12 @@ references = [
     { title = "Sherman, A mass-consistent model for wind fields over complex terrain, J. Appl. Meteorol. 17 (1978)", url = "https://doi.org/10.1175/1520-0450(1978)017<0312:AMCMFW>2.0.CO;2" },
     { title = "Taylor & Lee, Simple guidelines for estimating wind speed variations due to small scale topographic features, Climatol. Bull. 18 (1984)", url = "https://www.cmos.ca/" },
 ]
-proves = ["tests::mass_consistent_field_is_divergence_free", "tests::ridge_crest_speed_up"]
+proves = [
+    "tests::mass_consistent_field_is_divergence_free",
+    "tests::ridge_crest_speed_up",
+    "mass_consistent::sinusoid_tests::sinusoid_crest_speed_up_matches_sherman_linear_theory",
+    "mass_consistent::sinusoid_tests::sinusoid_trough_slow_down_matches_sherman_linear_theory",
+    "mass_consistent::sinusoid_tests::sinusoid_speed_up_decays_as_sinh_with_height",
+    "mass_consistent::sinusoid_tests::sinusoid_speed_up_scales_with_precision_ratio",
+    "mass_consistent::sinusoid_tests::sinusoid_adjusted_field_is_divergence_free",
+]

@@ -245,6 +245,52 @@ pub(super) fn populate_z_fluxes(
     }
 }
 
+/// Populates initial staggered X-face Jacobian fluxes `U0 = J_x * u0` for a
+/// spatially uniform horizontal velocity component `u0` without lee sheltering.
+#[cfg(test)]
+#[inline(never)]
+pub(super) fn populate_uniform_x_fluxes(
+    field: &MassConsistentField,
+    scratch: &mut MassConsistentScratch,
+    u0: f64,
+) {
+    let nx = field.nx;
+    let ny = field.ny;
+    let nz = field.nz;
+    for iz in 0..nz {
+        for ix in 0..=nx {
+            let c_l = ix.saturating_sub(1);
+            let c_r = ix.min(nx - 1);
+            let j_face = 0.5 * (field.j_col[iz * nx + c_l] + field.j_col[iz * nx + c_r]);
+            let base = u_idx(nx, ny, ix, 0, iz);
+            scratch.u_flux[base..base + ny].fill(j_face * u0);
+        }
+    }
+}
+
+/// Populates initial staggered Z-face Jacobian fluxes `V0 = J_z * w0` for a
+/// spatially uniform horizontal velocity component `w0` without lee sheltering.
+#[cfg(test)]
+#[inline(never)]
+pub(super) fn populate_uniform_z_fluxes(
+    field: &MassConsistentField,
+    scratch: &mut MassConsistentScratch,
+    w0: f64,
+) {
+    let nx = field.nx;
+    let ny = field.ny;
+    let nz = field.nz;
+    for iz in 0..=nz {
+        let r_l = iz.saturating_sub(1);
+        let r_r = iz.min(nz - 1);
+        for ix in 0..nx {
+            let j_face = 0.5 * (field.j_col[r_l * nx + ix] + field.j_col[r_r * nx + ix]);
+            let base = w_idx(nx, ny, ix, 0, iz);
+            scratch.w_flux[base..base + ny].fill(j_face * w0);
+        }
+    }
+}
+
 /// Populates initial contravariant vertical fluxes `W0` across `η`-faces:
 /// `W0 = 0` at impermeable ground (`iy = 0`) and `-(1 - η)(u0·dh/dx + w0·dh/dz)` above.
 #[inline(never)]
@@ -458,5 +504,64 @@ mod tests {
         assert!((scratch.dh_dx[1] - 0.2).abs() < 1e-12);
         assert!(scratch.dh_dz[1].abs() < 1e-12);
         assert!(field.u_star.iter().all(|&u| u > 0.0));
+    }
+
+    /// Verifies `populate_uniform_x_fluxes` and `populate_uniform_z_fluxes`
+    /// fill every staggered face with `J_face * u0` / `J_face * w0` across
+    /// positive, negative, and zero winds over sloped terrain without lee
+    /// sheltering.
+    #[test]
+    fn populate_uniform_fluxes_match_face_jacobian_times_speed() {
+        let (nx, ny, nz) = (4, 5, 3);
+        let cell = 20.0;
+        let mut heights = vec![0.0; nx * nz];
+        for iz in 0..nz {
+            for ix in 0..nx {
+                heights[iz * nx + ix] = (ix as f64) * 3.0 - (iz as f64) * 1.5;
+            }
+        }
+        let z0 = vec![0.03; nx * nz];
+        let disp = vec![0.0; nx * nz];
+        let mut field = MassConsistentField::new(nx, ny, nz, cell);
+        let mut scratch = MassConsistentScratch::new(nx, ny, nz);
+        compute_terrain_and_friction(
+            &mut field,
+            &mut scratch,
+            100.0,
+            &heights,
+            &z0,
+            &disp,
+            10.0,
+            10.0,
+        );
+
+        for (u0, w0) in [(10.0, -4.0), (0.0, 0.0), (-7.5, 2.25)] {
+            populate_uniform_x_fluxes(&field, &mut scratch, u0);
+            populate_uniform_z_fluxes(&field, &mut scratch, w0);
+
+            for iz in 0..nz {
+                for ix in 0..=nx {
+                    let c_l = ix.saturating_sub(1);
+                    let c_r = ix.min(nx - 1);
+                    let j_face = 0.5 * (field.j_col[iz * nx + c_l] + field.j_col[iz * nx + c_r]);
+                    for iy in 0..ny {
+                        let got = scratch.u_flux[u_idx(nx, ny, ix, iy, iz)];
+                        assert!((got - j_face * u0).abs() < 1e-12);
+                    }
+                }
+            }
+
+            for iz in 0..=nz {
+                let r_l = iz.saturating_sub(1);
+                let r_r = iz.min(nz - 1);
+                for ix in 0..nx {
+                    let j_face = 0.5 * (field.j_col[r_l * nx + ix] + field.j_col[r_r * nx + ix]);
+                    for iy in 0..ny {
+                        let got = scratch.w_flux[w_idx(nx, ny, ix, iy, iz)];
+                        assert!((got - j_face * w0).abs() < 1e-12);
+                    }
+                }
+            }
+        }
     }
 }

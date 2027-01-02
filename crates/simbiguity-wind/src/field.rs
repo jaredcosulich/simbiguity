@@ -9,7 +9,9 @@ use alloc::vec::Vec;
 use simbiguity_math::Vec2;
 
 use crate::error::{check_finite, check_non_negative, check_positive, WindError};
-use crate::mass_consistent::{MassConsistentField, MassConsistentScratch, DEFAULT_ALPHA_RATIO};
+use crate::mass_consistent::{
+    ApproachWind, MassConsistentField, MassConsistentScratch, DEFAULT_ALPHA_RATIO,
+};
 use crate::roughness::estimate_displacement_from_z0;
 use crate::turbulence::{SpectralTurbulence, TURBULENCE_GRID_N, TURBULENCE_TILE_SPAN_M};
 use crate::types::{validate_layer_inputs, WindState};
@@ -350,6 +352,7 @@ impl WindField {
             self.dir_z,
             self.state.reference_height_m,
             self.alpha_ratio,
+            ApproachWind::LogLawWithLeeShelter,
         )?;
         self.state.max_divergence = self.solved.max_divergence;
         self.dirty = false;

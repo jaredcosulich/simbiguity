@@ -243,6 +243,7 @@
         "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
         "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
@@ -342,6 +343,7 @@
         "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
         "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
@@ -727,7 +729,8 @@
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
         "crates/simbiguity-wind/src/field.rs::WindField::state",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
-        "crates/simbiguity-wind/src/field.rs::solve_count"
+        "crates/simbiguity-wind/src/field.rs::solve_count",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind"
       ],
       "inherentMethod": true,
       "name": "WindField::resolve_mass_consistent",
@@ -866,6 +869,7 @@
         "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
         "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
@@ -1234,7 +1238,8 @@
         "crates/simbiguity-wind/src/field/sample.rs::WindField",
         "crates/simbiguity-wind/src/field/sample.rs::WindField::friction_velocity_at",
         "crates/simbiguity-wind/src/field/sample.rs::WindField::roughness_at",
-        "crates/simbiguity-wind/src/field/sample.rs::WindField::terrain_height_at"
+        "crates/simbiguity-wind/src/field/sample.rs::WindField::terrain_height_at",
+        "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs::sample_fractional_speed_up"
       ],
       "imports": [
         "crates/simbiguity-wind/src/lib.rs::grid_coords_2d",
@@ -1253,6 +1258,41 @@
       ],
       "imports": [],
       "name": "sample_2d_at_grid"
+    },
+    "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind": {
+      "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place"
+      ],
+      "imports": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::LogLawWithLeeShelter",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::Uniform"
+      ],
+      "name": "ApproachWind"
+    },
+    "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::LogLawWithLeeShelter": {
+      "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place"
+      ],
+      "imports": [],
+      "name": "ApproachWind::LogLawWithLeeShelter"
+    },
+    "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::Uniform": {
+      "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place"
+      ],
+      "imports": [],
+      "name": "ApproachWind::Uniform"
     },
     "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO": {
       "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
@@ -1601,6 +1641,8 @@
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
       ],
       "imports": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::LogLawWithLeeShelter",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nx",
@@ -1630,6 +1672,9 @@
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
       ],
       "imports": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::LogLawWithLeeShelter",
+        "crates/simbiguity-wind/src/mass_consistent.rs::ApproachWind::Uniform",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::d_eta",
@@ -1641,6 +1686,8 @@
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nz",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::last_pcg_iterations",
+        "crates/simbiguity-wind/src/mass_consistent/fluxes.rs::populate_uniform_x_fluxes",
+        "crates/simbiguity-wind/src/mass_consistent/fluxes.rs::populate_uniform_z_fluxes",
         "crates/simbiguity-wind/src/mass_consistent/poisson.rs::solve_poisson_mgpcg"
       ],
       "inherentMethod": true,
@@ -3272,6 +3319,7 @@
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
+        "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/roughness.rs",
         "crates/simbiguity-wind/src/roughness.rs",
         "crates/simbiguity-wind/src/turbulence.rs",
@@ -3302,6 +3350,7 @@
         "crates/simbiguity-wind/src/field/traits.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
+        "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -3360,9 +3409,11 @@
         "crates/simbiguity-wind/src/mass_consistent/level.rs",
         "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
         "crates/simbiguity-wind/src/mass_consistent/pcg.rs",
-        "crates/simbiguity-wind/src/mass_consistent/poisson.rs"
+        "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+        "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field.rs",
@@ -3384,6 +3435,8 @@
         "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
         "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
         "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
+        "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
+        "crates/simbiguity-wind/src/mass_consistent/fluxes.rs",
         "crates/simbiguity-wind/src/mass_consistent/level.rs",
         "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
         "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
@@ -3391,13 +3444,15 @@
         "crates/simbiguity-wind/src/mass_consistent/pcg.rs",
         "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
         "crates/simbiguity-wind/src/mass_consistent/poisson.rs",
+        "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs",
         "crates/simbiguity-wind/src/profile.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
       ],
       "testGatedModules": [
-        "crates/simbiguity-wind/src/mass_consistent/pcg.rs"
+        "crates/simbiguity-wind/src/mass_consistent/pcg.rs",
+        "crates/simbiguity-wind/src/mass_consistent/sinusoid_tests.rs"
       ]
     },
     "crates/simbiguity-wind/src/profile.rs": {

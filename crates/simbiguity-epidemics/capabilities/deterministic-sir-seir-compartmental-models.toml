@@ -1,6 +1,6 @@
 [[capability]]
 name = "Deterministic SIR & SEIR compartmental models"
-description = "Fixed-step RK4 integration of Kermack–McKendrick SIR and SEIR differential equations with exact population conservation, exact peak-threshold tracking (S = N / R0), exact final-size equation solver (z = 1 − exp(−R0 z)), and herd immunity threshold (1 − 1 / R0)."
+description = "Fixed-step RK4 integration of Kermack–McKendrick SIR and SEIR differential equations with exact population conservation, exact peak-threshold tracking (S = N / R0), exact peak prevalence (1 − (1 + ln R0) / R0), early exponential growth matching the Euler–Lotka relation ((1 + r / σ)(1 + r / γ) = R0 for SEIR, γ(R0 − 1) for SIR), exact final-size equation solver (z = 1 − exp(−R0 z)), and herd immunity threshold (1 − 1 / R0)."
 demo = "demos/epidemics/#scene=well-mixed"
 model = "Kermack & McKendrick (1927) well-mixed SIR and SEIR compartmental ODEs with sub-stepped fourth-order Runge–Kutta integration."
 assumptions = [
@@ -17,4 +17,10 @@ proves = [
     "tests/acceptance::herd_immunity_threshold_r0_two",
     "tests/acceptance::sir_population_conserved",
     "tests/acceptance::epidemic_peaks_when_s_equals_n_over_r0",
+    "tests/growth_and_peak::seir_early_growth_rate_matches_euler_lotka",
+    "tests/growth_and_peak::seir_exposed_grows_at_the_same_rate",
+    "tests/growth_and_peak::sir_early_growth_rate_is_gamma_times_r0_minus_one",
+    "tests/growth_and_peak::seir_rises_at_about_half_the_sir_rate",
+    "tests/growth_and_peak::sir_peak_prevalence_at_r0_2_5_matches_closed_form",
+    "tests/growth_and_peak::sir_peak_prevalence_at_r0_4_matches_closed_form",
 ]

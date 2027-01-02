@@ -75,6 +75,7 @@ pub mod ik;
 pub mod pendulum;
 mod skeleton;
 pub mod slip;
+mod slip_events;
 mod state;
 mod stepping;
 pub mod swim;

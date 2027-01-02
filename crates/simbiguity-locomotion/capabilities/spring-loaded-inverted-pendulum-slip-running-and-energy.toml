@@ -1,8 +1,8 @@
 [[capability]]
 name = "Spring-Loaded Inverted Pendulum (SLIP) running and energy conservation"
-description = "Point-mass spring-leg running dynamics with allometric leg stiffness k = 715 * M^0.67 N/m, sub-0.5 running duty factors, and conservative RK4 stance integration."
+description = "Point-mass spring-leg running dynamics with allometric leg stiffness k = 715 * M^0.67 N/m, sub-0.5 running duty factors, conservative RK4 stance integration, and exact frame-rate-independent vertical-hop contact time (pi + 2 * atan(g / (omega * v0))) / omega and peak compression g/omega^2 + sqrt((g/omega^2)^2 + (v0/omega)^2)."
 demo = "demos/gaits/#panel=horse&speed=8.5&t=3.0"
-model = "SLIP stance equations m * p'' = k * (L0 - r) * r_hat - m * g * y_hat integrated with fine RK4 substeps."
+model = "SLIP stance equations m * p'' = k * (L0 - r) * r_hat - m * g * y_hat integrated with fine RK4 substeps and interpolated touchdown/lift-off event handling."
 assumptions = [
     "Massless linear axial leg spring with constant rest length L0 and stiffness k.",
     "No aerodynamic drag or ground slip during stance.",
@@ -15,4 +15,10 @@ references = [
 proves = [
     "tests/acceptance::slip_stance_conserves_energy",
     "tests/acceptance::running_duty_factor_below_half",
+    "tests/slip_vertical_hop::vertical_hop_contact_time_at_1_m_s_matches_closed_form",
+    "tests/slip_vertical_hop::vertical_hop_contact_time_at_2_m_s_matches_closed_form",
+    "tests/slip_vertical_hop::vertical_hop_peak_compression_matches_closed_form",
+    "tests/slip_vertical_hop::vertical_hop_lifts_off_at_the_touchdown_speed",
+    "tests/slip_vertical_hop::vertical_hop_contact_time_does_not_depend_on_caller_dt",
+    "tests/slip_vertical_hop::gravity_lengthens_contact_beyond_the_spring_half_period",
 ]

@@ -14,9 +14,13 @@
 //! $E = \frac{1}{2} m \|\mathbf{v}\|^2 + m g (y - y_f) + \frac{1}{2} k (L_0 - r)^2$
 //! is preserved throughout stance.
 
-use simbiguity_math::float::{clamp_f64, cos, sin, sqrt};
+use simbiguity_math::float::{cos, sin, sqrt};
 
 use crate::error::LocomotionError;
+use crate::slip_events::{
+    advance_ballistic, locate_liftoff, radial_state, rk4_stance_step, touchdown_substep_time,
+    turnaround_compression, SlipState, StanceParams,
+};
 
 /// Phase of a SLIP point-mass hopper/runner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -56,6 +60,16 @@ pub struct SlipModel {
     pub foot_y: f64,
     /// Current contact phase.
     pub phase: SlipPhase,
+    /// Elapsed simulation time tracked internally in seconds.
+    time_s: f64,
+    /// Interpolated touchdown time of the active stance, if in stance.
+    stance_start_s: Option<f64>,
+    /// Maximum spring compression observed so far during the active stance.
+    stance_peak_compression_m: f64,
+    /// Interpolated touchdown-to-lift-off duration of the most recently ended stance.
+    last_stance_duration_s: Option<f64>,
+    /// Peak spring compression reached during the most recently ended stance.
+    last_peak_compression_m: Option<f64>,
 }
 
 impl SlipModel {
@@ -70,30 +84,10 @@ impl SlipModel {
         y0: f64,
         vx0: f64,
     ) -> Result<Self, LocomotionError> {
-        if !mass_kg.is_finite() || mass_kg <= 0.0 {
-            return Err(LocomotionError::InvalidParameter {
-                name: "mass_kg",
-                value: mass_kg,
-            });
-        }
-        if !rest_length_m.is_finite() || rest_length_m <= 0.0 {
-            return Err(LocomotionError::InvalidParameter {
-                name: "rest_length_m",
-                value: rest_length_m,
-            });
-        }
-        if !stiffness_n_per_m.is_finite() || stiffness_n_per_m <= 0.0 {
-            return Err(LocomotionError::InvalidParameter {
-                name: "stiffness_n_per_m",
-                value: stiffness_n_per_m,
-            });
-        }
-        if !gravity.is_finite() || gravity <= 0.0 {
-            return Err(LocomotionError::InvalidParameter {
-                name: "gravity",
-                value: gravity,
-            });
-        }
+        require_positive("mass_kg", mass_kg)?;
+        require_positive("rest_length_m", rest_length_m)?;
+        require_positive("stiffness_n_per_m", stiffness_n_per_m)?;
+        require_positive("gravity", gravity)?;
         if !touchdown_angle_rad.is_finite()
             || touchdown_angle_rad <= 0.1
             || touchdown_angle_rad >= core::f64::consts::FRAC_PI_2
@@ -103,12 +97,7 @@ impl SlipModel {
                 value: touchdown_angle_rad,
             });
         }
-        if !y0.is_finite() || y0 <= 0.0 {
-            return Err(LocomotionError::InvalidParameter {
-                name: "y0",
-                value: y0,
-            });
-        }
+        require_positive("y0", y0)?;
         if !vx0.is_finite() {
             return Err(LocomotionError::InvalidParameter {
                 name: "vx0",
@@ -130,6 +119,11 @@ impl SlipModel {
             foot_x,
             foot_y: 0.0,
             phase: SlipPhase::Flight,
+            time_s: 0.0,
+            stance_start_s: None,
+            stance_peak_compression_m: 0.0,
+            last_stance_duration_s: None,
+            last_peak_compression_m: None,
         })
     }
 
@@ -138,6 +132,29 @@ impl SlipModel {
         self.foot_x = foot_x;
         self.foot_y = foot_y;
         self.phase = SlipPhase::Stance;
+        self.stance_start_s = Some(self.time_s);
+        self.stance_peak_compression_m = self.compression();
+    }
+
+    /// Elapsed simulation time in seconds tracked internally by the model.
+    pub fn time_s(&self) -> f64 {
+        self.time_s
+    }
+
+    /// Duration in seconds of the most recently completed stance phase, from
+    /// interpolated touchdown to interpolated lift-off.
+    ///
+    /// Returns `None` until at least one stance has finished.
+    pub fn last_stance_duration_s(&self) -> Option<f64> {
+        self.last_stance_duration_s
+    }
+
+    /// Peak leg-spring compression $L_0 - r_{\min}$ in metres reached during
+    /// the most recently completed stance phase.
+    ///
+    /// Returns `None` until at least one stance has finished.
+    pub fn last_peak_compression_m(&self) -> Option<f64> {
+        self.last_peak_compression_m
     }
 
     /// Current distance from the planted foot to the centre of mass in metres.
@@ -178,114 +195,259 @@ impl SlipModel {
         ke + pe_g + pe_s
     }
 
-    /// Acceleration `(ax, ay)` during stance at state `(x, y, vx, vy)`.
-    fn stance_accel(&self, x: f64, y: f64, vx: f64, vy: f64) -> (f64, f64) {
-        let dx = x - self.foot_x;
-        let dy = y - self.foot_y;
-        let r = sqrt(dx * dx + dy * dy);
-        if r <= 1e-12 || r >= self.rest_length_m {
-            return (0.0, -self.gravity);
+    fn state(&self) -> SlipState {
+        SlipState {
+            x: self.x,
+            y: self.y,
+            vx: self.vx,
+            vy: self.vy,
         }
-        let inv_r = 1.0 / r;
-        let rx = dx * inv_r;
-        let ry = dy * inv_r;
-        let comp = self.rest_length_m - r;
-        let radial_vel = vx * rx + vy * ry;
-        let f_mag = self.stiffness_n_per_m * comp - self.damping_n_s_per_m * radial_vel;
-        let inv_m = 1.0 / self.mass_kg;
-        (f_mag * rx * inv_m, f_mag * ry * inv_m - self.gravity)
+    }
+
+    fn set_state(&mut self, state: SlipState) {
+        self.x = state.x;
+        self.y = state.y;
+        self.vx = state.vx;
+        self.vy = state.vy;
+    }
+
+    fn stance_params(&self) -> StanceParams {
+        StanceParams {
+            foot_x: self.foot_x,
+            foot_y: self.foot_y,
+            rest_length_m: self.rest_length_m,
+            stiffness_n_per_m: self.stiffness_n_per_m,
+            damping_n_s_per_m: self.damping_n_s_per_m,
+            mass_kg: self.mass_kg,
+            gravity: self.gravity,
+        }
     }
 
     /// Advances the SLIP dynamics by `dt` seconds over a ground height function.
     ///
-    /// Uses fine RK4 substeps (`h <= 0.0005` s) during stance so undamped energy
-    /// conservation holds to well under $10^{-6}$ relative error.
+    /// Uses fine RK4 substeps (`h <= 0.0005` s) during stance with interpolated
+    /// touchdown and lift-off event handling so undamped energy conservation
+    /// holds to well under $10^{-6}$ relative error and stance duration is
+    /// independent of caller `dt`.
     pub fn step(&mut self, dt: f64, mut ground_at: impl FnMut(f64) -> f64) {
         if !dt.is_finite() || dt <= 0.0 {
             return;
         }
         let max_sub = 0.0005;
-        let substeps = ((dt / max_sub) as usize).max(1);
+        let substeps = if dt > max_sub {
+            ((dt / max_sub) as usize) + 1
+        } else {
+            1
+        };
         let h = dt / (substeps as f64);
+        let start_time = self.time_s;
 
         for _ in 0..substeps {
             match self.phase {
-                SlipPhase::Flight => {
-                    let next_x = self.x + self.vx * h;
-                    let next_y = self.y + self.vy * h - 0.5 * self.gravity * h * h;
-                    let next_vy = self.vy - self.gravity * h;
-                    let td_x = next_x + self.rest_length_m * cos(self.touchdown_angle_rad);
-                    let ground_y = ground_at(td_x);
-                    let td_y = ground_y + self.rest_length_m * sin(self.touchdown_angle_rad);
-
-                    if next_vy < 0.0 && next_y <= td_y {
-                        // Linearly interpolate the exact touchdown fraction within h.
-                        let dy = self.y - next_y;
-                        let frac = if dy > 1e-12 {
-                            let f = (self.y - td_y) / dy;
-                            clamp_f64(f, 0.0, 1.0)
-                        } else {
-                            0.0
-                        };
-                        let h1 = frac * h;
-                        let h2 = h - h1;
-                        self.x += self.vx * h1;
-                        self.y += self.vy * h1 - 0.5 * self.gravity * h1 * h1;
-                        self.vy -= self.gravity * h1;
-                        self.foot_x = self.x + self.rest_length_m * cos(self.touchdown_angle_rad);
-                        self.foot_y = ground_at(self.foot_x);
-                        // Ensure initial contact distance is <= rest length.
-                        self.phase = SlipPhase::Stance;
-                        if h2 > 1e-12 {
-                            self.rk4_stance_substep(h2);
-                        }
-                    } else {
-                        self.x = next_x;
-                        self.y = next_y;
-                        self.vy = next_vy;
-                    }
-                }
-                SlipPhase::Stance => {
-                    self.rk4_stance_substep(h);
-                    let r = self.leg_length();
-                    let dx = self.x - self.foot_x;
-                    let dy = self.y - self.foot_y;
-                    let radial_vel = (self.vx * dx + self.vy * dy) / r.max(1e-12);
-                    if r >= self.rest_length_m && radial_vel > 0.0 {
-                        self.phase = SlipPhase::Flight;
-                    }
-                }
+                SlipPhase::Flight => self.step_flight_substep(h, &mut ground_at),
+                SlipPhase::Stance => self.step_stance_substep(h),
             }
+        }
+        self.time_s = start_time + dt;
+    }
+
+    fn step_flight_substep(&mut self, h: f64, ground_at: &mut impl FnMut(f64) -> f64) {
+        let next = advance_ballistic(self.state(), self.gravity, h);
+        let td_x = next.x + self.rest_length_m * cos(self.touchdown_angle_rad);
+        let ground_y = ground_at(td_x);
+        let td_y = ground_y + self.rest_length_m * sin(self.touchdown_angle_rad);
+
+        if next.vy < 0.0 && next.y <= td_y {
+            let h1 = touchdown_substep_time(self.y, self.vy, td_y, self.gravity, h);
+            let h2 = h - h1;
+            let td_state = advance_ballistic(self.state(), self.gravity, h1);
+            self.set_state(td_state);
+            self.time_s += h1;
+            self.foot_x = self.x + self.rest_length_m * cos(self.touchdown_angle_rad);
+            self.foot_y = ground_at(self.foot_x);
+            self.phase = SlipPhase::Stance;
+            self.stance_start_s = Some(self.time_s);
+            self.stance_peak_compression_m = self.compression();
+            if h2 > 1e-12 {
+                self.step_stance_substep(h2);
+            } else {
+                self.time_s += h2;
+            }
+        } else {
+            self.set_state(next);
+            self.time_s += h;
         }
     }
 
-    fn rk4_stance_substep(&mut self, h: f64) {
-        let (x1, y1, vx1, vy1) = (self.x, self.y, self.vx, self.vy);
-        let (ax1, ay1) = self.stance_accel(x1, y1, vx1, vy1);
+    fn record_peak_compression(&mut self, compression_m: f64) {
+        if compression_m > self.stance_peak_compression_m {
+            self.stance_peak_compression_m = compression_m;
+        }
+    }
 
-        let (x2, y2, vx2, vy2) = (
-            x1 + 0.5 * h * vx1,
-            y1 + 0.5 * h * vy1,
-            vx1 + 0.5 * h * ax1,
-            vy1 + 0.5 * h * ay1,
+    fn finish_stance(&mut self, tau: f64, s_lo: SlipState, remaining_h: f64) {
+        let liftoff_time = self.time_s + tau;
+        if let Some(t_start) = self.stance_start_s {
+            self.last_stance_duration_s = Some(liftoff_time - t_start);
+        }
+        self.last_peak_compression_m = Some(self.stance_peak_compression_m);
+        self.stance_start_s = None;
+        self.stance_peak_compression_m = 0.0;
+        self.phase = SlipPhase::Flight;
+        let end_state = advance_ballistic(s_lo, self.gravity, remaining_h);
+        self.set_state(end_state);
+    }
+
+    fn step_stance_substep(&mut self, h: f64) {
+        let params = self.stance_params();
+        let s0 = self.state();
+        let (r0, rdot0) = radial_state(s0, self.foot_x, self.foot_y);
+        self.record_peak_compression((self.rest_length_m - r0).max(0.0));
+
+        let s1 = rk4_stance_step(&params, s0, h);
+        let (r1, rdot1) = radial_state(s1, self.foot_x, self.foot_y);
+        let mut lo_hint = 0.0;
+        if let Some((tau_turn, comp_turn)) = turnaround_compression(&params, s0, rdot0, rdot1, h) {
+            lo_hint = tau_turn;
+            self.record_peak_compression(comp_turn);
+        }
+
+        if r1 >= self.rest_length_m && rdot1 > 0.0 {
+            let (tau, s_lo) = locate_liftoff(&params, s0, r0, r1, lo_hint, h);
+            self.finish_stance(tau, s_lo, h - tau);
+        } else {
+            self.record_peak_compression((self.rest_length_m - r1).max(0.0));
+            self.set_state(s1);
+        }
+        self.time_s += h;
+    }
+}
+
+fn require_positive(name: &'static str, value: f64) -> Result<(), LocomotionError> {
+    if !value.is_finite() || value <= 0.0 {
+        return Err(LocomotionError::InvalidParameter { name, value });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `require_positive` accepts positive finite inputs and rejects zero, negative, and non-finite inputs.
+    #[test]
+    fn require_positive_rejects_invalid_values() {
+        assert!(require_positive("mass_kg", 70.0).is_ok());
+        assert_eq!(
+            require_positive("mass_kg", 0.0),
+            Err(LocomotionError::InvalidParameter {
+                name: "mass_kg",
+                value: 0.0,
+            })
         );
-        let (ax2, ay2) = self.stance_accel(x2, y2, vx2, vy2);
-
-        let (x3, y3, vx3, vy3) = (
-            x1 + 0.5 * h * vx2,
-            y1 + 0.5 * h * vy2,
-            vx1 + 0.5 * h * ax2,
-            vy1 + 0.5 * h * ay2,
+        assert_eq!(
+            require_positive("gravity", -9.81),
+            Err(LocomotionError::InvalidParameter {
+                name: "gravity",
+                value: -9.81,
+            })
         );
-        let (ax3, ay3) = self.stance_accel(x3, y3, vx3, vy3);
+        assert!(matches!(
+            require_positive("y0", f64::NAN),
+            Err(LocomotionError::InvalidParameter { name: "y0", .. })
+        ));
+        assert!(matches!(
+            require_positive("stiffness_n_per_m", f64::INFINITY),
+            Err(LocomotionError::InvalidParameter {
+                name: "stiffness_n_per_m",
+                ..
+            })
+        ));
+    }
 
-        let (x4, y4, vx4, vy4) = (x1 + h * vx3, y1 + h * vy3, vx1 + h * ax3, vy1 + h * ay3);
-        let (ax4, ay4) = self.stance_accel(x4, y4, vx4, vy4);
+    /// Verifies a fresh `SlipModel` starts at `time_s == 0.0` with no recorded stance duration or peak compression.
+    #[test]
+    fn new_model_starts_with_zero_time_and_empty_stance_records() {
+        let mut slip = SlipModel::new(70.0, 1.0, 20_000.0, 9.81, 1.2, 1.1, 0.0)
+            .expect("valid SLIP parameters");
+        assert_eq!(slip.time_s(), 0.0);
+        assert_eq!(slip.last_stance_duration_s(), None);
+        assert_eq!(slip.last_peak_compression_m(), None);
 
-        let sixth = h / 6.0;
-        self.x += sixth * (vx1 + 2.0 * vx2 + 2.0 * vx3 + vx4);
-        self.y += sixth * (vy1 + 2.0 * vy2 + 2.0 * vy3 + vy4);
-        self.vx += sixth * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4);
-        self.vy += sixth * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4);
+        // Non-positive or NaN dt must be a no-op on time and state.
+        slip.step(0.0, |_| 0.0);
+        slip.step(-0.01, |_| 0.0);
+        slip.step(f64::NAN, |_| 0.0);
+        assert_eq!(slip.time_s(), 0.0);
+        assert_eq!(slip.y, 1.1);
+    }
+
+    /// Verifies `finish_stance` records stance duration and peak compression, clears active stance state, and flies ballistically for the remainder of the substep.
+    #[test]
+    fn finish_stance_records_metrics_and_advances_remaining_flight() {
+        let mut slip = SlipModel::new(70.0, 1.0, 20_000.0, 9.81, 1.2, 1.0, 0.0)
+            .expect("valid SLIP parameters");
+        slip.x = 0.0;
+        slip.y = 1.0;
+        slip.vx = 0.0;
+        slip.vy = -1.0;
+        slip.time_s = 0.1;
+        slip.start_stance(0.0, 0.0);
+        slip.record_peak_compression(0.05);
+        slip.record_peak_compression(0.102);
+        slip.record_peak_compression(0.08);
+
+        slip.time_s = 0.348;
+        let s_lo = SlipState {
+            x: 0.0,
+            y: 1.0,
+            vx: 0.0,
+            vy: 1.0,
+        };
+        slip.finish_stance(0.00008, s_lo, 0.00042);
+
+        assert_eq!(slip.phase, SlipPhase::Flight);
+        let dur = slip
+            .last_stance_duration_s()
+            .expect("stance duration recorded");
+        assert!((dur - 0.24808).abs() <= 1e-12);
+        assert_eq!(slip.last_peak_compression_m(), Some(0.102));
+        let expected_vy = 1.0 - 9.81 * 0.00042;
+        assert!((slip.vy - expected_vy).abs() <= 1e-12);
+    }
+
+    /// Verifies `step_flight_substep` interpolates touchdown mid-substep and records a finite stance duration and peak compression after a complete flight-to-stance-to-flight stride.
+    #[test]
+    fn flight_touchdown_and_liftoff_records_positive_stance_metrics() {
+        let mut slip = SlipModel::new(70.0, 1.0, 20_000.0, 9.81, 1.2, 1.05, 3.5)
+            .expect("valid SLIP parameters");
+        let mut entered_stance = false;
+        let mut completed_stance = false;
+        for _ in 0..80 {
+            slip.step(1.0 / 60.0, |_| 0.0);
+            if slip.phase == SlipPhase::Stance {
+                entered_stance = true;
+            }
+            if slip.last_stance_duration_s().is_some() {
+                completed_stance = true;
+                break;
+            }
+        }
+        assert!(entered_stance || completed_stance, "SLIP must touch down");
+        assert!(completed_stance, "SLIP must complete stance and lift off");
+        let dur = slip
+            .last_stance_duration_s()
+            .expect("stance duration present");
+        let peak = slip
+            .last_peak_compression_m()
+            .expect("peak compression present");
+        assert!(
+            dur > 0.05 && dur < 0.5,
+            "unexpected running stance duration {dur}"
+        );
+        assert!(
+            peak > 0.01 && peak < 0.5,
+            "unexpected peak compression {peak}"
+        );
     }
 }

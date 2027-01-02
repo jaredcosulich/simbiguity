@@ -19112,6 +19112,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Gravity lengthens vertical-hop stance at v0 = 1 m/s to 1.33477 ± 1e-4 times the gravity-free spring half period pi/omega.",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "gravity_lengthens_contact_beyond_the_spring_half_period",
+      "line": 172,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies circular orbit energy drift is bounded",
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
@@ -45033,6 +45042,96 @@
       "key": "slab_surface_velocity",
       "line": 19,
       "registeredAt": "2026-12-15T01:05:34.856968022+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `finish_stance` records stance duration and peak compression, clears active stance state, and flies ballistically for the remainder of the substep.",
+      "file": "crates/simbiguity-locomotion/src/slip.rs",
+      "format": "cargo",
+      "key": "slip::tests::finish_stance_records_metrics_and_advances_remaining_flight",
+      "line": 387,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `step_flight_substep` interpolates touchdown mid-substep and records a finite stance duration and peak compression after a complete flight-to-stance-to-flight stride.",
+      "file": "crates/simbiguity-locomotion/src/slip.rs",
+      "format": "cargo",
+      "key": "slip::tests::flight_touchdown_and_liftoff_records_positive_stance_metrics",
+      "line": 421,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a fresh `SlipModel` starts at `time_s == 0.0` with no recorded stance duration or peak compression.",
+      "file": "crates/simbiguity-locomotion/src/slip.rs",
+      "format": "cargo",
+      "key": "slip::tests::new_model_starts_with_zero_time_and_empty_stance_records",
+      "line": 370,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `require_positive` accepts positive finite inputs and rejects zero, negative, and non-finite inputs.",
+      "file": "crates/simbiguity-locomotion/src/slip.rs",
+      "format": "cargo",
+      "key": "slip::tests::require_positive_rejects_invalid_values",
+      "line": 339,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `advance_ballistic` integrates constant-gravity flight exactly for both positive and zero intervals.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::advance_ballistic_is_exact_for_constant_gravity",
+      "line": 320,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `locate_liftoff` finds the exact sub-substep instant where `r(tau) == L0` and handles an already-extended starting state.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::locate_liftoff_solves_substep_crossing_to_tight_tolerance",
+      "line": 402,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `radial_state` returns Euclidean leg length and signed radial velocity, including the zero-length guard.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::radial_state_handles_general_vertical_and_degenerate_geometry",
+      "line": 244,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `stance_accel` yields free fall at or above rest length and axial spring force plus gravity when compressed.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::stance_accel_matches_hookes_law_and_free_fall_boundary",
+      "line": 280,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `touchdown_substep_time` solves the exact quadratic crossing time for downward, upward-then-downward, and already-crossed states.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::touchdown_substep_time_solves_exact_quadratic_crossing",
+      "line": 340,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `turnaround_compression` returns `None` outside a negative-to-non-negative radial velocity crossing and captures the exact nadir compression when crossing.",
+      "file": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "format": "cargo",
+      "key": "slip_events::tests::turnaround_compression_detects_nadir_and_ignores_monotonic_steps",
+      "line": 366,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
       "runner": "cargo"
     },
     {
@@ -96678,6 +96777,51 @@
       "key": "versions::tests::resource_versions_wraparound_never_hits_zero",
       "line": 131,
       "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Vertical hop at v0 = 1 m/s stays in stance for the exact closed-form (pi + 2*atan(g/(omega*v0)))/omega = 0.248080 s within ±1e-5 s.",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "vertical_hop_contact_time_at_1_m_s_matches_closed_form",
+      "line": 71,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Vertical hop at v0 = 2 m/s stays in stance for the exact closed-form 0.219276 s within ±1e-5 s.",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "vertical_hop_contact_time_at_2_m_s_matches_closed_form",
+      "line": 89,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Interpolated lift-off makes vertical-hop contact time independent of caller dt (1/60 s vs 0.37 ms agrees within ±2e-6 s).",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "vertical_hop_contact_time_does_not_depend_on_caller_dt",
+      "line": 153,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Undamped vertical hop lifts off at y = L0 with upward speed equal to the touchdown speed v0 = 1.00000 m/s within ±1e-5 m/s.",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "vertical_hop_lifts_off_at_the_touchdown_speed",
+      "line": 125,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Vertical hop at v0 = 1 m/s reaches the exact closed-form peak leg compression g/w^2 + sqrt((g/w^2)^2 + (v0/w)^2) = 0.102737 m within ±1e-5 m.",
+      "file": "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+      "format": "cargo",
+      "key": "vertical_hop_peak_compression_matches_closed_form",
+      "line": 107,
+      "registeredAt": "2027-01-02T05:39:57.548135685+00:00",
       "runner": "cargo"
     },
     {

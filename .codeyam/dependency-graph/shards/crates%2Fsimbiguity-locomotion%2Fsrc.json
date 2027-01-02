@@ -2242,6 +2242,8 @@
         "crates/simbiguity-locomotion/src/pendulum.rs::max_walk_speed",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::require_positive",
         "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer",
         "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer::from_plan",
         "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer::plan",
@@ -3247,14 +3249,17 @@
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
         "crates/simbiguity-locomotion/tests/acceptance.rs::slip_stance_conserves_energy",
+        "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs::vertical_hop",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::damping_n_s_per_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_y",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::gravity",
@@ -3262,12 +3267,19 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::mass_kg",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::record_peak_compression",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::touchdown_angle_rad",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
@@ -3277,7 +3289,18 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Flight",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-locomotion/src/slip.rs::last_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::last_stance_duration_s",
+        "crates/simbiguity-locomotion/src/slip.rs::require_positive",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::touchdown_substep_time",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression",
         "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/float.rs::sqrt"
@@ -3287,7 +3310,10 @@
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
@@ -3307,10 +3333,38 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [],
       "name": "SlipModel::damping_n_s_per_m"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::gravity",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Flight",
+        "crates/simbiguity-locomotion/src/slip.rs::last_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::last_stance_duration_s",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::finish_stance",
+      "namedMethods": [
+        "set_state"
+      ]
     },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
@@ -3318,9 +3372,11 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [],
       "name": "SlipModel::foot_x"
@@ -3331,9 +3387,11 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [],
       "name": "SlipModel::foot_y"
@@ -3342,9 +3400,11 @@
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
@@ -3355,7 +3415,6 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [
@@ -3373,7 +3432,8 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
@@ -3382,7 +3442,8 @@
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
@@ -3393,7 +3454,10 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::mass_kg",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::touchdown_angle_rad",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
@@ -3401,6 +3465,10 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Flight",
+        "crates/simbiguity-locomotion/src/slip.rs::last_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::last_stance_duration_s",
+        "crates/simbiguity-locomotion/src/slip.rs::require_positive",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
         "crates/simbiguity-math/src/float.rs::cos"
       ],
       "inherentMethod": true,
@@ -3414,9 +3482,12 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [
@@ -3424,43 +3495,57 @@
       ],
       "name": "SlipModel::phase"
     },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::record_peak_compression": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::record_peak_compression"
+    },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
       "name": "SlipModel::rest_length_m"
     },
-    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep": {
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::x",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState"
       ],
       "inherentMethod": true,
-      "name": "SlipModel::rk4_stance_substep",
-      "namedMethods": [
-        "stance_accel"
-      ]
+      "name": "SlipModel::set_state"
     },
-    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel": {
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::damping_n_s_per_m",
@@ -3470,29 +3555,79 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::mass_kg",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::x",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams"
       ],
       "inherentMethod": true,
-      "name": "SlipModel::stance_accel"
+      "name": "SlipModel::stance_params"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::record_peak_compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [],
+      "name": "SlipModel::stance_peak_compression_m"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [],
+      "name": "SlipModel::stance_start_s"
     },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_y",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s"
       ],
       "inherentMethod": true,
-      "name": "SlipModel::start_stance"
+      "name": "SlipModel::start_stance",
+      "namedMethods": [
+        "compression"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::x",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::state"
     },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
@@ -3500,13 +3635,137 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel"
       ],
       "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Flight",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::step",
+      "namedMethods": [
+        "is_finite",
+        "step_flight_substep",
+        "step_stance_substep"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_y",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::gravity",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::touchdown_angle_rad",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::x",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::y",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::touchdown_substep_time",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::step_flight_substep",
+      "namedMethods": [
+        "compression",
+        "set_state",
+        "state",
+        "step_stance_substep"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_y",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::record_peak_compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "inherentMethod": true,
+      "name": "SlipModel::step_stance_substep",
+      "namedMethods": [
+        "finish_stance",
+        "max",
+        "record_peak_compression",
+        "set_state",
+        "stance_params",
+        "state"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
+      ],
+      "imports": [],
+      "name": "SlipModel::stiffness_n_per_m"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::damping_n_s_per_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_x",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::foot_y",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::gravity",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::mass_kg",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_start_s",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::touchdown_angle_rad",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vx",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::vy",
@@ -3515,29 +3774,14 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Flight",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase::Stance",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::sin"
+        "crates/simbiguity-locomotion/src/slip.rs::last_peak_compression_m",
+        "crates/simbiguity-locomotion/src/slip.rs::last_stance_duration_s",
+        "crates/simbiguity-locomotion/src/slip.rs::require_positive",
+        "crates/simbiguity-locomotion/src/slip.rs::time_s",
+        "crates/simbiguity-math/src/float.rs::cos"
       ],
       "inherentMethod": true,
-      "name": "SlipModel::step",
-      "namedMethods": [
-        "is_finite",
-        "leg_length",
-        "max",
-        "rk4_stance_substep"
-      ]
-    },
-    "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stiffness_n_per_m": {
-      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
-      ],
-      "imports": [],
-      "name": "SlipModel::stiffness_n_per_m"
+      "name": "SlipModel::time_s"
     },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
@@ -3568,7 +3812,8 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [],
       "name": "SlipModel::touchdown_angle_rad"
@@ -3578,9 +3823,9 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
@@ -3591,9 +3836,10 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
@@ -3605,9 +3851,10 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step"
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
       ],
       "imports": [],
       "name": "SlipModel::x"
@@ -3618,9 +3865,10 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::leg_length",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::rk4_stance_substep",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_accel",
-        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy"
       ],
       "imports": [],
@@ -3632,13 +3880,17 @@
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::phase",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy",
         "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
         "crates/simbiguity-locomotion/tests/acceptance.rs::slip_stance_conserves_energy",
+        "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs::vertical_hop",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -3652,8 +3904,10 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::compression",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase"
       ],
       "imports": [],
@@ -3665,11 +3919,366 @@
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s",
         "crates/simbiguity-locomotion/src/slip.rs::SlipModel::total_energy",
         "crates/simbiguity-locomotion/src/slip.rs::SlipPhase"
       ],
       "imports": [],
       "name": "SlipPhase::Stance"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::last_peak_compression_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [],
+      "name": "last_peak_compression_m"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::last_stance_duration_s": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [],
+      "name": "last_stance_duration_s"
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::require_positive": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError"
+      ],
+      "name": "require_positive",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip.rs::time_s": {
+      "filePath": "crates/simbiguity-locomotion/src/slip.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::new",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::start_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::time_s"
+      ],
+      "name": "time_s"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::SlipState": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::set_state",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y"
+      ],
+      "name": "SlipState"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "SlipState::vx"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "SlipState::vy"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "SlipState::x"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "SlipState::y"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::stance_params",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::damping_n_s_per_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::gravity",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::mass_kg",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::stiffness_n_per_m"
+      ],
+      "name": "StanceParams"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::damping_n_s_per_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "StanceParams::damping_n_s_per_m"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [],
+      "name": "StanceParams::foot_x"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [],
+      "name": "StanceParams::foot_y"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::gravity": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::touchdown_substep_time"
+      ],
+      "imports": [],
+      "name": "StanceParams::gravity"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::mass_kg": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "StanceParams::mass_kg"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::rest_length_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [],
+      "name": "StanceParams::rest_length_m"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::stiffness_n_per_m": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "imports": [],
+      "name": "StanceParams::stiffness_n_per_m"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::advance_ballistic": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::finish_stance",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::gravity"
+      ],
+      "name": "advance_ballistic"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "locate_liftoff"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::radial_state": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "radial_state"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep",
+        "crates/simbiguity-locomotion/src/slip_events.rs::locate_liftoff",
+        "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel"
+      ],
+      "name": "rk4_stance_step"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::stance_accel": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vx",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::vy",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState::y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::damping_n_s_per_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::gravity",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::mass_kg",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::stiffness_n_per_m",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "stance_accel"
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::touchdown_substep_time": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_flight_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::gravity",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "touchdown_substep_time",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs::turnaround_compression": {
+      "filePath": "crates/simbiguity-locomotion/src/slip_events.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel",
+        "crates/simbiguity-locomotion/src/slip.rs::SlipModel::step_stance_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/slip_events.rs::SlipState",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_x",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::foot_y",
+        "crates/simbiguity-locomotion/src/slip_events.rs::StanceParams::rest_length_m",
+        "crates/simbiguity-locomotion/src/slip_events.rs::radial_state",
+        "crates/simbiguity-locomotion/src/slip_events.rs::rk4_stance_step",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "turnaround_compression",
+      "namedMethods": [
+        "max"
+      ]
     },
     "crates/simbiguity-locomotion/src/state.rs::AnimalInput": {
       "filePath": "crates/simbiguity-locomotion/src/state.rs",
@@ -4733,6 +5342,7 @@
         "crates/simbiguity-locomotion/src/pendulum.rs",
         "crates/simbiguity-locomotion/src/skeleton.rs",
         "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
         "crates/simbiguity-locomotion/src/state.rs",
         "crates/simbiguity-locomotion/src/stepping.rs",
         "crates/simbiguity-locomotion/src/swim/mod.rs"
@@ -4791,6 +5401,7 @@
         "crates/simbiguity-locomotion/src/slip.rs",
         "crates/simbiguity-locomotion/src/slip.rs",
         "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
         "crates/simbiguity-locomotion/src/state.rs",
         "crates/simbiguity-locomotion/src/state.rs",
         "crates/simbiguity-locomotion/src/state.rs",
@@ -4896,6 +5507,8 @@
         "crates/simbiguity-locomotion/src/lib.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
+        "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
+        "crates/simbiguity-locomotion/tests/slip_vertical_hop.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/prelude.rs",
@@ -4903,7 +5516,35 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/error.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
+        "crates/simbiguity-locomotion/src/slip_events.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/slip_events.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/lib.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs",
+        "crates/simbiguity-locomotion/src/slip.rs"
+      ],
+      "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"

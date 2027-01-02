@@ -1,6 +1,6 @@
 [[capability]]
 name = "Shared diffusing and evaporating pheromone trail field"
-description = "Multi-channel 2D ground-plane trail field (x, z) supporting mass-conserving 5-point diffusion, exact discrete evaporation M_n = M_0 (1 - rho)^n on periodic or clamped grids, obstacle zero-flux boundaries, and allocation-free bilinear point queries trail_at(x, z)."
+description = "Multi-channel 2D ground-plane trail field (x, z) supporting mass-conserving 5-point diffusion (adding d/2 cell² of variance per step along each axis), exact discrete evaporation M_n = M_0 (1 - rho)^n on periodic or clamped grids, screened-diffusion steady states around a fed source S with screening length ℓ = √(d(1 − ρ)/(4ρ)) cells, total mass S(1 − ρ)/ρ, and isotropic K₀(r/ℓ) radial profile (c(2ℓ)/c(ℓ) = K₀(2)/K₀(1) = 0.2705), obstacle zero-flux boundaries, and allocation-free bilinear point queries trail_at(x, z)."
 demo = "demos/ants/#scene=foraging"
 model = "Conservative 5-point discrete diffusion with zero-flux obstacle reflection followed by uniform discrete decay c <- c * (1 - rho) per step."
 assumptions = [
@@ -10,8 +10,15 @@ assumptions = [
 valid_range = "Any grid of at least 2 x 2 cells with positive cell spacing, at least 1 channel, and d, rho in [0, 1]."
 references = [
     { title = "Goss, Aron, Deneubourg & Pasteels, Self-organized shortcuts in the Argentine ant, Naturwissenschaften 76 (1989)", url = "https://doi.org/10.1007/BF00462870" },
+    { title = "Carslaw & Jaeger, Conduction of Heat in Solids, 2nd ed., §10.4 (Oxford University Press, 1959)", url = "https://global.oup.com/academic/product/conduction-of-heat-in-solids-9780198533689" },
 ]
 proves = [
     "tests/acceptance::trail_decay_exact",
     "tests/acceptance::stigmergy_deterministic",
+    "tests/trail_shape::fed_trail_mass_settles_at_s_times_one_minus_rho_over_rho",
+    "tests/trail_shape::fed_trail_at_one_screening_length_is_k0_of_one",
+    "tests/trail_shape::fed_trail_falls_by_k0_ratio_between_one_and_two_lengths",
+    "tests/trail_shape::fed_trail_falls_by_k0_ratio_between_one_and_three_lengths",
+    "tests/trail_shape::fed_trail_is_isotropic_on_the_diagonal",
+    "tests/trail_shape::trail_variance_grows_by_half_d_per_step",
 ]

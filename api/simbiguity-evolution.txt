@@ -3,6 +3,8 @@
 # `public_api_listing_matches`. A change here is a change outside
 # programs can see: note it in CHANGELOG.md.
 balance.rs: pub fn recessive_equilibrium(mu: f64, s: f64) -> Result<f64, EvolutionError>
+balance.rs: pub fn overdominant_equilibrium(s: f64, t: f64) -> Result<f64, EvolutionError>
+balance.rs: pub fn overdominant_contraction(s: f64, t: f64) -> Result<f64, EvolutionError>
 balance.rs: pub fn partially_dominant_equilibrium(mu: f64, h: f64, s: f64) -> Result<f64, EvolutionError>
 balance.rs: pub fn iterate_balance(q0: f64, mu: f64, h: f64, s: f64, generations: u32) -> Result<f64, EvolutionError>
 binomial.rs: pub fn sample_binomial(rng: &mut Rng, n: u32, p: f64) -> u32
@@ -85,7 +87,7 @@ lib.rs: pub mod error
 lib.rs: pub mod hardy_weinberg
 lib.rs: pub mod selection
 lib.rs: pub mod wright_fisher
-lib.rs: pub use balance::{iterate_balance, partially_dominant_equilibrium, recessive_equilibrium}
+lib.rs: pub use balance::{iterate_balance, overdominant_contraction, overdominant_equilibrium, partially_dominant_equilibrium, recessive_equilibrium}
 lib.rs: pub use binomial::sample_binomial
 lib.rs: pub use camouflage::{bark_lightness_from_soot, camouflage_fitness, haldane_sweep_generations, manchester_soot_for_year, predation_survival, selection_against_carbonaria, selection_against_typica, MothMorph, PepperedMoth, PepperedMothInput, PepperedMothSnapshot, PepperedMothState, PredatorModel}
 lib.rs: pub use cline::{step_cline_frequency, step_cline_width, Cline, ClineInput, ClineSnapshot, ClineState}
@@ -127,6 +129,8 @@ selection.rs: struct Fitness :: pub w_rec: f64
 selection.rs: impl Fitness :: pub const fn neutral() -> Self
 selection.rs: impl Fitness :: pub fn new(w_dom: f64, w_het: f64, w_rec: f64) -> Result<Self, EvolutionError>
 selection.rs: impl Fitness :: pub fn genic(s: f64) -> Result<Self, EvolutionError>
+selection.rs: impl Fitness :: pub fn multiplicative(s: f64) -> Result<Self, EvolutionError>
+selection.rs: impl Fitness :: pub fn overdominant(s: f64, t: f64) -> Result<Self, EvolutionError>
 selection.rs: impl Fitness :: pub fn dominant(s: f64) -> Result<Self, EvolutionError>
 selection.rs: impl Fitness :: pub fn deleterious_recessive(s: f64, h: f64) -> Result<Self, EvolutionError>
 selection.rs: impl Fitness :: pub fn is_neutral(self) -> bool

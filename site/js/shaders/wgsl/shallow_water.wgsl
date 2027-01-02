@@ -95,6 +95,65 @@ fn recover_vel(st: vec4<f32>) -> vec2<f32> {
   return vec2<f32>(st.y / st.x, st.z / st.x);
 }
 
+fn minmod(a: f32, b: f32) -> f32 {
+  if (a * b <= 0.0) {
+    return 0.0;
+  }
+  return select(-1.0, 1.0, a > 0.0) * min(abs(a), abs(b));
+}
+
+// Second-order minmod MUSCL slopes [dh, deta, du, dv] along X (zero at boundary cells).
+fn compute_x_slope(ix: u32, iy: u32, w: u32) -> vec4<f32> {
+  if (ix == 0u || ix + 1u >= w) {
+    return vec4<f32>(0.0);
+  }
+  let sm = textureLoad(state_in, vec2<i32>(i32(ix - 1u), i32(iy)), 0);
+  let sc = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy)), 0);
+  let sp = textureLoad(state_in, vec2<i32>(i32(ix + 1u), i32(iy)), 0);
+  let em = sm.w + sm.x;
+  let ec = sc.w + sc.x;
+  let ep = sp.w + sp.x;
+  let se = minmod(ec - em, ep - ec);
+  if (sc.x > H_DRY) {
+    let vm = recover_vel(sm);
+    let vc = recover_vel(sc);
+    let vp = recover_vel(sp);
+    return vec4<f32>(
+      minmod(sc.x - sm.x, sp.x - sc.x),
+      se,
+      minmod(vc.x - vm.x, vp.x - vc.x),
+      minmod(vc.y - vm.y, vp.y - vc.y),
+    );
+  }
+  return vec4<f32>(0.0, se, 0.0, 0.0);
+}
+
+// Second-order minmod MUSCL slopes [dh, deta, du, dv] along Y (zero at boundary cells).
+fn compute_y_slope(ix: u32, iy: u32, h: u32) -> vec4<f32> {
+  if (iy == 0u || iy + 1u >= h) {
+    return vec4<f32>(0.0);
+  }
+  let sm = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy - 1u)), 0);
+  let sc = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy)), 0);
+  let sp = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy + 1u)), 0);
+  let em = sm.w + sm.x;
+  let ec = sc.w + sc.x;
+  let ep = sp.w + sp.x;
+  let se = minmod(ec - em, ep - ec);
+  if (sc.x > H_DRY) {
+    let vm = recover_vel(sm);
+    let vc = recover_vel(sc);
+    let vp = recover_vel(sp);
+    return vec4<f32>(
+      minmod(sc.x - sm.x, sp.x - sc.x),
+      se,
+      minmod(vc.x - vm.x, vp.x - vc.x),
+      minmod(vc.y - vm.y, vp.y - vc.y),
+    );
+  }
+  return vec4<f32>(0.0, se, 0.0, 0.0);
+}
+
 // Pass 1a: compute x-direction fluxes at every vertical interface ix in [0..W], iy in [0..H-1].
 @compute @workgroup_size(16, 16, 1)
 fn compute_flux_x(@builtin(global_invocation_id) gid: vec3<u32>) {
@@ -117,9 +176,11 @@ fn compute_flux_x(@builtin(global_invocation_id) gid: vec3<u32>) {
       let fl = hll_flux(h_in, u_in, 0.0, sr.x, vr.x, vr.y);
       flux_x[fidx] = vec4<f32>(fl, sr.w);
     } else {
-      // Closed reflective wall: zero mass flux, pure hydrostatic wall pressure.
-      let p_wall = 0.5 * GRAVITY * sr.x * sr.x;
-      flux_x[fidx] = vec4<f32>(0.0, p_wall, 0.0, sr.w);
+      // Closed reflective wall: zero mass flux, reflective HLL wall momentum flux.
+      let vr = recover_vel(sr);
+      var fl = hll_flux(sr.x, -vr.x, vr.y, sr.x, vr.x, vr.y);
+      fl.x = 0.0;
+      flux_x[fidx] = vec4<f32>(fl, sr.w);
     }
     return;
   }
@@ -133,20 +194,32 @@ fn compute_flux_x(@builtin(global_invocation_id) gid: vec3<u32>) {
       let fl = hll_flux(sl.x, u_out, vl.y, sl.x, u_out, vl.y);
       flux_x[fidx] = vec4<f32>(fl, sl.w);
     } else {
-      let p_wall = 0.5 * GRAVITY * sl.x * sl.x;
-      flux_x[fidx] = vec4<f32>(0.0, p_wall, 0.0, sl.w);
+      let vl = recover_vel(sl);
+      var fl = hll_flux(sl.x, vl.x, vl.y, sl.x, -vl.x, vl.y);
+      fl.x = 0.0;
+      flux_x[fidx] = vec4<f32>(fl, sl.w);
     }
     return;
   }
 
   let sl = textureLoad(state_in, vec2<i32>(i32(ix - 1u), i32(iy)), 0);
   let sr = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy)), 0);
-  let z_star = max(sl.w, sr.w);
-  let hl_star = max(sl.x + sl.w - z_star, 0.0);
-  let hr_star = max(sr.x + sr.w - z_star, 0.0);
-  let vl = recover_vel(sl);
-  let vr = recover_vel(sr);
-  let fl = hll_flux(hl_star, vl.x, vl.y, hr_star, vr.x, vr.y);
+  let sxl = compute_x_slope(ix - 1u, iy, w);
+  let sxr = compute_x_slope(ix, iy, w);
+  let vl_c = recover_vel(sl);
+  let vr_c = recover_vel(sr);
+  let h_l = sl.x + 0.5 * sxl.x;
+  let z_l = (sl.w + sl.x + 0.5 * sxl.y) - h_l;
+  let u_l = vl_c.x + 0.5 * sxl.z;
+  let v_l = vl_c.y + 0.5 * sxl.w;
+  let h_r = sr.x - 0.5 * sxr.x;
+  let z_r = (sr.w + sr.x - 0.5 * sxr.y) - h_r;
+  let u_r = vr_c.x - 0.5 * sxr.z;
+  let v_r = vr_c.y - 0.5 * sxr.w;
+  let z_star = max(z_l, z_r);
+  let hl_star = max(h_l + z_l - z_star, 0.0);
+  let hr_star = max(h_r + z_r - z_star, 0.0);
+  let fl = hll_flux(hl_star, u_l, v_l, hr_star, u_r, v_r);
   flux_x[fidx] = vec4<f32>(fl, z_star);
 }
 
@@ -164,26 +237,40 @@ fn compute_flux_y(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   if (iy == 0u) {
     let st = textureLoad(state_in, vec2<i32>(i32(ix), 0), 0);
-    let p_wall = 0.5 * GRAVITY * st.x * st.x;
-    flux_y[fidx] = vec4<f32>(0.0, p_wall, 0.0, st.w);
+    let vt = recover_vel(st);
+    var fl = hll_flux(st.x, -vt.y, vt.x, st.x, vt.y, vt.x);
+    fl.x = 0.0;
+    flux_y[fidx] = vec4<f32>(fl, st.w);
     return;
   }
   if (iy == h) {
-    let st = textureLoad(state_in, vec2<i32>(i32(ix), i32(h - 1u)), 0);
-    let p_wall = 0.5 * GRAVITY * st.x * st.x;
-    flux_y[fidx] = vec4<f32>(0.0, p_wall, 0.0, st.w);
+    let sb = textureLoad(state_in, vec2<i32>(i32(ix), i32(h - 1u)), 0);
+    let vb = recover_vel(sb);
+    var fl = hll_flux(sb.x, vb.y, vb.x, sb.x, -vb.y, vb.x);
+    fl.x = 0.0;
+    flux_y[fidx] = vec4<f32>(fl, sb.w);
     return;
   }
 
   let sb = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy - 1u)), 0);
   let st = textureLoad(state_in, vec2<i32>(i32(ix), i32(iy)), 0);
-  let z_star = max(sb.w, st.w);
-  let hb_star = max(sb.x + sb.w - z_star, 0.0);
-  let ht_star = max(st.x + st.w - z_star, 0.0);
-  let vb = recover_vel(sb);
-  let vt = recover_vel(st);
+  let syb = compute_y_slope(ix, iy - 1u, h);
+  let syt = compute_y_slope(ix, iy, h);
+  let vb_c = recover_vel(sb);
+  let vt_c = recover_vel(st);
+  let h_b = sb.x + 0.5 * syb.x;
+  let z_b = (sb.w + sb.x + 0.5 * syb.y) - h_b;
+  let v_b = vb_c.y + 0.5 * syb.w;
+  let u_b = vb_c.x + 0.5 * syb.z;
+  let h_t = st.x - 0.5 * syt.x;
+  let z_t = (st.w + st.x - 0.5 * syt.y) - h_t;
+  let v_t = vt_c.y - 0.5 * syt.w;
+  let u_t = vt_c.x - 0.5 * syt.z;
+  let z_star = max(z_b, z_t);
+  let hb_star = max(h_b + z_b - z_star, 0.0);
+  let ht_star = max(h_t + z_t - z_star, 0.0);
   // Normal velocity along y is v (component .y), tangential is u (component .x).
-  let fl = hll_flux(hb_star, vb.y, vb.x, ht_star, vt.y, vt.x);
+  let fl = hll_flux(hb_star, v_b, u_b, ht_star, v_t, u_t);
   flux_y[fidx] = vec4<f32>(fl, z_star);
 }
 
@@ -210,24 +297,41 @@ fn update_cells(@builtin(global_invocation_id) gid: vec3<u32>) {
   let fy_s = flux_y[iy * w + ix];
   let fy_n = flux_y[(iy + 1u) * w + ix];
 
-  // Audusse bed-slope correction: 0.5 * g * (h_cell^2 - (h*)^2) on each face.
-  let hw_star = max(h0 + bed - fx_w.w, 0.0);
-  let he_star = max(h0 + bed - fx_e.w, 0.0);
-  let hs_star = max(h0 + bed - fy_s.w, 0.0);
-  let hn_star = max(h0 + bed - fy_n.w, 0.0);
+  // Second-order MUSCL interface states + Audusse hydrostatic bed-slope correction
+  // and centered bed-slope source term (matching crates/simbiguity-rivers/src/{reconstruct,muscl}.rs).
+  let sx = compute_x_slope(ix, iy, w);
+  let sy = compute_y_slope(ix, iy, h_rows);
+  let eta0 = bed + h0;
 
-  let bed_w = 0.5 * GRAVITY * (h0 * h0 - hw_star * hw_star);
-  let bed_e = 0.5 * GRAVITY * (h0 * h0 - he_star * he_star);
-  let bed_s = 0.5 * GRAVITY * (h0 * h0 - hs_star * hs_star);
-  let bed_n = 0.5 * GRAVITY * (h0 * h0 - hn_star * hn_star);
+  let h_w = h0 - 0.5 * sx.x;
+  let z_w = (eta0 - 0.5 * sx.y) - h_w;
+  let h_e = h0 + 0.5 * sx.x;
+  let z_e = (eta0 + 0.5 * sx.y) - h_e;
+  let h_s = h0 - 0.5 * sy.x;
+  let z_s = (eta0 - 0.5 * sy.y) - h_s;
+  let h_n = h0 + 0.5 * sy.x;
+  let z_n = (eta0 + 0.5 * sy.y) - h_n;
+
+  let hw_star = max(h_w + z_w - fx_w.w, 0.0);
+  let he_star = max(h_e + z_e - fx_e.w, 0.0);
+  let hs_star = max(h_s + z_s - fy_s.w, 0.0);
+  let hn_star = max(h_n + z_n - fy_n.w, 0.0);
+
+  let bed_w = 0.5 * GRAVITY * (h_w * h_w - hw_star * hw_star);
+  let bed_e = 0.5 * GRAVITY * (h_e * h_e - he_star * he_star);
+  let bed_s = 0.5 * GRAVITY * (h_s * h_s - hs_star * hs_star);
+  let bed_n = 0.5 * GRAVITY * (h_n * h_n - hn_star * hn_star);
+
+  let src_x = select(0.0, -0.5 * GRAVITY * (h_w + h_e) * (z_e - z_w), h0 > H_DRY);
+  let src_y = select(0.0, -0.5 * GRAVITY * (h_s + h_n) * (z_n - z_s), h0 > H_DRY);
 
   let dt = params.f0.x;
   let inv_dx = dt / params.f0.y;
   let rain = params.f0.w;
 
   var h_new = h0 - inv_dx * ((fx_e.x - fx_w.x) + (fy_n.x - fy_s.x)) + dt * rain;
-  var hu_new = hu0 - inv_dx * (((fx_e.y + bed_e) - (fx_w.y + bed_w)) + (fy_n.z - fy_s.z));
-  var hv_new = hv0 - inv_dx * ((fx_e.z - fx_w.z) + ((fy_n.y + bed_n) - (fy_s.y + bed_s)));
+  var hu_new = hu0 - inv_dx * (((fx_e.y + bed_e) - (fx_w.y + bed_w)) + (fy_n.z - fy_s.z) - src_x);
+  var hv_new = hv0 - inv_dx * ((fx_e.z - fx_w.z) + ((fy_n.y + bed_n) - (fy_s.y + bed_s)) - src_y);
 
   // Sanitize tiny negative round-off without clipping positive tiny mass.
   if (h_new <= 0.0) {

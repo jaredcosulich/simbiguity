@@ -95,6 +95,12 @@ export function bindControls(doc, go) {
   const fSlider = doc.getElementById("f-slider");
   fSlider?.addEventListener("input", () => go({ focalLengthM: Number(fSlider.value) / 1000 }));
 
+  doc.getElementById("preset-close")?.addEventListener("click", () =>
+    go({ bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.02, edgeRays: false }),
+  );
+  doc.getElementById("preset-focus")?.addEventListener("click", () =>
+    go({ bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.042, edgeRays: false }),
+  );
   doc.getElementById("preset-inside")?.addEventListener("click", () =>
     go({ bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.04 }),
   );

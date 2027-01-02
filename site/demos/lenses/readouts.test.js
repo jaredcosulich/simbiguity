@@ -119,6 +119,33 @@ describe("readoutText", () => {
     assert.match(inf.magnification, /5\.0× relaxed/);
   });
 
+  // Appends the sharp focus distance range to magnifier blur readout when focusNearM is positive.
+  it("appends focus range suffix when focusNearM is positive", () => {
+    const base = {
+      bench: "magnifier",
+      objectDistanceM: 0.042,
+      imageDistanceM: -0.2625,
+      focalLengthM: 0.05,
+      magnification: 6.25,
+      isReal: false,
+      isInverted: false,
+      atInfinity: false,
+      powerDioptres: 20,
+      blurM: 0,
+      magRelaxed: 5,
+      magNearPoint: 6,
+      focusNearM: 1 / 24,
+    };
+    const sharp = readoutText(base);
+    assert.equal(sharp.blur, "0 mm — sharp (focus 4.2 cm–5.0 cm)");
+
+    const tooClose = readoutText({ ...base, objectDistanceM: 0.02, blurM: 0.0061 });
+    assert.equal(tooClose.blur, "6.1 mm — blurred (focus 4.2 cm–5.0 cm)");
+
+    const zeroFocus = readoutText({ ...base, focusNearM: 0 });
+    assert.equal(zeroFocus.blur, "0 mm — sharp");
+  });
+
   // Formats spectacles readouts for reading and distance modes with and without glasses.
   it("formats reading and distance spectacles readouts", () => {
     const readingBare = readoutText({
@@ -237,7 +264,10 @@ describe("viewCopyForState", () => {
   // Selects accurate titles and hints for magnifier, spectacles, anamorphic, and raindrop benches.
   it("returns bench-specific titles and hints across all four benches", () => {
     assert.match(viewCopyForState({ bench: "anamorphic" }, 2).secondTitle, /cylinder/);
-    assert.match(viewCopyForState({ bench: "magnifier", edgeRays: false }, 1).hint, /Drag left/);
+    const magHint = viewCopyForState({ bench: "magnifier", edgeRays: false }, 1).hint;
+    assert.match(magHint, /Drag left/);
+    assert.match(magHint, /on the glass/);
+    assert.match(magHint, /focus zone/);
     assert.match(viewCopyForState({ bench: "magnifier", edgeRays: true }, 1).hint, /Exact Snell/);
     assert.match(viewCopyForState({ bench: "spectacles", worn: false }, 1).mainTitle, /bare eye/);
     assert.match(viewCopyForState({ bench: "spectacles", worn: true }, 1).mainTitle, /prescribed glasses/);

@@ -21,6 +21,7 @@ export const COLORS = Object.freeze({
   12: "#16a34a", // raindrop green ray (546 nm, n = 1.335)
   13: "#2563eb", // raindrop blue ray (450 nm, n = 1.340)
   14: "#d97706", // incoming white sunlight ray
+  15: "#10b981", // magnifier sharp-focus zone [u_near, F]
 });
 
 /** Maps a pointer horizontal coordinate on the diagram to a clamped object distance `u` (m). */
@@ -28,6 +29,12 @@ export function objectDistanceFromPointer(clientX, rect, bounds) {
   const frac = (clientX - rect.left) / Math.max(1, rect.width);
   const wx = bounds.xMin + frac * (bounds.xMax - bounds.xMin);
   return Math.min(OBJECT_MAX_M, Math.max(OBJECT_MIN_M, Math.round(-wx * 1000) / 1000));
+}
+
+/** Maps a vertical pointer drag over the magnifying glass to a clamped object distance `u` (m). */
+export function objectDistanceFromEyeDrag(startU, deltaY, pxPerCm = 36) {
+  const deltaM = (-deltaY / Math.max(1, pxPerCm)) * 0.01;
+  return Math.min(OBJECT_MAX_M, Math.max(OBJECT_MIN_M, Math.round((startU + deltaM) * 1000) / 1000));
 }
 
 /** Draws a filled triangular arrowhead at `(x2, y2)` aligned along `(x1, y1) -> (x2, y2)`. */
@@ -104,6 +111,9 @@ function drawMarker(ctx, m, result, { mapX, mapY, h, scale, labelColor, showEdge
     ctx.fillStyle = labelColor;
     const bow = result.internalReflections === 2 ? "Secondary" : "Primary";
     ctx.fillText(`${bow} ${m.value.toFixed(1)}°`, mx, Math.min(h - 7 * scale, Math.max(15 * scale, my)));
+  } else if (m.kind === 10) {
+    ctx.fillStyle = "#059669";
+    ctx.fillText("Focus zone", mx, Math.min(h - 7 * scale, my + 32 * scale));
   }
 }
 
@@ -138,7 +148,13 @@ export function drawDiagram(canvas, result, { dpr = 1, dark = false, edgeRays } 
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = (s.kind === 1 || s.kind === 2 || s.kind === 3 || s.kind === 4 ? 2.6 : 1.7) * scale;
+    if (s.kind === 15) {
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 8 * scale;
+      ctx.lineCap = "round";
+    } else {
+      ctx.lineWidth = (s.kind === 1 || s.kind === 2 || s.kind === 3 || s.kind === 4 ? 2.6 : 1.7) * scale;
+    }
     if (s.style === 1) ctx.setLineDash([6 * scale, 4 * scale]);
 
     ctx.beginPath();

@@ -27,6 +27,8 @@ function fakeDoc() {
   const ids = {
     "u-slider": el(),
     "f-slider": el(),
+    "preset-close": el(),
+    "preset-focus": el(),
     "preset-inside": el(),
     "preset-past": el(),
     "flip-lens": el({ nextForm: "curved-first" }),
@@ -120,6 +122,8 @@ describe("bindControls", () => {
     fire(ids["u-slider"], "input");
     ids["f-slider"].value = "75";
     fire(ids["f-slider"], "input");
+    fire(ids["preset-close"], "click");
+    fire(ids["preset-focus"], "click");
     fire(ids["preset-inside"], "click");
     fire(ids["preset-past"], "click");
     ids["eye-point-slider"].value = "1.25";
@@ -142,6 +146,8 @@ describe("bindControls", () => {
       { edgeRays: true, lensForm: "curved-first" },
       { objectDistanceM: 0.085 },
       { focalLengthM: 0.075 },
+      { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.02, edgeRays: false },
+      { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.042, edgeRays: false },
       { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.04 },
       { bench: "magnifier", focalLengthM: 0.05, objectDistanceM: 0.085 },
       { eyePointM: 1.25 },

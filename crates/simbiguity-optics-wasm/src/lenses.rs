@@ -13,12 +13,14 @@ mod eval;
 mod raindrop;
 mod raindrop_sky;
 mod render;
+mod spectacles;
 
 use alloc::vec::Vec;
 
 use crate::{clear_err, fail_i32, optics_err_msg, OUT_F64, OUT_RGBA};
-use eval::{eval_anamorphic, eval_magnifier, eval_spectacles};
+use eval::{eval_anamorphic, eval_magnifier};
 use raindrop::eval_raindrop;
+use spectacles::eval_spectacles;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -528,6 +530,66 @@ mod tests {
                 p2[22] > p1[22],
                 "secondary bow adds one internal chord per RGB ray"
             );
+
+            assert_eq!(optics_lenses_free(h), 0);
+        }
+    }
+
+    /// Verifies the magnifier focus-zone bounds (u_near and u_accomm in out[13]/out[14]),
+    /// near-point sharp +6x focus, too-close defocus blur at u = 2 cm, and kind-15/kind-10
+    /// focus-zone geometry.
+    #[test]
+    fn lenses_bench_magnifier_focus_zone_and_too_close_blur() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            let h = optics_lenses_new();
+            assert_eq!(optics_lenses_set_bench(h, 0), 0);
+
+            // At u = 2 cm (too close for f = 5 cm), virtual image is closer than 16 cm -> blurred.
+            assert_eq!(optics_lenses_set_magnifier(h, 0.05, 0.02, 0.03), 0);
+            assert_eq!(optics_lenses_eval(h), 0);
+            let close = out_f64();
+            let expected_u_near = 1.0 / 24.0;
+            let expected_u_accomm = 1.0 / (1.0 / 0.05 + 1.0 / 0.16);
+            assert!(
+                (close[13] - expected_u_near).abs() <= 1e-12,
+                "u_near = {}",
+                close[13]
+            );
+            assert!(
+                (close[14] - expected_u_accomm).abs() <= 1e-12,
+                "u_accomm = {}",
+                close[14]
+            );
+            assert!(
+                close[9] > 0.0,
+                "u = 2 cm should be blurred, got {}",
+                close[9]
+            );
+            assert_eq!(close[5], 0.0, "virtual image");
+
+            let seg_count = close[22] as usize;
+            let marker_count = close[23] as usize;
+            let focus_seg = (0..seg_count).find(|&i| close[24 + i * 6 + 4] as u32 == 15);
+            let seg_idx = focus_seg.expect("expected kind-15 focus-zone segment");
+            assert!((close[24 + seg_idx * 6] + 0.05).abs() <= 1e-12);
+            assert!((close[24 + seg_idx * 6 + 2] + expected_u_near).abs() <= 1e-12);
+
+            let m_off = 24 + seg_count * 6;
+            let focus_marker = (0..marker_count).find(|&i| close[m_off + i * 4 + 2] as u32 == 10);
+            let m_idx = focus_marker.expect("expected kind-10 focus-zone marker");
+            assert!((close[m_off + m_idx * 4 + 3] - expected_u_near).abs() <= 1e-12);
+
+            // At u = u_near (1/24 m ~= 4.167 cm), virtual image sits at -25 cm: sharp and +6x.
+            assert_eq!(
+                optics_lenses_set_magnifier(h, 0.05, expected_u_near, 0.03),
+                0
+            );
+            assert_eq!(optics_lenses_eval(h), 0);
+            let sharp = out_f64();
+            assert_eq!(sharp[9], 0.0, "sharp at near-point focus");
+            assert!((sharp[4] - 6.0).abs() <= 1e-9, "m = {}", sharp[4]);
+            assert!((sharp[3] + 0.25).abs() <= 1e-9, "v = {}", sharp[3]);
 
             assert_eq!(optics_lenses_free(h), 0);
         }

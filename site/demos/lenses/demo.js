@@ -5,7 +5,7 @@
 import { boot } from "../../js/boot.js";
 import { loadOptics } from "../../js/engines/optics.js";
 import { bindControls, syncControls } from "./controls.js";
-import { blitRgba, drawDiagram, objectDistanceFromPointer } from "./diagram.js";
+import { blitRgba, drawDiagram, objectDistanceFromEyeDrag, objectDistanceFromPointer } from "./diagram.js";
 import { readoutText, viewCopyForState, writeReadouts } from "./readouts.js";
 import { hashFromState, stateFromHash } from "./state.js";
 
@@ -53,6 +53,7 @@ async function main() {
     const copy = viewCopyForState(state, lastResult.viewCount);
     viewMainTitle.textContent = copy.mainTitle;
     diagramHint.textContent = copy.hint;
+    viewMain.classList.toggle("focus-drag", state.bench === "magnifier" && !state.edgeRays);
     if (lastResult.viewCount === 2) {
       viewSecondTitle.textContent = copy.secondTitle;
       viewSecondWrap.hidden = false;
@@ -90,6 +91,27 @@ async function main() {
   });
   diagramCanvas.addEventListener("pointerup", () => {
     dragging = false;
+  });
+
+  let eyeDragging = false;
+  let eyeStartY = 0;
+  let eyeStartU = state.objectDistanceM;
+  viewMain.addEventListener("pointerdown", (e) => {
+    if (state.bench !== "magnifier" || state.edgeRays) return;
+    eyeDragging = true;
+    eyeStartY = e.clientY;
+    eyeStartU = state.objectDistanceM;
+    viewMain.setPointerCapture(e.pointerId);
+  });
+  viewMain.addEventListener("pointermove", (e) => {
+    if (!eyeDragging) return;
+    go({ objectDistanceM: objectDistanceFromEyeDrag(eyeStartU, e.clientY - eyeStartY) });
+  });
+  viewMain.addEventListener("pointerup", () => {
+    eyeDragging = false;
+  });
+  viewMain.addEventListener("pointercancel", () => {
+    eyeDragging = false;
   });
 
   bindControls(document, go);

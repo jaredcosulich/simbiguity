@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  COLORS,
   MARGINAL_RAY_KIND,
   blitRgba,
   drawArrowHead,
   drawDiagram,
+  objectDistanceFromEyeDrag,
   objectDistanceFromPointer,
 } from "./diagram.js";
 import { OBJECT_MAX_M, OBJECT_MIN_M } from "./state.js";
@@ -43,6 +45,27 @@ describe("objectDistanceFromPointer", () => {
     assert.equal(objectDistanceFromPointer(200, rect, bounds), 0.1);
     assert.equal(objectDistanceFromPointer(0, rect, bounds), OBJECT_MAX_M);
     assert.equal(objectDistanceFromPointer(500, rect, bounds), OBJECT_MIN_M);
+  });
+});
+
+describe("objectDistanceFromEyeDrag", () => {
+  // Dragging upward raises the glass farther from the text and increases object distance.
+  it("increases object distance when dragging upward and decreases when dragging downward", () => {
+    assert.equal(objectDistanceFromEyeDrag(0.04, -36), 0.05);
+    assert.equal(objectDistanceFromEyeDrag(0.04, 36), 0.03);
+    assert.equal(objectDistanceFromEyeDrag(0.04, 0), 0.04);
+  });
+
+  // Clamps extreme vertical drags to the valid object distance range.
+  it("clamps extreme upward and downward drags to object bounds", () => {
+    assert.equal(objectDistanceFromEyeDrag(0.04, -5000), OBJECT_MAX_M);
+    assert.equal(objectDistanceFromEyeDrag(0.04, 5000), OBJECT_MIN_M);
+  });
+
+  // Respects custom pxPerCm scaling and guards non-positive pxPerCm values.
+  it("supports custom pxPerCm sensitivity and guards non-positive values", () => {
+    assert.equal(objectDistanceFromEyeDrag(0.04, -20, 20), 0.05);
+    assert.equal(objectDistanceFromEyeDrag(0.04, -1, 0), 0.05);
   });
 });
 
@@ -163,6 +186,43 @@ describe("drawDiagram", () => {
       assert.ok(labels.includes(expected));
       assert.equal(ctx.ops.filter(([op]) => op === "stroke").length, 4);
     }
+  });
+
+  // Draws the magnifier focus-zone bar segment kind 15 and Focus zone label marker kind 10.
+  it("draws magnifier focus-zone segment kind 15 and marker kind 10 label", () => {
+    const strokes = [];
+    const ctx = makeFakeContext();
+    ctx.globalAlpha = 1;
+    ctx.lineCap = "butt";
+    const origStroke = ctx.stroke.bind(ctx);
+    ctx.stroke = () => {
+      strokes.push({
+        strokeStyle: ctx.strokeStyle,
+        globalAlpha: ctx.globalAlpha,
+        lineWidth: ctx.lineWidth,
+        lineCap: ctx.lineCap,
+      });
+      origStroke();
+    };
+    const canvas = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctx };
+    drawDiagram(canvas, {
+      bench: "magnifier",
+      edgeRays: false,
+      bounds: { xMin: -0.25, xMax: 0.15, yMin: -0.1, yMax: 0.1 },
+      segments: [
+        { x1: -0.05, y1: 0, x2: -0.0417, y2: 0, kind: 15, style: 0 },
+      ],
+      markers: [
+        { x: -0.0458, y: 0, kind: 10, value: 0.0417 },
+      ],
+    });
+    assert.equal(strokes.length, 1);
+    assert.equal(strokes[0].strokeStyle, COLORS[15]);
+    assert.equal(strokes[0].globalAlpha, 0.35);
+    assert.equal(strokes[0].lineWidth, 8);
+    assert.equal(strokes[0].lineCap, "round");
+    const labels = ctx.ops.filter(([op]) => op === "fillText").map(([, t]) => t);
+    assert.ok(labels.includes("Focus zone"));
   });
 });
 

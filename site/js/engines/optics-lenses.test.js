@@ -80,6 +80,37 @@ describe("decodeLensesEval", () => {
     assert.equal(res.seidelCoeff, 11.667);
   });
 
+  // Decodes paraxial magnifier focusNearM and focusAccommM slots and zeroes them in edge-ray or other benches.
+  it("decodes focusNearM and focusAccommM only for paraxial magnifier evaluations", () => {
+    const uNear = 1 / 24;
+    const uAccomm = 0.05 * 0.16 / 0.21;
+    const paraxial = Float64Array.from([
+      0, 0.05, 0.042, -0.2625, 6.25, 0, 0, 0, 20, 0, 5, 6, 0.25, uNear, uAccomm,
+      -0.3, 0.2, -0.1, 0.1, 2, 2, 1, 0, 0,
+    ]);
+    const p = decodeLensesEval(paraxial);
+    assert.equal(p.focusNearM, uNear);
+    assert.equal(p.focusAccommM, uAccomm);
+
+    const edge = Float64Array.from([
+      0, 0.1, 0.04, 0.105, 1.0, 1, 0, 0, 10, 0.004582, 2.5, 3.5,
+      0.01, 0.004582, 0.0045,
+      -0.03, 0.125, -0.0165, 0.0165, 2, 2, 1, 0, 1,
+      0.100418, 0, 8, 45,
+    ]);
+    const e = decodeLensesEval(edge);
+    assert.equal(e.focusNearM, 0);
+    assert.equal(e.focusAccommM, 0);
+
+    const spec = Float64Array.from([
+      1, 0.333, 0.25, -1.0, 4.0, 0, 0, 0, 3.0, 0, 0, 0, 1.0, 1.0, 0.0,
+      -1.12, 1.48, -0.58, 0.58, 2, 2, 1, 0, 0,
+    ]);
+    const s = decodeLensesEval(spec);
+    assert.equal(s.focusNearM, 0);
+    assert.equal(s.focusAccommM, 0);
+  });
+
   // Decodes Descartes rainbow primary, secondary, and Alexander band metrics for the raindrop bench.
   it("decodes raindrop rainbow angles and reflection count from header", () => {
     const raw = Float64Array.from([

@@ -94,8 +94,12 @@ export function readoutText(r) {
     const mag = r.atInfinity
       ? `${r.magRelaxed.toFixed(1)}× relaxed / ${r.magNearPoint.toFixed(1)}× near`
       : `${r.magnification >= 0 ? "+" : "−"}${Math.abs(r.magnification).toFixed(2)}× (${r.magRelaxed.toFixed(1)}× loupe)`;
-    const blur =
+    const baseBlur =
       r.blurM < 1e-5 ? "0 mm — sharp" : `${(r.blurM * 1000).toFixed(1)} mm — blurred`;
+    const blur =
+      r.focusNearM > 0
+        ? `${baseBlur} (focus ${fmtLen(r.focusNearM)}–${fmtLen(r.focalLengthM)})`
+        : baseBlur;
     return {
       equation: formatThinLensEquation(r.objectDistanceM, r.imageDistanceM, r.focalLengthM, r.atInfinity),
       distances: `u ${fmtLen(r.objectDistanceM)} · v ${fmtLen(r.imageDistanceM)} · f ${fmtLen(r.focalLengthM)}`,
@@ -152,7 +156,7 @@ export function viewCopyForState(state, viewCount) {
       secondTitle: "",
       hint: state.edgeRays
         ? "Exact Snell trace at 5 aperture heights: marginal rays cross short of the paraxial focus F′. Flip the lens to compare."
-        : "Drag left or right on the ray diagram to slide the engraved plate across the focal point F.",
+        : "Drag left or right on the ray diagram — or up and down on the glass — to focus the engraved plate in the focus zone.",
     };
   }
   if (state.bench === "raindrop") {

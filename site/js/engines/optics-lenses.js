@@ -74,6 +74,8 @@ export function decodeLensesEval(buf) {
     submode: buf[14],
     edgeRays,
     lensForm,
+    focusNearM: !edgeRays && bench === "magnifier" ? buf[13] : 0,
+    focusAccommM: !edgeRays && bench === "magnifier" ? buf[14] : 0,
     rayHeightM: edgeRays ? buf[12] : 0,
     lsaM: edgeRays ? buf[13] : 0,
     seidelLsaM: edgeRays ? buf[14] : 0,

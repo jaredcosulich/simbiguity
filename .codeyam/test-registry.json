@@ -30128,6 +30128,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `resolve_launch_specular` returns Fresnel normal-incidence `R_sp` for `PencilBeam`, returns `0.0` for index-matched `Lambertian` slabs, and rejects mismatched top boundaries under `SourceMode::Lambertian`.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo::tests::resolve_launch_specular_validates_lambertian_and_computes_pencil_beam",
+      "line": 160,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Running Monte Carlo twice with the exact same seed produces bit-identical reflectance, absorption, pathlength statistics and recorded photon paths.",
       "file": "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
       "format": "cargo",
@@ -30242,6 +30251,69 @@
       "key": "monte_carlo_chandrasekhar_tests::isotropic_half_space_closes_its_energy_budget",
       "line": 103,
       "registeredAt": "2027-01-02T04:29:56.061349064+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Blanco–Fournier mean-path-length invariance `⟨L⟩ = 2d = 2.000 mm ± 2%` at `μ_s·d = 10` with strongly forward-peaked Henyey–Greenstein scattering (`g = 0.9`), confirming invariance holds independently of phase anisotropy.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_mean_path_is_twice_the_thickness_at_g_0_9",
+      "line": 117,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Blanco–Fournier mean-path-length invariance `⟨L⟩ = 2d = 2.000 mm ± 2%` at `μ_s·d = 10` (5× higher scattering) with isotropic scattering (`g = 0`).",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_mean_path_is_twice_the_thickness_at_mus_d_10",
+      "line": 109,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Blanco–Fournier mean-path-length invariance `⟨L⟩ = 2d = 2.000 mm ± 2%` at `μ_s·d = 2` with isotropic scattering (`g = 0`) under Lambertian light.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_mean_path_is_twice_the_thickness_at_mus_d_2",
+      "line": 102,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies exact energy closure `|R_d + T_t - 1.0| <= 1e-9` with zero absorption, zero specular reflection, and zero truncated packets for a non-absorbing slab (`μ_s·d = 2`, `g = 0`) under Lambertian illumination.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_non_absorbing_slab_closes_energy",
+      "line": 139,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Lambertian pure-absorber transmittance `T = 2·E3(0.5) = 0.443209 ± 0.005` at optical depth `τ = μ_a·d = 0.5`, `μ_s = 0`.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_pure_absorber_transmittance_is_two_e3_of_half",
+      "line": 131,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies Lambertian pure-absorber transmittance `T = 2·E3(1) = 0.219384 ± 0.005` at optical depth `τ = μ_a·d = 1`, `μ_s = 0`.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::lambertian_pure_absorber_transmittance_is_two_e3_of_one",
+      "line": 124,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that the default pencil-beam launch mode is unchanged and produces bit-identical `total_diffuse_reflectance` on the van de Hulst matched slab (`seed = 1995`), matching both explicit [`SourceMode::PencilBeam`] and the pre-Lambertian reference bit pattern.",
+      "file": "crates/simbiguity-turbid/src/monte_carlo_invariance_tests.rs",
+      "format": "cargo",
+      "key": "monte_carlo_invariance_tests::pencil_beam_default_is_unchanged",
+      "line": 161,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
       "runner": "cargo"
     },
     {
@@ -51266,11 +51338,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `MonteCarloResult::mean_path_length_m` averages total path length weighted by exit weight across all reflected (including exits beyond `max_radius_m`) and transmitted packets, excludes absorbed packets, and returns `0.0` when no weight escapes the slab.",
+      "file": "crates/simbiguity-turbid/src/tally.rs",
+      "format": "cargo",
+      "key": "tally::tests::tally_computes_weighted_mean_path_length_across_exits",
+      "line": 423,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that radial reflectance density, weighted mean pathlength, and per-layer sensitivity fractions are normalized per concentric ring area.",
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_normalizes_radial_bins_and_layer_sensitivity",
-      "line": 312,
+      "line": 325,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -51279,7 +51360,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_prioritizes_detector_ring_sample_paths",
-      "line": 354,
+      "line": 367,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -51288,7 +51369,7 @@
       "file": "crates/simbiguity-turbid/src/tally.rs",
       "format": "cargo",
       "key": "tally::tests::tally_tracks_outcomes_and_truncated_count",
-      "line": 244,
+      "line": 257,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97194,7 +97275,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::absorption_and_roulette_is_unbiased_and_does_not_double_count",
-      "line": 311,
+      "line": 327,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97203,7 +97284,7 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::absorption_and_roulette_terminates_pure_absorber",
-      "line": 296,
+      "line": 312,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
       "runner": "cargo"
     },
@@ -97212,8 +97293,17 @@
       "file": "crates/simbiguity-turbid/src/tracer.rs",
       "format": "cargo",
       "key": "tracer::tests::distance_to_boundary_covers_all_directions",
-      "line": 285,
+      "line": 301,
       "registeredAt": "2027-01-01T01:45:31.705269619+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `sample_lambertian_direction` returns deterministic unit vectors in the downward hemisphere with `z >= 1e-8` (avoiding parallel-ray degeneracy) and Lambertian moments `E[cos θ] = 2/3`, `E[cos² θ] = 1/2`.",
+      "file": "crates/simbiguity-turbid/src/tracer.rs",
+      "format": "cargo",
+      "key": "tracer::tests::sample_lambertian_direction_matches_cosine_hemisphere_moments",
+      "line": 363,
+      "registeredAt": "2027-01-02T09:58:58.419219983+00:00",
       "runner": "cargo"
     },
     {

@@ -77,6 +77,8 @@ pub mod monte_carlo;
 mod monte_carlo_benchmark_tests;
 #[cfg(test)]
 mod monte_carlo_chandrasekhar_tests;
+#[cfg(test)]
+mod monte_carlo_invariance_tests;
 pub mod presets;
 pub mod spectroscopy;
 mod tally;
@@ -99,7 +101,7 @@ pub use medium::{
 };
 pub use monte_carlo::{
     run_monte_carlo, sample_henyey_greenstein_cos, MonteCarloConfig, MonteCarloResult,
-    PhotonOutcome, PhotonPath,
+    PhotonOutcome, PhotonPath, SourceMode,
 };
 pub use spectroscopy::{
     forward_optical_density, optical_density_change, solve_mbll, subtract_short_channel,

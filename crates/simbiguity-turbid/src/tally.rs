@@ -35,6 +35,7 @@ pub(crate) struct MonteCarloTally {
     total_rd: f64,
     total_t: f64,
     total_a: f64,
+    total_exit_path: f64,
     truncated_photons: usize,
     sample_paths: Vec<PhotonPath>,
     general_budget: usize,
@@ -68,6 +69,7 @@ impl MonteCarloTally {
             total_rd: 0.0,
             total_t: 0.0,
             total_a: 0.0,
+            total_exit_path: 0.0,
             truncated_photons: 0,
             sample_paths: Vec::with_capacity(config.record_paths),
             general_budget,
@@ -97,15 +99,15 @@ impl MonteCarloTally {
         if trace.truncated {
             self.truncated_photons += 1;
         }
-        match trace.outcome {
-            PhotonOutcome::Reflected => {
+        if trace.outcome != PhotonOutcome::Absorbed {
+            let total_l: f64 = layer_paths.iter().sum();
+            self.total_exit_path += trace.exit_weight * total_l;
+            if trace.outcome == PhotonOutcome::Reflected {
                 self.total_rd += trace.exit_weight;
-                self.accumulate_radial_bin(trace.exit_rho, trace.exit_weight, layer_paths);
-            }
-            PhotonOutcome::Transmitted => {
+                self.accumulate_radial_bin(trace.exit_rho, trace.exit_weight, total_l, layer_paths);
+            } else {
                 self.total_t += trace.exit_weight;
             }
-            PhotonOutcome::Absorbed => {}
         }
 
         if let Some(pts) = scratch_pts {
@@ -113,11 +115,10 @@ impl MonteCarloTally {
         }
     }
 
-    fn accumulate_radial_bin(&mut self, rho: f64, w_exit: f64, layer_paths: &[f64]) {
+    fn accumulate_radial_bin(&mut self, rho: f64, w_exit: f64, total_l: f64, layer_paths: &[f64]) {
         let idx = float::floor(rho / self.dr) as usize;
         if idx < self.radial_bins {
             self.bin_weight[idx] += w_exit;
-            let total_l: f64 = layer_paths.iter().sum();
             self.bin_total_path[idx] += w_exit * total_l;
             for (slot, &lp) in self.bin_layer_path[idx].iter_mut().zip(layer_paths.iter()) {
                 *slot += w_exit * lp;
@@ -132,23 +133,22 @@ impl MonteCarloTally {
             }
             _ => false,
         };
-        if hit_detector && self.detector_saved < self.detector_budget {
+        let save = if hit_detector && self.detector_saved < self.detector_budget {
             self.detector_saved += 1;
-            self.sample_paths.push(PhotonPath {
-                points_xz: pts.to_vec(),
-                outcome: trace.outcome,
-                exit_radius_m: trace.exit_rho,
-                exit_weight: trace.exit_weight,
-                hit_detector: true,
-            });
+            true
         } else if !hit_detector && self.general_saved < self.general_budget {
             self.general_saved += 1;
+            true
+        } else {
+            false
+        };
+        if save {
             self.sample_paths.push(PhotonPath {
                 points_xz: pts.to_vec(),
                 outcome: trace.outcome,
                 exit_radius_m: trace.exit_rho,
                 exit_weight: trace.exit_weight,
-                hit_detector: false,
+                hit_detector,
             });
         }
         if self.detector_saved >= self.detector_budget {
@@ -175,6 +175,13 @@ impl MonteCarloTally {
             &self.bin_layer_path,
         );
 
+        let total_exit_weight = self.total_rd + self.total_t;
+        let mean_path_length_m = if total_exit_weight > 0.0 {
+            self.total_exit_path / total_exit_weight
+        } else {
+            0.0
+        };
+
         MonteCarloResult {
             photons_launched: self.photons,
             truncated_photons: self.truncated_photons,
@@ -182,6 +189,7 @@ impl MonteCarloTally {
             total_diffuse_reflectance: self.total_rd * inv_n,
             total_transmittance: self.total_t * inv_n,
             total_absorption: self.total_a * inv_n,
+            mean_path_length_m,
             bin_width_m: self.dr,
             reflectance_bins: bins.reflectance_bins,
             mean_path_bins: bins.mean_path_bins,
@@ -400,5 +408,91 @@ mod tests {
             res.sample_paths.iter().filter(|p| !p.hit_detector).count(),
             2
         );
+    }
+
+    /// Verifies `MonteCarloResult::mean_path_length_m` averages total path length
+    /// weighted by exit weight across all reflected (including exits beyond
+    /// `max_radius_m`) and transmitted packets, excludes absorbed packets, and
+    /// returns `0.0` when no weight escapes the slab.
+    #[test]
+    fn tally_computes_weighted_mean_path_length_across_exits() {
+        let cfg = MonteCarloConfig::new(4, 1)
+            .with_radial_grid(2, 0.02)
+            .with_record_paths(0);
+        let mut tally = MonteCarloTally::new(cfg, 2, 0.0);
+
+        // Reflected inside radial grid: weight 0.6, total path 0.010 m.
+        tally.record_trace(
+            &PhotonTrace {
+                outcome: PhotonOutcome::Reflected,
+                exit_rho: 0.005,
+                exit_weight: 0.6,
+                absorbed: 0.4,
+                truncated: false,
+            },
+            &[0.004, 0.006],
+            None,
+        );
+        // Reflected outside max_radius_m: weight 0.4, total path 0.030 m (still counted).
+        tally.record_trace(
+            &PhotonTrace {
+                outcome: PhotonOutcome::Reflected,
+                exit_rho: 0.080,
+                exit_weight: 0.4,
+                absorbed: 0.6,
+                truncated: false,
+            },
+            &[0.010, 0.020],
+            None,
+        );
+        // Transmitted: weight 1.0, total path 0.020 m.
+        tally.record_trace(
+            &PhotonTrace {
+                outcome: PhotonOutcome::Transmitted,
+                exit_rho: 0.012,
+                exit_weight: 1.0,
+                absorbed: 0.0,
+                truncated: false,
+            },
+            &[0.005, 0.015],
+            None,
+        );
+        // Absorbed: must be excluded from exit mean path length.
+        tally.record_trace(
+            &PhotonTrace {
+                outcome: PhotonOutcome::Absorbed,
+                exit_rho: 0.0,
+                exit_weight: 0.0,
+                absorbed: 1.0,
+                truncated: false,
+            },
+            &[0.500, 0.500],
+            None,
+        );
+
+        let res = tally.into_result();
+        let expected_mean = (0.6 * 0.010 + 0.4 * 0.030 + 1.0 * 0.020) / (0.6 + 0.4 + 1.0);
+        assert!(
+            (res.mean_path_length_m - expected_mean).abs() < 1e-15,
+            "got {}, expected {}",
+            res.mean_path_length_m,
+            expected_mean
+        );
+
+        // Zero escaping weight yields 0.0 rather than NaN.
+        let mut all_abs =
+            MonteCarloTally::new(MonteCarloConfig::new(1, 1).with_record_paths(0), 1, 0.0);
+        all_abs.record_trace(
+            &PhotonTrace {
+                outcome: PhotonOutcome::Absorbed,
+                exit_rho: 0.0,
+                exit_weight: 0.0,
+                absorbed: 1.0,
+                truncated: false,
+            },
+            &[0.050],
+            None,
+        );
+        assert_eq!(all_abs.into_result().mean_path_length_m, 0.0);
     }
 }

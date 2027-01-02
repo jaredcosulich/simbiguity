@@ -152,3 +152,42 @@ fn monte_carlo_rejects_invalid_config() {
         Err(TurbidError::InvalidSimulationConfig { .. })
     ));
 }
+
+/// Verifies `resolve_launch_specular` returns Fresnel normal-incidence `R_sp`
+/// for `PencilBeam`, returns `0.0` for index-matched `Lambertian` slabs, and
+/// rejects mismatched top boundaries under `SourceMode::Lambertian`.
+#[test]
+fn resolve_launch_specular_validates_lambertian_and_computes_pencil_beam() {
+    let med_1_5 = OpticalMedium::new(1_000.0, 9_000.0, 0.0, 1.5).unwrap();
+    let mismatched = LayeredSlab::semi_infinite(med_1_5);
+
+    let r_sp_pencil = resolve_launch_specular(&mismatched, SourceMode::PencilBeam).unwrap();
+    assert!((r_sp_pencil - 0.04).abs() < 1e-15);
+    assert!(matches!(
+        resolve_launch_specular(&mismatched, SourceMode::Lambertian),
+        Err(TurbidError::InvalidSimulationConfig { .. })
+    ));
+    assert!(matches!(
+        run_monte_carlo(
+            &mismatched,
+            MonteCarloConfig::new(100, 1).with_lambertian_source(),
+        ),
+        Err(TurbidError::InvalidSimulationConfig { .. })
+    ));
+
+    let med_1_4 = OpticalMedium::new(0.0, 2_000.0, 0.0, 1.4).unwrap();
+    let matched = LayeredSlab::new(
+        1.4,
+        1.4,
+        alloc::vec![crate::medium::Layer::new("slab", 0.001, med_1_4).unwrap()],
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_launch_specular(&matched, SourceMode::PencilBeam).unwrap(),
+        0.0
+    );
+    assert_eq!(
+        resolve_launch_specular(&matched, SourceMode::Lambertian).unwrap(),
+        0.0
+    );
+}

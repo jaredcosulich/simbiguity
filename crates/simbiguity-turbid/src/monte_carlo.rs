@@ -25,6 +25,20 @@ use crate::tally::MonteCarloTally;
 pub use crate::tracer::sample_henyey_greenstein_cos;
 use crate::tracer::trace_single_photon;
 
+/// Illumination geometry for launching photon packets at `z = 0`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SourceMode {
+    /// Collimated pencil beam at normal incidence (`dir = (0, 0, +1)`),
+    /// with normal-incidence specular reflection `R_sp` at the top surface.
+    #[default]
+    PencilBeam,
+    /// Uniform, isotropic (Lambertian) diffuse illumination over the downward
+    /// hemisphere (`cos θ = √u`, uniform azimuth `φ ∈ [0, 2π)`), with no
+    /// specular reflection term. Requires an index-matched top boundary
+    /// (`slab.ambient_n_top == slab.layers[0].medium.n`).
+    Lambertian,
+}
+
 /// Configuration for a seeded Monte Carlo photon transport run.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MonteCarloConfig {
@@ -46,6 +60,8 @@ pub struct MonteCarloConfig {
     /// paths prioritise photons exiting inside `|ρ − centre| ≤ half_width`
     /// (so demos can always draw photons forming the source–detector banana).
     pub detector_ring: Option<(f64, f64)>,
+    /// Launch illumination geometry (defaults to [`SourceMode::PencilBeam`]).
+    pub source_mode: SourceMode,
 }
 
 impl MonteCarloConfig {
@@ -60,6 +76,7 @@ impl MonteCarloConfig {
             max_steps: 2_000,
             record_paths: 80,
             detector_ring: None,
+            source_mode: SourceMode::PencilBeam,
         }
     }
 
@@ -86,6 +103,14 @@ impl MonteCarloConfig {
     /// `centre_m` so visualisations highlight the source–detector banana.
     pub fn with_detector_ring(mut self, centre_m: f64, half_width_m: f64) -> Self {
         self.detector_ring = Some((centre_m, half_width_m));
+        self
+    }
+
+    /// Configures uniform, isotropic (Lambertian) diffuse illumination over the
+    /// downward hemisphere (`cos θ = √u`, uniform azimuth) with no top-surface
+    /// specular reflection term. Requires an index-matched top boundary.
+    pub fn with_lambertian_source(mut self) -> Self {
+        self.source_mode = SourceMode::Lambertian;
         self
     }
 
@@ -158,6 +183,9 @@ pub struct MonteCarloResult {
     pub total_transmittance: f64,
     /// Total absorbed weight fraction inside the slab.
     pub total_absorption: f64,
+    /// Weight-averaged total path length (metres) of every photon that exited
+    /// the slab (reflected or transmitted), or `0.0` if no weight escaped.
+    pub mean_path_length_m: f64,
     /// Radial width `Δρ` (metres) of each concentric scoring bin.
     pub bin_width_m: f64,
     /// Spatially resolved diffuse reflectance `R(ρ_i)` (`m⁻²`) at the centre
@@ -226,6 +254,28 @@ impl MonteCarloResult {
     }
 }
 
+/// Validates top-boundary compatibility with `source_mode` and returns the
+/// top-surface specular reflectance `R_sp`.
+fn resolve_launch_specular(
+    slab: &LayeredSlab,
+    source_mode: SourceMode,
+) -> Result<f64, TurbidError> {
+    match source_mode {
+        SourceMode::PencilBeam => Ok(specular_reflectance(
+            slab.layers[0].medium.n,
+            slab.ambient_n_top,
+        )),
+        SourceMode::Lambertian => {
+            if float::abs(slab.ambient_n_top - slab.layers[0].medium.n) > 1.0e-12 {
+                return Err(TurbidError::InvalidSimulationConfig {
+                    reason: "lambertian requires matched top n",
+                });
+            }
+            Ok(0.0)
+        }
+    }
+}
+
 /// Runs a deterministic, seeded Monte Carlo photon transport simulation
 /// through `slab`.
 pub fn run_monte_carlo(
@@ -237,9 +287,9 @@ pub fn run_monte_carlo(
         return Err(TurbidError::EmptyLayers);
     }
 
+    let r_sp = resolve_launch_specular(slab, config.source_mode)?;
     let bounds = slab.layer_bounds();
     let n_layers = slab.layers.len();
-    let r_sp = specular_reflectance(slab.layers[0].medium.n, slab.ambient_n_top);
     let initial_weight = 1.0 - r_sp;
 
     let mut tally = MonteCarloTally::new(config, n_layers, r_sp);
@@ -253,6 +303,7 @@ pub fn run_monte_carlo(
             slab,
             &bounds,
             &mut rng,
+            config.source_mode,
             initial_weight,
             config.max_steps,
             &mut layer_paths,

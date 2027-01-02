@@ -301,6 +301,8 @@
     "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BRICK": {
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::brick_properties",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
       ],
@@ -314,16 +316,21 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/materials.rs::wall",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BRICK",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::cell_cap",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::cells",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::conductivity",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::dx",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::net",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::step_to_fourier",
-        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::FO_CELL"
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::FO_CELL",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::WALL_AREA"
       ],
       "name": "BrickWallChain"
     },
@@ -336,6 +343,30 @@
       ],
       "imports": [],
       "name": "BrickWallChain::alpha"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/materials.rs::wall",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BRICK",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::cells",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::net",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::WALL_AREA"
+      ],
+      "inherentMethod": true,
+      "name": "BrickWallChain::attach_half_cell_surface",
+      "namedMethods": [
+        "add_boundary",
+        "link",
+        "unwrap"
+      ]
     },
     "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::cell_cap": {
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
@@ -350,6 +381,7 @@
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::step_to_fourier",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
       ],
@@ -362,6 +394,7 @@
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::brick_properties",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
       ],
@@ -372,8 +405,12 @@
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::step_to_fourier",
-        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile_samples_centres_and_fractions"
       ],
       "imports": [],
       "name": "BrickWallChain::dx"
@@ -382,7 +419,9 @@
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::step_to_fourier",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
       ],
       "imports": [
@@ -424,6 +463,9 @@
     "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::WALL_AREA": {
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance",
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
       ],
       "imports": [],
@@ -436,6 +478,27 @@
       ],
       "imports": [],
       "name": "WALL_LENGTH"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::attach_half_cell_surface",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::conductivity",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::net",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::WALL_AREA",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain"
+      ],
+      "name": "attach_half_cell_surface_uses_half_cell_conductance",
+      "namedMethods": [
+        "abs",
+        "attach_half_cell_surface",
+        "flow",
+        "net",
+        "temperature",
+        "unwrap"
+      ]
     },
     "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::brick_properties": {
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
@@ -454,7 +517,9 @@
     },
     "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::build_brick_wall_chain": {
       "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::attach_half_cell_surface_uses_half_cell_conductance"
+      ],
       "imports": [
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
         "crates/simbiguity-thermal/src/materials.rs::wall",
@@ -480,6 +545,770 @@
         "unwrap",
         "windows",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile_samples_centres_and_fractions"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::dx"
+      ],
+      "name": "interpolate_cell_profile",
+      "namedMethods": [
+        "floor"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile_samples_centres_and_fractions": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::BrickWallChain::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs::interpolate_cell_profile"
+      ],
+      "name": "interpolate_cell_profile_samples_centres_and_fractions",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_DT_SECONDS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "COARSE_DT_SECONDS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_SPINUP_DAYS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "COARSE_SPINUP_DAYS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_STEPS_PER_DAY": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "COARSE_STEPS_PER_DAY"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_mean",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::conductivity",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::T_MEAN",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections"
+      ],
+      "name": "CycleAccumulator"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample"
+      ],
+      "imports": [],
+      "name": "CycleAccumulator::cell_sum"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos"
+      ],
+      "name": "CycleAccumulator::cell_sum_cos"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin"
+      ],
+      "name": "CycleAccumulator::cell_sum_sin"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_cos": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample"
+      ],
+      "imports": [],
+      "name": "CycleAccumulator::flux_sum_cos"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_sin": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample"
+      ],
+      "imports": [],
+      "name": "CycleAccumulator::flux_sum_sin"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_mean",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::conductivity",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections"
+      ],
+      "inherentMethod": true,
+      "name": "CycleAccumulator::into_result",
+      "namedMethods": [
+        "collect",
+        "into_iter",
+        "map",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::RESULT",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin"
+      ],
+      "inherentMethod": true,
+      "name": "CycleAccumulator::new"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::flux_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::T_MEAN"
+      ],
+      "inherentMethod": true,
+      "name": "CycleAccumulator::record_sample",
+      "namedMethods": [
+        "cos",
+        "enumerate",
+        "flow",
+        "iter",
+        "sin",
+        "temperature",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DAY_SECONDS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "DAY_SECONDS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DT_SECONDS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "DT_SECONDS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::FINE_SPINUP_DAYS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "FINE_SPINUP_DAYS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lag_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lead_hours"
+      ],
+      "name": "HarmonicFit"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha"
+      ],
+      "imports": [],
+      "name": "HarmonicFit::amplitude"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lag_hours": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase"
+      ],
+      "imports": [],
+      "name": "HarmonicFit::lag_hours"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lead_hours": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day"
+      ],
+      "imports": [],
+      "name": "HarmonicFit::lead_hours"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::N_CELLS": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "N_CELLS"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::RESULT",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_mean",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::conductivity",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::mean_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::STEPS_PER_DAY",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections"
+      ],
+      "name": "PeriodicResult"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::alpha": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::alpha"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_mean": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::mean_at"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::cell_mean"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos"
+      ],
+      "name": "PeriodicResult::cell_sum_cos"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin"
+      ],
+      "name": "PeriodicResult::cell_sum_sin"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::conductivity": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::conductivity"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::delta"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::mean_at"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::dx"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_cos",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_sum_sin",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::STEPS_PER_DAY",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections"
+      ],
+      "inherentMethod": true,
+      "name": "PeriodicResult::harmonic_at"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::mean_at": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::wall_mean_stays_at_the_surface_mean"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::cell_mean",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::dx"
+      ],
+      "inherentMethod": true,
+      "name": "PeriodicResult::mean_at"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::advance_one_periodic_step",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day"
+      ],
+      "imports": [],
+      "name": "PeriodicResult::omega"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit"
+      ],
+      "name": "PeriodicResult::surface_flux"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::RESULT": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult"
+      ],
+      "name": "RESULT",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::STEPS_PER_DAY": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "STEPS_PER_DAY"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::SURFACE_AMPLITUDE": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::advance_one_periodic_step",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha"
+      ],
+      "imports": [],
+      "name": "SURFACE_AMPLITUDE"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::T_MEAN": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::advance_one_periodic_step",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [],
+      "name": "T_MEAN"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::advance_one_periodic_step": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::SURFACE_AMPLITUDE",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::T_MEAN"
+      ],
+      "name": "advance_one_periodic_step",
+      "namedMethods": [
+        "set_temperature",
+        "sin",
+        "try_step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::SURFACE_AMPLITUDE"
+      ],
+      "name": "assert_amplitude_ratio_at_depth",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "harmonic_at"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::wall_mean_stays_at_the_surface_mean"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::RESULT",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle"
+      ],
+      "name": "daily_cycle",
+      "namedMethods": [
+        "get_or_init"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_arrives_x_over_delta_radians_late": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lag_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "daily_swing_arrives_x_over_delta_radians_late",
+      "namedMethods": [
+        "abs",
+        "harmonic_at"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::delta",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta",
+      "namedMethods": [
+        "abs",
+        "delta"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::assert_amplitude_ratio_at_depth",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta"
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::harmonic_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lag_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lead_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega"
+      ],
+      "name": "harmonic_from_projections",
+      "namedMethods": [
+        "atan2",
+        "hypot",
+        "rem_euclid"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections_recovers_amplitude_and_phase": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DAY_SECONDS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DT_SECONDS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lag_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lead_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::harmonic_from_projections"
+      ],
+      "name": "harmonic_from_projections_recovers_amplitude_and_phase",
+      "namedMethods": [
+        "abs",
+        "amplitude",
+        "cos",
+        "lag_hours",
+        "lead_hours",
+        "min",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::run_daily_cycle": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_DT_SECONDS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_SPINUP_DAYS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::COARSE_STEPS_PER_DAY",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::into_result",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::new",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::CycleAccumulator::record_sample",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DAY_SECONDS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::DT_SECONDS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::FINE_SPINUP_DAYS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::N_CELLS",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::STEPS_PER_DAY",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::T_MEAN",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::advance_one_periodic_step"
+      ],
+      "name": "run_daily_cycle",
+      "namedMethods": [
+        "attach_half_cell_surface",
+        "into_result",
+        "new",
+        "record_sample"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::amplitude",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::alpha",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::conductivity",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::SURFACE_AMPLITUDE",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha",
+      "namedMethods": [
+        "abs",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::HarmonicFit::lead_hours",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::omega",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::surface_flux",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::wall_mean_stays_at_the_surface_mean": {
+      "filePath": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::PeriodicResult::mean_at",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs::daily_cycle"
+      ],
+      "name": "wall_mean_stays_at_the_surface_mean",
+      "namedMethods": [
+        "abs",
+        "mean_at"
       ]
     },
     "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs::SEMI_INF_FO_L": {
@@ -601,7 +1430,6 @@
       "inherentMethod": true,
       "name": "SemiInfiniteResult::theta_at_eta",
       "namedMethods": [
-        "floor",
         "sqrt"
       ]
     },
@@ -701,7 +1529,6 @@
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs::sudden_surface_heat_flux_matches_k_delta_t_over_root_pi_alpha_t"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/materials.rs::wall",
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs::SEMI_INF_FO_L",
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs::SEMI_INF_T_INIT",
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs::SEMI_INF_T_SURF",
@@ -715,11 +1542,10 @@
       ],
       "name": "run_semi_infinite_wall",
       "namedMethods": [
-        "add_boundary",
+        "attach_half_cell_surface",
         "collect",
         "flow",
         "iter",
-        "link",
         "map",
         "step_to_fourier",
         "temperature",
@@ -765,6 +1591,7 @@
       ],
       "declaresModules": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/bi_one_wall.rs",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs"
       ],
       "importedBy": [
@@ -774,11 +1601,26 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/transient_conduction_tests/bi_one_wall.rs",
+        "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
         "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs"
+      ]
+    },
+    "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs": {
+      "declaredBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs"
       ]
     },
     "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs": {
@@ -788,9 +1630,7 @@
       "importedBy": [
         "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs"
       ],
-      "imports": [
-        "crates/simbiguity-thermal/src/materials.rs"
-      ]
+      "imports": []
     }
   }
 }

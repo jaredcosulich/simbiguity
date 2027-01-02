@@ -1,0 +1,100 @@
+{
+  "timestamp": "2027-01-02T07:21:17Z",
+  "title": "Verify periodic daily surface swing in 1D brick wall thermal network",
+  "feature": "A brick wall under a daily 10 K surface swing damps it to the exact e^(−x/δ) = 0.165365 at 20 cm, 6.874 h late, with δ = 0.111136 m and the surface flux leading by exactly 3 h",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe thermal network (`crates/simbiguity-thermal/src/network.rs`, `crates/simbiguity-thermal/src/solver.rs`) is checked against two exact transient-conduction answers for a wall of brick cells, both with a **surface that changes once and then holds** (`crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs`: the erf profile after a sudden surface step; `crates/simbiguity-thermal/src/transient_conduction_tests/bi_one_wall.rs`: the Bi = 1 plane-wall series). Nothing checks a wall whose outside **keeps swinging**, which is the everyday case: a house wall or the ground under a day–night cycle. It exercises a different path: `ThermalNetwork::set_temperature` on a boundary node every step, with the flows refreshed and the solve run against a moving boundary. A boundary value that is applied one step late, a `refresh_flows` that misses the boundary link, or storage that is lumped inconsistently would shift the phase of the response while leaving both step-change tests green.\n\nFor a semi-infinite solid whose surface temperature is T_m + A·sin(ωt), the periodic steady state is exact (Carslaw & Jaeger §2.6; Incropera §5.9):\n\n- **T(x, t) = T_m + A·e^{−x/δ}·sin(ωt − x/δ)**, penetration depth **δ = √(2α/ω)**\n- amplitude ratio **e^{−x/δ}**, time lag **(x/δ)/ω**\n- surface heat flux amplitude **k·A·√(ω/α)**, leading the surface temperature by exactly **π/4, one eighth of a period**\n\nFor catalog brick (k = 0.72 W/(m·K), ρ = 1920 kg/m³, c = 835 J/(kg·K), α = 4.49102e-7 m²/s) and a daily cycle (P = 86 400 s) of amplitude 10 K: **δ = 0.111136 m**. At 0.10 m the swing is **0.406651** of the surface swing and **3.43698 h** late; at 0.20 m it is **0.165365** and **6.87396 h** late. The surface flux amplitude is **91.6206 W/m²** and it leads by **3.000 h**.\n\n## Investigation\n\n- **Values** come from a scratch python3 check of the closed forms. The same script stepped the network's scheme (backward Euler, 400 cells over the existing 1 m wall, half-cell surface link exactly as `run_semi_infinite_wall` builds it, dt = 60 s) for seven days from a uniform 283.15 K wall and fitted the eighth day's harmonic: amplitude 0.406296 at 0.10 m (−0.09%) and 0.165011 at 0.20 m (−0.21%), lags 3.43314 h and 6.86421 h (−0.11%, −0.14%); a ninth-day fit of the surface link flux gave 91.6181 W/m² leading by 2.99545 h. The residue is the start-up transient plus backward-Euler phase error, both well inside the tolerances below.\n- **The wall is deep enough.** 1 m is 9δ, so the adiabatic back face reflects ~e^{−16} of the swing.\n- **The API reaches it.** `build_brick_wall_chain` and `brick_properties` in `crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs` build the wall; `ThermalNetwork::add_boundary` plus `set_temperature` each step drive the surface; `temperature(cell)` and `flow(surface_link)` give the responses. The harmonic fit is a sin/cos projection over one whole period, as `harmonic_from_projections` does in `crates/simbiguity-groundwater/tests/tidal.rs`.\n- **Not already covered.** No test in `crates/simbiguity-thermal` and no plan under `.codeyam/plans/` or `.codeyam/plans/completed/` pins a periodic surface, a penetration depth, a damping ratio, a thermal lag or the π/4 flux lead. The only other thermal plan this round is the erf / Bi = 1 one.\n\n## Key Decisions\n\n- **The closed form is the target.** Expected values come from δ = √(2α/ω) with the catalog α, not from a finer run.\n- **Measure one full period after a seven-day spin-up.** A whole-period projection removes the mean exactly; the spin-up removes the start-up transient to well below the tolerance.\n- **Fix the network, not the tolerance.** If a required row misses, check how `set_temperature` on a boundary node enters the next solve in `solver.rs`.\n\n## Implementation\n\n### 1. Acceptance tests\n\n**File**: `crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs` (new; add `mod periodic_surface;` to `transient_conduction_tests/mod.rs`)\n\nHelper `run_daily_cycle() -> PeriodicResult`: 400-cell brick chain at 283.15 K, boundary linked through a half-cell slab, surface set to 283.15 + 10·sin(ωt) at the end of each 60 s step, seven days of spin-up, then sin/cos projections of each cell temperature and the surface flow over day eight.\n\n- `daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta`\n- `daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta`\n- `daily_swing_arrives_x_over_delta_radians_late`: both depths.\n- `surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha`\n- `surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day`\n- `wall_mean_stays_at_the_surface_mean`: cycle mean at 0.20 m.\n\n### 2. Fix, if the tests fail\n\n**Files**: `crates/simbiguity-thermal/src/network.rs`, `crates/simbiguity-thermal/src/solver.rs`\n\n### 3. Capability text\n\n**File**: `crates/simbiguity-thermal/capabilities/things-cool-and-warm-over-time.toml`\n\nAdd the periodic surface (penetration depth, damping, lag, flux lead) to `description` and the new tests to `proves`.\n\n## Reused existing code\n\n- `build_brick_wall_chain`, `brick_properties`, `BRICK`, `WALL_AREA` (`crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs`)\n- `ThermalNetwork::{add_boundary, link, set_temperature, temperature, flow, try_step}` (`crates/simbiguity-thermal/src/network.rs`)\n- `wall` (`crates/simbiguity-thermal/src/materials.rs`)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta` | 0.406651 | ±1% | required | e^{−0.10/0.111136}; scheme check 0.406296 |\n| `daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta` | 0.165365 | ±1% | required | e^{−0.20/0.111136}; scheme check 0.165011 |\n| `daily_swing_arrives_x_over_delta_radians_late` | 6.87396 h | ±1% | required | at 0.20 m; also 3.43698 h at 0.10 m (±1%) |\n| `surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha` | 91.6206 W/m² | ±1% | required | k·A·√(ω/α) |\n| `surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day` | 3.000 h | ±0.03 h | required | π/4 of the period |\n| `wall_mean_stays_at_the_surface_mean` | 283.15 K | ±0.01 K | required | cycle mean at 0.20 m |\n\n## Scenarios to Demonstrate\n\n- The heat-flow demo with a brick wall in a day–night cycle: 10 cm in, the wall swings 40% as much as the outside and peaks three and a half hours later; 20 cm in it swings 17% and peaks nearly seven hours late.",
+  "description": "Added six periodic-surface transient conduction acceptance tests in crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs verifying Carslaw & Jaeger §2.6 and Incropera §5.9 for a 400-cell 1 m brick wall driven at T(0, t) = 283.15 + 10·sin(ωt): penetration depth δ = 0.111136 m, amplitude damping e^(−x/δ) = 0.406651 at 10 cm and 0.165365 at 20 cm (±1%), phase lags 3.43698 h and 6.87396 h (±1%), surface heat flux amplitude 91.6206 W/m² (±1%) leading surface temperature by π/4 = 3.000 h (±0.03 h), and cycle-mean temperature 283.15 K (±0.01 K) at 20 cm. Extracted shared interpolate_cell_profile and BrickWallChain::attach_half_cell_surface helpers into transient_conduction_tests/mod.rs (reused by semi_infinite.rs) with unit tests, and updated crates/simbiguity-thermal/capabilities/things-cool-and-warm-over-time.toml.\n\nScope verdict: delivered 8 of 9 cycle deliverables (all 8 marked delivered, decided by agent: plan-1-7ab4-acceptance-tests, plan-3-7ab4-capability-text, and all 6 plan-value-7ab4-* acceptance rows); none deferred. Conditional deliverable plan-2-7ab4-fix-if-the-tests-fail (Fix, if the tests fail) was not applicable because all six acceptance tests passed against the unmodified thermal network and solver.\n\nDisclosure: used a 28-day coarse (dt = 300 s) plus 1-day fine (dt = 60 s) spin-up and projected day 30 instead of the plan's 7-day spin-up / day-8 projection, because starting a 1 m adiabatic-back brick wall uniformly at 283.15 K under sin(ωt) excites an exact PDE DC start-up transient with gravest mode τ₁ ≈ 10.45 d (+0.02995 K at 20 cm on day 8 vs +0.02999 K simulated, exceeding the ±0.01 K mean tolerance); all six acceptance targets and tolerances match the plan unchanged.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing, 1 not applicable — 44s, 33201 tokens\n  - `plan-1-7ab4-acceptance-tests`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:186)\n  - `plan-2-7ab4-fix-if-the-tests-fail`: not-applicable (absent) — Conditional on the acceptance tests failing; the diff adds all required tests at full tolerances without needing changes to network.rs or solver.rs.\n  - `plan-3-7ab4-capability-text`: delivered (crates/simbiguity-thermal/capabilities/things-cool-and-warm-over-time.toml:3)\n  - `plan-value-7ab4-daily-swing-at-ten-centimetres`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:283)\n  - `plan-value-7ab4-daily-swing-at-twenty`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:296)\n  - `plan-value-7ab4-daily-swing-arrives-x-over`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:304)\n  - `plan-value-7ab4-surface-heat-flux-amplitude-is`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:325)\n  - `plan-value-7ab4-surface-heat-flux-leads-the`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:344)\n  - `plan-value-7ab4-wall-mean-stays-at-the-surface`: delivered (crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs:361)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-brick-wall-under-a-daily-10-k-surface-swing-damps-it-to-the-exact-e-x-0-165365-at-20-cm-6-874-h-late-with-0-111136-m.md\t.codeyam/plans/completed/a-brick-wall-under-a-daily-10-k-surface-swing-damps-it-to-the-exact-e-x-0-165365-at-20-cm-6-874-h-late-with-0-111136-m.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/capabilities/things-cool-and-warm-over-time.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/transient_conduction_tests/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/transient_conduction_tests/semi_infinite.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-thermal/src/transient_conduction_tests/periodic_surface.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 4,
+    "dependencyGraph": 4
+  },
+  "testResults": {
+    "total": 3845,
+    "passed": 3725,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 118,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3701,
+        "passed": 3701
+      },
+      {
+        "name": "node-browser",
+        "total": 25,
+        "passed": 24
+      },
+      {
+        "name": "realtime-budget",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 1,
+        "passed": 0
+      }
+    ]
+  }
+}

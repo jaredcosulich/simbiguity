@@ -3,9 +3,7 @@
 use alloc::vec::Vec;
 use core::f64::consts::PI;
 
-use crate::materials::wall;
-
-use super::{build_brick_wall_chain, BRICK, WALL_AREA};
+use super::{build_brick_wall_chain, interpolate_cell_profile, WALL_AREA};
 
 const SEMI_INF_FO_L: f64 = 0.01;
 const SEMI_INF_T_INIT: f64 = 293.15;
@@ -38,10 +36,7 @@ impl SemiInfiniteResult {
     /// coordinate `η = x / (2√(αt))`, linearly interpolated between cell centres.
     fn theta_at_eta(&self, eta: f64) -> f64 {
         let x = 2.0 * eta * (self.alpha * self.time).sqrt();
-        let pos = x / self.dx - 0.5;
-        let idx = pos.floor() as usize;
-        let frac = pos - idx as f64;
-        let temp = self.cell_temps[idx] * (1.0 - frac) + self.cell_temps[idx + 1] * frac;
+        let temp = interpolate_cell_profile(&self.cell_temps, self.dx, x);
         (temp - SEMI_INF_T_SURF) / (SEMI_INF_T_INIT - SEMI_INF_T_SURF)
     }
 }
@@ -51,15 +46,7 @@ impl SemiInfiniteResult {
 /// `Fo_cell = 0.25` to `Fo_L = 0.01`.
 fn run_semi_infinite_wall(n_cells: usize) -> SemiInfiniteResult {
     let mut chain = build_brick_wall_chain(n_cells, SEMI_INF_T_INIT);
-    let surface = chain.net.add_boundary(SEMI_INF_T_SURF).unwrap();
-    let surface_link = chain
-        .net
-        .link(
-            surface,
-            chain.cells[0],
-            wall(BRICK, WALL_AREA, 0.5 * chain.dx).unwrap(),
-        )
-        .unwrap();
+    let (_surface, surface_link) = chain.attach_half_cell_surface(SEMI_INF_T_SURF);
 
     chain.step_to_fourier(SEMI_INF_FO_L);
 

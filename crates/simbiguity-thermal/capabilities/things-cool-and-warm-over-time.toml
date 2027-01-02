@@ -1,6 +1,6 @@
 [[capability]]
 name = "Things cool and warm over time"
-description = "Heat stores (a cup, a room's air, a wall) joined by thermal links, stepped in time: tea at 80 °C with a 600 s time constant in a 20 °C room is at 42.07 °C after one time constant, and a 1 kW heater warms a kilogram of water 14.33 K in a minute."
+description = "Heat stores (a cup, a room's air, a wall) joined by thermal links, stepped in time: tea at 80 °C with a 600 s time constant in a 20 °C room is at 42.07 °C after one time constant, a 1 kW heater warms a kilogram of water 14.33 K in a minute, and a brick wall under a daily 10 K periodic surface swing damps with penetration depth δ = 0.111136 m to e^{−x/δ} = 0.406651 (3.437 h late) at 10 cm and 0.165365 (6.874 h late) at 20 cm with a 91.6206 W/m² surface flux leading the surface temperature by π/4 (3.000 h)."
 demo = "demos/thermal/"
 model = "A lumped thermal network: each node holds heat C·T, each link carries G·(T₁ − T₂), solved by backward Euler, (C/dt + L)·ΔT = P − L·T, with the shared LU solver. Unconditionally stable, first-order accurate, and conserves energy in a closed network."
 assumptions = [
@@ -10,6 +10,15 @@ assumptions = [
 ]
 valid_range = "Any time step; accuracy is first order, so choose dt well below the network's shortest time constant C/G for smooth curves."
 references = [
-    { title = "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (2011), §5.2 the lumped capacitance method", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+    { title = "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (2011), §5.2 the lumped capacitance method and §5.9 periodic heating", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+    { title = "Carslaw & Jaeger, Conduction of Heat in Solids, 2nd ed. (Oxford, 1959), §2.6 periodic surface temperature", url = "https://global.oup.com/academic/product/conduction-of-heat-in-solids-9780198533689" },
 ]
-proves = ["network::tests"]
+proves = [
+    "network::tests",
+    "transient_conduction_tests::periodic_surface::daily_swing_at_ten_centimetres_is_e_to_the_minus_x_over_delta",
+    "transient_conduction_tests::periodic_surface::daily_swing_at_twenty_centimetres_is_e_to_the_minus_x_over_delta",
+    "transient_conduction_tests::periodic_surface::daily_swing_arrives_x_over_delta_radians_late",
+    "transient_conduction_tests::periodic_surface::surface_heat_flux_amplitude_is_k_a_root_omega_over_alpha",
+    "transient_conduction_tests::periodic_surface::surface_heat_flux_leads_the_surface_by_an_eighth_of_a_day",
+    "transient_conduction_tests::periodic_surface::wall_mean_stays_at_the_surface_mean",
+]

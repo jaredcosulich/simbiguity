@@ -66,6 +66,8 @@ extern crate std;
 
 pub mod aberration;
 pub mod aperture;
+#[cfg(test)]
+mod aplanatic_tests;
 pub mod caustics;
 mod caustics_refract;
 mod caustics_splat;

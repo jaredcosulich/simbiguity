@@ -1,6 +1,6 @@
 [[capability]]
 name = "Exact ray tracing: Snell's law and spherical aberration"
-description = "A ray at 30° into glass of index 1.5 leaves at 19.47°; past 41.8° going out of glass it is totally internally reflected; through a plano-convex lens, rays 15 mm from the axis focus more than 2 mm short of the paraxial focus; through a spherical raindrop, ray-by-ray tracing reproduces Descartes' primary rainbow at 42.03° (n = 4/3), water's RGB dispersion (red 42.37° outside blue 41.07°), the colour-reversed secondary bow (51.41° green), and Alexander's dark band 9.63° wide."
+description = "A ray at 30° into glass of index 1.5 leaves at 19.47°; past 41.8° going out of glass it is totally internally reflected; through a plano-convex lens, rays 15 mm from the axis focus more than 2 mm short of the paraxial focus; from the aplanatic point R/n inside a 10 mm glass sphere (n = 1.5), every ray from 5° to 85° back-extends to the single virtual image at n·R = 15.000 mm with zero spherical aberration and exit slopes obeying Abbe's sine condition sin u' = sin u / n; through a spherical raindrop, ray-by-ray tracing reproduces Descartes' primary rainbow at 42.03° (n = 4/3), water's RGB dispersion (red 42.37° outside blue 41.07°), the colour-reversed secondary bow (51.41° green), and Alexander's dark band 9.63° wide."
 model = "Snell's law and specular reflection in vector form at spherical and flat surfaces, in one meridional plane, with no small-angle approximation."
 assumptions = [
     "Rays stay in one plane through the axis (meridional rays only).",
@@ -12,4 +12,14 @@ references = [
     { title = "Smith, Modern Optical Engineering, 4th ed. (McGraw-Hill, 2008), ch. 10", url = "https://www.accessengineeringlibrary.com/content/book/9780071476874" },
     { title = "Descartes, Les Météores, Discourse VIII (1637); Newton, Opticks, Book I Part II Prop. IX (1704)", url = "https://www.gutenberg.org/ebooks/33504" },
 ]
-proves = ["trace::tests", "droplet::tests", "tests/rainbow"]
+proves = [
+    "trace::tests",
+    "droplet::tests",
+    "tests/rainbow",
+    "aplanatic_tests::aplanatic_rays_at_five_degrees_appear_from_n_times_r",
+    "aplanatic_tests::aplanatic_rays_at_thirty_degrees_appear_from_n_times_r",
+    "aplanatic_tests::aplanatic_rays_at_sixty_degrees_appear_from_n_times_r",
+    "aplanatic_tests::aplanatic_rays_at_eighty_five_degrees_appear_from_n_times_r",
+    "aplanatic_tests::aplanatic_exit_slopes_obey_the_sine_condition",
+    "aplanatic_tests::mirror_point_is_not_aplanatic",
+]

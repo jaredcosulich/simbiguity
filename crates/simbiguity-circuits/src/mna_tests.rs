@@ -483,3 +483,159 @@ fn mna_solve_reports_invalid_value_for_every_component_kind() {
         .collect();
     assert_eq!(analysis.issues(), expected.as_slice());
 }
+
+/// `instantaneous_stamp` freezes a capacitor at its stored voltage, leaves a
+/// zero-current inductor open, turns a nonzero-current inductor into an ideal
+/// current source, and delegates resistive parts to `Component::stamp`.
+#[test]
+fn instantaneous_stamp_maps_reactive_and_resistive_parts() {
+    let cap = Component::Capacitor {
+        farads: 10e-6,
+        volts: 3.5,
+        amps: 0.25,
+    };
+    assert_eq!(instantaneous_stamp(&cap, 0.0), Stamp::VoltageSource(3.5));
+
+    let zero_ind = Component::Inductor {
+        henries: 10e-3,
+        amps: 0.0,
+        volts: 9.0,
+    };
+    assert_eq!(instantaneous_stamp(&zero_ind, 0.0), Stamp::Open);
+
+    let live_ind = Component::Inductor {
+        henries: 10e-3,
+        amps: 0.4,
+        volts: 0.0,
+    };
+    assert_eq!(
+        instantaneous_stamp(&live_ind, 0.0),
+        Stamp::Norton {
+            g: 0.0,
+            current: -0.4,
+        }
+    );
+
+    let res = Component::Resistor { r: 20.0 };
+    assert_eq!(instantaneous_stamp(&res, 0.0), res.stamp(0.0));
+}
+
+/// `apply_derivative_seed` writes solved `t+` currents into capacitors and
+/// voltages into inductors without modifying their state variables (`volts`
+/// on capacitors, `amps` on inductors) or touching non-reactive parts.
+#[test]
+fn apply_derivative_seed_updates_only_reactive_derivatives() {
+    let mut c = Circuit::new();
+    let (p, mid, m) = (c.node(), c.node(), c.node());
+    c.add_battery(p, m, 10.0);
+    let r = c.add_resistor(p, mid, 20.0);
+    let ind = c.add_inductor(mid, m, 10e-3);
+    let cap = c.add_capacitor(p, m, 10e-6);
+
+    let sol = Solution {
+        node_voltages: vec![Some(10.0), Some(6.0), Some(0.0)],
+        across: vec![Some(10.0), Some(4.0), Some(6.0), Some(10.0)],
+        currents: vec![0.5, 0.2, 0.2, 0.3],
+        powers: vec![5.0, 0.8, 1.2, 3.0],
+        energies: vec![0.0; 4],
+        brightness: vec![None; 4],
+        kelvins: vec![None; 4],
+        newton_iterations: 1,
+    };
+
+    apply_derivative_seed(&mut c, &sol);
+
+    assert_eq!(
+        *c.component(ind),
+        Component::Inductor {
+            henries: 10e-3,
+            amps: 0.0,
+            volts: 6.0,
+        }
+    );
+    assert_eq!(
+        *c.component(cap),
+        Component::Capacitor {
+            farads: 10e-6,
+            volts: 0.0,
+            amps: 0.3,
+        }
+    );
+    assert_eq!(*c.component(r), Component::Resistor { r: 20.0 });
+}
+
+/// Seeding a zero-initial-state series RLC loop computes v_L(0+) = V = 10 V
+/// and i_C(0+) = 0 A; with an initial inductor current of 0.1 A and v_C = 2 V,
+/// KVL yields v_L(0+) = 10 − 20·0.1 − 2 = 6 V and i_C(0+) = 0.1 A.
+#[test]
+fn seed_trapezoidal_derivatives_computes_exact_t_plus_rlc_state() {
+    let mut c = Circuit::new();
+    let (v_pos, after_r, after_l, gnd) = (c.node(), c.node(), c.node(), c.node());
+    c.set_ground(gnd);
+    c.add_battery(v_pos, gnd, 10.0);
+    c.add_resistor(v_pos, after_r, 20.0);
+    let ind = c.add_inductor(after_r, after_l, 10e-3);
+    let cap = c.add_capacitor(after_l, gnd, 10e-6);
+
+    seed_trapezoidal_derivatives(&mut c, 0.0);
+    if let Component::Inductor { volts, amps, .. } = *c.component(ind) {
+        assert!((volts - 10.0).abs() < 1e-12, "v_L(0+) = {volts}");
+        assert_eq!(amps, 0.0);
+    } else {
+        panic!("expected inductor");
+    }
+    if let Component::Capacitor { volts, amps, .. } = *c.component(cap) {
+        assert_eq!(volts, 0.0);
+        assert!(amps.abs() < 1e-12, "i_C(0+) = {amps}");
+    } else {
+        panic!("expected capacitor");
+    }
+
+    // Nonzero initial state: i_L(0) = 0.1 A, v_C(0) = 2 V -> v_L(0+) = 6 V, i_C(0+) = 0.1 A.
+    if let Component::Inductor { amps, .. } = c.component_mut(ind) {
+        *amps = 0.1;
+    }
+    if let Component::Capacitor { volts, .. } = c.component_mut(cap) {
+        *volts = 2.0;
+    }
+    seed_trapezoidal_derivatives(&mut c, 0.0);
+    if let Component::Inductor { volts, .. } = *c.component(ind) {
+        assert!((volts - 6.0).abs() < 1e-12, "v_L(0+) = {volts}");
+    }
+    if let Component::Capacitor { amps, .. } = *c.component(cap) {
+        assert!((amps - 0.1).abs() < 1e-12, "i_C(0+) = {amps}");
+    }
+}
+
+/// Singular instantaneous networks (a capacitor wired directly across an ideal
+/// battery) and circuits with invalid parts leave stored reactive derivatives
+/// untouched instead of panicking or corrupting state.
+#[test]
+fn seed_trapezoidal_derivatives_falls_back_on_singular_or_invalid_circuit() {
+    // Capacitor directly across an ideal battery: instantaneous VoltageSource loop.
+    let mut singular = Circuit::new();
+    let (p, m) = (singular.node(), singular.node());
+    singular.add_battery(p, m, 10.0);
+    let cap = singular.add_capacitor(p, m, 10e-6);
+    if let Component::Capacitor { amps, .. } = singular.component_mut(cap) {
+        *amps = 0.42;
+    }
+    seed_trapezoidal_derivatives(&mut singular, 0.0);
+    if let Component::Capacitor { amps, .. } = *singular.component(cap) {
+        assert_eq!(amps, 0.42);
+    }
+
+    // Invalid resistor short-circuits seeding before solving.
+    let mut invalid = Circuit::new();
+    let (a, b, g) = (invalid.node(), invalid.node(), invalid.node());
+    invalid.add_battery(a, g, 10.0);
+    invalid.add_resistor(a, b, -5.0);
+    let ind = invalid.add_inductor(b, g, 10e-3);
+    if let Component::Inductor { volts, .. } = invalid.component_mut(ind) {
+        *volts = 1.23;
+    }
+    seed_trapezoidal_derivatives(&mut invalid, 0.0);
+    if let Component::Inductor { volts, .. } = *invalid.component(ind) {
+        assert_eq!(volts, 1.23);
+    }
+}

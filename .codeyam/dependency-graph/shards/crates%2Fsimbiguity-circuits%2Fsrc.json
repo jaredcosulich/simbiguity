@@ -592,11 +592,13 @@
         "crates/simbiguity-circuits/src/mna.rs::Topology",
         "crates/simbiguity-circuits/src/mna.rs::Topology::references",
         "crates/simbiguity-circuits/src/mna.rs::analyze_step",
+        "crates/simbiguity-circuits/src/mna.rs::apply_derivative_seed",
         "crates/simbiguity-circuits/src/mna.rs::blown_bulb_issues",
         "crates/simbiguity-circuits/src/mna.rs::build_solution",
         "crates/simbiguity-circuits/src/mna.rs::filament_for_solve",
         "crates/simbiguity-circuits/src/mna.rs::filament_temperatures",
         "crates/simbiguity-circuits/src/mna.rs::initial_junction_guess",
+        "crates/simbiguity-circuits/src/mna.rs::instantaneous_stamp",
         "crates/simbiguity-circuits/src/mna.rs::most_overloaded",
         "crates/simbiguity-circuits/src/mna.rs::open_batteries",
         "crates/simbiguity-circuits/src/mna.rs::solve_once",
@@ -633,6 +635,7 @@
         "crates/simbiguity-circuits/src/netlist.rs::Placed::component",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::apply",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_transient_state",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::step",
         "crates/simbiguity-circuits/src/sim.rs::sample_probe",
@@ -1258,6 +1261,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::time",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::with_integrator",
@@ -1280,6 +1284,15 @@
         "crates/simbiguity-circuits/tests/large.rs::lc_chain_200_section_delay",
         "crates/simbiguity-circuits/tests/opamp.rs::active_low_pass",
         "crates/simbiguity-circuits/tests/opamp.rs::integrator_ramp",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::backward_euler_understates_the_overshoot",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_capacitor_overshoots_to_the_exact_peak",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_current_peaks_at_the_exact_value_and_time",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_first_undershoot_matches_the_exact_minimum",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_peak_arrives_at_pi_over_omega_d",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_settles_on_the_battery_voltage",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc_tracks_the_closed_form_throughout",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::switched_in_series_rlc_matches_closed_form_after_switch_closes",
         "crates/simbiguity-circuits/tests/transmission_line.rs::simulate_line",
         "xtask/src/circuit_bench.rs::run_single"
       ],
@@ -1387,10 +1400,12 @@
         "crates/simbiguity-circuits/src/mna.rs::assemble_rhs",
         "crates/simbiguity-circuits/src/mna.rs::assemble_sparse_matrix",
         "crates/simbiguity-circuits/src/mna.rs::component_current",
+        "crates/simbiguity-circuits/src/mna.rs::instantaneous_stamp",
         "crates/simbiguity-circuits/src/mna.rs::linearize_bjt",
         "crates/simbiguity-circuits/src/mna.rs::linearize_diode",
         "crates/simbiguity-circuits/src/mna.rs::linearize_filament",
         "crates/simbiguity-circuits/src/mna.rs::linearize_opamp",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/mna.rs::solve_once",
         "crates/simbiguity-circuits/src/mna.rs::source_problems",
         "crates/simbiguity-circuits/src/wires.rs::node_inflows",
@@ -2347,6 +2362,7 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/mna.rs::analyze",
         "crates/simbiguity-circuits/src/mna.rs::analyze_step",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/mna.rs::solve_once",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new"
       ],
@@ -2376,6 +2392,7 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/mna.rs::SolverCache",
         "crates/simbiguity-circuits/src/mna.rs::analyze",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new"
       ],
       "imports": [
@@ -2687,6 +2704,7 @@
         "crates/simbiguity-circuits/src/mna.rs::assemble_rhs",
         "crates/simbiguity-circuits/src/mna.rs::assemble_sparse_matrix",
         "crates/simbiguity-circuits/src/mna.rs::build_solution",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/mna.rs::solve_once",
         "crates/simbiguity-circuits/src/mna.rs::source_problems"
       ],
@@ -2870,6 +2888,22 @@
         "iter",
         "map",
         "transient_stamp"
+      ]
+    },
+    "crates/simbiguity-circuits/src/mna.rs::apply_derivative_seed": {
+      "filePath": "crates/simbiguity-circuits/src/mna.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit",
+        "crates/simbiguity-circuits/src/solution.rs::Solution"
+      ],
+      "name": "apply_derivative_seed",
+      "namedMethods": [
+        "enumerate",
+        "iter_mut"
       ]
     },
     "crates/simbiguity-circuits/src/mna.rs::assemble_matrix": {
@@ -3228,11 +3262,26 @@
       ],
       "name": "initial_junction_guess"
     },
+    "crates/simbiguity-circuits/src/mna.rs::instantaneous_stamp": {
+      "filePath": "crates/simbiguity-circuits/src/mna.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/component.rs::Stamp"
+      ],
+      "name": "instantaneous_stamp",
+      "namedMethods": [
+        "stamp"
+      ]
+    },
     "crates/simbiguity-circuits/src/mna.rs::invalid_components": {
       "filePath": "crates/simbiguity-circuits/src/mna.rs",
       "importedBy": [
         "crates/simbiguity-circuits/src/mna.rs::analyze",
-        "crates/simbiguity-circuits/src/mna.rs::analyze_step"
+        "crates/simbiguity-circuits/src/mna.rs::analyze_step",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
@@ -3440,11 +3489,37 @@
         "zip"
       ]
     },
+    "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives": {
+      "filePath": "crates/simbiguity-circuits/src/mna.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Stamp",
+        "crates/simbiguity-circuits/src/mna.rs::SolverCache",
+        "crates/simbiguity-circuits/src/mna.rs::SolverCache::default",
+        "crates/simbiguity-circuits/src/mna.rs::Topology::stamps",
+        "crates/simbiguity-circuits/src/mna.rs::apply_derivative_seed",
+        "crates/simbiguity-circuits/src/mna.rs::instantaneous_stamp",
+        "crates/simbiguity-circuits/src/mna.rs::invalid_components",
+        "crates/simbiguity-circuits/src/mna.rs::solve_once",
+        "crates/simbiguity-circuits/src/netlist.rs::Circuit"
+      ],
+      "name": "seed_trapezoidal_derivatives",
+      "namedMethods": [
+        "collect",
+        "default",
+        "is_empty",
+        "iter",
+        "map"
+      ]
+    },
     "crates/simbiguity-circuits/src/mna.rs::solve_once": {
       "filePath": "crates/simbiguity-circuits/src/mna.rs",
       "importedBy": [
         "crates/simbiguity-circuits/src/mna.rs::analyze",
-        "crates/simbiguity-circuits/src/mna.rs::analyze_step"
+        "crates/simbiguity-circuits/src/mna.rs::analyze_step",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Component",
@@ -3863,6 +3938,7 @@
         "crates/simbiguity-circuits/src/mna.rs::Unknowns::number",
         "crates/simbiguity-circuits/src/mna.rs::analyze",
         "crates/simbiguity-circuits/src/mna.rs::analyze_step",
+        "crates/simbiguity-circuits/src/mna.rs::apply_derivative_seed",
         "crates/simbiguity-circuits/src/mna.rs::assemble_matrix",
         "crates/simbiguity-circuits/src/mna.rs::assemble_rhs",
         "crates/simbiguity-circuits/src/mna.rs::assemble_sparse_matrix",
@@ -3874,6 +3950,7 @@
         "crates/simbiguity-circuits/src/mna.rs::invalid_components",
         "crates/simbiguity-circuits/src/mna.rs::most_overloaded",
         "crates/simbiguity-circuits/src/mna.rs::open_batteries",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/mna.rs::solve_once",
         "crates/simbiguity-circuits/src/mna.rs::source_problems",
         "crates/simbiguity-circuits/src/mna.rs::stored_kelvins",
@@ -3951,6 +4028,8 @@
         "crates/simbiguity-circuits/tests/opamp.rs::non_inverting_amp",
         "crates/simbiguity-circuits/tests/opamp.rs::vcvs_gain_10",
         "crates/simbiguity-circuits/tests/opamp.rs::voltage_follower",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::switched_in_series_rlc_matches_closed_form_after_switch_closes",
         "crates/simbiguity-circuits/tests/transmission_line.rs::ladder_line",
         "crates/simbiguity-circuits/tests/tungsten.rs::ideal_bulb_unchanged",
         "crates/simbiguity-circuits/tests/tungsten.rs::solved",
@@ -4795,7 +4874,9 @@
         "crates/simbiguity-circuits/src/solution.rs::Solution::power",
         "crates/simbiguity-circuits/src/solution.rs::Solution::voltage_across",
         "crates/simbiguity-circuits/src/solution.rs::brightness",
-        "crates/simbiguity-circuits/tests/analysis.rs::most_overloaded_series_bulb_blows_first_and_saves_the_other"
+        "crates/simbiguity-circuits/tests/analysis.rs::most_overloaded_series_bulb_blows_first_and_saves_the_other",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::run_trace",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc"
       ],
       "imports": [
         "crates/simbiguity-circuits/src/netlist.rs::ComponentId::from_index",
@@ -5181,6 +5262,7 @@
         "crates/simbiguity-circuits/tests/analysis.rs::snapshot_round_trip_restores_state",
         "crates/simbiguity-circuits/tests/analysis.rs::switch_input_takes_effect_on_step",
         "crates/simbiguity-circuits/tests/analysis.rs::switch_lights_a_bulb",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::switched_in_series_rlc_matches_closed_form_after_switch_closes",
         "crates/simbiguity-circuits/tests/tungsten.rs::tungsten_inrush_peak_ratio",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
@@ -5296,6 +5378,9 @@
         "crates/simbiguity-circuits/tests/large.rs::thousand_rung_ladder_draws_one_over_phi_amps",
         "crates/simbiguity-circuits/tests/opamp.rs::active_low_pass",
         "crates/simbiguity-circuits/tests/opamp.rs::integrator_ramp",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::run_trace",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::series_rlc",
+        "crates/simbiguity-circuits/tests/rlc_step.rs::switched_in_series_rlc_matches_closed_form_after_switch_closes",
         "crates/simbiguity-circuits/tests/transmission_line.rs::simulate_line",
         "crates/simbiguity-circuits/tests/tungsten.rs::tungsten_inrush_peak_ratio",
         "crates/simbiguity/src/prelude.rs::__file_root__",
@@ -5320,6 +5405,8 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::force_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
@@ -5416,6 +5503,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitInput::ToggleSwitch",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::circuit"
       ],
@@ -5453,6 +5541,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::apply",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::count_charge",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_transient_state",
@@ -5470,6 +5559,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::cache",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
@@ -5536,6 +5626,7 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::step",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::time",
@@ -5545,6 +5636,47 @@
         "crates/simbiguity-circuits/src/component.rs::Integrator"
       ],
       "name": "CircuitSim::integrator"
+    },
+    "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives": {
+      "filePath": "crates/simbiguity-circuits/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::step"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/component.rs::Component",
+        "crates/simbiguity-circuits/src/component.rs::Integrator",
+        "crates/simbiguity-circuits/src/mna.rs::seed_trapezoidal_derivatives",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::time",
+        "crates/simbiguity-circuits/src/sim.rs::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::time"
+      ],
+      "inherentMethod": true,
+      "name": "CircuitSim::maybe_seed_trapezoidal_derivatives",
+      "namedMethods": [
+        "any",
+        "component",
+        "is_finite",
+        "iter",
+        "seed_trapezoidal_derivatives"
+      ]
+    },
+    "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed": {
+      "filePath": "crates/simbiguity-circuits/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::apply",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::time",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::with_integrator"
+      ],
+      "imports": [],
+      "name": "CircuitSim::needs_derivative_seed"
     },
     "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor": {
       "filePath": "crates/simbiguity-circuits/src/sim.rs",
@@ -5581,6 +5713,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::probes",
@@ -5759,6 +5892,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::count_charge",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_transient_state",
@@ -5781,6 +5915,7 @@
         "is_some",
         "iter",
         "live_filament_rating",
+        "maybe_seed_trapezoidal_derivatives",
         "persist_blown",
         "persist_transient_state",
         "push",
@@ -5792,6 +5927,7 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::step",
         "crates/simbiguity-circuits/src/sim.rs::time"
@@ -5805,6 +5941,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::dirty",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_refactor",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
@@ -5828,7 +5965,8 @@
       ],
       "imports": [
         "crates/simbiguity-circuits/src/component.rs::Integrator",
-        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator"
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::integrator",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::needs_derivative_seed"
       ],
       "inherentMethod": true,
       "name": "CircuitSim::with_integrator"
@@ -6087,6 +6225,7 @@
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::apply",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::count_charge",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_blown",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::persist_transient_state",
@@ -6135,6 +6274,7 @@
       "importedBy": [
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::circuit",
+        "crates/simbiguity-circuits/src/sim.rs::CircuitSim::maybe_seed_trapezoidal_derivatives",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::new",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::step",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim::time"
@@ -6208,6 +6348,7 @@
       "filePath": "crates/simbiguity-circuits/src/solution.rs",
       "importedBy": [
         "crates/simbiguity-circuits/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits/src/mna.rs::apply_derivative_seed",
         "crates/simbiguity-circuits/src/mna.rs::build_solution",
         "crates/simbiguity-circuits/src/mna.rs::cell_issues",
         "crates/simbiguity-circuits/src/mna.rs::check_voltage_convergence",
@@ -6707,6 +6848,7 @@
         "crates/simbiguity-circuits/tests/bjt.rs",
         "crates/simbiguity-circuits/tests/large.rs",
         "crates/simbiguity-circuits/tests/opamp.rs",
+        "crates/simbiguity-circuits/tests/rlc_step.rs",
         "crates/simbiguity-circuits/tests/transmission_line.rs",
         "xtask/src/circuit_bench.rs"
       ],
@@ -6959,6 +7101,7 @@
         "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/sim.rs"
       ],
       "imports": [
@@ -7025,8 +7168,11 @@
         "crates/simbiguity-core/src/simulation.rs"
       ],
       "namedMethods": [
+        "abs",
         "add_battery",
         "add_bulb",
+        "add_capacitor",
+        "add_inductor",
         "add_resistor",
         "add_tungsten_bulb",
         "any",
@@ -7034,6 +7180,7 @@
         "build",
         "bulb",
         "collect",
+        "component",
         "component_mut",
         "contains",
         "is_empty",
@@ -7044,6 +7191,7 @@
         "new",
         "node",
         "reference_of",
+        "set_ground",
         "solve",
         "stamp",
         "to_vec",
@@ -7132,6 +7280,8 @@
         "crates/simbiguity-circuits/tests/large.rs",
         "crates/simbiguity-circuits/tests/nonlinear.rs",
         "crates/simbiguity-circuits/tests/opamp.rs",
+        "crates/simbiguity-circuits/tests/rlc_step.rs",
+        "crates/simbiguity-circuits/tests/rlc_step.rs",
         "crates/simbiguity-circuits/tests/transmission_line.rs",
         "crates/simbiguity-circuits/tests/transmission_line.rs",
         "crates/simbiguity-circuits/tests/transmission_line.rs",
@@ -7188,6 +7338,8 @@
         "crates/simbiguity-circuits/tests/analysis.rs",
         "crates/simbiguity-circuits/tests/large.rs",
         "crates/simbiguity-circuits/tests/opamp.rs",
+        "crates/simbiguity-circuits/tests/rlc_step.rs",
+        "crates/simbiguity-circuits/tests/rlc_step.rs",
         "crates/simbiguity-circuits/tests/transmission_line.rs",
         "crates/simbiguity-circuits/tests/tungsten.rs",
         "crates/simbiguity-circuits/tests/tungsten.rs",
@@ -7200,6 +7352,7 @@
         "crates/simbiguity-circuits/src/chemistry.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
+        "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/mna.rs",
         "crates/simbiguity-circuits/src/mna.rs",

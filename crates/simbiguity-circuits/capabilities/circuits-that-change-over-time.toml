@@ -1,6 +1,6 @@
 [[capability]]
 name = "Circuits that change over time"
-description = "Capacitors and inductors evaluated with backward Euler and trapezoidal integration to simulate transient responses."
+description = "Capacitors and inductors evaluated with backward Euler and trapezoidal integration to simulate transient responses, including first-order RC/RL charging, undamped LC ringing, and the underdamped series-RLC step response."
 demo = "demos/rc-charging/"
 model = "Ideal capacitors (i = C·dv/dt) and inductors (v = L·di/dt), each replaced at every time step by a resistor and a source, the companion model SPICE uses."
 assumptions = [
@@ -21,5 +21,12 @@ proves = [
   "tests/analysis::lc_ringing_backward_euler_decays_energy",
   "tests/analysis::rl_circuit_matches_exact_solution",
   "tests/analysis::rc_dc_limit_matches_solve",
-  "tests/analysis::transient_snapshot_restore_replay_is_bit_identical"
+  "tests/analysis::transient_snapshot_restore_replay_is_bit_identical",
+  "tests/rlc_step::series_rlc_capacitor_overshoots_to_the_exact_peak",
+  "tests/rlc_step::series_rlc_peak_arrives_at_pi_over_omega_d",
+  "tests/rlc_step::series_rlc_first_undershoot_matches_the_exact_minimum",
+  "tests/rlc_step::series_rlc_current_peaks_at_the_exact_value_and_time",
+  "tests/rlc_step::series_rlc_tracks_the_closed_form_throughout",
+  "tests/rlc_step::series_rlc_settles_on_the_battery_voltage",
+  "tests/rlc_step::backward_euler_understates_the_overshoot"
 ]

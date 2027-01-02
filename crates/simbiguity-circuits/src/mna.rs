@@ -117,7 +117,14 @@ fn source_problems(c: &Circuit, t: &Topology) -> Vec<CircuitIssue> {
             _ => {}
         }
     }
-    for (i, p) in c.parts.iter().enumerate() {
+    for (i, (p, s)) in c.parts.iter().zip(&t.stamps).enumerate() {
+        // When a capacitor is itself stamped as a voltage source (during
+        // instantaneous `t+` derivative seeding), it is already in `sources`
+        // above and any parallel ideal voltage source was caught as a
+        // `VoltageSourceLoop`.
+        if matches!(s, Stamp::VoltageSource(_)) {
+            continue;
+        }
         if let Component::Capacitor { volts, .. } = p.component {
             if volts == 0.0 {
                 let (ga, gb) = (t.group[p.a.0], t.group[p.b.0]);
@@ -1348,6 +1355,68 @@ fn cell_issue(
     } else {
         None
     }
+}
+
+/// Maps one part to its instantaneous `t+` stamp for trapezoidal derivative
+/// seeding: capacitors hold their stored voltage, zero-current inductors stay
+/// open, nonzero-current inductors hold their stored current, and every other
+/// part uses its ordinary stamp at `t_eval`.
+fn instantaneous_stamp(component: &Component, t_eval: f64) -> Stamp {
+    match *component {
+        Component::Capacitor { volts, .. } => Stamp::VoltageSource(volts),
+        Component::Inductor { amps, .. } => {
+            if amps == 0.0 {
+                Stamp::Open
+            } else {
+                Stamp::Norton {
+                    g: 0.0,
+                    current: -amps,
+                }
+            }
+        }
+        _ => component.stamp(t_eval),
+    }
+}
+
+/// Copies the solved instantaneous `t+` reactive derivatives — capacitor
+/// currents and inductor voltages — back onto `c`'s parts.
+fn apply_derivative_seed(c: &mut Circuit, sol: &Solution) {
+    for (i, p) in c.parts.iter_mut().enumerate() {
+        match &mut p.component {
+            Component::Capacitor { amps, .. } => {
+                *amps = sol.currents[i];
+            }
+            Component::Inductor { volts, .. } => {
+                if let Some(v) = sol.across[i] {
+                    *volts = v;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Computes the instantaneous `t+` reactive derivatives — capacitor currents
+/// and inductor voltages — from the stored capacitor voltages and inductor
+/// currents at time `t_eval`, so the trapezoidal rule starts on the true
+/// state-space trajectory instead of ringing from stale zero history.
+///
+/// If that instantaneous network is singular (e.g. a capacitor directly across
+/// an ideal battery), the stored history is left unchanged.
+pub(crate) fn seed_trapezoidal_derivatives(c: &mut Circuit, t_eval: f64) {
+    if !invalid_components(c).is_empty() {
+        return;
+    }
+    let stamps: Vec<Stamp> = c
+        .parts
+        .iter()
+        .map(|p| instantaneous_stamp(&p.component, t_eval))
+        .collect();
+    let mut cache = SolverCache::default();
+    let (Some(sol), _) = solve_once(c, stamps, &mut cache, true, false) else {
+        return;
+    };
+    apply_derivative_seed(c, &sol);
 }
 
 pub(crate) fn analyze_step(

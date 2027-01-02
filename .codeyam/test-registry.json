@@ -1661,6 +1661,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Backward Euler adds numerical damping: at dt = 10 µs its capacitor peak lands near 13.331 V, visibly understating the exact 13.5092 V overshoot.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "backward_euler_understates_the_overshoot",
+      "line": 189,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bagnold's equilibrium saltation mass flux for C = 1.8, d = D, u* = 0.4 m/s matches 0.01439 kg/(m*s) within +-1e-4 and scales strictly as u*^3.",
       "file": "crates/simbiguity-aeolian/tests/acceptance.rs",
       "format": "cargo",
@@ -28841,6 +28850,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`apply_derivative_seed` writes solved `t+` currents into capacitors and voltages into inductors without modifying their state variables (`volts` on capacitors, `amps` on inductors) or touching non-reactive parts.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::apply_derivative_seed_updates_only_reactive_derivatives",
+      "line": 527,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "assemble_matrix bubbles up an error if an ideal battery lacks a current unknown.",
       "file": "crates/simbiguity-circuits/src/mna_tests.rs",
       "format": "cargo",
@@ -28985,6 +29003,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`instantaneous_stamp` freezes a capacitor at its stored voltage, leaves a zero-current inductor open, turns a nonzero-current inductor into an ideal current source, and delegates resistive parts to `Component::stamp`.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::instantaneous_stamp_maps_reactive_and_resistive_parts",
+      "line": 491,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every component with a nonsensical value is named, in order.",
       "file": "crates/simbiguity-circuits/src/mna_tests.rs",
       "format": "cargo",
@@ -29045,6 +29072,24 @@
       "key": "mna::tests::references_default_to_first_battery_minus",
       "line": 21,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Seeding a zero-initial-state series RLC loop computes v_L(0+) = V = 10 V and i_C(0+) = 0 A; with an initial inductor current of 0.1 A and v_C = 2 V, KVL yields v_L(0+) = 10 − 20·0.1 − 2 = 6 V and i_C(0+) = 0.1 A.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::seed_trapezoidal_derivatives_computes_exact_t_plus_rlc_state",
+      "line": 571,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Singular instantaneous networks (a capacitor wired directly across an ideal battery) and circuits with invalid parts leave stored reactive derivatives untouched instead of panicking or corrupting state.",
+      "file": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "format": "cargo",
+      "key": "mna::tests::seed_trapezoidal_derivatives_falls_back_on_singular_or_invalid_circuit",
+      "line": 614,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
       "runner": "cargo"
     },
     {
@@ -43156,6 +43201,60 @@
       "runner": "cargo"
     },
     {
+      "description": "The capacitor overshoots the 10 V battery to the exact first-peak value V·(1 + e^(−απ/ω_d)) = 10·(1 + e^(−π/3)) ≈ 13.5092 V.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_capacitor_overshoots_to_the_exact_peak",
+      "line": 79,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The inductor/loop current peaks at t_i = atan(ω_d / α) / ω_d ≈ 0.416349 ms with value (V / (ω_d L))·e^(−α t_i)·sin(ω_d t_i) ≈ 0.208537 A.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_current_peaks_at_the_exact_value_and_time",
+      "line": 135,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After the first peak at t_p, the capacitor rings back down to the exact first undershoot V·(1 − e^(−2απ/ω_d)) = 10·(1 − e^(−2π/3)) ≈ 8.76855 V.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_first_undershoot_matches_the_exact_minimum",
+      "line": 115,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The first capacitor voltage peak arrives at t_p = π / ω_d = π/3 ms ≈ 1.04720 ms.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_peak_arrives_at_pi_over_omega_d",
+      "line": 97,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After 20 ms (20 damping time constants 1/α), ringing has decayed and the capacitor settles onto the 10 V battery voltage within 0.1 mV.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_settles_on_the_battery_voltage",
+      "line": 175,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Across the entire 0–3 ms window at dt = 1 µs, the simulated capacitor voltage stays within 1 mV of the closed-form solution at every sample.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "series_rlc_tracks_the_closed_form_throughout",
+      "line": 159,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A series divider: 12 V over 1 Ω then 2 Ω puts the middle node at 8 V.",
       "file": "crates/simbiguity-circuits/tests/analysis.rs",
       "format": "cargo",
@@ -44527,7 +44626,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::battery_without_capacity_is_unchanged",
-      "line": 564,
+      "line": 594,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
@@ -44536,7 +44635,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::cache_produces_bit_identical_results",
-      "line": 325,
+      "line": 355,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -44545,7 +44644,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::changing_dt_refactors_the_matrix",
-      "line": 360,
+      "line": 390,
       "registeredAt": "2026-11-27T00:24:13.422462503+00:00",
       "runner": "cargo"
     },
@@ -44554,7 +44653,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::charge_probe_measures_capacitance_times_voltage",
-      "line": 497,
+      "line": 527,
       "registeredAt": "2026-11-28T20:41:47.042520945+00:00",
       "runner": "cargo"
     },
@@ -44563,8 +44662,17 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::discharge_snapshot_restore_replay_is_bit_identical",
-      "line": 626,
+      "line": 656,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`maybe_seed_trapezoidal_derivatives` ignores backward Euler and non-positive or non-finite time steps without clearing the pending seed flag, then seeds `Inductor.volts` and clears the flag on a valid trapezoidal step; `apply` re-arms seeding on a subsequent switch change.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::maybe_seed_trapezoidal_derivatives_guards_and_rearms_on_apply",
+      "line": 703,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
       "runner": "cargo"
     },
     {
@@ -44572,7 +44680,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::probe_ring_buffer_keeps_the_newest_samples_oldest_first",
-      "line": 529,
+      "line": 559,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -44581,7 +44689,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::random_history_equivalence",
-      "line": 396,
+      "line": 426,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -44590,7 +44698,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::resistance_change_invalidation",
-      "line": 473,
+      "line": 503,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -44608,7 +44716,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::state_of_charge_probe_falls_step_by_step",
-      "line": 609,
+      "line": 639,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
@@ -44635,7 +44743,7 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::torch_dims_as_its_battery_drains",
-      "line": 582,
+      "line": 612,
       "registeredAt": "2026-12-06T18:10:22.928370657+00:00",
       "runner": "cargo"
     },
@@ -44644,8 +44752,17 @@
       "file": "crates/simbiguity-circuits/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::wheatstone_emf_factorisation_reuse",
-      "line": 445,
+      "line": 475,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Re-applying the already-active integrator leaves `needs_derivative_seed` untouched so snapshot/restore callers that re-chain `.with_integrator` remain bit-identical; switching integrators arms derivative seeding.",
+      "file": "crates/simbiguity-circuits/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::with_integrator_only_arms_seeding_when_integrator_changes",
+      "line": 679,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
       "runner": "cargo"
     },
     {
@@ -49609,6 +49726,15 @@
       "key": "switch_lights_a_bulb",
       "line": 114,
       "registeredAt": "2026-11-26T17:33:52.512695894+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Switching the battery into the RLC loop via a switch at t > 0 re-seeds the trapezoidal derivatives at the switching instant and still tracks the exact closed-form overshoot after the switch closes.",
+      "file": "crates/simbiguity-circuits/tests/rlc_step.rs",
+      "format": "cargo",
+      "key": "switched_in_series_rlc_matches_closed_form_after_switch_closes",
+      "line": 211,
+      "registeredAt": "2027-01-02T06:27:26.572220476+00:00",
       "runner": "cargo"
     },
     {

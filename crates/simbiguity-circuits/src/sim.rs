@@ -84,6 +84,7 @@ pub struct CircuitSim {
     integrator: Integrator,
     dirty: bool,
     needs_refactor: bool,
+    needs_derivative_seed: bool,
     cache: crate::mna::SolverCache,
     time: Seconds,
     probes: alloc::vec::Vec<ProbeState>,
@@ -100,6 +101,7 @@ impl CircuitSim {
             integrator: Integrator::BackwardEuler,
             dirty: false,
             needs_refactor: true,
+            needs_derivative_seed: true,
             cache: crate::mna::SolverCache::default(),
             time: Seconds(0.0),
             probes: alloc::vec::Vec::new(),
@@ -117,7 +119,10 @@ impl CircuitSim {
 
     /// Sets the integration method for capacitors and inductors.
     pub fn with_integrator(mut self, integrator: Integrator) -> Self {
-        self.integrator = integrator;
+        if self.integrator != integrator {
+            self.integrator = integrator;
+            self.needs_derivative_seed = true;
+        }
         self
     }
 
@@ -199,6 +204,29 @@ impl CircuitSim {
         }
     }
 
+    /// Seeds instantaneous `t+` capacitor currents and inductor voltages once
+    /// before the first trapezoidal step (and after any [`CircuitInput`]
+    /// discontinuity), when reactive parts are present and `dt` is valid.
+    fn maybe_seed_trapezoidal_derivatives(&mut self, dt: f64) {
+        if self.integrator != Integrator::Trapezoidal
+            || !self.needs_derivative_seed
+            || !dt.is_finite()
+            || dt <= 0.0
+        {
+            return;
+        }
+        let has_reactive = self.circuit.parts.iter().any(|p| {
+            matches!(
+                p.component,
+                Component::Capacitor { .. } | Component::Inductor { .. }
+            )
+        });
+        if has_reactive {
+            crate::mna::seed_trapezoidal_derivatives(&mut self.circuit, self.time.0);
+        }
+        self.needs_derivative_seed = false;
+    }
+
     /// Force a refactor (for testing)
     #[cfg(test)]
     pub fn force_refactor(&mut self) {
@@ -235,6 +263,7 @@ impl Simulation for CircuitSim {
         if has_filament || has_cell {
             self.needs_refactor = true;
         }
+        self.maybe_seed_trapezoidal_derivatives(dt.0);
         let t_eval = self.time.0 + dt.0;
         self.dirty = false;
         self.analysis = crate::mna::analyze_step(
@@ -259,6 +288,7 @@ impl Simulation for CircuitSim {
 
     fn apply(&mut self, input: CircuitInput) {
         self.dirty = true;
+        self.needs_derivative_seed = true;
         match input {
             CircuitInput::ToggleSwitch(id) => {
                 self.needs_refactor = true;
@@ -640,5 +670,67 @@ mod tests {
             sim.step(Seconds(60.0));
             assert_eq!(&sim, expected);
         }
+    }
+
+    /// Re-applying the already-active integrator leaves `needs_derivative_seed`
+    /// untouched so snapshot/restore callers that re-chain `.with_integrator`
+    /// remain bit-identical; switching integrators arms derivative seeding.
+    #[test]
+    fn with_integrator_only_arms_seeding_when_integrator_changes() {
+        let mut c = Circuit::new();
+        let (p, mid, m) = (c.node(), c.node(), c.node());
+        c.add_battery(p, m, 10.0);
+        c.add_resistor(p, mid, 20.0);
+        c.add_inductor(mid, m, 10e-3);
+
+        let mut sim = CircuitSim::new(c).with_integrator(Integrator::Trapezoidal);
+        assert!(sim.needs_derivative_seed);
+        sim.step(Seconds(1e-5));
+        assert!(!sim.needs_derivative_seed);
+
+        let same = sim.clone().with_integrator(Integrator::Trapezoidal);
+        assert!(!same.needs_derivative_seed);
+
+        let switched = sim.with_integrator(Integrator::BackwardEuler);
+        assert!(switched.needs_derivative_seed);
+    }
+
+    /// `maybe_seed_trapezoidal_derivatives` ignores backward Euler and
+    /// non-positive or non-finite time steps without clearing the pending seed
+    /// flag, then seeds `Inductor.volts` and clears the flag on a valid
+    /// trapezoidal step; `apply` re-arms seeding on a subsequent switch change.
+    #[test]
+    fn maybe_seed_trapezoidal_derivatives_guards_and_rearms_on_apply() {
+        let mut c = Circuit::new();
+        let (p, a, b, m) = (c.node(), c.node(), c.node(), c.node());
+        c.add_battery(p, m, 10.0);
+        let sw = c.add_switch(p, a, true);
+        c.add_resistor(a, b, 20.0);
+        let ind = c.add_inductor(b, m, 10e-3);
+
+        // Backward Euler leaves seeding untouched.
+        let mut be = CircuitSim::new(c.clone()).with_integrator(Integrator::BackwardEuler);
+        be.maybe_seed_trapezoidal_derivatives(1e-6);
+        assert!(be.needs_derivative_seed);
+
+        // Non-positive and non-finite dt do not consume the seed flag.
+        let mut tr = CircuitSim::new(c).with_integrator(Integrator::Trapezoidal);
+        tr.maybe_seed_trapezoidal_derivatives(0.0);
+        tr.maybe_seed_trapezoidal_derivatives(-1e-6);
+        tr.maybe_seed_trapezoidal_derivatives(f64::NAN);
+        assert!(tr.needs_derivative_seed);
+
+        // Valid trapezoidal step seeds v_L(0+) = 10 V and clears the flag.
+        tr.maybe_seed_trapezoidal_derivatives(1e-6);
+        assert!(!tr.needs_derivative_seed);
+        let seeded_v = match *tr.circuit().component(ind) {
+            Component::Inductor { volts, .. } => volts,
+            _ => panic!("expected inductor"),
+        };
+        assert!((seeded_v - 10.0).abs() < 1e-12, "got {seeded_v}");
+
+        // Applying an input re-arms derivative seeding.
+        tr.apply(CircuitInput::SetSwitch(sw, false));
+        assert!(tr.needs_derivative_seed);
     }
 }
